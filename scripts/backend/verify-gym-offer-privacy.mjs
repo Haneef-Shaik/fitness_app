@@ -115,10 +115,14 @@ export async function suite({ h, check, options }) {
       }),
       'v2',
     );
-    const staffViewBefore = JSON.stringify(ok(await offersOf(h, owner, gym, mem0.memberId), 'list'));
+    const staffViewBefore = JSON.stringify(
+      ok(await offersOf(h, owner, gym, mem0.memberId), 'list'),
+    );
     const accepted = ok(await accept(h, mem, offerId), 'accept');
     const copyId = accepted.programmeId;
-    const statusAfterAccept = JSON.stringify(ok(await offersOf(h, owner, gym, mem0.memberId), 'list'));
+    const statusAfterAccept = JSON.stringify(
+      ok(await offersOf(h, owner, gym, mem0.memberId), 'list'),
+    );
 
     // The member edits the copy and does things the gym must never learn.
     const copy = (await programmesOf(h, mem)).find((p) => p.id === copyId);
@@ -156,7 +160,11 @@ export async function suite({ h, check, options }) {
         assert.equal(after.length, 1);
         assert.deepEqual(Object.keys(after[0]).sort(), STAFF_OFFER_KEYS);
         assert.equal(after[0].status, 'accepted');
-        assert.notEqual(statusAfterAccept, staffViewBefore, 'control: the entry did change at acceptance');
+        assert.notEqual(
+          statusAfterAccept,
+          staffViewBefore,
+          'control: the entry did change at acceptance',
+        );
         for (const user of [owner, manager]) {
           const again = ok(await offersOf(h, user, gym, null, 'accepted'), 'accepted filter');
           assert.equal(JSON.stringify(again).includes(copyId), false);
@@ -179,7 +187,7 @@ export async function suite({ h, check, options }) {
         assert.equal(
           (await programmesOf(h, mem)).find((p) => p.id === copyId).name,
           S.edit,
-          'the rename is the member\'s',
+          "the rename is the member's",
         );
         for (const [table, needle] of [
           ['programmes', S.edit],
@@ -188,14 +196,11 @@ export async function suite({ h, check, options }) {
           ['goals', S.goal],
           ['body_entries', S.weight],
         ])
-          assert.ok(
-            tablesHolding(sql, needle).includes(table),
-            `${table} holds its sentinel`,
-          );
+          assert.ok(tablesHolding(sql, needle).includes(table), `${table} holds its sentinel`);
       },
     );
     await check(
-      'every staff role, a stranger and another gym\'s owner read none of the member\'s rows, filtered or not',
+      "every staff role, a stranger and another gym's owner read none of the member's rows, filtered or not",
       async () => {
         const personas = { ...staff, ...outsiders };
         for (const [who, user] of Object.entries(personas)) {
@@ -240,13 +245,22 @@ export async function suite({ h, check, options }) {
             token: user.token,
           });
           assert.deepEqual(del.ok ? del.data : [], [], `${who} delete`);
-          const edit = await memberOp(h, { ...user, timezone: 'x' }, 'programme.update', copyId, 3, {
-            name: `HIJACK-${who}`,
-          });
+          const edit = await memberOp(
+            h,
+            { ...user, timezone: 'x' },
+            'programme.update',
+            copyId,
+            3,
+            {
+              name: `HIJACK-${who}`,
+            },
+          );
           assert.equal(edit.ok, false, `${who} programme.update by id`);
           const forged = await h.rpc(
             'apply_operation_v1',
-            { p_operation: operation({ id: mem.id }, 'programme.update', copyId, 3, { name: 'x' }) },
+            {
+              p_operation: operation({ id: mem.id }, 'programme.update', copyId, 3, { name: 'x' }),
+            },
             user.token,
           );
           assert.equal(forged.status, 403, `${who} forged owner id: ${brief(forged)}`);
@@ -298,13 +312,21 @@ export async function suite({ h, check, options }) {
           }
         }
         const owned = JSON.stringify(
-          (await h.call(`/rest/v1/gym_commands?gym_id=eq.${gym}&select=kind`, { token: owner.token })).data,
+          (
+            await h.call(`/rest/v1/gym_commands?gym_id=eq.${gym}&select=kind`, {
+              token: owner.token,
+            })
+          ).data,
         );
-        assert.equal(owned.includes('offer.send'), true, 'control: the audit sees the staff commands');
+        assert.equal(
+          owned.includes('offer.send'),
+          true,
+          'control: the audit sees the staff commands',
+        );
       },
     );
     await check(
-      'a catalog sweep: no gym table or offer table holds a sentinel or the copy id; only the member\'s own tables do',
+      "a catalog sweep: no gym table or offer table holds a sentinel or the copy id; only the member's own tables do",
       async () => {
         for (const needle of [S.edit, S.day, S.session, S.setNote, S.goal, copyId]) {
           const holding = tablesHolding(sql, needle);
@@ -328,7 +350,9 @@ export async function suite({ h, check, options }) {
           'workout_sessions',
         ];
         const holding = tablesHolding(sql, copyId);
-        assert.ok(holding.includes('programmes') && holding.includes('private.gym_programme_copies'));
+        assert.ok(
+          holding.includes('programmes') && holding.includes('private.gym_programme_copies'),
+        );
         assert.deepEqual(
           holding.filter((t) => !allowed.includes(t)),
           [],
@@ -358,10 +382,20 @@ export async function suite({ h, check, options }) {
             ['progress_photos', { id: randomUUID(), owner_id: mem.id }],
             ['workout_sessions', { id: randomUUID(), owner_id: mem.id, name: 'x' }],
           ]) {
-            const out = await h.call(`/rest/v1/${table}`, { method: 'POST', token: user.token, body });
+            const out = await h.call(`/rest/v1/${table}`, {
+              method: 'POST',
+              token: user.token,
+              body,
+            });
             assert.equal(out.ok, false, `${who} wrote ${table}`);
           }
-          for (const kind of ['body.save', 'goal.save', 'photo.save', 'session.create', 'programme.update']) {
+          for (const kind of [
+            'body.save',
+            'goal.save',
+            'photo.save',
+            'session.create',
+            'programme.update',
+          ]) {
             const out = await h.rpc(
               'apply_operation_v1',
               { p_operation: operation({ id: mem.id }, kind, randomUUID(), 0, {}) },
@@ -388,10 +422,20 @@ export async function suite({ h, check, options }) {
               memberId: mem0.memberId,
               expectedRevision: await revision(h, mem0.memberId),
             });
-            assert.ok([400, 403, 422].includes(viaGym.status), `${who} gym ${kind}: ${brief(viaGym)}`);
-            const viaOffers = await progCmd(h, user, gym, kind, { offerId, memberId: mem0.memberId });
+            assert.ok(
+              [400, 403, 422].includes(viaGym.status),
+              `${who} gym ${kind}: ${brief(viaGym)}`,
+            );
+            const viaOffers = await progCmd(h, user, gym, kind, {
+              offerId,
+              memberId: mem0.memberId,
+            });
             if (who === 'desk') assert.equal(viaOffers.status, 403, `${who} ${kind}`);
-            else assert.ok([403, 422].includes(viaOffers.status), `${who} offers ${kind}: ${brief(viaOffers)}`);
+            else
+              assert.ok(
+                [403, 422].includes(viaOffers.status),
+                `${who} offers ${kind}: ${brief(viaOffers)}`,
+              );
           }
         }
         assert.equal(entries(), bodyBefore);
@@ -435,7 +479,12 @@ export async function suite({ h, check, options }) {
           ),
           '0',
         );
-        assert.equal(sql(`select count(*) from public.gym_roles where role not in ('owner','manager','front_desk')`), '0');
+        assert.equal(
+          sql(
+            `select count(*) from public.gym_roles where role not in ('owner','manager','front_desk')`,
+          ),
+          '0',
+        );
       },
     );
 
@@ -454,7 +503,11 @@ export async function suite({ h, check, options }) {
         assert.deepEqual(Object.keys(list[0]).sort(), MEMBER_OFFER_KEYS);
         assert.deepEqual(Object.keys(detail).sort(), MEMBER_OFFER_DETAIL_KEYS);
         assert.deepEqual(Object.keys(src[0]).sort(), SOURCE_KEYS);
-        assert.equal(detail.templateName, 'Privacy template', 'the member sees the OFFERED version');
+        assert.equal(
+          detail.templateName,
+          'Privacy template',
+          'the member sees the OFFERED version',
+        );
         assert.equal(detail.days.length, 2);
         const keys = [];
         const walk = (v) => {
@@ -466,10 +519,24 @@ export async function suite({ h, check, options }) {
             }
         };
         walk([list, detail, src]);
-        for (const bad of ['staffNote', 'staff_note', 'offeredBy', 'offered_by', 'createdBy', 'savedBy', 'actorId', 'recipient'])
+        for (const bad of [
+          'staffNote',
+          'staff_note',
+          'offeredBy',
+          'offered_by',
+          'createdBy',
+          'savedBy',
+          'actorId',
+          'recipient',
+        ])
           assert.equal(keys.includes(bad), false, `a member route has the key ${bad}`);
         // control: the staff read of the same template does hold the note
-        assert.equal(JSON.stringify(ok(await templateOf(h, owner, gym, tpl.templateId), 'staff')).includes(S.note), true);
+        assert.equal(
+          JSON.stringify(ok(await templateOf(h, owner, gym, tpl.templateId), 'staff')).includes(
+            S.note,
+          ),
+          true,
+        );
         // the copy the member owns carries the offered version, not a later one or a staff note
         const programme = (await programmesOf(h, mem)).find((p) => p.id === copyId);
         assert.equal(JSON.stringify(programme).includes(S.note), false);
@@ -487,7 +554,11 @@ export async function suite({ h, check, options }) {
           'gym_programme_copies,gym_programme_events,gym_programme_offers,gym_programme_template_versions,gym_programme_templates',
         );
         for (const table of rel.split(',')) {
-          assert.equal(sql(`select relrowsecurity from pg_class where oid='private.${table}'::regclass`), 't', table);
+          assert.equal(
+            sql(`select relrowsecurity from pg_class where oid='private.${table}'::regclass`),
+            't',
+            table,
+          );
           for (const role of ['anon', 'authenticated', 'public']) {
             assert.equal(
               sql(
@@ -497,7 +568,12 @@ export async function suite({ h, check, options }) {
               `${role} on ${table}`,
             );
           }
-          assert.equal(sql(`select count(*) from pg_policies where schemaname='private' and tablename='${table}'`), '0');
+          assert.equal(
+            sql(
+              `select count(*) from pg_policies where schemaname='private' and tablename='${table}'`,
+            ),
+            '0',
+          );
           const viaApi = await h.call(`/rest/v1/${table}?select=*`, {
             token: mem.token,
             headers: { 'Accept-Profile': 'private' },
@@ -513,7 +589,11 @@ export async function suite({ h, check, options }) {
         assert.ok(functions.length > 0);
         for (const fn of functions.split(';')) {
           for (const role of ['anon', 'public'])
-            assert.equal(sql(`select has_function_privilege('${role}','${fn}','execute')`), 'f', `${role} runs ${fn}`);
+            assert.equal(
+              sql(`select has_function_privilege('${role}','${fn}','execute')`),
+              'f',
+              `${role} runs ${fn}`,
+            );
         }
       },
     );
@@ -532,10 +612,22 @@ export async function suite({ h, check, options }) {
             p_version: 1,
           },
           gym_programme_command_v1: {
-            p_command: { id: randomUUID(), gymId: gym, kind: 'template.move', payload: { templateId: unoffered.templateId, position: 1 } },
+            p_command: {
+              id: randomUUID(),
+              gymId: gym,
+              kind: 'template.move',
+              payload: { templateId: unoffered.templateId, position: 1 },
+            },
           },
         };
-        const expected = { owner: 200, manager: 200, desk: 403, member: 403, stranger: 404, otherOwner: 404 };
+        const expected = {
+          owner: 200,
+          manager: 200,
+          desk: 403,
+          member: 403,
+          stranger: 404,
+          otherOwner: 404,
+        };
         for (const [name, args] of Object.entries(staffCalls)) {
           for (const [who, user] of Object.entries(personas)) {
             const fresh =
@@ -551,7 +643,11 @@ export async function suite({ h, check, options }) {
         for (const [who, user] of Object.entries(personas)) {
           const list = ok(await myOffers(h, user), `${who} list`);
           const mine = who === 'member';
-          assert.equal(list.some((o) => o.id === offerId), mine, `${who} sees the offer: ${mine}`);
+          assert.equal(
+            list.some((o) => o.id === offerId),
+            mine,
+            `${who} sees the offer: ${mine}`,
+          );
           assert.equal(
             JSON.stringify(ok(await sources(h, user), `${who} sources`)).includes(copyId),
             mine,
@@ -572,7 +668,10 @@ export async function suite({ h, check, options }) {
           assert.equal((await accept(h, user, pending)).status, 404);
           assert.equal((await decline(h, user, pending)).status, 404);
         }
-        assert.equal(sql(`select status from private.gym_programme_offers where id='${pending}'`), 'pending');
+        assert.equal(
+          sql(`select status from private.gym_programme_offers where id='${pending}'`),
+          'pending',
+        );
         assert.equal(count('programmes', `owner_id='${mem2.id}'`), 0);
         ok(await progCmd(h, owner, gym, 'offer.withdraw', { offerId: pending }), 'withdraw');
         // staff-only routes show a linked member their own gym as 403 (not data) and the offer list stays status only
@@ -603,13 +702,17 @@ export async function suite({ h, check, options }) {
         assert.equal(memberText.includes(S.note), false);
         assert.equal(memberText.includes(owner.id), false);
         assert.equal(
-          JSON.stringify(ok(await templateOf(h, asDual, gym, t.templateId), 'staff view')).includes(S.note),
+          JSON.stringify(ok(await templateOf(h, asDual, gym, t.templateId), 'staff view')).includes(
+            S.note,
+          ),
           true,
           'control: the same person on the staff route reads the note',
         );
         const out = ok(await accept(h, asDual, offer), 'accept');
         assert.equal(
-          JSON.stringify(ok(await offersOf(h, asDual, gym, dual.memberId), 'status')).includes(out.programmeId),
+          JSON.stringify(ok(await offersOf(h, asDual, gym, dual.memberId), 'status')).includes(
+            out.programmeId,
+          ),
           false,
         );
         assert.deepEqual(
@@ -619,7 +722,7 @@ export async function suite({ h, check, options }) {
       },
     );
     await check(
-      'template text typed by staff reaches a member only inside an offer to that member: another member\'s offer and an unoffered template give nothing',
+      "template text typed by staff reaches a member only inside an offer to that member: another member's offer and an unoffered template give nothing",
       async () => {
         const text = JSON.stringify([
           ok(await myOffers(h, mem2), 'second list'),
@@ -642,7 +745,11 @@ export async function suite({ h, check, options }) {
         });
         const v = ok(await templateOf(h, owner, gym, t.templateId, 1), 'v1');
         assert.equal(v.days[0].exercises.length, 2);
-        assert.equal(v.days[0].exercises[0].exercise.ownerId, null, 'a catalogue exercise snapshot');
+        assert.equal(
+          v.days[0].exercises[0].exercise.ownerId,
+          null,
+          'a catalogue exercise snapshot',
+        );
         const m = await adult('Valid copy member');
         const user = asMember(m.user);
         const offer = await sendOffer(h, owner, gym, m.memberId, t.templateId, 1);

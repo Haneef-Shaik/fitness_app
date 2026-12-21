@@ -510,6 +510,14 @@ export async function suite({ h, check, target, options }) {
             ['gym_visits_v1', { p_gym: gymA }],
             ['gym_my_visits_v1', { p_gym: gymA }],
             ['gym_visit_import_preview_v1', { p_gym: gymA, p_device: 'stub', p_rows: [] }],
+            // G21.api
+            ['gym_programme_templates_v1', { p_gym: gymA }],
+            ['gym_programme_template_v1', { p_gym: gymA, p_template: randomUUID() }],
+            ['gym_offers_v1', { p_gym: gymA }],
+            [
+              'gym_offer_preview_staff_v1',
+              { p_gym: gymA, p_member: randomUUID(), p_template: randomUUID(), p_version: 1 },
+            ],
           ];
           for (const [name, args] of reads) {
             const out = await h.rpc(name, args, user.token);
@@ -681,6 +689,12 @@ export async function suite({ h, check, target, options }) {
         'gym_renewal_reminders_v1',
         'gym_alert_sweep_v1',
         'gym_renewal_sweep_v1',
+        // G21.api: the offer routes also refuse a caller with no session.
+        'gym_programme_command_v1',
+        'gym_programme_templates_v1',
+        'gym_programme_template_v1',
+        'gym_offers_v1',
+        'gym_offer_preview_staff_v1',
       ];
       for (const name of names) {
         const out = await h.rpc(name, rpcArgs(name));
@@ -1080,6 +1094,14 @@ export async function suite({ h, check, target, options }) {
           'gym_coverage_v1',
           'gym_renewal_reminders_v1',
           'gym_renewal_sweep_v1',
+          // G21.api: covered by their own per-role, tenant and privacy checks in verify-gym-offers.mjs and verify-gym-offer-privacy.mjs.
+          'gym_programme_command_v1',
+          'gym_programme_templates_v1',
+          'gym_programme_template_v1',
+          'gym_offers_v1',
+          'gym_offer_preview_staff_v1',
+          'gym_offer_accept_v1',
+          'gym_offer_decline_v1',
         ];
         assert.deepEqual(
           functions.stdout.trim().split('\n').sort(),

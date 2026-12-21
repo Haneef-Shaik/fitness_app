@@ -36,8 +36,7 @@ const PORTS = {
 /** Any port setting in the shared stack's 553xx range, mapped or not. */
 const SHARED_PORT = /^\s*\w*port\s*=\s*553\d\d\b/m;
 /** A port in another disposable replay's range: 564xx up to 619xx, or 644xx up to 649xx (the G18.api to G20.api replays). */
-const OTHER_REPLAY_PORT =
-  /^\s*\w*port\s*=\s*(?:(?:56[4-9]|5[7-9]\d|60\d|61\d)\d\d|64[4-9]\d\d)\b/m;
+const OTHER_REPLAY_PORT = /^\s*\w*port\s*=\s*(?:(?:56[4-9]|5[7-9]\d|60\d|61\d)\d\d|64[4-9]\d\d)\b/m;
 const EXCLUDED =
   'imgproxy,edge-runtime,studio,logflare,vector,supavisor,realtime,storage-api,postgres-meta';
 
@@ -112,9 +111,14 @@ export const G21_SUITES = [
   ['scripts/backend/verify-gym-visit-history.mjs', G21_API_URL],
   ['scripts/backend/verify-gym-visit-eligibility.mjs', G21_API_URL],
   // MB-2 programme and schedule suites and the MB-7 export and erasure suites: a member-owned copy is a programme, so it joins both.
-  ...['verify-plans', 'verify-schedule', 'verify-snapshots', 'verify-plans-guards', 'verify-account', 'verify-erasure'].map(
-    (name) => [`scripts/backend/${name}.mjs`, G21_API_URL],
-  ),
+  ...[
+    'verify-plans',
+    'verify-schedule',
+    'verify-snapshots',
+    'verify-plans-guards',
+    'verify-account',
+    'verify-erasure',
+  ].map((name) => [`scripts/backend/${name}.mjs`, G21_API_URL]),
   ['scripts/backend/verify-gym-offers.mjs', G21_API_URL],
   ['scripts/backend/verify-gym-offer-privacy.mjs', G21_API_URL],
 ];

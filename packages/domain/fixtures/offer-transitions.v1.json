@@ -1,0 +1,19 @@
+{
+  "fixture": "offer-transitions",
+  "fixtureVersion": 1,
+  "source": "PRD 16.2: a decision is final, a repeat of the same decision is a harmless duplicate, the gym withdraws only a pending offer and can never revoke an accepted copy. One file drives packages/domain/src/gymOffers.test.ts and scripts/backend/verify-gym-offers.mjs; the server (supabase/migrations/20261225090100_g21_offer_routes.sql) is the authority.",
+  "rows": [
+    { "from": "pending", "action": "accept", "ok": true, "status": "accepted", "duplicate": false },
+    { "from": "pending", "action": "decline", "ok": true, "status": "declined", "duplicate": false },
+    { "from": "pending", "action": "withdraw", "ok": true, "status": "withdrawn", "duplicate": false },
+    { "from": "accepted", "action": "accept", "ok": true, "status": "accepted", "duplicate": true },
+    { "from": "accepted", "action": "decline", "ok": false, "hint": "already_accepted" },
+    { "from": "accepted", "action": "withdraw", "ok": false, "hint": "already_accepted" },
+    { "from": "declined", "action": "accept", "ok": false, "hint": "already_declined" },
+    { "from": "declined", "action": "decline", "ok": true, "status": "declined", "duplicate": true },
+    { "from": "declined", "action": "withdraw", "ok": false, "hint": "already_declined" },
+    { "from": "withdrawn", "action": "accept", "ok": false, "hint": "offer_withdrawn" },
+    { "from": "withdrawn", "action": "decline", "ok": false, "hint": "offer_withdrawn" },
+    { "from": "withdrawn", "action": "withdraw", "ok": true, "status": "withdrawn", "duplicate": true }
+  ]
+}

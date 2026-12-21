@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { invokedDirectly } from './local-stack.mjs';
 import { brief, runSuite } from './identity-harness.mjs';
@@ -64,7 +65,12 @@ export async function suite({ h, check, options }) {
     const adult = async (name, gymId = gym, by = owner) =>
       linkedAdult(h, sql, by, gymId, notices, name);
     // The content of one version: what must never change once saved (the head's latestVersion and position may).
-    const content = (d) => ({ version: d.version, name: d.name, description: d.description, days: d.days });
+    const content = (d) => ({
+      version: d.version,
+      name: d.name,
+      description: d.description,
+      days: d.days,
+    });
     const count = (table, where) => Number(sql(`select count(*) from ${table} where ${where}`));
     const versionRows = (templateId) =>
       count('private.gym_programme_template_versions', `template_id='${templateId}'`);
@@ -112,7 +118,12 @@ export async function suite({ h, check, options }) {
             days: Array.from({ length: 15 }, (_, i) => dayDraft(`Day ${i}`)),
           },
           'too many exercises in a day': {
-            days: [dayDraft('Big', Array.from({ length: 31 }, () => rxDraft()))],
+            days: [
+              dayDraft(
+                'Big',
+                Array.from({ length: 31 }, () => rxDraft()),
+              ),
+            ],
           },
           'blank name': { name: '   ' },
           'long name': { name: 'x'.repeat(101) },
@@ -147,12 +158,16 @@ export async function suite({ h, check, options }) {
           const out = await progCmd(h, owner, gym, 'template.save', body);
           assert.equal(out.status, 422, `${what}: ${brief(out)}`);
           if (body.templateId !== 'nope')
-            assert.equal(count('private.gym_programme_templates', `id='${body.templateId}'`), 0, what);
+            assert.equal(
+              count('private.gym_programme_templates', `id='${body.templateId}'`),
+              0,
+              what,
+            );
         }
       },
     );
     await check(
-      'template.save: a template uses catalogue exercises only; the owner\'s own custom exercise is refused and leaks nothing',
+      "template.save: a template uses catalogue exercises only; the owner's own custom exercise is refused and leaks nothing",
       async () => {
         const custom = randomUUID();
         ok(
@@ -186,7 +201,10 @@ export async function suite({ h, check, options }) {
         };
         v2 = ok(await progCmd(h, owner, gym, 'template.save', body), 'v2');
         assert.equal(v2.version, 2);
-        assert.deepEqual(content(ok(await templateOf(h, owner, gym, first.templateId, 1), 'v1 again')), v1);
+        assert.deepEqual(
+          content(ok(await templateOf(h, owner, gym, first.templateId, 1), 'v1 again')),
+          v1,
+        );
         const head = ok(await templateOf(h, owner, gym, first.templateId), 'head');
         assert.equal(head.version, 2);
         assert.equal(head.latestVersion, 2);
@@ -194,7 +212,11 @@ export async function suite({ h, check, options }) {
         const stale = await progCmd(h, owner, gym, 'template.save', { ...body, baseVersion: 1 });
         assert.deepEqual(refusal(stale), { status: 409, hint: 'version_changed' });
         const alien = await progCmd(h, owner, gym, 'template.save', { ...body, baseVersion: 0 });
-        assert.equal(alien.status, 409, 'creating over an existing template id is a conflict');
+        assert.deepEqual(
+          refusal(alien),
+          { status: 409, hint: 'template_exists' },
+          'creating over an existing template id is a conflict',
+        );
         assert.equal(versionRows(first.templateId), 2);
         assert.equal(
           (await templateOf(h, owner, gym, first.templateId, 9)).status,
@@ -262,7 +284,10 @@ export async function suite({ h, check, options }) {
         const all = ok(await templates(h, owner, gym), 'list');
         const ids = all.map((x) => x.id);
         const target = ids.at(-1);
-        ok(await progCmd(h, owner, gym, 'template.move', { templateId: target, position: 0 }), 'move');
+        ok(
+          await progCmd(h, owner, gym, 'template.move', { templateId: target, position: 0 }),
+          'move',
+        );
         const after = ok(await templates(h, owner, gym), 'list after');
         assert.equal(after[0].id, target);
         assert.deepEqual(
@@ -271,7 +296,8 @@ export async function suite({ h, check, options }) {
         );
         for (const position of [-1, 999, 'x', 1.5])
           assert.equal(
-            (await progCmd(h, owner, gym, 'template.move', { templateId: target, position })).status,
+            (await progCmd(h, owner, gym, 'template.move', { templateId: target, position }))
+              .status,
             422,
             String(position),
           );
@@ -347,7 +373,10 @@ export async function suite({ h, check, options }) {
       'offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template',
       async () => {
         const m = await adult('Eligible member');
-        const prev = ok(await offerPreview(h, owner, gym, m.memberId, first.templateId, 1), 'preview');
+        const prev = ok(
+          await offerPreview(h, owner, gym, m.memberId, first.templateId, 1),
+          'preview',
+        );
         assert.equal(prev.eligible, true);
         assert.deepEqual(prev.blockers, []);
         assert.equal(prev.gymName, 'Disposable tenancy fixture');
@@ -386,7 +415,8 @@ export async function suite({ h, check, options }) {
         // age unknown and archived
         sql(`update public.gym_members set age_status='unknown' where id='${m.memberId}'`);
         assert.deepEqual(
-          ok(await offerPreview(h, owner, gym, m.memberId, first.templateId, 1), 'unknown age').blockers,
+          ok(await offerPreview(h, owner, gym, m.memberId, first.templateId, 1), 'unknown age')
+            .blockers,
           ['not_adult'],
         );
         assert.deepEqual(
@@ -404,7 +434,8 @@ export async function suite({ h, check, options }) {
           `update public.gym_members set age_status='adult', archived=true where id='${m.memberId}'`,
         );
         assert.deepEqual(
-          ok(await offerPreview(h, owner, gym, m.memberId, first.templateId, 1), 'archived').blockers,
+          ok(await offerPreview(h, owner, gym, m.memberId, first.templateId, 1), 'archived')
+            .blockers,
           ['member_archived'],
         );
         sql(`update public.gym_members set archived=false where id='${m.memberId}'`);
@@ -420,12 +451,13 @@ export async function suite({ h, check, options }) {
           refusal(await progCmd(h, owner, gym, 'offer.send', { ...body, offerId: randomUUID() })),
           { status: 409, hint: 'offer_pending' },
         );
+        assert.deepEqual(refusal(await progCmd(h, owner, gym, 'offer.send', body)), {
+          status: 409,
+          hint: 'offer_id_used',
+        });
         assert.deepEqual(
-          refusal(await progCmd(h, owner, gym, 'offer.send', body)),
-          { status: 409, hint: 'offer_id_used' },
-        );
-        assert.deepEqual(
-          ok(await offerPreview(h, owner, gym, m.memberId, first.templateId, 1), 'pending').blockers,
+          ok(await offerPreview(h, owner, gym, m.memberId, first.templateId, 1), 'pending')
+            .blockers,
           ['offer_pending'],
         );
         // another template, an unknown version and foreign ids
@@ -560,7 +592,12 @@ export async function suite({ h, check, options }) {
         assert.equal(out.status, 'accepted');
         assert.equal(out.duplicate, false);
         copyId = out.programmeId;
-        assert.deepEqual(Object.keys(out).sort(), ['duplicate', 'offerId', 'programmeId', 'status']);
+        assert.deepEqual(Object.keys(out).sort(), [
+          'duplicate',
+          'offerId',
+          'programmeId',
+          'status',
+        ]);
         const copy = (await programmesOf(h, acUser)).find((p) => p.id === copyId);
         assert.ok(copy, 'the member reads the copy');
         assert.equal(copy.name, 'AC26 template');
@@ -579,7 +616,10 @@ export async function suite({ h, check, options }) {
         );
         const head = ok(await templateOf(h, owner, gym, tpl.templateId), 'head');
         assert.equal(head.version, 2, 'the template now reads v2');
-        assert.deepEqual(content(ok(await templateOf(h, owner, gym, tpl.templateId, 1), 'v1 later')), v1);
+        assert.deepEqual(
+          content(ok(await templateOf(h, owner, gym, tpl.templateId, 1), 'v1 later')),
+          v1,
+        );
         const entry = ok(await offersOf(h, owner, gym, ac.memberId), 'status').find(
           (o) => o.id === ac26Offer,
         );
@@ -628,15 +668,12 @@ export async function suite({ h, check, options }) {
         assert.equal(count('public.programmes', `owner_id='${m.user.id}'`), 1);
       },
     );
-    await check(
-      'AC26: the database itself refuses a second copy for one offer',
-      async () => {
-        const text = sql.fails(
-          `insert into private.gym_programme_copies(offer_id,owner_id,programme_id,gym_id,gym_name,template_id,template_name,template_version) select offer_id,owner_id,programme_id,gym_id,gym_name,template_id,template_name,template_version from private.gym_programme_copies where offer_id='${ac26Offer}'`,
-        );
-        assert.match(text, /duplicate key|unique/i);
-      },
-    );
+    await check('AC26: the database itself refuses a second copy for one offer', async () => {
+      const text = sql.fails(
+        `insert into private.gym_programme_copies(offer_id,owner_id,programme_id,gym_id,gym_name,template_id,template_name,template_version) select offer_id,owner_id,'${mineId}'::uuid,gym_id,gym_name,template_id,template_name,template_version from private.gym_programme_copies where offer_id='${ac26Offer}'`,
+      );
+      assert.match(text, /duplicate key|unique/i);
+    });
     await check(
       'accept and withdraw race: whichever wins, the offer is either accepted with one copy or withdrawn with none',
       async () => {
@@ -681,10 +718,10 @@ export async function suite({ h, check, options }) {
           status: 409,
           hint: 'already_declined',
         });
-        assert.deepEqual(
-          refusal(await progCmd(h, owner, gym, 'offer.withdraw', { offerId: o1 })),
-          { status: 409, hint: 'already_declined' },
-        );
+        assert.deepEqual(refusal(await progCmd(h, owner, gym, 'offer.withdraw', { offerId: o1 })), {
+          status: 409,
+          hint: 'already_declined',
+        });
         assert.equal(count('private.gym_programme_copies', `offer_id='${o1}'`), 0);
         // a declined offer can be offered again (a new offer id)
         const o2 = await sendOffer(h, owner, gym, m.memberId, t.templateId, 1);
@@ -695,7 +732,10 @@ export async function suite({ h, check, options }) {
           ok(await progCmd(h, owner, gym, 'offer.withdraw', { offerId: o2 }), 'withdraw again'),
           w,
         );
-        assert.deepEqual(refusal(await accept(h, user, o2)), { status: 409, hint: 'offer_withdrawn' });
+        assert.deepEqual(refusal(await accept(h, user, o2)), {
+          status: 409,
+          hint: 'offer_withdrawn',
+        });
         assert.deepEqual(refusal(await decline(h, user, o2)), {
           status: 409,
           hint: 'offer_withdrawn',
@@ -706,11 +746,14 @@ export async function suite({ h, check, options }) {
         // accepted: the gym cannot withdraw, the member cannot decline, and the copy stays
         const o3 = await sendOffer(h, owner, gym, m.memberId, t.templateId, 1);
         const got = ok(await accept(h, user, o3), 'accept');
-        assert.deepEqual(
-          refusal(await progCmd(h, owner, gym, 'offer.withdraw', { offerId: o3 })),
-          { status: 409, hint: 'already_accepted' },
-        );
-        assert.deepEqual(refusal(await decline(h, user, o3)), { status: 409, hint: 'already_accepted' });
+        assert.deepEqual(refusal(await progCmd(h, owner, gym, 'offer.withdraw', { offerId: o3 })), {
+          status: 409,
+          hint: 'already_accepted',
+        });
+        assert.deepEqual(refusal(await decline(h, user, o3)), {
+          status: 409,
+          hint: 'already_accepted',
+        });
         assert.equal(
           (await programmesOf(h, user)).some((p) => p.id === got.programmeId),
           true,
@@ -724,7 +767,51 @@ export async function suite({ h, check, options }) {
           (await progCmd(h, owner, gym, 'offer.withdraw', { offerId: randomUUID() })).status,
           404,
         );
-        assert.equal((await progCmd(h, otherOwner, gymB, 'offer.withdraw', { offerId: o3 })).status, 404);
+        assert.equal(
+          (await progCmd(h, otherOwner, gymB, 'offer.withdraw', { offerId: o3 })).status,
+          404,
+        );
+      },
+    );
+    await check(
+      'the offer state machine matches the shared transition table (packages/domain/fixtures/offer-transitions.v1.json) for every state and action',
+      async () => {
+        const table = JSON.parse(
+          readFileSync(
+            new URL('../../packages/domain/fixtures/offer-transitions.v1.json', import.meta.url),
+            'utf8',
+          ),
+        ).rows;
+        assert.equal(table.length, 12);
+        const t = await saveTemplate(h, owner, gym, { name: 'Transition template' });
+        const m = await adult('Transition member');
+        const user = asMember(m.user);
+        const reach = async (status) => {
+          const offer = await sendOffer(h, owner, gym, m.memberId, t.templateId, 1);
+          if (status === 'accepted') ok(await accept(h, user, offer), 'reach accepted');
+          if (status === 'declined') ok(await decline(h, user, offer), 'reach declined');
+          if (status === 'withdrawn')
+            ok(
+              await progCmd(h, owner, gym, 'offer.withdraw', { offerId: offer }),
+              'reach withdrawn',
+            );
+          return offer;
+        };
+        for (const row of table) {
+          const offer = await reach(row.from);
+          const out =
+            row.action === 'accept'
+              ? await accept(h, user, offer)
+              : row.action === 'decline'
+                ? await decline(h, user, offer)
+                : await progCmd(h, owner, gym, 'offer.withdraw', { offerId: offer });
+          const label = `${row.from} + ${row.action}`;
+          assert.equal(out.ok, row.ok, `${label}: ${brief(out)}`);
+          if (row.ok) {
+            assert.equal(out.data.status, row.status, label);
+            if (row.action !== 'withdraw') assert.equal(out.data.duplicate, row.duplicate, label);
+          } else assert.deepEqual(refusal(out), { status: 409, hint: row.hint }, label);
+        }
       },
     );
     await check(
@@ -738,13 +825,19 @@ export async function suite({ h, check, options }) {
           }),
           'rename',
         );
-        assert.deepEqual(content(ok(await templateOf(h, owner, gym, tpl.templateId, 1), 'v1 after')), before);
+        assert.deepEqual(
+          content(ok(await templateOf(h, owner, gym, tpl.templateId, 1), 'v1 after')),
+          before,
+        );
         assert.equal(
           ok(await templateOf(h, owner, gym, tpl.templateId), 'head').name,
           'AC26 template, edited',
         );
         // archive the template, then unlink
-        ok(await progCmd(h, owner, gym, 'template.archive', { templateId: tpl.templateId }), 'archive');
+        ok(
+          await progCmd(h, owner, gym, 'template.archive', { templateId: tpl.templateId }),
+          'archive',
+        );
         assert.equal(
           (await programmesOf(h, acUser)).find((p) => p.id === copyId)?.name,
           'My renamed copy',
@@ -756,7 +849,8 @@ export async function suite({ h, check, options }) {
         const again = ok(await accept(h, acUser, ac26Offer), 'accept after unlink');
         assert.deepEqual([again.programmeId, again.duplicate], [copyId, true]);
         assert.equal(
-          ok(await sources(h, acUser), 'sources').find((s) => s.programmeId === copyId).templateName,
+          ok(await sources(h, acUser), 'sources').find((s) => s.programmeId === copyId)
+            .templateName,
           'AC26 template',
           'provenance survives with the name it had',
         );
@@ -787,10 +881,19 @@ export async function suite({ h, check, options }) {
         const o2 = await sendOffer(h, otherOwner, g3, m2.memberId, t.templateId, 1);
         const copy = ok(await accept(h, u1, o1), 'accept').programmeId;
         sql(`update public.gyms set offboarded_at=now() where id='${g3}'`);
-        assert.equal((await programmesOf(h, u1)).some((p) => p.id === copy), true);
+        assert.equal(
+          (await programmesOf(h, u1)).some((p) => p.id === copy),
+          true,
+        );
         assert.equal(ok(await accept(h, u1, o1), 'repeat').programmeId, copy);
-        assert.equal(sql(`select status from private.gym_programme_offers where id='${o2}'`), 'withdrawn');
-        assert.deepEqual(refusal(await accept(h, u2, o2)), { status: 409, hint: 'offer_withdrawn' });
+        assert.equal(
+          sql(`select status from private.gym_programme_offers where id='${o2}'`),
+          'withdrawn',
+        );
+        assert.deepEqual(refusal(await accept(h, u2, o2)), {
+          status: 409,
+          hint: 'offer_withdrawn',
+        });
         assert.equal(count('public.programmes', `owner_id='${m2.user.id}'`), 0);
         assert.equal(
           ok(await sources(h, u1), 'sources').some((s) => s.programmeId === copy),
@@ -815,7 +918,7 @@ export async function suite({ h, check, options }) {
       },
     );
     await check(
-      'unlinking withdraws the member\'s pending offers (status only), and the person cannot accept afterwards',
+      "unlinking withdraws the member's pending offers (status only), and the person cannot accept afterwards",
       async () => {
         const t = await saveTemplate(h, owner, gym, { name: 'Unlink template' });
         const m = await adult('Unlink member');
@@ -845,10 +948,95 @@ export async function suite({ h, check, options }) {
         const m = await adult('Late member');
         const user = asMember(m.user);
         const offer = await sendOffer(h, owner, gym, m.memberId, t.templateId, 1);
-        ok(await progCmd(h, owner, gym, 'template.archive', { templateId: t.templateId }), 'archive');
+        ok(
+          await progCmd(h, owner, gym, 'template.archive', { templateId: t.templateId }),
+          'archive',
+        );
         const out = ok(await accept(h, user, offer), 'accept');
         const copy = (await programmesOf(h, user)).find((p) => p.id === out.programmeId);
         assert.equal(copy.name, 'Archive after offer');
+      },
+    );
+
+    await check(
+      'a pending offer is not accepted for an archived register row or a closed gym, even if no sweep has run',
+      async () => {
+        const t = await saveTemplate(h, owner, gym, { name: 'Defence template' });
+        const m = await adult('Archived row member');
+        const user = asMember(m.user);
+        const offer = await sendOffer(h, owner, gym, m.memberId, t.templateId, 1);
+        sql(`update public.gym_members set archived=true where id='${m.memberId}'`);
+        assert.deepEqual(refusal(await accept(h, user, offer)), {
+          status: 409,
+          hint: 'not_linked',
+        });
+        assert.equal(ok(await myOffers(h, user), 'list')[0].available, false);
+        assert.equal(ok(await myOffer(h, user, offer), 'detail').days, null);
+        sql(`update public.gym_members set archived=false where id='${m.memberId}'`);
+        assert.equal(ok(await myOffer(h, user, offer), 'back').days.length, 2);
+        const g4 = await createGym(h, otherOwner, gyms);
+        const t4 = await saveTemplate(h, otherOwner, g4, { name: 'Closed gym template' });
+        const m4 = await adult('Closed gym member', g4, otherOwner);
+        const offer4 = await sendOffer(h, otherOwner, g4, m4.memberId, t4.templateId, 1);
+        sql(`update public.gyms set closed_at=now() where id='${g4}'`);
+        assert.deepEqual(refusal(await accept(h, asMember(m4.user), offer4)), {
+          status: 409,
+          hint: 'gym_offboarded',
+        });
+        assert.equal(count('public.programmes', `owner_id='${m4.user.id}'`), 0);
+      },
+    );
+    await check(
+      'database guards: a decided offer and an offer identity cannot change, versions, events and provenance are append-only, and a second live offer is refused by an index',
+      async () => {
+        const failsWith = (text, pattern) => assert.match(sql.fails(text), pattern, text);
+        failsWith(
+          `update private.gym_programme_offers set status='pending',decided_at=null,reason=null where id='${ac26Offer}'`,
+          /decided offer is final/,
+        );
+        failsWith(
+          `update private.gym_programme_offers set recipient='${owner.id}' where id='${ac26Offer}'`,
+          /keeps its identity/,
+        );
+        failsWith(
+          `update private.gym_programme_template_versions set name='x' where template_id='${tpl.templateId}'`,
+          /append-only/,
+        );
+        failsWith(
+          `delete from private.gym_programme_template_versions where template_id='${tpl.templateId}'`,
+          /append-only/,
+        );
+        // Offers reference the versions, so the database stops a truncate before the trigger can; the events table has no such reference.
+        failsWith(
+          'truncate private.gym_programme_template_versions',
+          /append-only|referenced in a foreign key/,
+        );
+        failsWith(
+          `update private.gym_programme_events set kind='sent' where offer_id='${ac26Offer}'`,
+          /append-only/,
+        );
+        failsWith(
+          `delete from private.gym_programme_events where offer_id='${ac26Offer}'`,
+          /append-only/,
+        );
+        failsWith('truncate private.gym_programme_events', /append-only/);
+        failsWith(
+          `update private.gym_programme_copies set gym_name='x' where offer_id='${ac26Offer}'`,
+          /does not change/,
+        );
+        const t = await saveTemplate(h, owner, gym, { name: 'Index template' });
+        const m = await adult('Index member');
+        const pending = await sendOffer(h, owner, gym, m.memberId, t.templateId, 1);
+        failsWith(
+          `insert into private.gym_programme_offers(id,gym_id,member_id,recipient,template_id,template_version,offered_by) select gen_random_uuid(),gym_id,member_id,recipient,template_id,template_version,offered_by from private.gym_programme_offers where id='${pending}'`,
+          /one_pending|duplicate key/,
+        );
+        assert.equal(count('private.gym_programme_offers', `member_id='${m.memberId}'`), 1);
+        assert.equal(
+          count('private.gym_programme_events', `offer_id='${ac26Offer}'`) >= 2,
+          true,
+          'the sent and accepted events exist',
+        );
       },
     );
 
@@ -865,11 +1053,7 @@ export async function suite({ h, check, options }) {
           await sources(h, raw),
         ])
           assert.equal(out.status, 403, brief(out));
-        for (const name of [
-          'my_gym_offers_v1',
-          'gym_offer_accept_v1',
-          'my_programme_sources_v1',
-        ])
+        for (const name of ['my_gym_offers_v1', 'gym_offer_accept_v1', 'my_programme_sources_v1'])
           assert.equal(
             (await h.rpc(name, { p_offer: aliceOffer, p_gym: null }, undefined)).ok,
             false,

@@ -2834,8 +2834,24 @@ export type Database = {
       gym_my_invites_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       gym_my_visits_v1: { Args: { p_gym: string; p_limit?: number }; Returns: Json };
       gym_offboard_preview_v1: { Args: { p_gym: string }; Returns: Json };
+      gym_offer_accept_v1: { Args: { p_offer: string }; Returns: Json };
+      gym_offer_decline_v1: { Args: { p_offer: string }; Returns: Json };
+      gym_offer_preview_staff_v1: {
+        Args: { p_gym: string; p_member: string; p_template: string; p_version: number };
+        Returns: Json;
+      };
+      gym_offers_v1: {
+        Args: { p_gym: string; p_member?: string; p_status?: string };
+        Returns: Json;
+      };
       gym_poster_command_v1: { Args: { p_command: Json }; Returns: Json };
       gym_poster_v1: { Args: { p_gym: string }; Returns: Json };
+      gym_programme_command_v1: { Args: { p_command: Json }; Returns: Json };
+      gym_programme_template_v1: {
+        Args: { p_gym: string; p_template: string; p_version?: number };
+        Returns: Json;
+      };
+      gym_programme_templates_v1: { Args: { p_archived?: string; p_gym: string }; Returns: Json };
       gym_register_v1: { Args: { p_gym: string; p_query?: Json }; Returns: Json };
       gym_renewal_reminders_v1: { Args: { p_gym: string; p_member?: string }; Returns: Json };
       gym_renewal_sweep_v1: { Args: { p_gym?: string; p_now?: string }; Returns: Json };
@@ -2928,6 +2944,9 @@ export type Database = {
         Returns: Json;
       };
       my_gym_card_v1: { Args: { p_gym: string }; Returns: Json };
+      my_gym_offer_v1: { Args: { p_offer: string }; Returns: Json };
+      my_gym_offers_v1: { Args: { p_gym?: string }; Returns: Json };
+      my_programme_sources_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       my_sessions_v1: {
         Args: Record<PropertyKey, never>;
         Returns: {

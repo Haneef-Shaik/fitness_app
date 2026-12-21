@@ -65,6 +65,7 @@ Expo SDK package `expo` 57.0.34; React Native 0.86.3.
 | `expo-status-bar` | 57.0.1 | RN helper | app |
 | `expo-symbols` | 57.0.3 | 16.4 | app |
 | `expo-system-ui` | 57.0.4 | 16.4 | app |
+| `expo-web-browser` | 57.0.3 | 16.4 | app |
 | `react-native` | 0.86.3 | 15.1 | app |
 | `react-native-gesture-handler` | 3.3.0 | 15.1 | 24 |
 | `react-native-reanimated` | 4.5.1 | 13.4 | app |

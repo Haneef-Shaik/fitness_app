@@ -69,18 +69,19 @@ export function membershipLastIncluded(
   const sameMonth = new Date(candidate).getUTCMonth() === new Date(targetFirst).getUTCMonth();
   const endExclusive = sameMonth
     ? candidate
-    : Date.UTC(
-        new Date(targetFirst).getUTCFullYear(),
-        new Date(targetFirst).getUTCMonth() + 1,
-        1,
-      );
+    : Date.UTC(new Date(targetFirst).getUTCFullYear(), new Date(targetFirst).getUTCMonth() + 1, 1);
   return formatDate(endExclusive - DAY_MS);
 }
 
 /** The four reminder dates of a term from its last included date. */
-export function renewalReminderDates(lastIncluded: string): { offsetDays: RenewalOffset; dueDate: string }[] {
+export function renewalReminderDates(
+  lastIncluded: string,
+): { offsetDays: RenewalOffset; dueDate: string }[] {
   parseDate(lastIncluded);
-  return RENEWAL_OFFSETS.map((offsetDays) => ({ offsetDays, dueDate: shift(lastIncluded, offsetDays) }));
+  return RENEWAL_OFFSETS.map((offsetDays) => ({
+    offsetDays,
+    dueDate: shift(lastIncluded, offsetDays),
+  }));
 }
 
 /** The logical key of a reminder. It names no date, so a moved end date can never make a second message for one that was sent. */
@@ -154,9 +155,13 @@ export function absenceConfidence(input: AbsenceConfidenceInput): AbsenceConfide
   const counts = [input.completeDays, input.partialDays, input.unknownDays, input.priorVisits];
   if (counts.some((n) => !Number.isInteger(n) || n < 0))
     throw new Error('The coverage counts are whole numbers, not negative');
-  if (input.completeDays + input.partialDays + input.unknownDays !== RETENTION_RULES.absenceOpenDays)
+  if (
+    input.completeDays + input.partialDays + input.unknownDays !==
+    RETENTION_RULES.absenceOpenDays
+  )
     throw new Error('The coverage evidence covers seven open dates');
-  if (input.mode === 'partial' && !input.linked) return { considered: false, confidence: null, reasons: [] };
+  if (input.mode === 'partial' && !input.linked)
+    return { considered: false, confidence: null, reasons: [] };
   const reasons: AbsenceConfidenceReason[] = [];
   if (input.mode === 'partial') reasons.push('gym_partial_mode');
   else if (input.completeDays === RETENTION_RULES.absenceOpenDays) reasons.push('capture_complete');
@@ -228,8 +233,10 @@ export function alertOutcomeRefusal(input: {
     !['contacted', 'already_attending', 'plans_to_return'].includes(disposition)
   )
     return 'no_member_confirmation';
-  if (disposition === 'already_attending' && verification === 'verified_absence') return 'contradiction';
-  if (disposition === 'plans_to_return' && verification === 'verified_false_alarm') return 'contradiction';
+  if (disposition === 'already_attending' && verification === 'verified_absence')
+    return 'contradiction';
+  if (disposition === 'plans_to_return' && verification === 'verified_false_alarm')
+    return 'contradiction';
   if (
     disposition === 'plans_to_return' &&
     verification === 'verified_absence' &&
@@ -314,7 +321,9 @@ export const callsSchema = z
     coverage: z
       .object({
         mode: z.enum(['partial', 'complete']),
-        days: z.array(z.object({ date: localDate, state: coverageStateSchema.nullable() }).strict()),
+        days: z.array(
+          z.object({ date: localDate, state: coverageStateSchema.nullable() }).strict(),
+        ),
       })
       .strict(),
     overdueRenewals: z.array(
@@ -338,7 +347,9 @@ export const coverageReadSchema = z
   .object({
     mode: z.enum(['partial', 'complete']),
     days: z.array(
-      z.object({ date: localDate, open: z.boolean(), state: coverageStateSchema.nullable() }).strict(),
+      z
+        .object({ date: localDate, open: z.boolean(), state: coverageStateSchema.nullable() })
+        .strict(),
     ),
   })
   .strict();
@@ -369,7 +380,10 @@ export const renewalRemindersSchema = z
           runAfter: timestamp,
           scheduleVersion: z.number().int().min(1),
           status: z.enum(REMINDER_STATUSES),
-          reason: z.string().regex(/^[A-Z][A-Z0-9_]{1,63}$/).nullable(),
+          reason: z
+            .string()
+            .regex(/^[A-Z][A-Z0-9_]{1,63}$/)
+            .nullable(),
         })
         .strict(),
     ),
@@ -442,13 +456,23 @@ export const alertCommandSchema = z.discriminatedUnion('kind', [
     })
     .strict(),
   z
-    .object({ ...envelope, kind: z.literal('alert.resolve'), payload: z.object({ alertId: id }).strict() })
+    .object({
+      ...envelope,
+      kind: z.literal('alert.resolve'),
+      payload: z.object({ alertId: id }).strict(),
+    })
     .strict(),
 ]);
 export type AlertCommand = z.infer<typeof alertCommandSchema>;
 
 export const alertCommandResultSchema = z.union([
-  z.object({ date: localDate, state: coverageStateSchema, previous: coverageStateSchema.nullable() }).strict(),
+  z
+    .object({
+      date: localDate,
+      state: coverageStateSchema,
+      previous: coverageStateSchema.nullable(),
+    })
+    .strict(),
   z
     .object({
       outcomeId: id,

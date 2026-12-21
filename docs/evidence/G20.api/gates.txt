@@ -1,0 +1,10 @@
+pnpm check: exit 0 (2026-12-21, final tree)
+ℹ tests 325
+ℹ pass 325
+ℹ fail 0
+ℹ  gymRetention.ts       | 100.00 |    98.89 |  100.00 | 
+Exact lines coverage 5543/5664 (97.8637%) meets the threshold of 95%
+Exact branches coverage 1266/1335 (94.8315%) meets the threshold of 92%
+Exact functions coverage 405/414 (97.8261%) meets the threshold of 95%
+node --test scripts/backend/*.test.mjs: # tests 271 # pass 271 # fail 0 
+check-sql-sources: SQL sources verified: 57 migrations (55 unchanged since main@2570d7bf4d8e, 2 new)

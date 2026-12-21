@@ -228,15 +228,24 @@ test('alert commands are strict: no free text, one kind each, ids and codes only
     assert.equal(alertCommandSchema.safeParse({ ...base, ...c }).success, true, c.kind);
   const bad: [string, unknown][] = [
     ['unknown kind', { kind: 'alert.note', payload: {} }],
-    ['a note on an outcome', { kind: 'alert.outcome', payload: { ...good[1]!.payload, note: 'x' } }],
+    [
+      'a note on an outcome',
+      { kind: 'alert.outcome', payload: { ...good[1]!.payload, note: 'x' } },
+    ],
     [
       'a free-text reason on a resolve',
       { kind: 'alert.resolve', payload: { alertId: u(3), reason: 'called' } },
     ],
     ['snooze for no days', { kind: 'alert.snooze', payload: { alertId: u(3), days: 0 } }],
     ['snooze for a year', { kind: 'alert.snooze', payload: { alertId: u(3), days: 365 } }],
-    ['coverage of a bad state', { kind: 'coverage.mark', payload: { date: '2027-02-20', state: 'x' } }],
-    ['coverage of a bad date', { kind: 'coverage.mark', payload: { date: '2027-02-30', state: 'complete' } }],
+    [
+      'coverage of a bad state',
+      { kind: 'coverage.mark', payload: { date: '2027-02-20', state: 'x' } },
+    ],
+    [
+      'coverage of a bad date',
+      { kind: 'coverage.mark', payload: { date: '2027-02-30', state: 'complete' } },
+    ],
     [
       'an outcome with an unknown disposition',
       { kind: 'alert.outcome', payload: { ...good[1]!.payload, disposition: 'ghosted' } },
@@ -287,7 +296,8 @@ test('the read answers are strict and carry no name, number or note', () => {
     false,
   );
   assert.equal(
-    callsSchema.safeParse({ ...calls, absenceHigh: [{ ...alert, phone: '+919000000000' }] }).success,
+    callsSchema.safeParse({ ...calls, absenceHigh: [{ ...alert, phone: '+919000000000' }] })
+      .success,
     false,
   );
   const reminders = {
@@ -383,9 +393,23 @@ test('every real server answer captured from the replay parses under the publish
   const text = JSON.stringify(samples);
   for (const word of ['"name"', '"phone"', '"notes"', '"body"', '"tags"', '"email"'])
     assert.equal(text.includes(word), false, `no ${word} in a sample`);
-  const calls = samples.filter((x) => x.rpc === 'gym_calls_v1').map((x) => x.data as Record<string, unknown[]>);
-  assert.ok(calls.some((d) => (d.absenceHigh ?? []).length > 0), 'a high-confidence absence is sampled');
-  assert.ok(calls.some((d) => (d.absenceLow ?? []).length > 0), 'a low-confidence absence is sampled');
-  assert.ok(calls.some((d) => (d.praise ?? []).length > 0), 'praise is sampled');
-  assert.ok(calls.some((d) => (d.overdueRenewals ?? []).length > 0), 'an overdue renewal is sampled');
+  const calls = samples
+    .filter((x) => x.rpc === 'gym_calls_v1')
+    .map((x) => x.data as Record<string, unknown[]>);
+  assert.ok(
+    calls.some((d) => (d.absenceHigh ?? []).length > 0),
+    'a high-confidence absence is sampled',
+  );
+  assert.ok(
+    calls.some((d) => (d.absenceLow ?? []).length > 0),
+    'a low-confidence absence is sampled',
+  );
+  assert.ok(
+    calls.some((d) => (d.praise ?? []).length > 0),
+    'praise is sampled',
+  );
+  assert.ok(
+    calls.some((d) => (d.overdueRenewals ?? []).length > 0),
+    'an overdue renewal is sampled',
+  );
 });

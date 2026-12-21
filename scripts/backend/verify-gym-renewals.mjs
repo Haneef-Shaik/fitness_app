@@ -41,7 +41,9 @@ import { adminRpc } from './g18-fixtures.mjs';
 // local hour is right for the case at run time. Written BEFORE the migrations (red first): see docs/evidence/G20.api/red.txt.
 
 const read = (name) =>
-  JSON.parse(readFileSync(new URL(`../../packages/domain/fixtures/${name}`, import.meta.url), 'utf8'));
+  JSON.parse(
+    readFileSync(new URL(`../../packages/domain/fixtures/${name}`, import.meta.url), 'utf8'),
+  );
 const SCHEDULE = read('renewal-schedule.v1.json');
 const REMINDER_KEYS = [
   'dueDate',
@@ -259,10 +261,19 @@ export async function suite({ h, check, options }) {
         const list = byOffset(await reminders(gymWin, imp.memberId));
         assert.deepEqual(
           [-7, -3, 0, 3].map((o) => [list[o].status, list[o].reason]),
-          [['skipped', 'PAST_DUE'], ['planned', null], ['planned', null], ['planned', null]],
+          [
+            ['skipped', 'PAST_DUE'],
+            ['planned', null],
+            ['planned', null],
+            ['planned', null],
+          ],
         );
         assert.equal(dispatchOf(sql, key(gymWin, imp, -7)).length, 0);
-        assert.equal((await sweep(gymWin, '2027-05-12T05:00:00Z')).queued, 1, 'D-3 is due and queued');
+        assert.equal(
+          (await sweep(gymWin, '2027-05-12T05:00:00Z')).queued,
+          1,
+          'D-3 is due and queued',
+        );
         assert.equal(dispatchOf(sql, key(gymWin, imp, -7)).length, 0, 'D-7 still never exists');
         assert.equal(dispatchOf(sql, key(gymWin, imp, -3)).length, 1);
       },
@@ -273,13 +284,20 @@ export async function suite({ h, check, options }) {
       'AC10: the due date is the gym-local date, not the UTC date: 00:30 IST on the 24th is the 23rd in UTC and sends nothing for the 23rd',
       async () => {
         const onTime = await endingOn(gymWin, '2027-06-30', 'Midnight on time');
-        assert.equal((await sweep(gymWin, '2027-06-23T05:00:00Z')).queued, 1, '10:30 IST on the 23rd: D-7 is queued');
+        assert.equal(
+          (await sweep(gymWin, '2027-06-23T05:00:00Z')).queued,
+          1,
+          '10:30 IST on the 23rd: D-7 is queued',
+        );
         // A second member is first seen only after midnight gym time: 19:00Z on the 23rd is already the 24th in India.
         const late = await endingOn(gymWin, '2027-06-30', 'Midnight late');
         const crossing = await sweep(gymWin, '2027-06-23T19:00:00Z');
         assert.equal(crossing.queued, 0, 'by UTC it is still the 23rd, but the gym is on the 24th');
         const row = byOffset(await reminders(gymWin, late.memberId))[-7];
-        assert.deepEqual([row.status, row.reason, row.dueDate], ['skipped', 'PAST_DUE', '2027-06-23']);
+        assert.deepEqual(
+          [row.status, row.reason, row.dueDate],
+          ['skipped', 'PAST_DUE', '2027-06-23'],
+        );
         assert.equal(dispatchOf(sql, key(gymWin, late, -7)).length, 0);
         assert.equal(dispatchOf(sql, key(gymWin, onTime, -7)).length, 1);
       },
@@ -296,13 +314,31 @@ export async function suite({ h, check, options }) {
         assert.equal((await sweep(gymNy, '2027-03-14T14:00:00Z')).queued, 1, '10:00:00 EDT');
         const d3 = dispatchOf(sql, key(gymNy, x, 3));
         assert.equal(new Date(d3[0].run_after).toISOString(), '2027-03-14T14:00:00.000Z', 'EDT');
-        assert.equal((await sweep(gymNy, '2027-03-14T22:30:00Z')).queued, 0, '18:30 EDT: nothing new');
+        assert.equal(
+          (await sweep(gymNy, '2027-03-14T22:30:00Z')).queued,
+          0,
+          '18:30 EDT: nothing new',
+        );
+      },
+    );
+    await check(
+      'AC10: a gym in a daylight-saving zone on the fall-back day (7 November 2027): 10:00 EDT is 14:00Z before, 10:00 EST is 15:00Z on the day',
+      async () => {
+        const x = await endingOn(gymNy, '2027-11-07', 'New York fall back');
+        await sweep(gymNy, '2027-10-31T14:00:00Z');
+        const d7 = dispatchOf(sql, key(gymNy, x, -7));
+        assert.equal(new Date(d7[0].run_after).toISOString(), '2027-10-31T14:00:00.000Z', 'EDT');
+        assert.equal((await sweep(gymNy, '2027-11-07T14:59:59Z')).queued, 0, '09:59:59 EST');
+        assert.equal((await sweep(gymNy, '2027-11-07T15:00:00Z')).queued, 1, '10:00:00 EST');
+        const d0 = dispatchOf(sql, key(gymNy, x, 0));
+        assert.equal(new Date(d0[0].run_after).toISOString(), '2027-11-07T15:00:00.000Z', 'EST');
       },
     );
     await check(
       'AC10: the sending window is [09:00, 20:00) gym time, tested at fixed instants in two zones across the clock change',
       async () => {
-        const open = (zone, at) => sql(`select private.renewal_window_open('${zone}','${at}'::timestamptz)`);
+        const open = (zone, at) =>
+          sql(`select private.renewal_window_open('${zone}','${at}'::timestamptz)`);
         for (const [zone, at, want] of [
           ['Asia/Kolkata', '2027-02-21T03:29:59Z', 'f'],
           ['Asia/Kolkata', '2027-02-21T03:30:00Z', 't'],
@@ -366,7 +402,11 @@ export async function suite({ h, check, options }) {
           `select count(*) from private.message_dispatches d join private.message_templates t on t.purpose=d.purpose and t.language=d.template_language and t.version=d.template_version where d.purpose='renewal' and d.logical_key ~ '/renewal/' and t.class<>'utility'`,
         );
         assert.equal(bad, '0');
-        const reminderCount = Number(sql(`select count(*) from private.message_dispatches where purpose='renewal' and logical_key ~ '/renewal/'`));
+        const reminderCount = Number(
+          sql(
+            `select count(*) from private.message_dispatches where purpose='renewal' and logical_key ~ '/renewal/'`,
+          ),
+        );
         assert.ok(reminderCount >= 4, 'control: the sweeps above queued reminders to look at');
         const refused = sql.fails(
           `select private.message_purpose_guard('renewal','marketing','gym_supplied')`,
@@ -394,8 +434,16 @@ export async function suite({ h, check, options }) {
         assert.equal((await sweep(gymLate, noon)).queued, 1);
         await claimAll();
         const k = key(gymLate, x, -7);
-        assert.equal(dispatchOf(sql, k)[0].status, 'queued', 'claimed after 20:00 local: left queued');
+        assert.equal(
+          dispatchOf(sql, k)[0].status,
+          'queued',
+          'claimed after 20:00 local: left queued',
+        );
         assert.equal(captures(sql, k), 0);
+        assert.ok(
+          new Date(dispatchOf(sql, k)[0].run_after) > new Date(),
+          'a deferred reminder leaves the head of the queue, so it cannot starve other messages',
+        );
         const tomorrow = instantAt(sql, addDays(localToday(zoneLate), 1), '12:00', zoneLate);
         await sweep(gymLate, tomorrow);
         const row = dispatchOf(sql, k)[0];
@@ -411,9 +459,15 @@ export async function suite({ h, check, options }) {
         const noon = instantAt(sql, localToday(zoneEarly), '12:00', zoneEarly);
         assert.equal((await sweep(gymEarly, noon)).queued, 1);
         const k = key(gymEarly, x, -7);
-        sql(`update private.message_dispatches set run_after=now()-interval '1 hour' where logical_key='${k}'`);
+        sql(
+          `update private.message_dispatches set run_after=now()-interval '1 hour' where logical_key='${k}'`,
+        );
         await claimAll();
-        assert.equal(dispatchOf(sql, k)[0].status, 'queued', 'local time is before 09:00: left queued');
+        assert.equal(
+          dispatchOf(sql, k)[0].status,
+          'queued',
+          'local time is before 09:00: left queued',
+        );
         assert.equal(captures(sql, k), 0);
       },
     );
@@ -427,11 +481,38 @@ export async function suite({ h, check, options }) {
         const then = instantAt(sql, addDays(localToday(zoneIn), -2), '12:00', zoneIn);
         assert.equal((await sweep(gymIn, then)).queued >= 1, true);
         assert.equal(dispatchOf(sql, k)[0].status, 'queued');
-        sql(`update private.message_dispatches set run_after=now()-interval '1 hour' where logical_key='${k}'`);
+        sql(
+          `update private.message_dispatches set run_after=now()-interval '1 hour' where logical_key='${k}'`,
+        );
         await claimAll();
         const row = dispatchOf(sql, k)[0];
         assert.deepEqual([row.status, row.reason], ['suppressed', 'PAST_DUE']);
         assert.equal(captures(sql, k), 0);
+      },
+    );
+
+    await check(
+      'AC10: the claim gate decides at fixed gym-time instants: 08:59:59 and 20:00:00 wait, 09:00:00 and 19:59:59 send, the next day is past due, the day before waits',
+      async () => {
+        const today = localToday(zoneIn);
+        const x = await endingOn(gymIn, addDays(today, 7), 'Gate edges');
+        await sweep(gymIn, new Date().toISOString());
+        const id = sql(
+          `select id from private.message_dispatches where logical_key='${key(gymIn, x, -7)}'`,
+        );
+        const gate = (date, time) =>
+          sql(
+            `select coalesce(private.renewal_gate('${id}','${instantAt(sql, date, time, zoneIn)}'::timestamptz),'send')`,
+          );
+        for (const [date, time, want] of [
+          [today, '08:59:59', 'DEFER'],
+          [today, '09:00:00', 'send'],
+          [today, '19:59:59', 'send'],
+          [today, '20:00:00', 'DEFER'],
+          [addDays(today, 1), '12:00:00', 'PAST_DUE'],
+          [addDays(today, -1), '12:00:00', 'DEFER'],
+        ])
+          assert.equal(gate(date, time), want, `${date} ${time}`);
       },
     );
 
@@ -527,16 +608,39 @@ export async function suite({ h, check, options }) {
       'AC10: a member who opted out of utility messages, and a register row with no phone, get no reminder (OPTED_OUT, NO_PHONE)',
       async () => {
         const linked = await linkedAdult(h, sql, owner, gymIn, notices, 'Opted out');
-        const mid = await termOf(h, owner, gymIn, linked.memberId, plan30[gymIn], addDays(localToday(zoneIn), -22));
-        ok(await h.rpc('gym_utility_set_v1', { p_gym: gymIn, p_enabled: false }, linked.user.token), 'opt out');
+        const mid = await termOf(
+          h,
+          owner,
+          gymIn,
+          linked.memberId,
+          plan30[gymIn],
+          addDays(localToday(zoneIn), -22),
+        );
+        ok(
+          await h.rpc('gym_utility_set_v1', { p_gym: gymIn, p_enabled: false }, linked.user.token),
+          'opt out',
+        );
         const nophone = await memberWith(h, owner, gymIn, { name: 'No phone', phone: false });
-        const nid = await termOf(h, owner, gymIn, nophone.memberId, plan30[gymIn], addDays(localToday(zoneIn), -22));
+        const nid = await termOf(
+          h,
+          owner,
+          gymIn,
+          nophone.memberId,
+          plan30[gymIn],
+          addDays(localToday(zoneIn), -22),
+        );
         await sweep(gymIn, new Date().toISOString());
         await claimAll();
         const ko = reminderKey(gymIn, linked.memberId, mid, -7);
         const kn = reminderKey(gymIn, nophone.memberId, nid, -7);
-        assert.deepEqual([dispatchOf(sql, ko)[0].status, dispatchOf(sql, ko)[0].reason], ['suppressed', 'OPTED_OUT']);
-        assert.deepEqual([dispatchOf(sql, kn)[0].status, dispatchOf(sql, kn)[0].reason], ['suppressed', 'NO_PHONE']);
+        assert.deepEqual(
+          [dispatchOf(sql, ko)[0].status, dispatchOf(sql, ko)[0].reason],
+          ['suppressed', 'OPTED_OUT'],
+        );
+        assert.deepEqual(
+          [dispatchOf(sql, kn)[0].status, dispatchOf(sql, kn)[0].reason],
+          ['suppressed', 'NO_PHONE'],
+        );
         assert.equal(captures(sql, ko) + captures(sql, kn), 0);
       },
     );
@@ -547,10 +651,13 @@ export async function suite({ h, check, options }) {
         await sweep(gymIn, new Date().toISOString());
         await termOf(h, owner, gymIn, x.memberId, plan30[gymIn], addDays(x.last, 1));
         await sweep(gymIn, new Date().toISOString());
-        const old = (await reminders(gymIn, x.memberId)).filter((r) => r.membershipId === x.membershipId);
+        const old = (await reminders(gymIn, x.memberId)).filter(
+          (r) => r.membershipId === x.membershipId,
+        );
         const map = byOffset(old);
         assert.deepEqual([map[-7].status, map[-7].reason], ['suppressed', 'RENEWED']);
-        for (const o of [-3, 0, 3]) assert.deepEqual([map[o].status, map[o].reason], ['void', 'RENEWED']);
+        for (const o of [-3, 0, 3])
+          assert.deepEqual([map[o].status, map[o].reason], ['void', 'RENEWED']);
         assert.equal(captures(sql, key(gymIn, x, -7)), 0);
       },
     );
@@ -570,15 +677,28 @@ export async function suite({ h, check, options }) {
         'freeze request',
       );
       const pv = ok(
-        await freezeCmd(h, owner, gym, 'approve', { memberId: x.memberId, freezeId, shiftRenewals: false }, { preview: true }),
+        await freezeCmd(
+          h,
+          owner,
+          gym,
+          'approve',
+          { memberId: x.memberId, freezeId, shiftRenewals: false },
+          { preview: true },
+        ),
         'preview',
       );
       ok(
-        await freezeCmd(h, owner, gym, 'approve', { memberId: x.memberId, freezeId, shiftRenewals: false, previewHash: pv.previewHash }),
+        await freezeCmd(h, owner, gym, 'approve', {
+          memberId: x.memberId,
+          freezeId,
+          shiftRenewals: false,
+          previewHash: pv.previewHash,
+        }),
         'approve',
       );
     };
-    const endsOn = (x) => sql(`select ends_on::text from public.gym_memberships where id='${x.membershipId}'`);
+    const endsOn = (x) =>
+      sql(`select ends_on::text from public.gym_memberships where id='${x.membershipId}'`);
     await check(
       'AC36: a freeze that moves the end date reschedules the unsent offsets (new dates, version 2) and leaves the sent one alone',
       async () => {
@@ -588,14 +708,27 @@ export async function suite({ h, check, options }) {
         const k = key(gymIn, x, -7);
         assert.equal(dispatchOf(sql, k)[0].status, 'sent');
         const before = endsOn(x);
-        await approveFreeze(gymIn, x, addDays(localToday(zoneIn), 1), addDays(localToday(zoneIn), 4));
-        const shift = Number(sql(`select (ends_on-'${before}'::date) from public.gym_memberships where id='${x.membershipId}'`));
+        await approveFreeze(
+          gymIn,
+          x,
+          addDays(localToday(zoneIn), 1),
+          addDays(localToday(zoneIn), 4),
+        );
+        const shift = Number(
+          sql(
+            `select (ends_on-'${before}'::date) from public.gym_memberships where id='${x.membershipId}'`,
+          ),
+        );
         assert.ok(shift > 0, 'the freeze moved the end date');
         await sweep(gymIn, new Date().toISOString());
         await sweep(gymIn, new Date().toISOString());
         const map = byOffset(await reminders(gymIn, x.memberId));
         assert.equal(map[-7].status, 'sent');
-        assert.equal(map[-7].lastIncluded, x.last, 'the sent offset keeps the date it was sent for');
+        assert.equal(
+          map[-7].lastIncluded,
+          x.last,
+          'the sent offset keeps the date it was sent for',
+        );
         assert.equal(map[-7].scheduleVersion, 1);
         const newLast = addDays(x.last, shift);
         for (const o of [-3, 0, 3]) {
@@ -615,16 +748,205 @@ export async function suite({ h, check, options }) {
         const k = key(gymIn, x, -7);
         const first = dispatchOf(sql, k)[0];
         assert.equal(first.status, 'queued');
-        await approveFreeze(gymIn, x, addDays(localToday(zoneIn), 1), addDays(localToday(zoneIn), 4));
+        await approveFreeze(
+          gymIn,
+          x,
+          addDays(localToday(zoneIn), 1),
+          addDays(localToday(zoneIn), 4),
+        );
         await sweep(gymIn, new Date().toISOString());
         const rows = dispatchOf(sql, k);
         assert.equal(rows.length, 1);
         assert.equal(rows[0].status, 'queued');
-        assert.ok(new Date(rows[0].run_after) > new Date(), 'the run time moved to the new due date');
-        assert.match(rows[0].body, new RegExp(addDays(x.last, 1).slice(0, 4)));
+        const moved = addDays(endsOn(x), -1);
+        const newDue = addDays(moved, -7);
+        assert.equal(
+          new Date(rows[0].run_after).toISOString(),
+          instantAt(sql, newDue, '10:00', zoneIn),
+          'the run time is 10:00 gym time on the new due date',
+        );
+        const gymName = sql(`select name from public.gyms where id='${gymIn}'`);
+        const words = new Date(`${moved}T12:00:00Z`).toLocaleDateString('en-GB', {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+          timeZone: 'UTC',
+        });
+        assert.equal(
+          rows[0].body,
+          `Your ${gymName} membership runs to ${words}. Please renew at the front desk to keep your place.`,
+          'the message was written again for the new last included date',
+        );
         await claimAll();
         assert.equal(captures(sql, k), 0, 'not due yet: nothing is sent');
         assert.equal(byOffset(await reminders(gymIn, x.memberId))[-7].scheduleVersion, 2);
+      },
+    );
+
+    await check(
+      'AC36: an offset skipped because its day had passed follows a moved end date and is planned again for its new day (version 2)',
+      async () => {
+        const x = await endingOn(gymIn, addDays(localToday(zoneIn), 6), 'Skipped then moved');
+        await sweep(gymIn, new Date().toISOString());
+        const before = byOffset(await reminders(gymIn, x.memberId));
+        assert.deepEqual(
+          [before[-7].status, before[-7].reason],
+          ['skipped', 'PAST_DUE'],
+          'first seen late: D-7 had passed',
+        );
+        const was = endsOn(x);
+        await approveFreeze(
+          gymIn,
+          x,
+          addDays(localToday(zoneIn), 1),
+          addDays(localToday(zoneIn), 6),
+        );
+        const shift = Number(
+          sql(
+            `select (ends_on-'${was}'::date) from public.gym_memberships where id='${x.membershipId}'`,
+          ),
+        );
+        assert.ok(
+          shift >= 2,
+          'the freeze moved the end date by enough to put D-7 back in the future',
+        );
+        await sweep(gymIn, new Date().toISOString());
+        const after = byOffset(await reminders(gymIn, x.memberId));
+        const newLast = addDays(x.last, shift);
+        assert.deepEqual(
+          [after[-7].status, after[-7].reason],
+          ['planned', null],
+          'D-7 is due again, in the future',
+        );
+        assert.equal(after[-7].dueDate, addDays(newLast, -7));
+        assert.ok(after[-7].dueDate > localToday(zoneIn));
+        assert.equal(after[-7].scheduleVersion, 2);
+      },
+    );
+    await check(
+      'AC10: the sweep plans a term only from 7 days before its last included date until 3 days after: 8 days out and 4 days back have no reminders',
+      async () => {
+        const today = localToday(zoneIn);
+        const spans = [
+          [8, 0],
+          [7, 4],
+          [-3, 4],
+          [-4, 0],
+        ];
+        const made = [];
+        for (const [ahead] of spans)
+          made.push(await endingOn(gymIn, addDays(today, ahead), `Horizon ${ahead}`));
+        await sweep(gymIn, new Date().toISOString());
+        const counts = [];
+        for (const x of made) counts.push((await reminders(gymIn, x.memberId)).length);
+        assert.deepEqual(
+          counts,
+          spans.map(([, n]) => n),
+        );
+        const edge = byOffset(await reminders(gymIn, made[2].memberId));
+        assert.deepEqual(
+          [edge[3].dueDate, edge[3].status],
+          [today, 'queued'],
+          'D+3 of a term that ended 3 days ago is due today',
+        );
+      },
+    );
+    await check(
+      'AC10: a message the adapter refuses is recorded on the reminder (void MESSAGE_REFUSED) and does not stop the sweep',
+      async () => {
+        const x = await endingOn(gymIn, addDays(localToday(zoneIn), 7), 'Refused');
+        const y = await endingOn(gymIn, addDays(localToday(zoneIn), 7), 'Refused too');
+        sql(`update private.message_templates set active=false where purpose='renewal'`);
+        let out;
+        try {
+          out = await sweep(gymIn, new Date().toISOString());
+        } finally {
+          sql(`update private.message_templates set active=true where purpose='renewal'`);
+        }
+        assert.ok(out.refused >= 2, 'both refusals were counted');
+        for (const m of [x, y]) {
+          const r = byOffset(await reminders(gymIn, m.memberId))[-7];
+          assert.deepEqual([r.status, r.reason], ['void', 'MESSAGE_REFUSED']);
+        }
+        assert.equal(dispatchOf(sql, key(gymIn, x, -7)).length, 0, 'nothing was queued');
+      },
+    );
+    await check(
+      'AC10: an archived member is voided by the sweep itself on the due day (void ARCHIVED), inside the window, and nothing is queued',
+      async () => {
+        const x = await endingOn(gymIn, addDays(localToday(zoneIn), 7), 'Archived before queue');
+        await sweep(gymIn, instantAt(sql, localToday(zoneIn), '08:00', zoneIn));
+        assert.equal(
+          byOffset(await reminders(gymIn, x.memberId))[-7].status,
+          'planned',
+          'planned before 10:00',
+        );
+        sql(`update public.gym_members set archived=true where id='${x.memberId}'`);
+        await sweep(gymIn, instantAt(sql, localToday(zoneIn), '12:00', zoneIn));
+        const r = byOffset(await reminders(gymIn, x.memberId))[-7];
+        assert.deepEqual([r.status, r.reason], ['void', 'ARCHIVED']);
+        assert.equal(dispatchOf(sql, key(gymIn, x, -7)).length, 0);
+      },
+    );
+    await check(
+      'AC10: a reminder whose end date moved after it was queued is held at the claim, not sent for the old date, until a sweep moves it',
+      async () => {
+        const x = await endingOn(gymIn, addDays(localToday(zoneIn), 7), 'Stale date');
+        await sweep(gymIn, new Date().toISOString());
+        const k = key(gymIn, x, -7);
+        assert.equal(dispatchOf(sql, k)[0].status, 'queued');
+        await approveFreeze(
+          gymIn,
+          x,
+          addDays(localToday(zoneIn), 1),
+          addDays(localToday(zoneIn), 4),
+        );
+        await claimAll();
+        assert.equal(dispatchOf(sql, k)[0].status, 'queued', 'held, not sent and not suppressed');
+        assert.equal(captures(sql, k), 0);
+        await sweep(gymIn, new Date().toISOString());
+        assert.equal(byOffset(await reminders(gymIn, x.memberId))[-7].scheduleVersion, 2);
+      },
+    );
+    await check(
+      'AC10: a phone number changed or cleared after the reminder was queued is not sent to the old number (PHONE_CHANGED)',
+      async () => {
+        const changed = await endingOn(gymIn, addDays(localToday(zoneIn), 7), 'Phone changed');
+        const cleared = await endingOn(gymIn, addDays(localToday(zoneIn), 7), 'Phone cleared');
+        await sweep(gymIn, new Date().toISOString());
+        sql(`update public.gym_members set phone='+919123456780' where id='${changed.memberId}'`);
+        sql(`update public.gym_members set phone=null where id='${cleared.memberId}'`);
+        await claimAll();
+        for (const m of [changed, cleared]) {
+          const row = dispatchOf(sql, key(gymIn, m, -7))[0];
+          assert.deepEqual([row.status, row.reason], ['suppressed', 'PHONE_CHANGED']);
+          assert.equal(captures(sql, key(gymIn, m, -7)), 0);
+        }
+      },
+    );
+    await check(
+      'AC10: one gym that fails does not stop the sweep of the others: the failure is counted, and the other gyms are still swept',
+      async () => {
+        const x = await endingOn(
+          gymWin,
+          addDays(localToday('Asia/Kolkata'), 7),
+          'Other gym member',
+        );
+        sql(`update public.gyms set timezone='Not/AZone' where id='${gymNy}'`);
+        let out;
+        try {
+          out = ok(
+            await adminRpc(h, 'gym_renewal_sweep_v1', {
+              p_now: new Date().toISOString(),
+              p_gym: null,
+            }),
+            'fleet sweep',
+          );
+        } finally {
+          sql(`update public.gyms set timezone='America/New_York' where id='${gymNy}'`);
+        }
+        assert.ok(out.failedGyms >= 1, 'the broken gym is counted');
+        assert.ok(byOffset(await reminders(gymWin, x.memberId))[-7], 'the other gym was swept');
       },
     );
 
@@ -633,7 +955,9 @@ export async function suite({ h, check, options }) {
       'the reminder list is for the owner and a manager only, carries no name, number or text, and a sweep is a service-role call',
       async () => {
         const { memberId } = await memberWith(h, owner, gymFin, { name: 'SENTINEL-NAME-RENEWAL' });
-        const phoneDigits = sql(`select substr(phone,4) from public.gym_members where id='${memberId}'`);
+        const phoneDigits = sql(
+          `select substr(phone,4) from public.gym_members where id='${memberId}'`,
+        );
         await termOf(h, owner, gymFin, memberId, planMonth, '2027-08-31');
         await sweep(gymFin, '2027-09-23T05:00:00Z');
         for (const who of [owner, manager]) {
@@ -646,18 +970,38 @@ export async function suite({ h, check, options }) {
           assert.deepEqual(Object.keys(out), ['reminders']);
         }
         assert.equal((await remindersOf(h, desk, gymFin, memberId)).status, 403);
+        assert.equal(
+          (await remindersOf(h, owner, gymFin, randomUUID())).status,
+          404,
+          'a member id that is not in this gym',
+        );
         assert.equal((await remindersOf(h, stranger, gymFin, memberId)).status, 404);
         const linked = await linkedAdult(h, sql, owner, gymFin, notices, 'Member reader');
-        assert.ok([403, 404].includes((await remindersOf(h, linked.user, gymFin, linked.memberId)).status));
+        assert.ok(
+          [403, 404].includes((await remindersOf(h, linked.user, gymFin, linked.memberId)).status),
+        );
         for (const user of [owner, manager, stranger])
           assert.equal(
-            (await h.rpc('gym_renewal_sweep_v1', { p_now: '2027-09-23T05:00:00Z', p_gym: gymFin }, user.token)).status,
+            (
+              await h.rpc(
+                'gym_renewal_sweep_v1',
+                { p_now: '2027-09-23T05:00:00Z', p_gym: gymFin },
+                user.token,
+              )
+            ).status,
             403,
             'a signed-in user cannot run the sweep',
           );
-        assert.notEqual(
-          (await h.call('/rest/v1/rpc/gym_renewal_sweep_v1', { method: 'POST', body: { p_gym: gymFin } })).status,
-          200,
+        assert.ok(
+          [401, 403].includes(
+            (
+              await h.call('/rest/v1/rpc/gym_renewal_sweep_v1', {
+                method: 'POST',
+                body: { p_gym: gymFin },
+              })
+            ).status,
+          ),
+          'an anonymous caller is refused',
         );
       },
     );

@@ -1,0 +1,266 @@
+CAUGHT renewal-due-from-exclusive-end (renewals): the reminder date counts from the last INCLUDED date, one day before the stored exclusive end
+    not ok - AC36: the reminder dates follow the finance rule for every fixture term (31 January to 28 February included, a leap day, a year end)
+    not ok - AC36: a monthly term sold on 31 January 2027 is valid through 28 February (stored end 1 March); the reminders are planned for 21 Feb, 25 Feb, 28 Feb and 3 Mar
+    not ok - AC10: one logical dispatch per due key: the same sweep twice, and the next day, queue the D-7 reminder once, at 10:00 gym time
+    ... and 27 more failing checks
+CAUGHT window-opens-at-0800 (renewals): nothing may be sent before 09:00 gym time
+    not ok - AC10: the sending window is [09:00, 20:00) gym time, tested at fixed instants in two zones across the clock change
+    not ok - AC10: the claim gate decides at fixed gym-time instants: 08:59:59 and 20:00:00 wait, 09:00:00 and 19:59:59 send, the next day is past due, the day before waits
+CAUGHT window-closes-at-2100 (renewals): nothing may be sent from 20:00 gym time
+    not ok - AC10: the sending window is [09:00, 20:00) gym time, tested at fixed instants in two zones across the clock change
+    not ok - AC10: the claim gate decides at fixed gym-time instants: 08:59:59 and 20:00:00 wait, 09:00:00 and 19:59:59 send, the next day is past due, the day before waits
+CAUGHT window-end-inclusive (renewals): 20:00:00 itself is outside the window
+    not ok - AC10: the sending window is [09:00, 20:00) gym time, tested at fixed instants in two zones across the clock change
+    not ok - AC10: the claim gate decides at fixed gym-time instants: 08:59:59 and 20:00:00 wait, 09:00:00 and 19:59:59 send, the next day is past due, the day before waits
+CAUGHT sweep-queues-before-ten (renewals): a reminder is queued from 10:00 gym time on the due date
+    not ok - AC10: the reminder is queued from 10:00 to just before 20:00 gym time (Asia/Kolkata), not at 09:59:59 and not at 20:00:00
+    not ok - AC10: a reminder missed for the whole window is skipped, never sent late (the next day marks it skipped)
+    not ok - AC10: a gym in a daylight-saving zone (America/New_York): 10:00 EST is 15:00Z, 10:00 EDT on 14 March 2027 is 14:00Z
+    ... and 2 more failing checks
+CAUGHT sweep-queues-at-evening (renewals): a reminder is not queued from 20:00 gym time
+    not ok - AC10: the reminder is queued from 10:00 to just before 20:00 gym time (Asia/Kolkata), not at 09:59:59 and not at 20:00:00
+    not ok - AC10: a reminder missed for the whole window is skipped, never sent late (the next day marks it skipped)
+CAUGHT sweep-day-is-utc (renewals): the due date is a gym-local date
+    not ok - AC10: the due date is the gym-local date, not the UTC date: 00:30 IST on the 24th is the 23rd in UTC and sends nothing for the 23rd
+    not ok - AC10: an archived member is voided by the sweep itself on the due day (void ARCHIVED), inside the window, and nothing is queued
+CAUGHT claim-gate-not-called (renewals): the claim must hold a reminder outside the window
+    not ok - AC10: a reminder queued earlier is not sent after 20:00 gym time, and the next day it is suppressed, not sent late
+    not ok - AC10: a reminder is not sent before 09:00 gym time even when its run time has passed
+    not ok - AC10: a reminder nobody claimed on its day is suppressed at the claim of a later day (PAST_DUE), even inside the window, and nothing is sent
+    ... and 4 more failing checks
+CAUGHT gate-window-not-checked (renewals): a reminder claimed before 09:00 gym time stays queued
+    not ok - AC10: a reminder queued earlier is not sent after 20:00 gym time, and the next day it is suppressed, not sent late
+    not ok - AC10: a reminder is not sent before 09:00 gym time even when its run time has passed
+    not ok - AC10: the claim gate decides at fixed gym-time instants: 08:59:59 and 20:00:00 wait, 09:00:00 and 19:59:59 send, the next day is past due, the day before waits
+CAUGHT gate-past-due-sent (renewals): a reminder is never sent on a later day
+    not ok - AC10: a reminder nobody claimed on its day is suppressed at the claim of a later day (PAST_DUE), even inside the window, and nothing is sent
+    not ok - AC10: the claim gate decides at fixed gym-time instants: 08:59:59 and 20:00:00 wait, 09:00:00 and 19:59:59 send, the next day is past due, the day before waits
+CAUGHT claim-defer-suppresses (renewals): a deferred reminder stays queued for its window, it is not suppressed
+    not ok - AC10: a reminder queued earlier is not sent after 20:00 gym time, and the next day it is suppressed, not sent late
+    not ok - AC10: a reminder is not sent before 09:00 gym time even when its run time has passed
+    not ok - AC10: a reminder whose end date moved after it was queued is held at the claim, not sent for the old date, until a sweep moves it
+CAUGHT claim-defer-keeps-head (renewals): a deferred reminder leaves the head of the queue
+    not ok - AC10: a reminder queued earlier is not sent after 20:00 gym time, and the next day it is suppressed, not sent late
+CAUGHT gate-stale-date-sent (renewals): a reminder for an old end date is held, never sent
+    not ok - AC10: a reminder whose end date moved after it was queued is held at the claim, not sent for the old date, until a sweep moves it
+CAUGHT gate-phone-not-rechecked (renewals): a changed number is not sent to the old one
+    not ok - AC10: a phone number changed or cleared after the reminder was queued is not sent to the old number (PHONE_CHANGED)
+CAUGHT sweep-refusal-not-recorded (renewals): a refused message is recorded, not dropped
+    not ok - AC10: a message the adapter refuses is recorded on the reminder (void MESSAGE_REFUSED) and does not stop the sweep
+CAUGHT sweep-archived-queued (renewals): an archived member is voided at the sweep
+    not ok - AC10: an archived member is voided by the sweep itself on the due day (void ARCHIVED), inside the window, and nothing is queued
+CAUGHT sweep-skipped-not-replanned (renewals): a skipped offset follows a moved end date
+    not ok - AC36: an offset skipped because its day had passed follows a moved end date and is planned again for its new day (version 2)
+CAUGHT sweep-horizon-too-wide (renewals): the planning horizon
+    not ok - AC10: the sweep plans a term only from 7 days before its last included date until 3 days after: 8 days out and 4 days back have no reminders
+CAUGHT sweep-fleet-failure-stops-all (renewals): a failing gym is isolated
+    not ok - AC10: one gym that fails does not stop the sweep of the others: the failure is counted, and the other gyms are still swept
+MISSED reminders-read-foreign-member (renewals): a member of another gym is not found
+    expected a failing check named "a member id that is not in this gym"
+    not ok - the reminder list is for the owner and a manager only, carries no name, number or text, and a sweep is a service-role call
+CAUGHT sweep-past-due-not-skipped (renewals): a reminder whose day passed is skipped
+    not ok - AC10: each due date queues exactly its own offset, and the message names the last included date, not the stored end
+    not ok - AC10: a reminder missed for the whole window is skipped, never sent late (the next day marks it skipped)
+    not ok - AC10: a term imported late sends no backdated reminder: the offsets already past are skipped and the later ones are planned
+    ... and 3 more failing checks
+CAUGHT sweep-key-has-date (renewals): the key names no date
+    not ok - AC10: one logical dispatch per due key: the same sweep twice, and the next day, queue the D-7 reminder once, at 10:00 gym time
+    not ok - AC10: each due date queues exactly its own offset, and the message names the last included date, not the stored end
+    not ok - AC10: the reminder is queued from 10:00 to just before 20:00 gym time (Asia/Kolkata), not at 09:59:59 and not at 20:00:00
+    ... and 17 more failing checks
+CAUGHT sweep-dispatch-link-dropped (renewals): a queued reminder is linked to its dispatch
+    not ok - AC10: each due date queues exactly its own offset, and the message names the last included date, not the stored end
+    not ok - AC10: replays send nothing twice: queue, send, then sweep and send again, and the provider holds one message for the key
+    not ok - AC10: a reminder queued earlier is not sent after 20:00 gym time, and the next day it is suppressed, not sent late
+    ... and 11 more failing checks
+CAUGHT invalid-renewed-ignored (renewals): a renewed term sends no reminder
+    not ok - AC10: a renewal before the claim suppresses the reminder (RENEWED) and nothing is sent
+    not ok - AC10: the sweep itself suppresses the unsent offsets of a renewed term (void RENEWED) and the queued one (suppressed RENEWED), before any claim
+CAUGHT invalid-cancelled-ignored (renewals): a cancelled term sends no reminder
+    not ok - AC10: a cancellation, an archive and a freeze that covers the day each suppress the reminder with their own reason
+CAUGHT invalid-archived-ignored (renewals): an archived member gets no reminder
+    not ok - AC10: a cancellation, an archive and a freeze that covers the day each suppress the reminder with their own reason
+    not ok - AC10: an archived member is voided by the sweep itself on the due day (void ARCHIVED), inside the window, and nothing is queued
+CAUGHT invalid-frozen-ignored (renewals): a member frozen on the due day gets no reminder
+    not ok - AC10: a cancellation, an archive and a freeze that covers the day each suppress the reminder with their own reason
+CAUGHT sweep-renewed-not-suppressed (renewals): the sweep voids or suppresses the unsent offsets of a renewed or cancelled term
+    not ok - AC10: the sweep itself suppresses the unsent offsets of a renewed term (void RENEWED) and the queued one (suppressed RENEWED), before any claim
+CAUGHT sweep-end-change-not-rescheduled (renewals): an unsent offset follows a moved end date
+    not ok - AC36: a freeze that moves the end date reschedules the unsent offsets (new dates, version 2) and leaves the sent one alone
+    not ok - AC36: a queued, unclaimed reminder is moved to its new date by the same dispatch row (same key, new run time, version 2)
+    not ok - AC36: an offset skipped because its day had passed follows a moved end date and is planned again for its new day (version 2)
+    ... and 1 more failing checks
+CAUGHT sweep-sent-offset-moved (renewals): an offset already sent is never touched
+    not ok - AC36: a freeze that moves the end date reschedules the unsent offsets (new dates, version 2) and leaves the sent one alone
+CAUGHT sweep-queued-not-moved (renewals): a queued reminder moves with its date
+    not ok - AC36: a queued, unclaimed reminder is moved to its new date by the same dispatch row (same key, new run time, version 2)
+CAUGHT reminders-read-desk (renewals): the reminder list is owner and manager only
+    not ok - the reminder list is for the owner and a manager only, carries no name, number or text, and a sweep is a service-role call
+CAUGHT open-dates-include-today (retention): the evidence period is the open dates BEFORE today
+    not ok - absence: no counting visit in the last seven open dates, an adult with an active term of at least 14 days, gives a low-confidence alert while coverage is unknown (Low confidence - attendance may be incomplete)
+    not ok - absence: complete capture on all seven open dates and two prior visits is high confidence; one prior visit is low; the alert keeps its evidence period and rule version
+    not ok - absence: closed days are not counted, so the evidence period is the last seven OPEN dates (a gym closed on Sunday)
+    ... and 5 more failing checks
+CAUGHT sweep-closed-days-counted (retention): a closed day is not an absence
+    not ok - absence: closed days are not counted, so the evidence period is the last seven OPEN dates (a gym closed on Sunday)
+CAUGHT sweep-short-history-included (retention): a member needs 14 days of history
+    not ok - absence: an archived, unknown-age, frozen, short-history, cancelled, lapsed, recently-visiting or term-less member is never on the list
+    not ok - hardening: a member needs 14 days of history: a term that started 14 days ago is alerted, one that started 13 days ago is not
+CAUGHT sweep-archived-included (retention): an archived member is never alerted
+    not ok - absence: an archived, unknown-age, frozen, short-history, cancelled, lapsed, recently-visiting or term-less member is never on the list
+CAUGHT sweep-frozen-included (retention): a frozen member is never alerted
+    not ok - absence: an archived, unknown-age, frozen, short-history, cancelled, lapsed, recently-visiting or term-less member is never on the list
+CAUGHT sweep-visited-since-not-closed (retention): a visit since closes the alert
+    not ok - absence: one alert per member and period: a second sweep adds none, a snooze defaults to 7 days and hides the alert, a resolve suppresses the same period, a later visit closes it
+    not ok - hardening: a counting visit that arrives late inside the evidence period closes the alert (visited_since); an alert keeps its evidence period against a direct edit
+CAUGHT calls-list-snoozed (retention): a snoozed alert leaves the list
+    not ok - absence: one alert per member and period: a second sweep adds none, a snooze defaults to 7 days and hides the alert, a resolve suppresses the same period, a later visit closes it
+CAUGHT confidence-complete-not-required (retention): high confidence needs every open date complete
+    not ok - absence confidence gives the fixture answer for every case (the same file the TypeScript reference is tested against)
+    not ok - absence: no counting visit in the last seven open dates, an adult with an active term of at least 14 days, gives a low-confidence alert while coverage is unknown (Low confidence - attendance may be incomplete)
+    not ok - absence: complete capture on all seven open dates and two prior visits is high confidence; one prior visit is low; the alert keeps its evidence period and rule version
+    ... and 1 more failing checks
+CAUGHT confidence-prior-not-required (retention): high confidence needs a pattern of attending
+    not ok - absence confidence gives the fixture answer for every case (the same file the TypeScript reference is tested against)
+    not ok - absence: complete capture on all seven open dates and two prior visits is high confidence; one prior visit is low; the alert keeps its evidence period and rule version
+    not ok - AC41: unknown never moves precision, a later outcome replaces an earlier one, not-contacted is not resolved, and low-confidence alerts are reported apart
+    ... and 1 more failing checks
+CAUGHT partial-gym-unlinked-considered (retention): an app-only gym proves nothing about an unlinked member
+    not ok - absence confidence gives the fixture answer for every case (the same file the TypeScript reference is tested against)
+    not ok - absence: an app-only (partial) gym never infers absence for an unlinked member, and a linked member is only ever low confidence
+CAUGHT praise-two-days-enough (retention): praise needs three days
+    not ok - praise: three participation-eligible visits in the current Monday-to-Sunday week, never two, never one that was not eligible; a streak milestone after consecutive weeks of three
+CAUGHT praise-ignores-eligibility (retention): a visit that does not count for participation earns no praise
+    not ok - praise: three participation-eligible visits in the current Monday-to-Sunday week, never two, never one that was not eligible; a streak milestone after consecutive weeks of three
+CAUGHT streak-every-week (retention): only the milestone weeks raise a streak alert
+    not ok - praise: three participation-eligible visits in the current Monday-to-Sunday week, never two, never one that was not eligible; a streak milestone after consecutive weeks of three
+CAUGHT precision-counts-unknown (retention): unknown never enters the denominator
+    not ok - the outcome rules give the fixture refusal for every case, and precision is exact for every fixture count
+    not ok - AC41: ten resolved contact outcomes (4 verified absence, 2 verified false alarm, 4 unknown) give precision 4/6 = 66.7% and coverage 6/10; unknown is shown and excluded
+    not ok - AC41: unknown never moves precision, a later outcome replaces an earlier one, not-contacted is not resolved, and low-confidence alerts are reported apart
+CAUGHT precision-zero-when-nothing-verified (retention): nothing verified is no figure, never 0%
+    not ok - the outcome rules give the fixture refusal for every case, and precision is exact for every fixture count
+    not ok - AC41: ten resolved contact outcomes (4 verified absence, 2 verified false alarm, 4 unknown) give precision 4/6 = 66.7% and coverage 6/10; unknown is shown and excluded
+    not ok - AC41: unknown never moves precision, a later outcome replaces an earlier one, not-contacted is not resolved, and low-confidence alerts are reported apart
+    ... and 1 more failing checks
+CAUGHT segment-counts-not-contacted (retention): not contacted is not resolved
+    not ok - AC41: unknown never moves precision, a later outcome replaces an earlier one, not-contacted is not resolved, and low-confidence alerts are reported apart
+CAUGHT segment-uses-first-outcome (retention): the latest outcome decides
+    not ok - AC41: unknown never moves precision, a later outcome replaces an earlier one, not-contacted is not resolved, and low-confidence alerts are reported apart
+CAUGHT rule-contradiction-allowed (retention): attending cannot be a verified absence
+    not ok - the outcome rules give the fixture refusal for every case, and precision is exact for every fixture count
+    not ok - outcomes: every refused combination answers 422 with the rule that was broken and stores nothing; the server verifies capture and visits itself
+CAUGHT outcome-capture-not-verified (retention): complete capture is checked by the server
+    not ok - outcomes: every refused combination answers 422 with the rule that was broken and stores nothing; the server verifies capture and visits itself
+    not ok - hardening: a counting visit that arrives late inside the evidence period closes the alert (visited_since); an alert keeps its evidence period against a direct edit
+    not ok - hardening: the 14 days before the window count: a visit 14 days before its first day counts, one 15 days before does not, and the day before it counts
+CAUGHT outcome-visit-not-verified (retention): a verified visit is checked by the server
+    not ok - outcomes: every refused combination answers 422 with the rule that was broken and stores nothing; the server verifies capture and visits itself
+CAUGHT command-desk-allowed (retention): a desk cannot mark coverage or record outcomes
+    not ok - coverage: an owner or manager marks a gym-local day complete or partial; it is audited with the previous state; a desk, a stranger and a partial-mode gym are refused
+    not ok - outcomes: they are append-only, replay by command id, accept no free text, and belong to the gym of the alert
+CAUGHT command-partial-gym-marks (retention): an app-only gym cannot claim complete coverage
+    not ok - coverage: an owner or manager marks a gym-local day complete or partial; it is audited with the previous state; a desk, a stranger and a partial-mode gym are refused
+CAUGHT coverage-future-day-allowed (retention): today and the future cannot be marked
+    not ok - coverage: a future day, a day more than 60 days back and an unknown state are refused; a replayed command answers the same and a reused id with another body is refused
+    not ok - absence: no counting visit in the last seven open dates, an adult with an active term of at least 14 days, gives a low-confidence alert while coverage is unknown (Low confidence - attendance may be incomplete)
+    not ok - absence: complete capture on all seven open dates and two prior visits is high confidence; one prior visit is low; the alert keeps its evidence period and rule version
+    ... and 5 more failing checks
+CAUGHT command-replay-ignored (retention): a replayed command answers from its stored result
+    not ok - coverage: a future day, a day more than 60 days back and an unknown state are refused; a replayed command answers the same and a reused id with another body is refused
+    not ok - outcomes: they are append-only, replay by command id, accept no free text, and belong to the gym of the alert
+    not ok - hardening: snooze, resolve and outcome find no alert of another gym; a command id of another actor or gym is refused; snooze takes 1 to 30 whole days
+CAUGHT calls-read-desk (retention): the calls are owner and manager only
+    not ok - Today's calls: owner and manager only, strict keys, an overdue renewal listed until it is renewed, never for a cancelled or archived term
+CAUGHT sweep-opened-to-signed-in (retention): the sweep stays closed to a signed-in role (the route and the function behind it)
+    not ok - the sweep is a service-role call: a signed-in owner, an anonymous caller and a stranger cannot run it
+CAUGHT outcome-alert-of-another-gym (retention): an outcome finds only this gym's alerts
+    not ok - outcomes: they are append-only, replay by command id, accept no free text, and belong to the gym of the alert
+    not ok - hardening: snooze, resolve and outcome find no alert of another gym; a command id of another actor or gym is refused; snooze takes 1 to 30 whole days
+CAUGHT snooze-alert-of-another-gym (retention): a snooze finds only this gym's alerts
+    not ok - hardening: snooze, resolve and outcome find no alert of another gym; a command id of another actor or gym is refused; snooze takes 1 to 30 whole days
+CAUGHT resolve-alert-of-another-gym (retention): a resolve finds only this gym's alerts
+    not ok - hardening: snooze, resolve and outcome find no alert of another gym; a command id of another actor or gym is refused; snooze takes 1 to 30 whole days
+CAUGHT replay-actor-not-checked (retention): another actor cannot replay a command id
+    not ok - hardening: snooze, resolve and outcome find no alert of another gym; a command id of another actor or gym is refused; snooze takes 1 to 30 whole days
+CAUGHT replay-body-not-checked (retention): a reused id with another body is refused
+    not ok - coverage: a future day, a day more than 60 days back and an unknown state are refused; a replayed command answers the same and a reused id with another body is refused
+    not ok - outcomes: they are append-only, replay by command id, accept no free text, and belong to the gym of the alert
+CAUGHT snooze-ignores-days (retention): the days of a snooze are used
+    not ok - hardening: snooze, resolve and outcome find no alert of another gym; a command id of another actor or gym is refused; snooze takes 1 to 30 whole days
+CAUGHT snooze-max-90 (retention): a snooze is at most 30 days
+    not ok - hardening: snooze, resolve and outcome find no alert of another gym; a command id of another actor or gym is refused; snooze takes 1 to 30 whole days
+CAUGHT snooze-note-accepted (retention): a snooze takes no free text
+    not ok - hardening: snooze, resolve and outcome find no alert of another gym; a command id of another actor or gym is refused; snooze takes 1 to 30 whole days
+CAUGHT precision-read-desk (retention): the precision read is owner and manager only
+    not ok - Today's calls: owner and manager only, strict keys, an overdue renewal listed until it is renewed, never for a cancelled or archived term
+CAUGHT coverage-today-allowed (retention): today cannot be marked
+    not ok - coverage: a future day, a day more than 60 days back and an unknown state are refused; a replayed command answers the same and a reused id with another body is refused
+    not ok - absence: no counting visit in the last seven open dates, an adult with an active term of at least 14 days, gives a low-confidence alert while coverage is unknown (Low confidence - attendance may be incomplete)
+    not ok - absence: complete capture on all seven open dates and two prior visits is high confidence; one prior visit is low; the alert keeps its evidence period and rule version
+    ... and 5 more failing checks
+CAUGHT coverage-61-days-allowed (retention): a day 61 days back cannot be marked
+    not ok - coverage: a future day, a day more than 60 days back and an unknown state are refused; a replayed command answers the same and a reused id with another body is refused
+    not ok - absence: no counting visit in the last seven open dates, an adult with an active term of at least 14 days, gives a low-confidence alert while coverage is unknown (Low confidence - attendance may be incomplete)
+    not ok - absence: complete capture on all seven open dates and two prior visits is high confidence; one prior visit is low; the alert keeps its evidence period and rule version
+    ... and 5 more failing checks
+CAUGHT history-off-by-one (retention): a member needs 14 days of history
+    not ok - hardening: a member needs 14 days of history: a term that started 14 days ago is alerted, one that started 13 days ago is not
+CAUGHT outcome-for-praise-allowed (retention): praise takes no outcome
+    not ok - praise: three participation-eligible visits in the current Monday-to-Sunday week, never two, never one that was not eligible; a streak milestone after consecutive weeks of three
+CAUGHT late-visit-not-closing (retention): a visit inside the evidence period closes the alert
+    not ok - hardening: a counting visit that arrives late inside the evidence period closes the alert (visited_since); an alert keeps its evidence period against a direct edit
+MISSED raised-for-member-back-today (retention): a member with a visit on a closed day inside the window is not alerted
+    expected a failing check named "absence: closed days are not counted"
+CAUGHT prior-window-starts-late (retention): a visit 14 days before the window counts
+    not ok - hardening: the 14 days before the window count: a visit 14 days before its first day counts, one 15 days before does not, and the day before it counts
+CAUGHT prior-window-starts-early (retention): a visit 15 days before the window does not count
+    not ok - hardening: the 14 days before the window count: a visit 14 days before its first day counts, one 15 days before does not, and the day before it counts
+CAUGHT prior-window-ends-early (retention): the day before the window counts
+    not ok - absence: an app-only (partial) gym never infers absence for an unlinked member, and a linked member is only ever low confidence
+    not ok - hardening: the 14 days before the window count: a visit 14 days before its first day counts, one 15 days before does not, and the day before it counts
+CAUGHT overdue-window-widened (retention): overdue is listed for 60 days
+    not ok - hardening: an overdue renewal is listed for 60 days after the last included date and not on the 61st
+CAUGHT gate-window-edge-wrong (renewals): the gate answers at the window edges
+    not ok - AC10: the sending window is [09:00, 20:00) gym time, tested at fixed instants in two zones across the clock change
+    not ok - AC10: the claim gate decides at fixed gym-time instants: 08:59:59 and 20:00:00 wait, 09:00:00 and 19:59:59 send, the next day is past due, the day before waits
+CAUGHT gate-day-before-sent (renewals): the day before the due date waits
+    not ok - AC10: the claim gate decides at fixed gym-time instants: 08:59:59 and 20:00:00 wait, 09:00:00 and 19:59:59 send, the next day is past due, the day before waits
+CAUGHT run-time-fixed-offset (renewals): a run time is 10:00 in the gym zone, daylight saving included, not a fixed offset
+    not ok - AC10: one logical dispatch per due key: the same sweep twice, and the next day, queue the D-7 reminder once, at 10:00 gym time
+    not ok - AC10: the reminder is queued from 10:00 to just before 20:00 gym time (Asia/Kolkata), not at 09:59:59 and not at 20:00:00
+    not ok - AC10: a reminder missed for the whole window is skipped, never sent late (the next day marks it skipped)
+    ... and 8 more failing checks
+CAUGHT alerts-guard-trigger-off (retention): an alert keeps its evidence period
+    not ok - hardening: a counting visit that arrives late inside the evidence period closes the alert (visited_since); an alert keeps its evidence period against a direct edit
+CAUGHT one-live-absence-index-dropped (retention): one live absence alert per member
+    not ok - hardening: a counting visit that arrives late inside the evidence period closes the alert (visited_since); an alert keeps its evidence period against a direct edit
+CAUGHT outcomes-append-only-off (retention): outcomes cannot be edited
+    not ok - outcomes: they are append-only, replay by command id, accept no free text, and belong to the gym of the alert
+CAUGHT command-health-flag-ignored (privacy): a consent, sharing or assignment flag is refused before anything is read
+    not ok - gym staff never read private health data through the new routes, whatever a request carries: a consent, sharing or assignment flag is refused before anything is read
+CAUGHT alert-json-carries-name (privacy): an alert names no one
+    not ok - owner alerts expose no training, nutrition or body detail: a linked member with a workout, a meal, a goal and a weight, alerted for absence, shows none of it on any list, and every key is pinned
+CAUGHT coverage-read-member (privacy): a linked member reads no coverage
+    not ok - a linked member is refused on every route that reads or writes the lists, and their own card and visits carry nothing about an alert
+CAUGHT reminders-read-member (privacy): a linked member reads no reminder list
+    not ok - a linked member is refused on every route that reads or writes the lists, and their own card and visits carry nothing about an alert
+CAUGHT alerts-table-granted (privacy): a signed-in role must not read the alert table
+    not ok - H1: every new table is closed to every role and invisible to the API (no grant, row security on), a member reads none of them directly, and every function is granted as designed
+CAUGHT alerts-row-security-off (privacy): row security stays on
+    not ok - H1: every new table is closed to every role and invisible to the API (no grant, row security on), a member reads none of them directly, and every function is granted as designed
+CAUGHT sweep-granted-to-authenticated (privacy): a sweep is not callable by a signed-in role
+    not ok - H1: every new table is closed to every role and invisible to the API (no grant, row security on), a member reads none of them directly, and every function is granted as designed
+CAUGHT outcome-note-column (privacy): an outcome has no free text
+    not ok - H1: the new tables hold no staff-typed free text: every text column is held by a check constraint, a note on a command is refused, and audit rows carry ids and codes only
+
+89 of 91 mutations caught; every guard was restored (fingerprint equal)
+exit 1
+
+--- the two mutations that were MISSED above, rerun after the fixes named below (a wrong expect text for reminders-read-foreign-member; a missing test of a visit on a closed day for raised-for-member-back-today) ---
+CAUGHT reminders-read-foreign-member (renewals): a member of another gym is not found
+    not ok - the reminder list is for the owner and a manager only, carries no name, number or text, and a sweep is a service-role call
+CAUGHT raised-for-member-back-today (retention): a member with a visit on a closed day inside the window is not alerted
+    not ok - absence: closed days are not counted, so the evidence period is the last seven OPEN dates (a gym closed on Sunday)
+
+2 of 2 mutations caught; every guard was restored (fingerprint equal)

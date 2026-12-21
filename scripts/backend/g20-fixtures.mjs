@@ -47,7 +47,12 @@ export async function setGym(h, owner, gymId, sql, fields) {
 }
 
 /** A register row with a phone (so a reminder has somewhere to go) and, optionally, none. */
-export async function memberWith(h, staff, gymId, { name = 'Reminder fixture', phone = true } = {}) {
+export async function memberWith(
+  h,
+  staff,
+  gymId,
+  { name = 'Reminder fixture', phone = true } = {},
+) {
   const memberId = randomUUID();
   const number = phone ? nextPhone() : undefined;
   ok(
@@ -108,7 +113,9 @@ export function zoneWithHour(sql, from, to) {
 }
 /** The UTC instant of a local date and clock time in a zone. */
 export const instantAt = (sql, date, time, zone) =>
-  new Date(sql(`select ((timestamp '${date} ${time}') at time zone '${zone}')::text`)).toISOString();
+  new Date(
+    sql(`select ((timestamp '${date} ${time}') at time zone '${zone}')::text`),
+  ).toISOString();
 
 /** A plan of `days` days and one term starting `startsOn`; returns the membership id. */
 export async function termOf(h, owner, gymId, memberId, planId, startsOn, options = {}) {

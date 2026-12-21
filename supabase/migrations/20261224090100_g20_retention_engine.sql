@@ -59,6 +59,11 @@ begin
    if found then planned:=planned+1; end if;
   end loop;
  end loop;
+ -- An offset that was skipped or voided for a reason that can pass (its day had passed, the member was archived or frozen, the message was
+ -- refused) is planned again when the end date moved: it was never sent, so it follows the new date like any unsent offset.
+ update private.renewal_reminders r set state='planned',reason=null from public.gym_memberships x
+  where r.gym_id=p_gym and r.state in ('skipped','void') and r.dispatch_id is null and r.reason in ('PAST_DUE','ARCHIVED','FROZEN','MESSAGE_REFUSED')
+   and x.id=r.membership_id and x.cancelled_on is null and r.last_included<>x.ends_on-1;
  for rem in select * from private.renewal_reminders where gym_id=p_gym and state='planned' order by due_date,membership_id,offset_days for update loop
   select * into ms from public.gym_memberships where id=rem.membership_id;
   select * into mem from public.gym_members where id=rem.member_id and gym_id=p_gym;
@@ -97,8 +102,9 @@ begin
      update private.message_dispatches set run_after=private.renewal_run_at(rem.due_date,g.timezone) where id=did and status='queued';
      update private.renewal_reminders set dispatch_id=did where gym_id=rem.gym_id and member_id=rem.member_id and membership_id=rem.membership_id and offset_days=rem.offset_days;
      if exists(select 1 from private.message_dispatches x where x.id=did and x.status='queued') and not (res->>'duplicate')::boolean then queued:=queued+1; end if;
-    exception when others then
-     -- A refused message (purpose guard, unusable text) is recorded on the reminder, never skipped silently and never a reason to stop the sweep.
+    exception when sqlstate '42501' or sqlstate 'PT422' or sqlstate 'PT404' or sqlstate 'PT423' or sqlstate 'PT409' or sqlstate '22023' then
+     -- A message the adapter refuses (purpose guard, no template, unusable text) is recorded on the reminder, never skipped silently and never a reason
+     -- to stop the sweep. Any other error (a deadlock, a lock timeout) is not caught here: it rolls this gym back and the next sweep retries.
      update private.renewal_reminders set state='void',reason='MESSAGE_REFUSED' where gym_id=rem.gym_id and member_id=rem.member_id and membership_id=rem.membership_id and offset_days=rem.offset_days;refused:=refused+1;
     end;
    end if;
@@ -108,11 +114,18 @@ begin
 end $$;
 
 create function private.renewal_sweep(p_now timestamptz,p_gym uuid) returns jsonb language plpgsql security definer set search_path='' as $$
-declare gid uuid;one jsonb;total jsonb:=jsonb_build_object('gyms',0,'planned',0,'queued',0,'rescheduled',0,'skipped',0,'suppressed',0,'voided',0,'refused',0);k text;
+declare gid uuid;one jsonb;total jsonb:=jsonb_build_object('gyms',0,'planned',0,'queued',0,'rescheduled',0,'skipped',0,'suppressed',0,'voided',0,'refused',0,'failedGyms',0);k text;
 begin
  if p_now is null then raise exception 'A sweep needs a clock' using errcode='22023'; end if;
  for gid in select id from public.gyms where (p_gym is null or id=p_gym) and closed_at is null and offboarded_at is null order by id loop
-  one:=private.renewal_sweep_gym(gid,p_now);
+  begin
+   one:=private.renewal_sweep_gym(gid,p_now);
+  exception when others then
+   -- One gym's failure rolls back that gym only (and releases its lock); the others are still swept and the failure is counted.
+   raise warning 'renewal sweep failed for one gym (SQLSTATE %)',sqlstate;
+   total:=jsonb_set(total,'{failedGyms}',to_jsonb((total->>'failedGyms')::integer+1));
+   continue;
+  end;
   for k in select jsonb_object_keys(one) loop total:=jsonb_set(total,array[k],to_jsonb((total->>k)::integer+(one->>k)::integer)); end loop;
   total:=jsonb_set(total,'{gyms}',to_jsonb((total->>'gyms')::integer+1));
  end loop;
@@ -122,7 +135,7 @@ end $$;
 -- 3. The claim-time gate for a scheduled reminder: null to send; DEFER to leave it queued; otherwise the reason to suppress it. A dispatch
 -- with no reminder row (an ordinary renewal message) is not gated. The window is the one the PRD names, [09:00, 20:00) gym time.
 create function private.renewal_gate(p_dispatch uuid,p_now timestamptz) returns text language plpgsql stable security definer set search_path='' as $$
-declare rem private.renewal_reminders;ms public.gym_memberships;mem public.gym_members;g public.gyms;ld date;inv text;
+declare rem private.renewal_reminders;ms public.gym_memberships;mem public.gym_members;g public.gyms;ld date;inv text;dsp private.message_dispatches;
 begin
  select * into rem from private.renewal_reminders where dispatch_id=p_dispatch;
  if not found then return null; end if;
@@ -132,6 +145,8 @@ begin
  ld:=(p_now at time zone g.timezone)::date;
  inv:=private.renewal_invalid(ms,mem,ld);
  if inv is not null then return inv; end if;
+ select * into dsp from private.message_dispatches where id=p_dispatch;
+ if mem.phone is distinct from dsp.recipient then return 'PHONE_CHANGED'; end if;
  if rem.last_included<>ms.ends_on-1 then return 'DEFER'; end if;
  if ld>rem.due_date then return 'PAST_DUE'; end if;
  if ld<rem.due_date or not private.renewal_window_open(g.timezone,p_now) then return 'DEFER'; end if;
@@ -163,7 +178,10 @@ begin
   -- G20.api: a scheduled renewal reminder is sent only inside its window and only while it still applies.
   if d.purpose='renewal' then
    verdict:=private.renewal_gate(d.id,now());
-   if verdict='DEFER' then continue; end if;
+   if verdict='DEFER' then
+    update private.message_dispatches set run_after=now()+interval '15 minutes' where id=d.id;
+    continue;
+   end if;
    if verdict is not null then
     update private.message_dispatches set status='suppressed',reason=verdict where id=d.id;
     continue;
@@ -192,7 +210,7 @@ begin
  update private.gym_alerts set status='open',snoozed_until=null where gym_id=p_gym and status='snoozed' and snoozed_until<=p_now;
  get diagnostics reopened=row_count;
  update private.gym_alerts a set status='resolved',snoozed_until=null,closed_reason='visited_since' where a.gym_id=p_gym and a.rule='absence' and a.status<>'resolved'
-  and exists(select 1 from private.gym_visit_days d where d.gym_id=a.gym_id and d.member_id=a.member_id and d.local_date>a.period_end and d.local_date<=today);
+  and exists(select 1 from private.gym_visit_days d where d.gym_id=a.gym_id and d.member_id=a.member_id and d.local_date>=a.period_start and d.local_date<=today);
  get diagnostics closed=row_count;
  od:=private.gym_open_dates(today,g.opening_days,7);
  if cardinality(od)=7 then
@@ -203,7 +221,7 @@ begin
    and exists(select 1 from public.gym_memberships x where x.gym_id=p_gym and x.member_id=m.id and today>=x.starts_on and today<x.ends_on and (x.cancelled_on is null or today<x.cancelled_on))
    and not exists(select 1 from public.gym_freezes f where f.gym_id=p_gym and f.member_id=m.id and f.status='approved' and today>=f.starts_on and today<least(f.ends_on,coalesce(f.ended_early_on,f.ends_on)))
    and (select min(x.starts_on) from public.gym_memberships x where x.gym_id=p_gym and x.member_id=m.id and x.cancelled_on is null)<=today-14
-   and not exists(select 1 from private.gym_visit_days d where d.gym_id=p_gym and d.member_id=m.id and d.local_date=any(od))
+   and not exists(select 1 from private.gym_visit_days d where d.gym_id=p_gym and d.member_id=m.id and d.local_date between ws and today)
    and not exists(select 1 from private.gym_alerts a where a.gym_id=p_gym and a.member_id=m.id and a.rule='absence' and (a.status<>'resolved' or a.period_end>=ws)) loop
    select count(*)::integer into prior from private.gym_visit_days d where d.gym_id=p_gym and d.member_id=r.id and d.local_date between ws-14 and ws-1;
    conf:=private.absence_confidence(g.coverage_mode,r.linked,c_complete,c_partial,c_unknown,prior);
@@ -232,14 +250,20 @@ begin
 end $$;
 
 create function private.alert_sweep(p_now timestamptz,p_gym uuid) returns jsonb language plpgsql security definer set search_path='' as $$
-declare gid uuid;one jsonb;created integer:=0;closed integer:=0;reopened integer:=0;gyms integer:=0;
+declare gid uuid;one jsonb;created integer:=0;closed integer:=0;reopened integer:=0;gyms integer:=0;failed integer:=0;
 begin
  if p_now is null then raise exception 'A sweep needs a clock' using errcode='22023'; end if;
  for gid in select id from public.gyms where (p_gym is null or id=p_gym) and closed_at is null and offboarded_at is null order by id loop
-  one:=private.alert_sweep_gym(gid,p_now);
+  begin
+   one:=private.alert_sweep_gym(gid,p_now);
+  exception when others then
+   raise warning 'alert sweep failed for one gym (SQLSTATE %)',sqlstate;
+   failed:=failed+1;
+   continue;
+  end;
   created:=created+(one->>'created')::integer;closed:=closed+(one->>'closed')::integer;reopened:=reopened+(one->>'reopened')::integer;gyms:=gyms+1;
  end loop;
- return jsonb_build_object('gyms',gyms,'created',created,'closed',closed,'reopened',reopened);
+ return jsonb_build_object('gyms',gyms,'created',created,'closed',closed,'reopened',reopened,'failedGyms',failed);
 end $$;
 
 -- 5. Reads. Owner and manager only. Every answer is ids, dates, counts and codes: no name, no number, no note, no message text.
@@ -248,6 +272,7 @@ declare scope text:=private.gym_scope(p_gym);tz text;
 begin
  if scope is null then raise exception 'Gym record not found' using errcode='PT404'; end if;
  if scope not in ('owner','manager') then raise exception 'The owner or a manager is required' using errcode='42501'; end if;
+ if p_member is not null and not exists(select 1 from public.gym_members m where m.id=p_member and m.gym_id=p_gym) then raise exception 'Gym record not found' using errcode='PT404'; end if;
  select timezone into tz from public.gyms where id=p_gym;
  return jsonb_build_object('reminders',coalesce((select jsonb_agg(jsonb_build_object('memberId',r.member_id,'membershipId',r.membership_id,'offsetDays',r.offset_days,'lastIncluded',r.last_included,'dueDate',r.due_date,
    'runAfter',coalesce(d.run_after,private.renewal_run_at(r.due_date,tz)),'scheduleVersion',r.schedule_version,'status',coalesce(d.status,r.state),'reason',coalesce(d.reason,r.reason))
@@ -331,6 +356,7 @@ begin
  scope:=private.gym_scope(gid);
  if scope is null then raise exception 'Gym record not found' using errcode='PT404'; end if;
  if scope not in ('owner','manager') then raise exception 'An owner or manager is required' using errcode='42501'; end if;
+ perform private.assert_no_health_scope(p_command-'payload');
  perform private.assert_no_health_scope(body);
  if kind not in ('coverage.mark','alert.outcome','alert.snooze','alert.resolve') then raise exception 'A valid alert command is required' using errcode='PT422',hint='invalid_input'; end if;
  perform pg_advisory_xact_lock(hashtextextended(gid::text,1));

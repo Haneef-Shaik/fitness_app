@@ -36,7 +36,10 @@ test('the replay config has its own project id, the 649xx ports and no shared-st
 
 test('the replay refuses a config that keeps a shared-stack port or uses another replay port', () => {
   assert.throws(() => g20Config(`${shared}\n[extra]\nport = 55399\n`), /shared-stack port/);
-  for (const port of [56821, 57021, 59021, 60021, 61021, 61521, 64400, 64420, 64430, 64441, 64541, 64841, 64900, 64950])
+  for (const port of [
+    56821, 57021, 59021, 60021, 61021, 61521, 64400, 64420, 64430, 64441, 64541, 64841, 64900,
+    64950,
+  ])
     assert.throws(
       () => g20Config(`${shared}\n[extra]\nport = ${port}\n`),
       /another replay's port/,
@@ -159,11 +162,18 @@ test('every guard mutation names a real suite, the function it breaks, and the c
       guard,
     );
   // The three suites between them are what every mutation runs.
-  for (const suite of Object.keys(SUITES)) assert.ok(MUTATIONS.some((m) => m.suite === suite), suite);
+  for (const suite of Object.keys(SUITES))
+    assert.ok(
+      MUTATIONS.some((m) => m.suite === suite),
+      suite,
+    );
 });
 
 test('every function mutation breaks text that really is in the G20 migrations', () => {
-  const source = ['20261224090000_g20_retention_state.sql', '20261224090100_g20_retention_engine.sql']
+  const source = [
+    '20261224090000_g20_retention_state.sql',
+    '20261224090100_g20_retention_engine.sql',
+  ]
     .map((file) => readFileSync(`${REPO_ROOT}/supabase/migrations/${file}`, 'utf8'))
     .join('\n');
   for (const m of MUTATIONS.filter((x) => x.kind === 'function'))
@@ -186,8 +196,20 @@ test('a mutation that does not name the check that must fail is refused, so no s
 });
 
 test('the restore fingerprint covers the functions, triggers, constraints, columns and grants of every G20 table and route', () => {
-  for (const part of ['pg_get_functiondef', 'pg_get_triggerdef', 'pg_get_constraintdef', 'relacl', 'proacl', 'attname'])
+  for (const part of [
+    'pg_get_functiondef',
+    'pg_get_triggerdef',
+    'pg_get_constraintdef',
+    'relacl',
+    'proacl',
+    'attname',
+  ])
     assert.ok(FINGERPRINT.includes(part), part);
-  for (const table of ['gym_coverage_days', 'gym_alerts', 'gym_alert_outcomes', 'renewal_reminders'])
+  for (const table of [
+    'gym_coverage_days',
+    'gym_alerts',
+    'gym_alert_outcomes',
+    'renewal_reminders',
+  ])
     assert.ok(FINGERPRINT.includes(table), table);
 });

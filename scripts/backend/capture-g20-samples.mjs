@@ -9,7 +9,10 @@ import { suite as privacySuite } from './verify-gym-retention-privacy.mjs';
 // (packages/domain/src/gymRetention.ts) is parsed against what the server really returns (packages/domain/src/gymRetention.test.ts reads the file).
 //   node scripts/backend/capture-g20-samples.mjs <replay directory> <replay API URL>
 // Every account, gym and member is synthetic. The answers carry only ids, dates, counts and fixed codes; no name, number or message text.
-const OUT = new URL('../../packages/domain/fixtures/gym-retention-samples.v1.json', import.meta.url);
+const OUT = new URL(
+  '../../packages/domain/fixtures/gym-retention-samples.v1.json',
+  import.meta.url,
+);
 const WANTED = new Set([
   'gym_calls_v1',
   'gym_coverage_v1',
@@ -26,11 +29,15 @@ const shapeKey = (rpc, kind, data) => {
     data.mode,
     data.days && (data.days.length ? 'days' : 'no-days'),
     data.reminders && (data.reminders.length ? `reminders:${data.reminders[0].status}` : 'none'),
-    data.high && `precision:${data.high.precision === null ? 'none' : 'figure'}:${data.low.precision === null ? 'none' : 'figure'}`,
+    data.high &&
+      `precision:${data.high.precision === null ? 'none' : 'figure'}:${data.low.precision === null ? 'none' : 'figure'}`,
     data.asOf &&
       [
         data.overdueRenewals.length ? 'overdue' : '',
-        alerts.map((a) => `${a.rule}:${a.confidence}:${a.status}:${a.latestOutcome ? 'outcome' : ''}`).sort().join(','),
+        alerts
+          .map((a) => `${a.rule}:${a.confidence}:${a.status}:${a.latestOutcome ? 'outcome' : ''}`)
+          .sort()
+          .join(','),
       ].join('|'),
     data.disposition,
     data.verification,
@@ -50,7 +57,8 @@ export async function capture(options) {
         const kind = args?.p_command?.kind;
         if (out.ok && WANTED.has(name) && out.data !== null && typeof out.data === 'object') {
           const key = shapeKey(name, kind, out.data);
-          if (!seen.has(key)) seen.set(key, { rpc: name, ...(kind ? { kind } : {}), data: out.data });
+          if (!seen.has(key))
+            seen.set(key, { rpc: name, ...(kind ? { kind } : {}), data: out.data });
         }
         return out;
       };

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { id, planDaySchema, timestamp } from './models.ts';
+import { id, name, planDaySchema, timestamp } from './models.ts';
 
 // The wire shapes and the pure rules of G21.api: owner and manager programme offers and member-owned copies (PRD 6, 16.1, 16.2; AC09, AC26).
 // The server (supabase/migrations/20261225090000 and 20261225090100) is the authority; these schemas and rules let the app refuse before a
@@ -15,7 +15,6 @@ const templateId = id;
 const offerId = id;
 const programmeId = id;
 const count = z.number().int().min(0);
-const text = (max: number) => z.string().trim().min(1).max(max);
 
 export const OFFER_RULES = Object.freeze({
   maxTemplatesPerGym: 100,
@@ -87,6 +86,10 @@ export const OFFER_HINTS = [
   'already_declined',
   'offer_withdrawn',
   'exercise_unavailable',
+  'template_exists',
+  'too_many_templates',
+  'version_unknown',
+  'copy_missing',
 ] as const;
 export const offerHintSchema = z.enum(OFFER_HINTS);
 
@@ -141,7 +144,7 @@ export function offerTransition(status: OfferStatus, action: OfferAction): Offer
 }
 
 // ---------------------------------------------------------------- command payloads
-const prescriptionDraft = z
+export const offerPrescriptionDraftSchema = z
   .object({
     id,
     exerciseId: id,
@@ -160,17 +163,17 @@ const prescriptionDraft = z
 const dayDraft = z
   .object({
     id,
-    name: text(OFFER_RULES.nameMax),
+    name: name,
     notes: z.string().max(OFFER_RULES.descriptionMax),
     weekdays: z.array(z.number().int().min(0).max(6)).max(7),
-    exercises: z.array(prescriptionDraft).max(OFFER_RULES.maxExercisesPerDay),
+    exercises: z.array(offerPrescriptionDraftSchema).max(OFFER_RULES.maxExercisesPerDay),
   })
   .strict();
 export const templateSavePayloadSchema = z
   .object({
     templateId,
     baseVersion: count,
-    name: text(OFFER_RULES.nameMax),
+    name: name,
     description: z.string().max(OFFER_RULES.descriptionMax).optional(),
     staffNote: z.string().max(OFFER_RULES.staffNoteMax).optional(),
     days: z.array(dayDraft).min(1).max(OFFER_RULES.maxDays),
@@ -206,7 +209,7 @@ export const templateResultSchema = z
   .object({
     templateId,
     version: z.number().int().min(1),
-    name: text(OFFER_RULES.nameMax),
+    name: name,
     position: count,
     archived: z.boolean(),
   })
@@ -236,7 +239,7 @@ export const templateListSchema = z.array(
   z
     .object({
       id: templateId,
-      name: text(OFFER_RULES.nameMax),
+      name: name,
       description: z.string(),
       version: z.number().int().min(1),
       position: count,
@@ -248,7 +251,7 @@ export const templateListSchema = z.array(
         z
           .object({
             version: z.number().int().min(1),
-            name: text(OFFER_RULES.nameMax),
+            name: name,
             createdAt: timestamp,
           })
           .strict(),
@@ -260,7 +263,7 @@ export const templateListSchema = z.array(
 export const templateDetailSchema = z
   .object({
     id: templateId,
-    name: text(OFFER_RULES.nameMax),
+    name: name,
     description: z.string(),
     version: z.number().int().min(1),
     latestVersion: z.number().int().min(1),
@@ -279,7 +282,7 @@ export const offerListSchema = z.array(
       memberId,
       templateId,
       templateVersion: z.number().int().min(1),
-      templateName: text(OFFER_RULES.nameMax),
+      templateName: name,
       status: offerStatusSchema,
       sentAt: timestamp,
       decidedAt: timestamp.nullable(),
@@ -296,7 +299,7 @@ export const offerPreviewSchema = z
     template: z
       .object({
         id: templateId,
-        name: text(OFFER_RULES.nameMax),
+        name: name,
         description: z.string(),
         version: z.number().int().min(1),
         dayCount: count,
@@ -311,7 +314,7 @@ const memberOffer = {
   id: offerId,
   gymId,
   gymName: z.string(),
-  templateName: text(OFFER_RULES.nameMax),
+  templateName: name,
   templateVersion: z.number().int().min(1),
   status: offerStatusSchema,
   /** True while the offer can still be accepted: pending, still linked to that gym, gym not offboarded. */
@@ -337,7 +340,7 @@ export const programmeSourcesSchema = z.array(
       offerId,
       gymId,
       gymName: z.string(),
-      templateName: text(OFFER_RULES.nameMax),
+      templateName: name,
       templateVersion: z.number().int().min(1),
       acceptedAt: timestamp,
     })

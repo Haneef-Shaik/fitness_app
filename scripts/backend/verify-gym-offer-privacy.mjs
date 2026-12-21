@@ -365,8 +365,44 @@ export async function suite({ h, check, options }) {
       async () => {
         const entries = () => count('public.body_entries', `owner_id='${mem.id}'`);
         const goals = () => count('public.goals', `owner_id='${mem.id}'`);
+        // Positive controls: the same operations, with these exact valid payloads, succeed for the member. So the staff refusals
+        // below are refusals of a good request, not of a malformed one.
+        const validPayloads = {
+          'body.save': {
+            measuredAt: new Date().toISOString(),
+            timezone: 'Asia/Kolkata',
+            weightKg: 70.5,
+            bodyFat: null,
+            measurements: {},
+            notes: '',
+          },
+          'goal.save': {
+            name: 'Control goal',
+            type: 'loss',
+            metric: 'weight',
+            exerciseId: null,
+            exerciseVersion: null,
+            loadBasis: null,
+            fixedLoadKg: null,
+            baseline: 82,
+            baselineSetId: null,
+            baselineCutoff: new Date().toISOString(),
+            startDate: new Date().toISOString().slice(0, 10),
+            deadline: null,
+            target: 78,
+            rangeMin: null,
+            rangeMax: null,
+            status: 'active',
+            notes: '',
+          },
+        };
+        const [bodyStart, goalsStart] = [entries(), goals()];
+        for (const [kind, payload] of Object.entries(validPayloads))
+          await applyOk(h, mem, operation(mem, kind, randomUUID(), 0, payload));
         const bodyBefore = entries();
         const goalsBefore = goals();
+        assert.equal(bodyBefore, bodyStart + 1, 'the member recorded their own measurement');
+        assert.equal(goalsBefore, goalsStart + 1, 'the member set their own goal');
         const entry = {
           id: randomUUID(),
           owner_id: mem.id,
@@ -398,7 +434,15 @@ export async function suite({ h, check, options }) {
           ]) {
             const out = await h.rpc(
               'apply_operation_v1',
-              { p_operation: operation({ id: mem.id }, kind, randomUUID(), 0, {}) },
+              {
+                p_operation: operation(
+                  { id: mem.id },
+                  kind,
+                  randomUUID(),
+                  0,
+                  validPayloads[kind] ?? {},
+                ),
+              },
               user.token,
             );
             assert.equal(out.status, 403, `${who} ${kind}: ${brief(out)}`);
@@ -559,7 +603,7 @@ export async function suite({ h, check, options }) {
             't',
             table,
           );
-          for (const role of ['anon', 'authenticated', 'public']) {
+          for (const role of ['anon', 'authenticated', 'public', 'service_role']) {
             assert.equal(
               sql(
                 `select bool_or(has_table_privilege('${role}','private.${table}',p)) from unnest(array['select','insert','update','delete','truncate','references','trigger']) p`,

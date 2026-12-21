@@ -103,6 +103,19 @@ test('offerBlockers lists every blocker in the fixed order and nothing when the 
   for (const blocker of OFFER_BLOCKERS) assert.ok(OFFER_HINTS.includes(blocker));
 });
 
+test('every hint the offer routes can raise is in OFFER_HINTS, so a client can parse any refusal', () => {
+  const sql = readFileSync(
+    new URL('../../../supabase/migrations/20261225090100_g21_offer_routes.sql', import.meta.url),
+    'utf8',
+  );
+  const raised = [...new Set([...sql.matchAll(/hint\s*=\s*'([a-z_]+)'/g)].map((m) => String(m[1])))];
+  assert.ok(raised.length >= 13, 'the pattern finds the hints');
+  assert.deepEqual(
+    raised.filter((hint) => !(OFFER_HINTS as readonly string[]).includes(hint)),
+    [],
+  );
+});
+
 test('offerTransition matches the shared table: a decision is final, repeats are duplicates, the gym never revokes an accepted copy', () => {
   const rows = fixture('offer-transitions.v1.json').rows as Array<{
     from: OfferStatus;

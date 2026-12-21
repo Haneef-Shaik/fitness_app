@@ -34,6 +34,7 @@ create table private.gym_programme_template_versions (
  saved_by uuid not null references private.actors(id) on delete restrict,
  created_at timestamptz not null default now(),
  primary key(template_id,version),
+ unique(gym_id,template_id,version),
  foreign key(gym_id,template_id) references private.gym_programme_templates(gym_id,id) on delete cascade
 );
 alter table private.gym_programme_template_versions enable row level security;
@@ -55,7 +56,8 @@ create table private.gym_programme_offers (
  created_at timestamptz not null default now(),
  updated_at timestamptz not null default now(),
  foreign key(gym_id,member_id) references public.gym_members(gym_id,id) on delete cascade,
- foreign key(template_id,template_version) references private.gym_programme_template_versions(template_id,version) on delete cascade,
+ -- The offer's gym must be the gym that owns the offered version, so no offer can name another gym's template.
+ foreign key(gym_id,template_id,template_version) references private.gym_programme_template_versions(gym_id,template_id,version) on delete cascade,
  check((status='pending')=(decided_at is null)),
  check((status='withdrawn')=(reason is not null))
 );

@@ -446,6 +446,11 @@ export async function suite({ h, check, options }) {
         const sent = ok(await progCmd(h, owner, gym, 'offer.send', body, id), 'send');
         assert.equal(sent.status, 'pending');
         assert.deepEqual(ok(await progCmd(h, owner, gym, 'offer.send', body, id), 'replay'), sent);
+        // An offer cannot name another gym's version, even by a direct write: the offer's gym is part of the reference.
+        failsWith(
+          `insert into private.gym_programme_offers(id,gym_id,member_id,recipient,template_id,template_version,offered_by) select gen_random_uuid(),'${gymB}',member_id,recipient,template_id,template_version,offered_by from private.gym_programme_offers where id='${pending}'`,
+          /foreign key|violates/,
+        );
         assert.equal(count('private.gym_programme_offers', `member_id='${m.memberId}'`), 1);
         assert.deepEqual(
           refusal(await progCmd(h, owner, gym, 'offer.send', { ...body, offerId: randomUUID() })),

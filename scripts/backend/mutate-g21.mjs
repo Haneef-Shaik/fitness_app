@@ -68,6 +68,7 @@ const OFFBOARDED = 'AC26: the copy survives gym offboarding';
 const UNLINKED = 'unlinking withdraws';
 const DEFENCE = 'a pending offer is not accepted for an archived register row';
 const GUARDS = 'database guards:';
+const STAFF_WRITES = 'AC09: staff cannot record or change measurements';
 const REGISTRY = 'MB-7 registry';
 const STATUS_ONLY = 'AC26 gym sees status only';
 const STAFF_READS = 'every staff role, a stranger and another gym';
@@ -253,6 +254,14 @@ export const MUTATIONS = [
     'drop trigger gym_programme_offers_guard on private.gym_programme_offers',
     'create trigger gym_programme_offers_guard before update on private.gym_programme_offers for each row execute function private.guard_gym_programme_offer()',
     'a decided offer and an offer identity cannot change',
+  ),
+  ddl(
+    'offer-version-reference-loses-gym',
+    'offers',
+    GUARDS,
+    'alter table private.gym_programme_offers drop constraint gym_programme_offers_gym_id_template_id_template_version_fkey, add constraint g21_mutation_fkey foreign key(template_id,template_version) references private.gym_programme_template_versions(template_id,version) on delete cascade',
+    'alter table private.gym_programme_offers drop constraint g21_mutation_fkey, add constraint gym_programme_offers_gym_id_template_id_template_version_fkey foreign key(gym_id,template_id,template_version) references private.gym_programme_template_versions(gym_id,template_id,version) on delete cascade',
+    "an offer cannot name another gym's template version",
   ),
   ddl(
     'versions-append-only-dropped',
@@ -657,6 +666,14 @@ export const MUTATIONS = [
     'create policy g21_staff_peek on public.workout_sessions for select to authenticated using (exists(select 1 from public.gym_roles r where r.user_id=(select auth.uid()) and r.revoked_at is null))',
     'drop policy g21_staff_peek on public.workout_sessions',
     "staff cannot read a member's workouts",
+  ),
+  ddl(
+    'staff-insert-policy-on-body-entries',
+    'privacy',
+    STAFF_WRITES,
+    'grant insert on public.body_entries to authenticated; create policy g21_staff_write on public.body_entries for insert to authenticated with check (exists(select 1 from public.gym_roles r where r.user_id=(select auth.uid()) and r.revoked_at is null))',
+    'drop policy g21_staff_write on public.body_entries; revoke insert on public.body_entries from authenticated',
+    "staff cannot record a member's measurement",
   ),
   ddl(
     'trainer-role-allowed',

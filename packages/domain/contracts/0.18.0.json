@@ -11081,7 +11081,11 @@
         "already_accepted",
         "already_declined",
         "offer_withdrawn",
-        "exercise_unavailable"
+        "exercise_unavailable",
+        "template_exists",
+        "too_many_templates",
+        "version_unknown",
+        "copy_missing"
       ],
       "type": "string"
     },
@@ -11155,6 +11159,109 @@
         "type": "object"
       },
       "type": "array"
+    },
+    "offerPrescriptionDraftSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "distanceMetres": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1000000,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "durationSeconds": {
+          "anyOf": [
+            {
+              "maximum": 86400,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "exerciseId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "exerciseVersion": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "id": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "loadKg": {
+          "anyOf": [
+            {
+              "maximum": 2000,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "repsMax": {
+          "maximum": 1000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "repsMin": {
+          "maximum": 1000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "restSeconds": {
+          "maximum": 3600,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "sets": {
+          "maximum": 50,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "supersetId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "exerciseId",
+        "exerciseVersion",
+        "sets",
+        "repsMin",
+        "repsMax",
+        "loadKg",
+        "durationSeconds",
+        "distanceMetres",
+        "restSeconds",
+        "supersetId"
+      ],
+      "type": "object"
     },
     "offerPreviewSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",

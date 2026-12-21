@@ -991,6 +991,36 @@ export async function suite({ h, check, target, options }) {
           .map((line) => line.trim())
           .filter((line) => line && !G21_ALLOWED.has(line));
         assert.deepEqual(unexpected, [], 'a gym function reads a personal table');
+        // The exemption is per table as well as per name: each may touch its one table, and none of the others.
+        const PERSONAL = [
+          'body_entries',
+          'goals',
+          'workout_sessions',
+          'performed_sets',
+          'workout_revisions',
+          'meal_items',
+          'nutrition_targets',
+          'schedule_occurrences',
+          'programme_schedules',
+          'programmes',
+          'mutation_outcomes',
+          'foods',
+          'exercises',
+          'consent_events',
+        ];
+        for (const [fn, own] of [
+          ['gym_template_rx', 'exercises'],
+          ['gym_offer_accept', 'programmes'],
+        ]) {
+          const others = PERSONAL.filter((table) => table !== own).join('|');
+          const probe = db.psql([
+            '-At',
+            '-c',
+            `select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='private' and p.proname='${fn}' and p.prosrc ~* 'public\\.(${others})\\y'`,
+          ]);
+          assert.equal(probe.status, 0, psqlFailure(probe));
+          assert.equal(probe.stdout.trim(), '0', `${fn} reads a personal table other than ${own}`);
+        }
         const profiles = db.psql([
           '-At',
           '-c',

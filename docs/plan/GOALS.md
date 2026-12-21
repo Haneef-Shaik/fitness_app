@@ -1463,6 +1463,8 @@ security or privacy defect.
 **Outcome.** Every member acceptance scenario passes on Android and iOS release builds against
 staging, including with the screen readers.
 
+*Carried from G18.app (21 Dec 2026):* after a successful gym claim, a failed or slow access re-read ends on `/today` or back at setup with no "you joined" message; check it on the release builds. The fix needs `ShellProvider` to expose the refresh outcome (shell lane S3).
+
 **PRD.** §§23.1, 25; every M row; NF-01, NF-05, NF-09, NF-10, NF-12; DEC-12.
 
 **Done when.**

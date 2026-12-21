@@ -1,0 +1,255 @@
+{
+  "comment": "G20.api: the data-quality confidence of an absence alert (PRD 15.2). One file for the SQL function private.absence_confidence and the TypeScript reference absenceConfidence. Input is the gym's coverage mode, whether the member is linked, how many of the seven open dates are marked complete, partial or not marked, and the counting visits of the preceding 14 days. Reasons come in this fixed order.",
+  "reasonOrder": [
+    "gym_partial_mode",
+    "capture_complete",
+    "capture_partial",
+    "capture_unknown",
+    "prior_visits_ok",
+    "prior_visits_few"
+  ],
+  "cases": [
+    {
+      "name": "complete capture, seven complete days, two prior visits: high, even for an unlinked member (staff capture covers everyone)",
+      "input": {
+        "mode": "complete",
+        "linked": false,
+        "completeDays": 7,
+        "partialDays": 0,
+        "unknownDays": 0,
+        "priorVisits": 2
+      },
+      "expect": {
+        "considered": true,
+        "confidence": "high",
+        "reasons": [
+          "capture_complete",
+          "prior_visits_ok"
+        ]
+      }
+    },
+    {
+      "name": "a linked member with five prior visits is high",
+      "input": {
+        "mode": "complete",
+        "linked": true,
+        "completeDays": 7,
+        "partialDays": 0,
+        "unknownDays": 0,
+        "priorVisits": 5
+      },
+      "expect": {
+        "considered": true,
+        "confidence": "high",
+        "reasons": [
+          "capture_complete",
+          "prior_visits_ok"
+        ]
+      }
+    },
+    {
+      "name": "one prior visit is not enough: low",
+      "input": {
+        "mode": "complete",
+        "linked": true,
+        "completeDays": 7,
+        "partialDays": 0,
+        "unknownDays": 0,
+        "priorVisits": 1
+      },
+      "expect": {
+        "considered": true,
+        "confidence": "low",
+        "reasons": [
+          "capture_complete",
+          "prior_visits_few"
+        ]
+      }
+    },
+    {
+      "name": "no prior visit: low",
+      "input": {
+        "mode": "complete",
+        "linked": true,
+        "completeDays": 7,
+        "partialDays": 0,
+        "unknownDays": 0,
+        "priorVisits": 0
+      },
+      "expect": {
+        "considered": true,
+        "confidence": "low",
+        "reasons": [
+          "capture_complete",
+          "prior_visits_few"
+        ]
+      }
+    },
+    {
+      "name": "one day with no coverage mark: low, capture unknown",
+      "input": {
+        "mode": "complete",
+        "linked": true,
+        "completeDays": 6,
+        "partialDays": 0,
+        "unknownDays": 1,
+        "priorVisits": 2
+      },
+      "expect": {
+        "considered": true,
+        "confidence": "low",
+        "reasons": [
+          "capture_unknown",
+          "prior_visits_ok"
+        ]
+      }
+    },
+    {
+      "name": "one day marked partial: low, capture partial",
+      "input": {
+        "mode": "complete",
+        "linked": true,
+        "completeDays": 6,
+        "partialDays": 1,
+        "unknownDays": 0,
+        "priorVisits": 2
+      },
+      "expect": {
+        "considered": true,
+        "confidence": "low",
+        "reasons": [
+          "capture_partial",
+          "prior_visits_ok"
+        ]
+      }
+    },
+    {
+      "name": "partial and unknown days together list both, in the fixed order",
+      "input": {
+        "mode": "complete",
+        "linked": true,
+        "completeDays": 5,
+        "partialDays": 1,
+        "unknownDays": 1,
+        "priorVisits": 3
+      },
+      "expect": {
+        "considered": true,
+        "confidence": "low",
+        "reasons": [
+          "capture_partial",
+          "capture_unknown",
+          "prior_visits_ok"
+        ]
+      }
+    },
+    {
+      "name": "no coverage marks at all and no prior visits: low",
+      "input": {
+        "mode": "complete",
+        "linked": false,
+        "completeDays": 0,
+        "partialDays": 0,
+        "unknownDays": 7,
+        "priorVisits": 0
+      },
+      "expect": {
+        "considered": true,
+        "confidence": "low",
+        "reasons": [
+          "capture_unknown",
+          "prior_visits_few"
+        ]
+      }
+    },
+    {
+      "name": "an app-only gym is always low, whatever is marked",
+      "input": {
+        "mode": "partial",
+        "linked": true,
+        "completeDays": 0,
+        "partialDays": 0,
+        "unknownDays": 7,
+        "priorVisits": 4
+      },
+      "expect": {
+        "considered": true,
+        "confidence": "low",
+        "reasons": [
+          "gym_partial_mode",
+          "prior_visits_ok"
+        ]
+      }
+    },
+    {
+      "name": "an app-only gym stays low even with every day marked complete",
+      "input": {
+        "mode": "partial",
+        "linked": true,
+        "completeDays": 7,
+        "partialDays": 0,
+        "unknownDays": 0,
+        "priorVisits": 4
+      },
+      "expect": {
+        "considered": true,
+        "confidence": "low",
+        "reasons": [
+          "gym_partial_mode",
+          "prior_visits_ok"
+        ]
+      }
+    },
+    {
+      "name": "an app-only gym with a linked member and few prior visits",
+      "input": {
+        "mode": "partial",
+        "linked": true,
+        "completeDays": 0,
+        "partialDays": 0,
+        "unknownDays": 7,
+        "priorVisits": 0
+      },
+      "expect": {
+        "considered": true,
+        "confidence": "low",
+        "reasons": [
+          "gym_partial_mode",
+          "prior_visits_few"
+        ]
+      }
+    },
+    {
+      "name": "an unlinked member of an app-only gym is never considered absent (no app visits proves nothing)",
+      "input": {
+        "mode": "partial",
+        "linked": false,
+        "completeDays": 0,
+        "partialDays": 0,
+        "unknownDays": 7,
+        "priorVisits": 0
+      },
+      "expect": {
+        "considered": false,
+        "confidence": null,
+        "reasons": []
+      }
+    },
+    {
+      "name": "an unlinked member of an app-only gym is not considered even with prior visits",
+      "input": {
+        "mode": "partial",
+        "linked": false,
+        "completeDays": 7,
+        "partialDays": 0,
+        "unknownDays": 0,
+        "priorVisits": 9
+      },
+      "expect": {
+        "considered": false,
+        "confidence": null,
+        "reasons": []
+      }
+    }
+  ]
+}

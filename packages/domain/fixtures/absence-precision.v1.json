@@ -1,0 +1,154 @@
+{
+  "comment": "G20.api: evidence-based absence precision (PRD 15.2, 23.3; AC41). precision = verified absence / (verified absence + verified false alarm); unknown and unresolved are excluded and shown; coverage = verified outcomes / resolved outcomes. One file for the SQL function private.absence_precision and the TypeScript reference absencePrecision. percentTenths is the percentage times ten, rounded half up (667 means 66.7%).",
+  "cases": [
+    {
+      "name": "the PRD fixture: 4 verified absence, 2 verified false alarms, 4 unknown give 4/6 = 66.7%, coverage 6/10",
+      "input": {
+        "verifiedAbsence": 4,
+        "verifiedFalseAlarm": 2,
+        "unknown": 4
+      },
+      "expect": {
+        "resolved": 10,
+        "precision": {
+          "numerator": 4,
+          "denominator": 6,
+          "percentTenths": 667
+        },
+        "coverage": {
+          "numerator": 6,
+          "denominator": 10
+        }
+      }
+    },
+    {
+      "name": "no verified outcome at all gives no precision, not 0%",
+      "input": {
+        "verifiedAbsence": 0,
+        "verifiedFalseAlarm": 0,
+        "unknown": 5
+      },
+      "expect": {
+        "resolved": 5,
+        "precision": null,
+        "coverage": {
+          "numerator": 0,
+          "denominator": 5
+        }
+      }
+    },
+    {
+      "name": "nothing resolved gives neither precision nor coverage",
+      "input": {
+        "verifiedAbsence": 0,
+        "verifiedFalseAlarm": 0,
+        "unknown": 0
+      },
+      "expect": {
+        "resolved": 0,
+        "precision": null,
+        "coverage": null
+      }
+    },
+    {
+      "name": "only verified absences give 100%",
+      "input": {
+        "verifiedAbsence": 3,
+        "verifiedFalseAlarm": 0,
+        "unknown": 0
+      },
+      "expect": {
+        "resolved": 3,
+        "precision": {
+          "numerator": 3,
+          "denominator": 3,
+          "percentTenths": 1000
+        },
+        "coverage": {
+          "numerator": 3,
+          "denominator": 3
+        }
+      }
+    },
+    {
+      "name": "only false alarms give a real 0%",
+      "input": {
+        "verifiedAbsence": 0,
+        "verifiedFalseAlarm": 3,
+        "unknown": 0
+      },
+      "expect": {
+        "resolved": 3,
+        "precision": {
+          "numerator": 0,
+          "denominator": 3,
+          "percentTenths": 0
+        },
+        "coverage": {
+          "numerator": 3,
+          "denominator": 3
+        }
+      }
+    },
+    {
+      "name": "1 of 3 rounds to 33.3%",
+      "input": {
+        "verifiedAbsence": 1,
+        "verifiedFalseAlarm": 2,
+        "unknown": 0
+      },
+      "expect": {
+        "resolved": 3,
+        "precision": {
+          "numerator": 1,
+          "denominator": 3,
+          "percentTenths": 333
+        },
+        "coverage": {
+          "numerator": 3,
+          "denominator": 3
+        }
+      }
+    },
+    {
+      "name": "unknown outcomes never move precision: 2/3 with seven unknown",
+      "input": {
+        "verifiedAbsence": 2,
+        "verifiedFalseAlarm": 1,
+        "unknown": 7
+      },
+      "expect": {
+        "resolved": 10,
+        "precision": {
+          "numerator": 2,
+          "denominator": 3,
+          "percentTenths": 667
+        },
+        "coverage": {
+          "numerator": 3,
+          "denominator": 10
+        }
+      }
+    },
+    {
+      "name": "one half",
+      "input": {
+        "verifiedAbsence": 1,
+        "verifiedFalseAlarm": 1,
+        "unknown": 0
+      },
+      "expect": {
+        "resolved": 2,
+        "precision": {
+          "numerator": 1,
+          "denominator": 2,
+          "percentTenths": 500
+        },
+        "coverage": {
+          "numerator": 2,
+          "denominator": 2
+        }
+      }
+    }
+  ]
+}

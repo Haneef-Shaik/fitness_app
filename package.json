@@ -23,6 +23,7 @@
     "backend:test:replay-g17owner": "node scripts/backend/replay-g17owner.mjs verify",
     "backend:test:replay-g18": "node scripts/backend/replay-g18.mjs verify",
     "backend:test:replay-g19": "node scripts/backend/replay-g19.mjs verify",
+    "backend:test:replay-g20": "node scripts/backend/replay-g20.mjs verify",
     "backend:test:replay-ap1": "node scripts/backend/replay-ap1.mjs verify",
     "backend:test:replay-relink": "node scripts/backend/replay-relink.mjs verify",
     "backend:test:replay:plans": "node scripts/backend/replay-plans.mjs verify",

@@ -1,0 +1,30 @@
+TAP version 13
+# node:internal/modules/run_main:123
+#     triggerUncaughtException(
+#     ^
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-aeaae32f77c527ac1/packages/domain/src/gymRetention.ts' imported from /Users/Adya/personals/fitness_app/.claude/worktrees/agent-aeaae32f77c527ac1/packages/domain/src/gymRetention.test.ts
+#     at finalizeResolution (node:internal/modules/esm/resolve:275:11)
+#     at moduleResolve (node:internal/modules/esm/resolve:861:10)
+#     at defaultResolve (node:internal/modules/esm/resolve:985:11)
+#     at nextResolve (node:internal/modules/esm/hooks:748:28)
+#     at resolveBase (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-aeaae32f77c527ac1/node_modules/tsx/dist/esm/index.mjs?1797819648517:2:3744)
+#     at async resolveDirectory (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-aeaae32f77c527ac1/node_modules/tsx/dist/esm/index.mjs?1797819648517:2:4237)
+#     at async resolve (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-aeaae32f77c527ac1/node_modules/tsx/dist/esm/index.mjs?1797819648517:2:5355)
+#     at async nextResolve (node:internal/modules/esm/hooks:748:22)
+#     at async Hooks.resolve (node:internal/modules/esm/hooks:240:24)
+#     at async handleMessage (node:internal/modules/esm/worker:199:18) {
+#   code: 'ERR_MODULE_NOT_FOUND',
+#   url: 'file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-aeaae32f77c527ac1/packages/domain/src/gymRetention.ts'
+# }
+# Node.js v22.23.1
+# Subtest: src/gymRetention.test.ts
+not ok 1 - src/gymRetention.test.ts
+  ---
+  duration_ms: 297.765458
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-aeaae32f77c527ac1/packages/domain/src/gymRetention.test.ts:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'

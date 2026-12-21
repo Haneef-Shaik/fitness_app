@@ -108,7 +108,9 @@ test('every hint the offer routes can raise is in OFFER_HINTS, so a client can p
     new URL('../../../supabase/migrations/20261225090100_g21_offer_routes.sql', import.meta.url),
     'utf8',
   );
-  const raised = [...new Set([...sql.matchAll(/hint\s*=\s*'([a-z_]+)'/g)].map((m) => String(m[1])))];
+  const raised = [
+    ...new Set([...sql.matchAll(/hint\s*=\s*'([a-z_]+)'/g)].map((m) => String(m[1]))),
+  ];
   assert.ok(raised.length >= 13, 'the pattern finds the hints');
   assert.deepEqual(
     raised.filter((hint) => !(OFFER_HINTS as readonly string[]).includes(hint)),

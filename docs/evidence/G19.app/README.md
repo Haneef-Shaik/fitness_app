@@ -1,0 +1,64 @@
+# G19.app evidence
+
+| What                                                                                                          | Where                                                                                           |
+| ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Failing runs captured before each implementation (RED)                                                        | `red-01-data-and-visits.txt`, `red-02-screens.txt`, `red-03-staff-visits.txt`                   |
+| Mutation checks (what was broken, which test failed)                                                          | `mutation-checks.txt`                                                                           |
+| AC08 / NF-03: 30 check-ins, scan to durable result and to the result on screen, reference profile             | `phone/final-checkins/` (`G19C/g19-checkin-timing.json`)                                        |
+| NF-04: 30 cold starts to the cached gym card, reference profile                                               | `phone/final-reference-2/` (`G19T/g19-cold-card-timing.json`)                                   |
+| NF-04: 30 cold starts to the cached gym card, direct (no proxy)                                               | `phone/final-direct/` (`G19T/g19-cold-card-timing.json`)                                        |
+| Journeys on the phone: online check-in (G19A), offline check-in delivered later with the original time (G19B) | `phone/final-reference/` (G19A and G19B passed; its G19T half is a failed first try, see below) |
+| Replay and phone wrapper used                                                                                 | `tools/replay.mjs`, `tools/phone-run.sh`                                                        |
+| The build                                                                                                     | `phone/build-apk.json`                                                                          |
+
+## Device, build, method
+
+- Device: OnePlus CPH2381, Android 14 (adb `f24d6dbc`), the suite's own application id `com.fitlog.app.journeys` (never `com.fitlog.app`), uninstalled after each run; phone lock held under the owner id `g19-app-implementer-a5cbbaafac9262545`.
+- Build: Android release, arm64-v8a, `--gym-pilot --checkin-probe --startup-trace`, from commit `7e227dc3` (clean tree; sha256 in `phone/build-apk.json`). Later commits changed only `scripts/journeys` and the harness, not the app.
+- Backend: disposable replay `fitlog_g19app_replay` on 651xx (never the shared 55321 stack), removed afterwards. Every account, gym and poster is synthetic.
+- Network: `--network reference` is the fault proxy at 1024 kbit/s down, 256 kbit/s up, 300 ms round trip (the profile QA-3.cold used and the one the harness calls the reference 3G profile); `--network direct` has no proxy.
+- Host load was under 8 at the start of each run (checked by `phone-run.sh`) and was between 2 and 4 during the cold-start runs.
+
+## AC08 / NF-03: scan to durable result (box 1)
+
+The probe build puts a "G19 test poster text" field and a "G19 test scan" button on the scan screen. The text goes down exactly the path a camera scan takes (`check(poster)`); nobody can hold a QR code up to a camera under automation. The clock starts when the poster text is handed to that path, so **camera decode time is not in the number**. The app logs `FLCHECKIN <stage> <ms since the scan> <phone wall clock>`; both stages are read on the phone, so no host or adb time is in them.
+
+- `durable`: the local outbox record is written (the check-in is safe on the phone).
+- `drawn`: the result screen (N-03) is on the screen. It does not wait for `gym_checkin_v1`.
+
+30 check-ins, reference profile, no failed run, 9 of the 30 needed the screen put right between runs (see "Harness finding"); the timing of those runs is kept.
+
+|                          | n   | min   | p50   | p95        | max    |
+| ------------------------ | --- | ----- | ----- | ---------- | ------ |
+| scan to durable          | 30  | 36 ms | 55 ms | **100 ms** | 117 ms |
+| scan to result on screen | 30  | 56 ms | 77 ms | **131 ms** | 139 ms |
+
+Budget: p95 under 3 s. Met, by a factor of more than twenty. The number does not depend on the network profile: nothing on the path waits for the network (the background send starts after the record is written).
+
+## NF-04: cold start to the cached, actionable gym card (box 2, NOT met)
+
+Method: force-stop; open the member's card by its link (`fitlog://gym/<gym>/card`, `am start -W`); time until a screenshot matches a reference of the steady card in its header and in a band around its Check in button (`screen-probe.mjs`, QA-3.cold's method, about 0.8 s of the harness number is tooling). The card is the copy kept on the phone: a first start fills it, and the reference run showed the Check in button before the picture was taken. The same starts are also read on the phone's own clock from the start-up trace (`FLTRACE gym-card-committed`, the Check in button committed, from the activity manager's launch line).
+
+| profile   | measure                         | n   | p50     | p95         | max     | failures |
+| --------- | ------------------------------- | --- | ------- | ----------- | ------- | -------- |
+| reference | card drawn, harness screenshot  | 30  | 7751 ms | **8067 ms** | 8178 ms | 0        |
+| reference | Check in committed, phone clock | 31  | 5139 ms | **6134 ms** | 6164 ms | 0        |
+| direct    | card drawn, harness screenshot  | 30  | 5479 ms | **5830 ms** | 5834 ms | 0        |
+| direct    | Check in committed, phone clock | 31  | 3686 ms | **4004 ms** | 4005 ms | 0        |
+
+Budget: p95 under 3.5 s. **Missed on every measure.** Closest is the phone's own clock on the direct profile: 4.0 s at p95.
+
+Where the time goes (reading of the code, not a separate trace): device JavaScript start-up (about 1.1 s to fonts in QA-3.cold's trace) plus the shell's wait for the gym access answer: the card route is `gym-linked`, which the shell decides from `loadGymAccess` on the network, and `WorkspaceReady` shows "Loading your workspace" until it answers. The saved card cannot draw before that, so "cached" does not yet remove the network from the cold start. On the reference profile that answer crosses a 256 kbit/s uplink. A first attempt at this run on a busy host stayed on "Loading your workspace" long enough to be unusable as a reference (kept in `phone/final-reference/G19T/cold-card-reference.png`); the runner now waits for the Check in button before taking the reference.
+
+Decision needed, as QA-3.cold's OD20-CS did for Today: see the handoff ("Decisions forced").
+
+## Harness finding (not an app fault)
+
+After a few check-ins the gym card is left scrolled past its Check in button when the member returns from the result screen (`phone/debug-stuck/g19-stuck-run-6-attempt-2.png`); opening the card's own link again does not reset a screen that is already open. The timing step stops the app and opens the card again when that happens, and says so in the result (`recovered`). The stuck screens are kept as `g19-stuck-run-*.png` in `phone/final-checkins/`.
+
+## Failed and discarded runs, all kept
+
+- `phone/final-reference/G19T`: the first full try. The cold-start reference was a "Loading your workspace" frame (host load had risen), and only 5 check-ins were timed because the card was scrolled. Not used for any number above. G19A and G19B in the same folder passed and are the evidence for the two journeys.
+- `phone/final-direct/G19T`: its cold-start half (30 starts, 0 failures) is used above; its check-in half stopped at 5 samples for the same scroll reason and is not used.
+- `phone/final-reference-2/G19T`: its cold-start half is used above; its check-in half had the same scroll problem and is not used.
+- Three earlier trial runs (3 starts each) were made to debug the harness and are not kept.

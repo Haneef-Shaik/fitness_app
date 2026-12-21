@@ -1,0 +1,186 @@
+{
+  "kind": "cold-cards",
+  "link": "fitlog://gym/<gym>/card",
+  "samples": [
+    {
+      "run": 1,
+      "totalTimeMs": 1018,
+      "drawnMs": 5568
+    },
+    {
+      "run": 2,
+      "totalTimeMs": 1316,
+      "drawnMs": 5716
+    },
+    {
+      "run": 3,
+      "totalTimeMs": 1399,
+      "drawnMs": 5349
+    },
+    {
+      "run": 4,
+      "totalTimeMs": 1068,
+      "drawnMs": 5479
+    },
+    {
+      "run": 5,
+      "totalTimeMs": 1096,
+      "drawnMs": 5354
+    },
+    {
+      "run": 6,
+      "totalTimeMs": 1047,
+      "drawnMs": 5479
+    },
+    {
+      "run": 7,
+      "totalTimeMs": 1013,
+      "drawnMs": 5497
+    },
+    {
+      "run": 8,
+      "totalTimeMs": 1069,
+      "drawnMs": 5351
+    },
+    {
+      "run": 9,
+      "totalTimeMs": 1009,
+      "drawnMs": 5348
+    },
+    {
+      "run": 10,
+      "totalTimeMs": 1074,
+      "drawnMs": 5830
+    },
+    {
+      "run": 11,
+      "totalTimeMs": 1295,
+      "drawnMs": 5493
+    },
+    {
+      "run": 12,
+      "totalTimeMs": 1050,
+      "drawnMs": 5184
+    },
+    {
+      "run": 13,
+      "totalTimeMs": 1221,
+      "drawnMs": 5834
+    },
+    {
+      "run": 14,
+      "totalTimeMs": 1343,
+      "drawnMs": 5377
+    },
+    {
+      "run": 15,
+      "totalTimeMs": 923,
+      "drawnMs": 5453
+    },
+    {
+      "run": 16,
+      "totalTimeMs": 1073,
+      "drawnMs": 5551
+    },
+    {
+      "run": 17,
+      "totalTimeMs": 1314,
+      "drawnMs": 5415
+    },
+    {
+      "run": 18,
+      "totalTimeMs": 1094,
+      "drawnMs": 5628
+    },
+    {
+      "run": 19,
+      "totalTimeMs": 1265,
+      "drawnMs": 5443
+    },
+    {
+      "run": 20,
+      "totalTimeMs": 1127,
+      "drawnMs": 5713
+    },
+    {
+      "run": 21,
+      "totalTimeMs": 1052,
+      "drawnMs": 5560
+    },
+    {
+      "run": 22,
+      "totalTimeMs": 998,
+      "drawnMs": 5546
+    },
+    {
+      "run": 23,
+      "totalTimeMs": 1254,
+      "drawnMs": 5344
+    },
+    {
+      "run": 24,
+      "totalTimeMs": 995,
+      "drawnMs": 5134
+    },
+    {
+      "run": 25,
+      "totalTimeMs": 1054,
+      "drawnMs": 5309
+    },
+    {
+      "run": 26,
+      "totalTimeMs": 979,
+      "drawnMs": 5556
+    },
+    {
+      "run": 27,
+      "totalTimeMs": 1195,
+      "drawnMs": 5720
+    },
+    {
+      "run": 28,
+      "totalTimeMs": 1219,
+      "drawnMs": 5400
+    },
+    {
+      "run": 29,
+      "totalTimeMs": 975,
+      "drawnMs": 5204
+    },
+    {
+      "run": 30,
+      "totalTimeMs": 1032,
+      "drawnMs": 5542
+    }
+  ],
+  "failures": 0,
+  "tapFailures": 0,
+  "totalTime": {
+    "n": 30,
+    "min": 923,
+    "p50": 1069,
+    "p95": 1343,
+    "max": 1399
+  },
+  "drawn": {
+    "n": 30,
+    "min": 5134,
+    "p50": 5479,
+    "p95": 5830,
+    "max": 5834
+  },
+  "tap": {
+    "n": 0,
+    "min": null,
+    "p50": null,
+    "p95": null,
+    "max": null
+  },
+  "phoneClock": {
+    "n": 31,
+    "min": 3544,
+    "p50": 3686,
+    "p95": 4004,
+    "max": 4005
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "kind": "checkins",
+  "runs": 30,
+  "failures": 3,
+  "durable": {
+    "n": 5,
+    "min": 35,
+    "p50": 43,
+    "p95": 59,
+    "max": 59
+  },
+  "drawn": {
+    "n": 5,
+    "min": 53,
+    "p50": 62,
+    "p95": 80,
+    "max": 80
+  },
+  "samples": [
+    {
+      "run": 1,
+      "durableMs": 59,
+      "drawnMs": 80
+    },
+    {
+      "run": 2,
+      "durableMs": 54,
+      "drawnMs": 72
+    },
+    {
+      "run": 3,
+      "durableMs": 35,
+      "drawnMs": 53
+    },
+    {
+      "run": 4,
+      "durableMs": 43,
+      "drawnMs": 60
+    },
+    {
+      "run": 5,
+      "error": "\"Check in\" never showed on the screen"
+    },
+    {
+      "run": 5,
+      "durableMs": 42,
+      "drawnMs": 62
+    },
+    {
+      "run": 6,
+      "error": "\"Check in\" never showed on the screen"
+    },
+    {
+      "run": 7,
+      "error": "\"Check in\" never showed on the screen"
+    }
+  ]
+}

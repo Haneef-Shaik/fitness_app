@@ -1,0 +1,68 @@
+{
+  "kind": "checkins",
+  "runs": 30,
+  "failures": 5,
+  "recovered": 1,
+  "durable": {
+    "n": 5,
+    "min": 45,
+    "p50": 47,
+    "p95": 57,
+    "max": 57
+  },
+  "drawn": {
+    "n": 5,
+    "min": 62,
+    "p50": 65,
+    "p95": 78,
+    "max": 78
+  },
+  "samples": [
+    {
+      "run": 1,
+      "durableMs": 57,
+      "drawnMs": 78
+    },
+    {
+      "run": 2,
+      "durableMs": 47,
+      "drawnMs": 65
+    },
+    {
+      "run": 3,
+      "durableMs": 47,
+      "drawnMs": 64
+    },
+    {
+      "run": 4,
+      "durableMs": 51,
+      "drawnMs": 69
+    },
+    {
+      "run": 5,
+      "durableMs": 45,
+      "drawnMs": 62,
+      "recovered": true
+    },
+    {
+      "run": 6,
+      "error": "the screen did not reach the card again"
+    },
+    {
+      "run": 7,
+      "error": "the screen did not reach the card again"
+    },
+    {
+      "run": 8,
+      "error": "the screen did not reach the card again"
+    },
+    {
+      "run": 9,
+      "error": "the screen did not reach the card again"
+    },
+    {
+      "run": 10,
+      "error": "the screen did not reach the card again"
+    }
+  ]
+}

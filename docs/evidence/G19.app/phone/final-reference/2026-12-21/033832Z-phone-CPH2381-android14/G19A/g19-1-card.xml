@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="2.848" timestamp="2026-12-21T09:11:37">
+    <testcase id="G19 the gym card offers Check in" name="G19 the gym card offers Check in" classname="G19 the gym card offers Check in" file="journeys/flows/g19-1-card.yaml" time="2.844" timestamp="2026-12-21T09:11:37" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

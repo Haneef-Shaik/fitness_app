@@ -289,6 +289,26 @@ export async function suite({ h, check, options }) {
       },
     );
 
+    await check(
+      'a retired trainer role cannot be granted, and a trainer key on any command is refused, so no trainer reads or writes the lists',
+      async () => {
+        ready();
+        await assert.rejects(() => grantRole(h, gym, stranger, 'trainer'), /grant trainer/);
+        assert.equal(
+          (await callsOf(h, stranger, gym)).status,
+          404,
+          'a stranger holds no role at this gym',
+        );
+        for (const key of ['trainerId', 'trainer']) {
+          const out = await alertCmd(h, owner, gym, 'alert.resolve', {
+            alertId: randomUUID(),
+            [key]: randomUUID(),
+          });
+          assert.equal(out.status, 403, key);
+        }
+      },
+    );
+
     // ---------------------------------------------------------------- the member reads none of it
     await check(
       'a linked member is refused on every route that reads or writes the lists, and their own card and visits carry nothing about an alert',

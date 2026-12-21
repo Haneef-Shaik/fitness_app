@@ -6,6 +6,7 @@ import {
   ALERT_BASES,
   ALERT_DISPOSITIONS,
   ALERT_REFUSALS,
+  ALERT_ROUTE_HINTS,
   ALERT_VERIFICATIONS,
   RENEWAL_OFFSETS,
   RETENTION_RULES,
@@ -271,6 +272,7 @@ test('the read answers are strict and carry no name, number or note', () => {
     confidence: 'high',
     confidenceReasons: ['capture_complete', 'prior_visits_ok'],
     coverageGaps: [],
+    contactAllowed: true,
     milestone: null,
     status: 'open',
     snoozedUntil: null,
@@ -291,6 +293,21 @@ test('the read answers are strict and carry no name, number or note', () => {
   };
   assert.equal(callsSchema.safeParse(calls).success, true);
   assert.equal(callsSchema.safeParse({ ...calls, extra: 1 }).success, false);
+  // The opt-out flag is mandatory on every entry: an app must never have to guess whether a member may be contacted.
+  const { contactAllowed: _omitted, ...withoutFlag } = alert;
+  assert.equal(callsSchema.safeParse({ ...calls, absenceHigh: [withoutFlag] }).success, false);
+  const renewal = {
+    memberId: u(11),
+    membershipId: u(12),
+    lastIncluded: '2027-02-20',
+    daysOverdue: 4,
+  };
+  assert.equal(
+    callsSchema.safeParse({ ...calls, overdueRenewals: [{ ...renewal, contactAllowed: false }] })
+      .success,
+    true,
+  );
+  assert.equal(callsSchema.safeParse({ ...calls, overdueRenewals: [renewal] }).success, false);
   assert.equal(
     callsSchema.safeParse({ ...calls, absenceHigh: [{ ...alert, name: 'Someone' }] }).success,
     false,
@@ -412,4 +429,14 @@ test('every real server answer captured from the replay parses under the publish
     calls.some((d) => (d.overdueRenewals ?? []).length > 0),
     'an overdue renewal is sampled',
   );
+});
+
+test('every hint the retention routes answer with is published, and every published hint is answered by a route or the outcome rule', () => {
+  const sql = ['20261224090000_g20_retention_state.sql', '20261224090100_g20_retention_engine.sql']
+    .map((f) => readFileSync(new URL(`../../../supabase/migrations/${f}`, import.meta.url), 'utf8'))
+    .join('\n');
+  const used = new Set([...sql.matchAll(/hint='([a-z_]+)'/g)].map((m) => m[1]));
+  for (const hint of used) assert.ok(ALERT_ROUTE_HINTS.includes(hint as never), hint);
+  for (const hint of ALERT_ROUTE_HINTS)
+    assert.ok(used.has(hint) || sql.includes(`'${hint}'`), `${hint} is never answered`);
 });

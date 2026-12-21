@@ -49,6 +49,7 @@ const ALERT_KEYS = [
   'closedReason',
   'confidence',
   'confidenceReasons',
+  'contactAllowed',
   'coverageGaps',
   'createdAt',
   'id',
@@ -1127,6 +1128,96 @@ export async function suite({ h, check, options }) {
       },
     );
 
+    // ---------------------------------------------------------------- hardening added after the first green run
+    await check(
+      'hardening: contactAllowed follows the member utility opt-out on every entry of the list (an opted-out member stays listed, but is not to be contacted)',
+      async () => {
+        const optOut = (memberId) =>
+          sql(
+            `insert into private.gym_member_prefs(gym_id,member_id,utility_messages) values('${gym}','${memberId}',false) on conflict(gym_id,member_id) do update set utility_messages=false`,
+          );
+        const overdueOut = await withHistory(gym, 'Opt-out overdue', { start: -40, plan: plan10 });
+        const overdueIn = await withHistory(gym, 'Opt-in overdue', { start: -40, plan: plan10 });
+        const absentOut = await withHistory(gym, 'Opt-out absent');
+        const absentIn = await withHistory(gym, 'Opt-in absent');
+        optOut(overdueOut.memberId);
+        optOut(absentOut.memberId);
+        await sweep(gym);
+        const c = await calls();
+        const renewalOf = (m) => c.overdueRenewals.find((r) => r.memberId === m.memberId);
+        assert.equal(renewalOf(overdueOut)?.contactAllowed, false, 'opted out: overdue renewal');
+        assert.equal(renewalOf(overdueIn)?.contactAllowed, true, 'opted in: overdue renewal');
+        assert.equal(alertOf(c, absentOut.memberId)?.contactAllowed, false, 'opted out: absence');
+        assert.equal(alertOf(c, absentIn.memberId)?.contactAllowed, true, 'opted in: absence');
+        for (const a of allAlerts(c)) assert.equal(typeof a.contactAllowed, 'boolean');
+      },
+    );
+    await check(
+      'hardening: a member with an older term and a current term that was cancelled is not alerted (only the cancelled current term excludes them), and a resolved alert is not raised again by the next window',
+      async () => {
+        const { memberId } = await memberWith(h, owner, gym, { name: 'Cancelled current term' });
+        await termOf(h, owner, gym, memberId, plan10, day(-60));
+        const current = await termOf(h, owner, gym, memberId, plan60[gym], day(-40));
+        await visits(
+          gym,
+          [12, 10].map((n) => ({ memberId, date: day(-n) })),
+        );
+        ok(
+          await gymCmd(h, owner, gym, 'membership.cancel', {
+            memberId,
+            expectedRevision: await revision(h, memberId),
+            membershipId: current,
+            membershipRevision: Number(
+              sql(`select revision from public.gym_memberships where id='${current}'`),
+            ),
+            effectiveDate: day(-2),
+            reason: 'Fixture cancellation',
+          }),
+          'cancel',
+        );
+        const x = await withHistory(gym, 'Resolved then next window');
+        const yesterday = new Date(Date.now() - 86_400_000).toISOString();
+        await sweep(gym, yesterday);
+        const first = alertOf(await calls(), x.memberId);
+        assert.ok(first, 'raised as of yesterday');
+        ok(await alertCmd(h, owner, gym, 'alert.resolve', { alertId: first.id }), 'resolve');
+        await sweep(gym);
+        assert.equal(alertOf(await calls(), memberId), undefined, 'cancelled current term');
+        assert.equal(
+          Number(
+            sql(
+              `select count(*) from private.gym_alerts where gym_id='${gym}' and member_id='${x.memberId}' and rule='absence'`,
+            ),
+          ),
+          1,
+          "today's window overlaps the resolved period, so it raises nothing new",
+        );
+      },
+    );
+    await check(
+      'hardening: an offboarded gym refuses every alert command with 423 and the sweeps skip it',
+      async () => {
+        const off = await createGym(h, owner, gyms);
+        sql(`update public.gyms set offboarded_at=now() where id='${off}'`);
+        for (const [kind, payload] of [
+          ['coverage.mark', { date: day(-1), state: 'complete' }],
+          ['alert.resolve', { alertId: randomUUID() }],
+          ['alert.snooze', { alertId: randomUUID() }],
+          [
+            'alert.outcome',
+            {
+              alertId: randomUUID(),
+              disposition: 'contacted',
+              verification: 'unknown',
+              basis: 'none',
+            },
+          ],
+        ])
+          assert.equal((await alertCmd(h, owner, off, kind, payload)).status, 423, kind);
+        assert.equal(ok(await sweepAlerts(h, off, new Date().toISOString()), 'sweep').gyms, 0);
+      },
+    );
+
     // ---------------------------------------------------------------- the list itself
     await check(
       "Today's calls: owner and manager only, strict keys, an overdue renewal listed until it is renewed, never for a cancelled or archived term",
@@ -1150,6 +1241,7 @@ export async function suite({ h, check, options }) {
           membershipId: overdue.membershipId,
           lastIncluded: day(-31),
           daysOverdue: 31,
+          contactAllowed: true,
         });
         assert.equal(
           c.overdueRenewals.some((r) => r.memberId === renewed.memberId),

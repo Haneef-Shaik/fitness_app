@@ -285,7 +285,7 @@ create function private.alert_json(a private.gym_alerts,p_days integer[]) return
   'confidenceReasons',to_jsonb(a.confidence_reasons),
   'coverageGaps',case when a.rule='absence' then coalesce((select jsonb_agg(x.d order by x.d) from (select dd::date as d from generate_series(a.period_start::timestamp,a.period_end::timestamp,interval '1 day') dd
     where extract(dow from dd)::integer=any(p_days) and not exists(select 1 from private.gym_coverage_days c where c.gym_id=a.gym_id and c.local_date=dd::date and c.state='complete')) x),'[]'::jsonb) else '[]'::jsonb end,
-  'milestone',a.milestone,'status',case when a.status='snoozed' and a.snoozed_until<=now() then 'open' else a.status end,'snoozedUntil',a.snoozed_until,'closedReason',a.closed_reason,'createdAt',a.created_at,
+  'contactAllowed',private.gym_utility_allowed(a.gym_id,a.member_id),'milestone',a.milestone,'status',case when a.status='snoozed' and a.snoozed_until<=now() then 'open' else a.status end,'snoozedUntil',a.snoozed_until,'closedReason',a.closed_reason,'createdAt',a.created_at,
   'latestOutcome',(select jsonb_build_object('disposition',o.disposition,'verification',o.verification,'basis',o.basis,'at',o.created_at) from private.gym_alert_outcomes o where o.alert_id=a.id order by o.created_at desc,o.id desc limit 1))
 $$;
 
@@ -299,7 +299,7 @@ begin
  od:=private.gym_open_dates(today,g.opening_days,7);
  return jsonb_build_object('asOf',today,
   'coverage',jsonb_build_object('mode',g.coverage_mode,'days',coalesce((select jsonb_agg(jsonb_build_object('date',x,'state',(select c.state from private.gym_coverage_days c where c.gym_id=p_gym and c.local_date=x)) order by x) from unnest(od) x),'[]'::jsonb)),
-  'overdueRenewals',coalesce((select jsonb_agg(jsonb_build_object('memberId',x.member_id,'membershipId',x.id,'lastIncluded',x.ends_on-1,'daysOverdue',today-(x.ends_on-1)) order by x.ends_on desc,x.id)
+  'overdueRenewals',coalesce((select jsonb_agg(jsonb_build_object('memberId',x.member_id,'membershipId',x.id,'lastIncluded',x.ends_on-1,'daysOverdue',today-(x.ends_on-1),'contactAllowed',private.gym_utility_allowed(p_gym,x.member_id)) order by x.ends_on desc,x.id)
     from public.gym_memberships x join public.gym_members b on b.gym_id=x.gym_id and b.id=x.member_id
     where x.gym_id=p_gym and x.cancelled_on is null and not b.archived and x.ends_on-1<today and x.ends_on-1>=today-60
      and not exists(select 1 from public.gym_memberships o2 where o2.gym_id=x.gym_id and o2.member_id=x.member_id and o2.id<>x.id and o2.cancelled_on is null and o2.ends_on>x.ends_on)),'[]'::jsonb),

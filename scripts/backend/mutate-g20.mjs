@@ -810,6 +810,96 @@ export const MUTATIONS = [
     'alter table private.gym_alert_outcomes enable trigger gym_alert_outcomes_append_only',
     'outcomes cannot be edited',
   ),
+  // ---- hardening added after the first full mutation run ----
+  fn(
+    'absence-age-status-ignored',
+    'retention',
+    'absence: an archived, unknown-age, frozen',
+    ALERT_SWEEP,
+    "and m.age_status='adult'",
+    '',
+    'a member of unknown age is never on the absence list',
+  ),
+  fn(
+    'absence-cancelled-term-still-active',
+    'retention',
+    'a member with an older term and a current term that was cancelled is not alerted',
+    ALERT_SWEEP,
+    'and (x.cancelled_on is null or today<x.cancelled_on))',
+    ')',
+    'a cancelled current term is not an active term',
+  ),
+  fn(
+    'absence-resolved-period-reraised',
+    'retention',
+    'a resolved alert is not raised again by the next window',
+    ALERT_SWEEP,
+    "(a.status<>'resolved' or a.period_end>=ws)",
+    "(a.status<>'resolved')",
+    'a resolved alert is not raised again by the window that follows it',
+  ),
+  fn(
+    'calls-contact-always-allowed',
+    'retention',
+    'contactAllowed follows the member utility opt-out',
+    CALLS,
+    "'contactAllowed',private.gym_utility_allowed(p_gym,x.member_id)",
+    "'contactAllowed',true",
+    'an overdue renewal carries the opt-out',
+  ),
+  fn(
+    'alert-contact-always-allowed',
+    'retention',
+    'contactAllowed follows the member utility opt-out',
+    ALERT_JSON,
+    "'contactAllowed',private.gym_utility_allowed(a.gym_id,a.member_id)",
+    "'contactAllowed',true",
+    'an alert carries the opt-out',
+  ),
+  fn(
+    'command-offboarded-gym-writes',
+    'retention',
+    'an offboarded gym refuses every alert command',
+    COMMAND,
+    "if g.offboarded_at is not null then raise exception 'This gym is offboarded and read-only; its export stays available' using errcode='PT423'; end if;",
+    '',
+    'an offboarded gym is read-only',
+  ),
+  fn(
+    'alert-fleet-sweep-offboarded-gym',
+    'retention',
+    'an offboarded gym refuses every alert command',
+    'private.alert_sweep(timestamptz,uuid)',
+    'closed_at is null and offboarded_at is null order by id',
+    'closed_at is null order by id',
+    'the fleet sweep skips an offboarded gym',
+  ),
+  ...[
+    ['calls', 'public.gym_calls_v1(uuid)'],
+    ['coverage', 'public.gym_coverage_v1(uuid,integer)'],
+    ['precision', 'public.gym_alert_precision_v1(uuid,date,date)'],
+    ['reminders', 'public.gym_renewal_reminders_v1(uuid,uuid)'],
+    ['command', 'public.gym_alert_command_v1(jsonb)'],
+  ].map(([label, signature]) =>
+    ddl(
+      `route-${label}-granted-to-anon`,
+      'privacy',
+      'H1: every new table is closed to every role',
+      `grant execute on function ${signature} to anon`,
+      `revoke all on function ${signature} from anon`,
+      `the ${label} route is not callable without signing in`,
+    ),
+  ),
+  ...['gym_coverage_days', 'gym_alert_outcomes', 'renewal_reminders'].map((table) =>
+    ddl(
+      `${table}-table-granted`,
+      'privacy',
+      'H1: every new table is closed to every role',
+      `grant select on private.${table} to authenticated`,
+      `revoke all on private.${table} from authenticated`,
+      `a signed-in role must not read ${table}`,
+    ),
+  ),
   // ---- privacy ----
   fn(
     'command-health-flag-ignored',
@@ -893,15 +983,25 @@ export function assertEveryMutationExpects(list = MUTATIONS) {
   }
 }
 
-/** Every expected check name is part of the name of a check that exists in its suite (so a renamed check cannot silently stop mattering). */
+/** The titles of the checks a suite source declares: the first string argument of each `check(...)` call. Assertion messages are not titles. */
+export function checkTitles(source) {
+  const titles = [];
+  const call = /\bcheck\(\s*(['"`])((?:\\[\s\S]|(?!\1)[^\\])*)\1/g;
+  for (const match of source.matchAll(call)) titles.push(match[2].replace(/\\(['"`\\])/g, '$1'));
+  return titles;
+}
+
+/** Every expected check name is part of the TITLE of a check that exists in its suite (so a renamed check cannot silently stop mattering). */
 export function assertExpectsExistInSuites(
   list = MUTATIONS,
   read = (f) => readFileSync(resolve(REPO_ROOT, f), 'utf8'),
 ) {
-  const sources = Object.fromEntries(Object.entries(SUITES).map(([k, f]) => [k, read(f)]));
+  const titles = Object.fromEntries(
+    Object.entries(SUITES).map(([k, f]) => [k, checkTitles(read(f))]),
+  );
   for (const m of list)
-    if (!sources[m.suite].includes(m.expect))
-      throw new Error(`${m.name}: no check in ${SUITES[m.suite]} is named with "${m.expect}"`);
+    if (!titles[m.suite].some((title) => title.includes(m.expect)))
+      throw new Error(`${m.name}: no check title in ${SUITES[m.suite]} contains "${m.expect}"`);
 }
 
 export const SUITES = {

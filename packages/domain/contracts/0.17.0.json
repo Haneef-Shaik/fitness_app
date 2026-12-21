@@ -2018,6 +2018,9 @@
                 },
                 "type": "array"
               },
+              "contactAllowed": {
+                "type": "boolean"
+              },
               "coverageGaps": {
                 "items": {
                   "format": "date",
@@ -2162,6 +2165,7 @@
               "confidence",
               "confidenceReasons",
               "coverageGaps",
+              "contactAllowed",
               "milestone",
               "status",
               "snoozedUntil",
@@ -2213,6 +2217,9 @@
                 },
                 "type": "array"
               },
+              "contactAllowed": {
+                "type": "boolean"
+              },
               "coverageGaps": {
                 "items": {
                   "format": "date",
@@ -2357,6 +2364,7 @@
               "confidence",
               "confidenceReasons",
               "coverageGaps",
+              "contactAllowed",
               "milestone",
               "status",
               "snoozedUntil",
@@ -2426,6 +2434,9 @@
           "items": {
             "additionalProperties": false,
             "properties": {
+              "contactAllowed": {
+                "type": "boolean"
+              },
               "daysOverdue": {
                 "maximum": 9007199254740991,
                 "minimum": 1,
@@ -2451,7 +2462,8 @@
               "memberId",
               "membershipId",
               "lastIncluded",
-              "daysOverdue"
+              "daysOverdue",
+              "contactAllowed"
             ],
             "type": "object"
           },
@@ -2496,6 +2508,9 @@
                   "type": "string"
                 },
                 "type": "array"
+              },
+              "contactAllowed": {
+                "type": "boolean"
               },
               "coverageGaps": {
                 "items": {
@@ -2641,6 +2656,7 @@
               "confidence",
               "confidenceReasons",
               "coverageGaps",
+              "contactAllowed",
               "milestone",
               "status",
               "snoozedUntil",
@@ -14155,6 +14171,9 @@
           },
           "type": "array"
         },
+        "contactAllowed": {
+          "type": "boolean"
+        },
         "coverageGaps": {
           "items": {
             "format": "date",
@@ -14299,6 +14318,7 @@
         "confidence",
         "confidenceReasons",
         "coverageGaps",
+        "contactAllowed",
         "milestone",
         "status",
         "snoozedUntil",

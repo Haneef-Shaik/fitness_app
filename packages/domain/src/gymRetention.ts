@@ -203,6 +203,21 @@ export const ALERT_REFUSALS = [
   'contradiction',
   'plans_to_return_needs_confirmation',
 ] as const;
+/** Every other hint a retention route answers with (HTTP 422), so an app can show a reason for each. The outcome refusals above are hints too. */
+export const ALERT_ROUTE_HINTS = [
+  'invalid_input',
+  'coverage_mode_partial',
+  'coverage_date_invalid',
+  'coverage_days',
+  'window_invalid',
+  'capture_not_complete',
+  'visit_in_period',
+  'no_verified_visit',
+  'outcome_not_for_praise',
+  'alert_resolved',
+  ...ALERT_REFUSALS,
+] as const;
+export type AlertRouteHint = (typeof ALERT_ROUTE_HINTS)[number];
 export type AlertDisposition = (typeof ALERT_DISPOSITIONS)[number];
 export type AlertVerification = (typeof ALERT_VERIFICATIONS)[number];
 export type AlertBasis = (typeof ALERT_BASES)[number];
@@ -303,6 +318,7 @@ export const retentionAlertSchema = z
     confidence: alertConfidenceSchema,
     confidenceReasons: z.array(z.enum(ABSENCE_CONFIDENCE_REASONS)),
     coverageGaps: z.array(localDate),
+    contactAllowed: z.boolean(),
     milestone: z.number().int().min(2).nullable(),
     status: z.enum(ALERT_STATUSES),
     snoozedUntil: timestamp.nullable(),
@@ -333,6 +349,7 @@ export const callsSchema = z
           membershipId: id,
           lastIncluded: localDate,
           daysOverdue: z.number().int().min(1),
+          contactAllowed: z.boolean(),
         })
         .strict(),
     ),

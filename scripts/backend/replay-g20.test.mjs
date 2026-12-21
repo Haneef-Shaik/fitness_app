@@ -15,6 +15,7 @@ import { REPO_ROOT } from './local-stack.mjs';
 import {
   assertEveryMutationExpects,
   assertExpectsExistInSuites,
+  checkTitles,
   FINGERPRINT,
   MUTATIONS,
   SUITES,
@@ -193,6 +194,33 @@ test('a mutation that does not name the check that must fail is refused, so no s
     () => assertExpectsExistInSuites([{ ...ok, expect: 'a check that is in no suite at all' }]),
     /no check/,
   );
+});
+
+test('an expected check name must be part of a check TITLE, never of an assertion message or a comment', () => {
+  const source = [
+    "await check('the title of the first check', async () => {",
+    "  assert.equal(1, 1, 'an assertion message that is not a title');",
+    '  // a comment that names the guard under test',
+    '});',
+    'await check(',
+    '  "a second title with \\"quotes\\" inside",',
+    '  async () => {},',
+    ');',
+  ].join('\n');
+  assert.deepEqual(checkTitles(source), [
+    'the title of the first check',
+    'a second title with "quotes" inside',
+  ]);
+  const ok = { name: 'x', suite: 'renewals', expect: 'the title of the first check', why: 'w' };
+  const read = () => source;
+  assert.doesNotThrow(() => assertExpectsExistInSuites([ok], read));
+  assert.doesNotThrow(() => assertExpectsExistInSuites([{ ...ok, expect: 'first check' }], read));
+  for (const text of ['an assertion message that is not a title', 'a comment that names the guard'])
+    assert.throws(
+      () => assertExpectsExistInSuites([{ ...ok, expect: text }], read),
+      /no check title/,
+      text,
+    );
 });
 
 test('the restore fingerprint covers the functions, triggers, constraints, columns and grants of every G20 table and route', () => {

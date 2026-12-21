@@ -544,6 +544,22 @@
       "note": "attempt 1 handed back, 4/4 boxes, ready for verification",
       "by": "session:implementer",
       "at": "2026-12-21T01:09:00.398Z"
+    },
+    "G20.api": {
+      "status": "claimed",
+      "who": "implementer",
+      "ref": "plan/g20-api",
+      "note": "claimed 21 Dec, attempt 1",
+      "by": "session:implementer",
+      "at": "2026-12-21T02:00:38.920Z"
+    },
+    "G21.api": {
+      "status": "claimed",
+      "who": "implementer",
+      "ref": "plan/g21-api",
+      "note": "claimed 21 Dec, attempt 1",
+      "by": "session:implementer",
+      "at": "2026-12-21T02:00:38.976Z"
     }
   }
 }

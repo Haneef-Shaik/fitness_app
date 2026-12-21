@@ -37,3 +37,27 @@ Dev build `com.fitlog.app` against hosted staging, on the reference phone. `phon
   with one FitLog installed never sees this.
 - Found: Google's chooser says "to continue to lybursudjkqbtflakflo.supabase.co", not "FitLog". Fixing that needs an
   app name and logo on the Google OAuth consent screen, or a custom Supabase domain. Both are owner settings.
+
+## The owner's reference look, and email-only sign-in (21 Dec 2026)
+
+The owner shared a mock they liked (`docs/design/reference/owner-liked-2026-12-21.png`). Then they removed mobile-number
+sign-in. The captures are in `reference-look/`:
+
+- `sheet-sign-in-phone.png`: welcome, sign up (password, then code) and log in. Taken on the reference phone, a dev build
+  against staging.
+- `sheet-setup-web.png`: setup steps 2 to 6, the plan offer and "You are set". Taken in the web preview at 412×915
+  against the local stack with a throwaway `example.com` account. Staging has no fresh account to onboard, and its email
+  codes go to a real inbox.
+
+Taken from the mock: the soft hero circle with dots; "Train. Eat. Track. Grow."; an "or" under Google; glyphs inside the
+fields; the step bar above a smaller title, with a one-line subtitle; buttons pinned to the foot; chosen cards with a
+soft tint, a strong border and a check; icon badges on the experience and goal cards; round day buttons with a weekly
+summary card; and a centred done screen.
+
+Left out on purpose:
+
+- Weekday chips (Mon–Sun). The app stores a count of days, so the circles are 1–7.
+- "Remember me". The session always persists, so a checkbox would do nothing.
+- Back on the setup steps. Each step is saved on the server as it goes.
+- Placeholder-only fields. The labels stay, for screen readers and for people typing.
+- The photo art and the "Your plan is ready" card. Ready-made plans do not exist yet.

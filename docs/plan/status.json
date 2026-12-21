@@ -530,12 +530,12 @@
       "at": "2026-12-20T23:01:02.313Z"
     },
     "G19.api": {
-      "status": "claimed",
+      "status": "in review",
       "who": "implementer",
-      "ref": "plan/g19-api",
-      "note": "claimed 21 Dec, attempt 1",
+      "ref": "plan/g19-api@59004590",
+      "note": "attempt 1 handed back, 3/3 boxes, ready for verification",
       "by": "session:implementer",
-      "at": "2026-12-20T23:08:36.982Z"
+      "at": "2026-12-21T01:21:00.401Z"
     },
     "G18.app": {
       "status": "in review",

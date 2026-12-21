@@ -156,6 +156,15 @@ async function checkins({ serial, dir, poster, gymId, runs }) {
         await tap(await waitFor(serial, 'Done', 15_000), serial);
         await waitFor(serial, 'Check in', 15_000);
       } catch (error) {
+        // What was on the screen when a run could not go on, kept with the results.
+        writeFileSync(
+          join(dir, `g19-stuck-run-${n}-attempt-${attempt}.png`),
+          await screenshotAsync(serial),
+        );
+        writeFileSync(
+          join(dir, `g19-stuck-run-${n}-attempt-${attempt}.txt`),
+          `${error instanceof Error ? error.message : String(error)}\n`,
+        );
         run = measured;
         if (run) {
           recovered = true;

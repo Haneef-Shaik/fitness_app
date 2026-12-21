@@ -33,11 +33,14 @@ export function ProviderButtons({ divider = false }: { divider?: boolean }) {
     setBusy(which);
     setError('');
     try {
-      const key = providerOutcomeKey(await signInWithProvider(which));
+      const outcome = await signInWithProvider(which);
+      // On the web the page is leaving for Google: the button stays held so a second tap cannot start a second sign-in.
+      if (outcome.status === 'redirecting') return;
+      const key = providerOutcomeKey(outcome);
       if (key) setError(t(key));
+      setBusy(null);
     } catch (failure) {
       setError(t(providerFailureKey(failure)));
-    } finally {
       setBusy(null);
     }
   }

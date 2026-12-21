@@ -92,6 +92,7 @@ export function offeredSignIns(): readonly SocialProvider[] {
 
 function googleOAuthDeps(): GoogleOAuthDeps | null {
   if (!supabase) return null;
+  const auth = supabase.auth;
   const redirectTo = Linking.createURL(AUTH_CALLBACK_PATH);
   return {
     platform: Platform.OS,
@@ -100,6 +101,7 @@ function googleOAuthDeps(): GoogleOAuthDeps | null {
     openAuthSession: (url, back) => WebBrowser.openAuthSessionAsync(url, back),
     // The same handler that finishes email links: it takes only a PKCE code this device started, once.
     finish: createAuthCallbackHandler(supabase.auth, redirectTo),
+    hasSession: async () => Boolean((await auth.getSession()).data.session),
   };
 }
 
@@ -128,6 +130,7 @@ export function providerOutcomeKey(outcome: ProviderOutcome): CopyKey | null {
   switch (outcome.status) {
     case 'signed_in':
     case 'cancelled':
+    case 'redirecting':
       return null;
     case 'account_exists':
       return 'authErrProviderExists';

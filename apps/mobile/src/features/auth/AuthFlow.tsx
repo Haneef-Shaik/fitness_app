@@ -14,7 +14,7 @@ export { RESEND_SECONDS };
 
 /**
  * The signed-out screens: welcome (A-02), sign up (A-03), log in (A-04), reset request (A-05a), verify email (A-06) and, for
- * the other methods of D24, the phone number (A-11) and the code (A-12). The chosen method and what was typed survive moving
+ * the other methods of D24, the phone number (A-11) and the code (A-12). The chosen method, the email and the phone survive moving
  * between sign up, log in and the code screen.
  */
 export function AuthFlow() {

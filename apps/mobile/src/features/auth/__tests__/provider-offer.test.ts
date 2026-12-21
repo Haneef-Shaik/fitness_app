@@ -5,7 +5,12 @@ const mockOAuth = jest.fn();
 const mockOpen = jest.fn();
 jest.mock('@/lib/supabase', () => ({
   backendConfigured: true,
-  supabase: { auth: { signInWithOAuth: (...a: unknown[]) => mockOAuth(...a) } },
+  supabase: {
+    auth: {
+      signInWithOAuth: (...a: unknown[]) => mockOAuth(...a),
+      getSession: async () => ({ data: { session: null }, error: null }),
+    },
+  },
   requireBackend: () => ({}),
 }));
 jest.mock('expo-crypto', () => ({

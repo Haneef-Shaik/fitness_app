@@ -12,6 +12,7 @@ function deps(over: Partial<GoogleOAuthDeps> = {}) {
     },
     openAuthSession: jest.fn(async () => ({ type: 'success', url: `${REDIRECT}?code=abc` })),
     finish: jest.fn(async () => true),
+    hasSession: jest.fn(async () => false),
   };
   return { ...base, ...over } as typeof base;
 }
@@ -61,14 +62,37 @@ describe('Google sign-in through Supabase Auth (PKCE, in-app browser)', () => {
     },
   );
 
+  it.each(['access_denied', 'user_cancelled_login', 'user_cancelled_authorize'])(
+    'cancelling on Google’s own page (%s) is a cancel too: nothing is said',
+    async (code) => {
+      const url = `${REDIRECT}?error=${code}&error_description=denied`;
+      const d = deps({ openAuthSession: jest.fn(async () => ({ type: 'success', url })) });
+      await expect(signInWithGoogleOAuth(d)).resolves.toEqual({ status: 'cancelled' });
+      expect(d.finish).not.toHaveBeenCalled();
+    },
+  );
+
   it('any other error in the callback is a failure with its code, and nothing is finished', async () => {
-    const url = `${REDIRECT}?error=access_denied&error_description=denied`;
+    const url = `${REDIRECT}?error=server_error&error_description=Unexpected+failure`;
     const d = deps({ openAuthSession: jest.fn(async () => ({ type: 'success', url })) });
     await expect(signInWithGoogleOAuth(d)).resolves.toEqual({
       status: 'failed',
-      reason: 'access_denied',
+      reason: 'server_error',
     });
     expect(d.finish).not.toHaveBeenCalled();
+  });
+
+  it('is signed in when the app’s own deep-link listener exchanged the code first', async () => {
+    const d = deps({ finish: jest.fn(async () => false), hasSession: jest.fn(async () => true) });
+    await expect(signInWithGoogleOAuth(d)).resolves.toEqual({ status: 'signed_in' });
+  });
+
+  it('a closed browser after the listener already signed the member in still counts as signed in', async () => {
+    const d = deps({
+      openAuthSession: jest.fn(async () => ({ type: 'dismiss' })),
+      hasSession: jest.fn(async () => true),
+    });
+    await expect(signInWithGoogleOAuth(d)).resolves.toEqual({ status: 'signed_in' });
   });
 
   it('fails when Supabase gives no page, refuses, or the code cannot be exchanged', async () => {
@@ -98,7 +122,7 @@ describe('Google sign-in through Supabase Auth (PKCE, in-app browser)', () => {
 
   it('on the web hands the whole page to Supabase, which comes back to the callback route', async () => {
     const d = deps({ platform: 'web' });
-    await expect(signInWithGoogleOAuth(d)).resolves.toEqual({ status: 'cancelled' });
+    await expect(signInWithGoogleOAuth(d)).resolves.toEqual({ status: 'redirecting' });
     expect(d.auth.signInWithOAuth).toHaveBeenCalledWith({
       provider: 'google',
       options: { redirectTo: REDIRECT, queryParams: { prompt: 'select_account' } },

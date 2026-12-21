@@ -210,6 +210,16 @@ describe('Google on the sign-up and log-in screens', () => {
     expect(screen.getByText(t('authErrProviderExists'))).toBeTruthy();
   });
 
+  it('keeps the Google button held while the web page leaves for Google', async () => {
+    mockProviders.available = ['google'];
+    signInWithProvider.mockResolvedValue({ status: 'redirecting' });
+    await openSignUp();
+    press(t('authContinueGoogle'));
+    await settle();
+    expect(screen.getByLabelText(t('authContinueGoogle')).props.accessibilityState.busy).toBe(true);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('holds the Google button while its sheet is open, so a second tap cannot start a second sign-in', async () => {
     mockProviders.available = ['google'];
     let finish: (value: { status: string }) => void = () => undefined;

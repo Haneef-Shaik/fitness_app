@@ -29,11 +29,18 @@ export interface GoogleOAuthDeps {
   openAuthSession(url: string, redirectTo: string): Promise<{ type: string; url?: string }>;
   /** Exchanges the callback's code for a session; false when the URL is not a valid callback. */
   finish(url: string): Promise<boolean>;
+  /**
+   * Whether a session exists now. On Android the app's own deep-link listener (MemberProvider) sees the same callback and
+   * may exchange the code first; the sign-in then still succeeded, and this says so.
+   */
+  hasSession(): Promise<boolean>;
 }
 
 // Always show Google's account chooser, so a phone with two Google accounts can pick the right one.
 const QUERY = { prompt: 'select_account' } as const;
 const IDENTITY_REFUSED = /error creating identity/i;
+// What Google and Supabase send back when the member cancels on Google's own page.
+const CANCELLED = new Set(['access_denied', 'user_cancelled_login', 'user_cancelled_authorize']);
 
 /** The error a callback URL carries, from its query or its fragment; null when it carries none. */
 function callbackError(url: string): { code: string; description: string } | null {
@@ -53,19 +60,21 @@ export async function signInWithGoogleOAuth(deps: GoogleOAuthDeps): Promise<Prov
   });
   if (error) return { status: 'failed', reason: error.code ?? error.message };
   // On the web the page itself goes to Google and comes back to the callback route: nothing more happens here.
-  if (web) return { status: 'cancelled' };
+  if (web) return { status: 'redirecting' };
   if (!data?.url) return { status: 'failed', reason: 'no_url' };
 
   const result = await deps.openAuthSession(data.url, deps.redirectTo);
-  if (result.type !== 'success' || !result.url) return { status: 'cancelled' };
+  if (result.type !== 'success' || !result.url)
+    return (await deps.hasSession()) ? { status: 'signed_in' } : { status: 'cancelled' };
   const failure = callbackError(result.url);
-  if (failure)
-    return IDENTITY_REFUSED.test(failure.description)
-      ? { status: 'account_exists' }
+  if (failure) {
+    if (IDENTITY_REFUSED.test(failure.description)) return { status: 'account_exists' };
+    return CANCELLED.has(failure.code)
+      ? { status: 'cancelled' }
       : { status: 'failed', reason: failure.code };
-  return (await deps.finish(result.url))
-    ? { status: 'signed_in' }
-    : { status: 'failed', reason: 'exchange_failed' };
+  }
+  if ((await deps.finish(result.url)) || (await deps.hasSession())) return { status: 'signed_in' };
+  return { status: 'failed', reason: 'exchange_failed' };
 }
 
 /**

@@ -54,6 +54,8 @@ export interface NonceTools {
 
 export type ProviderOutcome =
   | { readonly status: 'signed_in' | 'linked' | 'cancelled' }
+  /** On the web the page itself has gone to the provider and will come back to the callback route. */
+  | { readonly status: 'redirecting' }
   /** The provider's verified email already belongs to an account. Accounts are never merged automatically: the member
    * signs in to that account and links the provider from Security settings. */
   | { readonly status: 'account_exists' }

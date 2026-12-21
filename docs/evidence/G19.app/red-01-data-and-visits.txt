@@ -1,0 +1,10 @@
+FAIL src/data/__tests__/gym-checkin-outbox.test.ts
+    Cannot find module '../gym-visits-api' from 'src/data/__tests__/gym-checkin-outbox.test.ts'
+FAIL src/data/__tests__/gym-card-cache.test.ts
+    Cannot find module '../gym-card-cache' from 'src/data/__tests__/gym-card-cache.test.ts'
+FAIL src/features/gym/visits/__tests__/visit-standing.test.ts
+    Cannot find module '../visit-standing' from 'src/features/gym/visits/__tests__/visit-standing.test.ts'
+FAIL src/features/gym/visits/__tests__/mark-visit.test.ts
+    Cannot find module '../mark-visit' from 'src/features/gym/visits/__tests__/mark-visit.test.ts'
+Test Suites: 4 failed, 4 total
+Tests:       0 total

@@ -93,6 +93,25 @@ async function waitFor(serial, label, limitMs = 30_000) {
 
 const tap = ({ x, y }, serial) => adbAsync(serial, ['shell', 'input', 'tap', String(x), String(y)]);
 
+/** Opens the member's card by its link in the suite app (the card's scroll position and any screen in the way are left behind). */
+const openCard = (serial, gymId) =>
+  adbAsync(
+    serial,
+    [
+      'shell',
+      'am',
+      'start',
+      '-W',
+      '-a',
+      'android.intent.action.VIEW',
+      '-d',
+      `fitlog://gym/${gymId}/card`,
+      '-n',
+      `${APP_ID}/com.fitlog.app.MainActivity`,
+    ],
+    { allowFailure: true },
+  );
+
 async function oneCheckin(serial, poster, labels) {
   await tap(await waitFor(serial, 'Check in'), serial);
   await tap(await waitFor(serial, labels.field), serial);
@@ -120,26 +139,48 @@ const logText = (serial) =>
     allowFailure: true,
   });
 
-async function checkins({ serial, dir, poster, runs }) {
+async function checkins({ serial, dir, poster, gymId, runs }) {
   const labels = { field: 'G19 test poster text', button: 'G19 test scan' };
   const samples = [];
   let failures = 0;
   for (let n = 1; n <= runs; n += 1) {
     let run = null;
-    try {
-      run = await oneCheckin(serial, poster, labels);
-      // Back to the card: the result screen's Done.
-      await tap(await waitFor(serial, 'Done', 15_000), serial);
-      await waitFor(serial, 'Check in', 15_000);
-    } catch (error) {
-      failures += 1;
-      samples.push({ run: n, error: error instanceof Error ? error.message : String(error) });
-      if (failures >= 3) break;
-      // Lead the app back to the card if a screen is in the way.
-      await adbAsync(serial, ['shell', 'input', 'keyevent', '4'], { allowFailure: true });
+    let measured = null;
+    let recovered = false;
+    for (let attempt = 1; attempt <= 2 && run === null; attempt += 1) {
+      try {
+        run = await oneCheckin(serial, poster, labels);
+        // A timing read is kept even if the way back to the card then fails: the screen is put right below, and the run is not made twice.
+        if (run) measured = run;
+        // Back to the card: the result screen's Done.
+        await tap(await waitFor(serial, 'Done', 15_000), serial);
+        await waitFor(serial, 'Check in', 15_000);
+      } catch (error) {
+        run = measured;
+        if (run) {
+          recovered = true;
+          await openCard(serial, gymId);
+          await sleep(3000);
+        } else if (attempt === 2) {
+          failures += 1;
+          samples.push({ run: n, error: 'the screen did not reach the card again' });
+        } else {
+          // One recovery per run, said in the evidence: the card is opened again by its link and the run is made again.
+          recovered = true;
+          await openCard(serial, gymId);
+          await sleep(3000);
+        }
+      }
     }
-    if (run) samples.push({ run: n, durableMs: run.durable, drawnMs: run.drawn });
-    else if (!samples.some((s) => s.run === n)) {
+    if (failures >= 5) break;
+    if (run)
+      samples.push({
+        run: n,
+        durableMs: run.durable,
+        drawnMs: run.drawn,
+        ...(recovered ? { recovered: true } : {}),
+      });
+    else if (!samples.some((x) => x.run === n)) {
       failures += 1;
       samples.push({ run: n, error: 'no check-in log line within 20 s' });
     }
@@ -149,7 +190,8 @@ async function checkins({ serial, dir, poster, runs }) {
   const result = {
     kind: 'checkins',
     runs,
-    failures: samples.length - good.length,
+    failures: samples.filter((x) => x.error).length,
+    recovered: samples.filter((x) => x.recovered).length,
     durable: summarise(good.map((s) => s.durableMs)),
     drawn: summarise(good.map((s) => s.drawnMs)),
     samples,
@@ -175,6 +217,8 @@ async function coldCards({ serial, dir, gymId, runs }) {
   // A first start by the link fills the card's saved copy and gives the reference picture of the steady card.
   await stop();
   await start();
+  // The card's own button, not the workspace loader, is what the reference must show.
+  await waitFor(serial, 'Check in', 90_000);
   const picture = () => screenshotAsync(serial);
   const reference = await steadyShot({ screenshot: picture, pause: sleep, attempts: 20 });
   writeFileSync(join(dir, 'cold-card-reference.png'), reference);
@@ -231,7 +275,13 @@ export async function run({ serial, dir, state, args }) {
   if (args.checkins) {
     const poster = prepared?.flowEnv?.POSTER_TEXT;
     if (!poster) throw new Error('the journey seeded no poster text');
-    const result = await checkins({ serial, dir, poster, runs: args.checkins });
+    const result = await checkins({
+      serial,
+      dir,
+      poster,
+      gymId: prepared.gymId,
+      runs: args.checkins,
+    });
     if (result.failures > 0) problems.push(`${result.failures} check-in run(s) gave no timing`);
     // The result on screen (drawn) is the later of the two stages, so it is the one held to the budget; durable is earlier and is reported too.
     problems.push(...budgetProblems('checkins', result.drawn));

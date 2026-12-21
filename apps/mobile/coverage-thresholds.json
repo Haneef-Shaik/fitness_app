@@ -1,4 +1,4 @@
 {
   "collectCoverageFrom": ["src/**/*.{ts,tsx}", "!src/**/__tests__/**"],
-  "global": { "statements": 87, "branches": 83, "functions": 81, "lines": 88 }
+  "global": { "statements": 88, "branches": 84, "functions": 82, "lines": 89 }
 }

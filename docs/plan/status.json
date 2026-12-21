@@ -538,12 +538,12 @@
       "at": "2026-12-21T01:51:12.449Z"
     },
     "G18.app": {
-      "status": "in review",
-      "who": "implementer",
-      "ref": "plan/g18-app@8c569878",
+      "status": "done",
+      "who": "integrator",
+      "ref": "e9307a93",
       "note": "attempt 1 handed back, 4/4 boxes, ready for verification",
-      "by": "session:implementer",
-      "at": "2026-12-21T01:09:00.398Z"
+      "by": "session:integrator",
+      "at": "2026-12-21T02:10:13.526Z"
     },
     "G20.api": {
       "status": "claimed",

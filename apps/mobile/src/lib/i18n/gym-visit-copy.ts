@@ -32,7 +32,8 @@ export const gymVisitEn = {
   checkinPrimerBody:
     'FitLog uses the camera only to read the poster’s QR code. Nothing is photographed or kept. FitLog does not use your location.',
   checkinAllowCamera: 'Allow the camera',
-  checkinCameraOff: 'The camera is off. You can still check in without scanning; it shows as unverified.',
+  checkinCameraOff:
+    'The camera is off. You can still check in without scanning; it shows as unverified.',
   checkinCameraLoading: 'Opening the camera',
   checkinWithoutScan: 'Check in without scanning',
   checkinBadPoster: 'That is not a gym poster. Scan the QR poster at your gym.',
@@ -70,7 +71,8 @@ export const gymVisitEn = {
   visitRefusedRoleRevoked:
     'Your role at this gym changed, so this mark was not accepted. The member list on this phone was removed.',
   visitRefusedLinkRevoked: 'The member’s link to the gym had ended.',
-  visitRefusedRosterStale: 'The member list on this phone was more than a day old when this was marked.',
+  visitRefusedRosterStale:
+    'The member list on this phone was more than a day old when this was marked.',
   visitRefusedFutureTime: 'The clock on this phone was ahead of the server.',
   visitRefusedInvalid: 'The mark could not be read.',
   visitRefusedOther: 'The server did not accept this mark.',
@@ -145,7 +147,8 @@ export const gymVisitHi = {
   checkinPrimerBody:
     'FitLog कैमरे का उपयोग केवल पोस्टर का QR कोड पढ़ने के लिए करता है। कोई फ़ोटो नहीं ली या रखी जाती। FitLog आपकी लोकेशन का उपयोग नहीं करता।',
   checkinAllowCamera: 'कैमरे की अनुमति दें',
-  checkinCameraOff: 'कैमरा बंद है। आप बिना स्कैन किए भी चेक-इन कर सकते हैं; वह "पुष्टि नहीं हुई" दिखेगा।',
+  checkinCameraOff:
+    'कैमरा बंद है। आप बिना स्कैन किए भी चेक-इन कर सकते हैं; वह "पुष्टि नहीं हुई" दिखेगा।',
   checkinCameraLoading: 'कैमरा खुल रहा है',
   checkinWithoutScan: 'बिना स्कैन किए चेक-इन करें',
   checkinBadPoster: 'यह जिम का पोस्टर नहीं है। अपने जिम का QR पोस्टर स्कैन करें।',
@@ -162,7 +165,8 @@ export const gymVisitHi = {
   checkinAttentionTitle: 'ध्यान दें',
   checkinHintPosterInvalid: 'इस पोस्टर की जाँच नहीं हो सकी। जिम से मौजूदा पोस्टर माँगें।',
   checkinHintPosterRevoked: 'जिम ने यह पोस्टर वापस ले लिया है। मौजूदा पोस्टर स्कैन करें।',
-  checkinHintLinkRevoked: 'इस जिम से आपका जुड़ाव खत्म हो चुका है, इसलिए यह चेक-इन स्वीकार नहीं हुआ।',
+  checkinHintLinkRevoked:
+    'इस जिम से आपका जुड़ाव खत्म हो चुका है, इसलिए यह चेक-इन स्वीकार नहीं हुआ।',
   checkinHintTooMany: 'आज बहुत ज़्यादा चेक-इन हो गए।',
   checkinHintFutureTime: 'इस फ़ोन की घड़ी आगे है। ठीक करके फिर चेक-इन करें।',
   checkinHintOther: 'जिम यह चेक-इन स्वीकार नहीं कर सका।',

@@ -5,7 +5,7 @@ import type { ShellValue } from '@/shell/ShellProvider';
 import { GymCardScreen } from '../GymCardScreen';
 
 // N-01, N-04 and N-10 for a linked member (G18.app): the card reads my_gym_card_v1 only; money, receipts, freezes and visits are
-// the member's own; there is no check-in here (that is G19), no trainer, body-sharing or diet control, and no staff-only text.
+// the member's own; the check-in starts here (G19.app), there is no trainer, body-sharing or diet control, and no staff-only text.
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
 );
@@ -22,6 +22,30 @@ jest.mock(
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'fixed-reference-id' }));
+
+// G19.app: the card keeps its copy and lists check-ins in the member's own store.
+jest.mock('@/data/MemberProvider', () => {
+  const store = {
+    profile: { id: '00000000-0000-4000-8000-0000000000aa' },
+    snapshot: { drafts: {} },
+    getSnapshot() {
+      return store.snapshot;
+    },
+    subscribe: () => () => undefined,
+    saveDraft: async () => undefined,
+    mutateDraft: async () => undefined,
+  };
+  return {
+    useMember: () => ({
+      store,
+      profile: {
+        id: '00000000-0000-4000-8000-0000000000aa',
+        locale: 'en',
+        timezone: 'Asia/Kolkata',
+      },
+    }),
+  };
+});
 
 const GYM = '11111111-1111-4111-8111-111111111111';
 const MEMBER = '33333333-3333-4333-8333-333333333333';
@@ -177,7 +201,7 @@ describe('the member’s gym card', () => {
     });
   });
 
-  it('has no check-in (G19), no staff action, no trainer, body-sharing or diet control', async () => {
+  it('has no staff action, no trainer, body-sharing or diet control', async () => {
     await show();
     const all = JSON.stringify(screen.toJSON());
     expect(screen.queryAllByRole('switch')).toHaveLength(0);

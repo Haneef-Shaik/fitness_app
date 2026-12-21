@@ -51,7 +51,8 @@ const config: ExpoConfig = {
     [
       'expo-camera',
       {
-        cameraPermission: 'FitLog uses the camera only to read your gym’s poster QR code when you check in.',
+        cameraPermission:
+          'FitLog uses the camera only to read your gym’s poster QR code when you check in.',
         microphonePermission: false,
         recordAudioAndroid: false,
       },

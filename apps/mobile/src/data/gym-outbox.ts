@@ -180,7 +180,8 @@ export function syncGymOutbox(store: MemberStore): Promise<void> {
           return;
         }
         const hint = status === 'conflict' ? hintOf(e) : undefined;
-        const reason = status === 'rejected' && operation.kind === 'visit.record' ? reasonOf(e) : undefined;
+        const reason =
+          status === 'rejected' && operation.kind === 'visit.record' ? reasonOf(e) : undefined;
         // The role is gone: what this phone holds of that gym's register is no longer its to keep (PRD 20.1.1).
         if (reason === 'role_revoked') await purgeRoster(store, operation.gymId);
         patch = {

@@ -59,7 +59,9 @@ export class CheckinPosterError extends Error {
 export function checkinEntries(store: MemberStore, gymId?: string): CheckinEntry[] {
   const value = store.getSnapshot().drafts[key];
   const all = value ? listSchema.parse(value) : [];
-  return gymId === undefined ? all : all.filter((e) => e.gymId.toLowerCase() === gymId.toLowerCase());
+  return gymId === undefined
+    ? all
+    : all.filter((e) => e.gymId.toLowerCase() === gymId.toLowerCase());
 }
 
 export interface QueueCheckinInput {

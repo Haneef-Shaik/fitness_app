@@ -1,5 +1,10 @@
 import { ELIGIBILITY_REASONS } from '@fitlog/domain';
-import { standingOfEntry, standingOfVerification, reasonKey, STANDING_KEYS } from '../visit-standing';
+import {
+  standingOfEntry,
+  standingOfVerification,
+  reasonKey,
+  STANDING_KEYS,
+} from '../visit-standing';
 import { en } from '@/lib/i18n/en';
 import { hi } from '@/lib/i18n/hi';
 
@@ -30,12 +35,12 @@ describe('what a check-in kept on this phone means', () => {
     expect(standingOfEntry({ ...base, status: 'needs_attention' })).toBe('attention');
   });
   test('answered takes the answer of the server', () => {
-    expect(
-      standingOfEntry({ status: 'synced', result: { verification: 'unverified' } }),
-    ).toBe('unverified');
-    expect(
-      standingOfEntry({ status: 'synced', result: { verification: 'needs_review' } }),
-    ).toBe('attention');
+    expect(standingOfEntry({ status: 'synced', result: { verification: 'unverified' } })).toBe(
+      'unverified',
+    );
+    expect(standingOfEntry({ status: 'synced', result: { verification: 'needs_review' } })).toBe(
+      'attention',
+    );
   });
   test('answered with no result is Needs attention, not success', () => {
     expect(standingOfEntry({ status: 'synced', result: null })).toBe('attention');

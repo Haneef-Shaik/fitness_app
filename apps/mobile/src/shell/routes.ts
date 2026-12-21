@@ -170,6 +170,8 @@ export const ROUTES: readonly RouteRule[] = [
   { pattern: '/gym/[gymId]/card', scope: 'gym-linked' },
   // G18.app: N-05, a linked member's own gym permissions. Never a staff route, and it names no staff action.
   { pattern: '/gym/[gymId]/permissions', scope: 'gym-linked' },
+  // G19.app: N-02 and N-03, a linked member's own check-in. It names no staff action.
+  { pattern: '/gym/[gymId]/checkin', scope: 'gym-linked' },
   either('/gym/[gymId]/member'),
   either('/gym/[gymId]/receipt'),
   either('/gym/[gymId]/freezes'),

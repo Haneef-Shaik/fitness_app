@@ -60,19 +60,20 @@ function fixture(options: { signedIn?: () => Promise<void>; id?: string } = {}) 
   };
 }
 
-const answer = (over: Record<string, unknown> = {}) => ({
-  eventId: VISIT,
-  visitId: VISIT,
-  occurredAt: T0,
-  localDate: '2026-12-21',
-  verification: 'unverified',
-  eligible: false,
-  reasons: ['unverified'],
-  eligibilityVersion: 1,
-  counted: true,
-  duplicate: false,
-  ...over,
-});
+const answer = (over: Record<string, unknown> = {}) =>
+  ({
+    eventId: VISIT,
+    visitId: VISIT,
+    occurredAt: T0,
+    localDate: '2026-12-21',
+    verification: 'unverified',
+    eligible: false,
+    reasons: ['unverified'],
+    eligibilityVersion: 1,
+    counted: true,
+    duplicate: false,
+    ...over,
+  }) as never;
 const refusal = (code: string, hint?: string) =>
   Object.assign(new Error('the server says no, and says it in words'), { code, hint });
 const queueOne = (store: ReturnType<typeof fixture>['store'], over = {}) =>
@@ -242,7 +243,7 @@ describe('what the server answers', () => {
 
   test('an answer that does not fit the contract is not stored as a result', async () => {
     const { store } = fixture();
-    jest.mocked(gymCheckin).mockResolvedValue({ surprise: true });
+    jest.mocked(gymCheckin).mockResolvedValue({ surprise: true } as never);
     await queueOne(store);
     await syncCheckins(store, { now: () => Date.parse(T0) });
     expect(checkinEntries(store)[0]!.status).toBe('pending');
@@ -255,14 +256,17 @@ describe('what the server answers', () => {
     ['42501', 'link_revoked'],
     ['PT422', 'too_many_checkins'],
     ['PT422', 'future_time'],
-  ] as const)('%s with hint %s is Needs attention, keeps the hint, never the words', async (code, hint) => {
-    const { store, stored } = fixture();
-    jest.mocked(gymCheckin).mockRejectedValue(refusal(code, hint));
-    await queueOne(store);
-    await syncCheckins(store, { now: () => Date.parse(T0) });
-    expect(checkinEntries(store)[0]).toMatchObject({ status: 'needs_attention', hint });
-    expect(stored()).not.toContain('says it in words');
-  });
+  ] as const)(
+    '%s with hint %s is Needs attention, keeps the hint, never the words',
+    async (code, hint) => {
+      const { store, stored } = fixture();
+      jest.mocked(gymCheckin).mockRejectedValue(refusal(code, hint));
+      await queueOne(store);
+      await syncCheckins(store, { now: () => Date.parse(T0) });
+      expect(checkinEntries(store)[0]).toMatchObject({ status: 'needs_attention', hint });
+      expect(stored()).not.toContain('says it in words');
+    },
+  );
 
   test('a final refusal with a hint the app does not know is Needs attention with the generic reason', async () => {
     const { store } = fixture();

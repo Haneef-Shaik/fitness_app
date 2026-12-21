@@ -28,7 +28,14 @@ jest.mock(
 );
 jest.mock('react-native-svg', () => {
   const Nothing = () => null;
-  return { __esModule: true, default: Nothing, SvgXml: Nothing, Circle: Nothing, Line: Nothing, Path: Nothing };
+  return {
+    __esModule: true,
+    default: Nothing,
+    SvgXml: Nothing,
+    Circle: Nothing,
+    Line: Nothing,
+    Path: Nothing,
+  };
 });
 let mockUuid = 0;
 jest.mock('expo-crypto', () => ({
@@ -43,7 +50,12 @@ const mockReplace = jest.fn();
 const mockBack = jest.fn();
 let mockParams: Record<string, string> = { gymId: GYM };
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush, replace: mockReplace, back: mockBack, canGoBack: () => true }),
+  useRouter: () => ({
+    push: mockPush,
+    replace: mockReplace,
+    back: mockBack,
+    canGoBack: () => true,
+  }),
   useLocalSearchParams: () => mockParams,
 }));
 jest.mock('@/data/gym-visits-api', () => ({ gymCheckin: jest.fn() }));
@@ -62,7 +74,10 @@ jest.mock('expo-camera', () => ({
 
 let mockStore: ReturnType<typeof newStore>;
 jest.mock('@/data/MemberProvider', () => ({
-  useMember: () => ({ store: mockStore, profile: { id: USER, locale: 'en', timezone: 'Asia/Kolkata' } }),
+  useMember: () => ({
+    store: mockStore,
+    profile: { id: USER, locale: 'en', timezone: 'Asia/Kolkata' },
+  }),
 }));
 const USER = '00000000-0000-4000-8000-0000000000aa';
 const profile: Profile = {

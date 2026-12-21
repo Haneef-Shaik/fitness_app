@@ -28,7 +28,14 @@ jest.mock(
 );
 jest.mock('react-native-svg', () => {
   const Nothing = () => null;
-  return { __esModule: true, default: Nothing, SvgXml: Nothing, Circle: Nothing, Line: Nothing, Path: Nothing };
+  return {
+    __esModule: true,
+    default: Nothing,
+    SvgXml: Nothing,
+    Circle: Nothing,
+    Line: Nothing,
+    Path: Nothing,
+  };
 });
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'fixed-reference-id' }));
 jest.mock('@/data/gym-visits-api', () => ({ gymCheckin: jest.fn(() => new Promise(() => {})) }));
@@ -40,7 +47,12 @@ const mockPush = jest.fn();
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {
-    useRouter: () => ({ push: mockPush, replace: jest.fn(), back: jest.fn(), canGoBack: () => true }),
+    useRouter: () => ({
+      push: mockPush,
+      replace: jest.fn(),
+      back: jest.fn(),
+      canGoBack: () => true,
+    }),
     useLocalSearchParams: () => ({ gymId: '11111111-1111-4111-8111-111111111111' }),
     useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
   };
@@ -51,7 +63,10 @@ const mockRpc = jest.fn();
 jest.mock('@/lib/supabase', () => ({ requireBackend: () => ({ rpc: mockRpc }) }));
 let mockStore: ReturnType<typeof newStore>;
 jest.mock('@/data/MemberProvider', () => ({
-  useMember: () => ({ store: mockStore, profile: { id: USER, locale: 'en', timezone: 'Asia/Kolkata' } }),
+  useMember: () => ({
+    store: mockStore,
+    profile: { id: USER, locale: 'en', timezone: 'Asia/Kolkata' },
+  }),
 }));
 
 const profile: Profile = {
@@ -87,14 +102,29 @@ const at = '2026-12-20T20:50:50.996+00:00';
 const serverCard = (visits: unknown[] = []) => ({
   gym: { id: GYM, code: 'IRON', name: 'Iron Works', timezone: 'Asia/Kolkata' },
   member: {
-    id: MEMBER, gym_id: GYM, name: 'Asha Rao', number: 30, email: null, phone: '+916000000101',
-    age_status: 'adult', joined_on: '2026-11-21', notice_version: 'dev',
-    linked_user_id: '44444444-4444-4444-8444-444444444444', archived: false, revision: 3,
-    created_at: at, updated_at: at,
+    id: MEMBER,
+    gym_id: GYM,
+    name: 'Asha Rao',
+    number: 30,
+    email: null,
+    phone: '+916000000101',
+    age_status: 'adult',
+    joined_on: '2026-11-21',
+    notice_version: 'dev',
+    linked_user_id: '44444444-4444-4444-8444-444444444444',
+    archived: false,
+    revision: 3,
+    created_at: at,
+    updated_at: at,
   },
   permissions: { noticeVersion: 'dev', utilityMessages: true, operationalLinkSince: at },
   memberships: [],
-  charges: [], adjustments: [], payments: [], receipts: [], principal: [], allocations: [],
+  charges: [],
+  adjustments: [],
+  payments: [],
+  receipts: [],
+  principal: [],
+  allocations: [],
   visits,
   freezes: [],
   balance: { due: 0, credit: 0, net: 0, charges: 0, allocated: 0, principal: 0 },
@@ -140,7 +170,10 @@ describe('Check in starts on the card', () => {
     mockRpc.mockResolvedValue({ data: serverCard(), error: null });
     await show();
     fireEvent.press(screen.getByText(t('cardCheckIn')));
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/gym/[gymId]/checkin', params: { gymId: GYM } });
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/gym/[gymId]/checkin',
+      params: { gymId: GYM },
+    });
   });
 
   it.each(schemes.flatMap((scheme) => [1, 2].map((scale) => [scheme, scale] as const)))(
@@ -187,7 +220,10 @@ describe('the card comes from this phone first (NF-04)', () => {
   it('a kept card for another gym is not drawn', async () => {
     mockRpc.mockReturnValue(new Promise(() => {}));
     await mockStore.saveDraft(`gym-card:v1:${GYM}`, {
-      card: { ...cachedCard, gym: { ...cachedCard.gym, id: '99999999-9999-4999-8999-999999999999' } },
+      card: {
+        ...cachedCard,
+        gym: { ...cachedCard.gym, id: '99999999-9999-4999-8999-999999999999' },
+      },
       cachedAt: '2026-12-21T05:00:00.000Z',
     });
     await show();

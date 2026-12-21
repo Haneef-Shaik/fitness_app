@@ -42,7 +42,13 @@ const card: MyGymCard = {
   memberName: 'Asha Rao',
   permissions: { linkedSince: '2026-12-01T00:00:00.000Z', utilityMessages: true },
   memberships: [
-    { id: 'm1', startsOn: '2026-12-01', endsOn: '2027-01-01', cancelledOn: null, planName: 'Month' },
+    {
+      id: 'm1',
+      startsOn: '2026-12-01',
+      endsOn: '2027-01-01',
+      cancelledOn: null,
+      planName: 'Month',
+    },
   ],
   receipts: [],
   visits: [{ id: 'v1', localDate: '2026-12-20', verification: 'staff_verified' }],

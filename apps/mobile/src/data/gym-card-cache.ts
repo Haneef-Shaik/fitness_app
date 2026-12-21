@@ -12,9 +12,7 @@ const card = z
     gym: z.object({ id: text, name: text, timezone: text }).strict(),
     memberNumber: z.number().int(),
     memberName: text,
-    permissions: z
-      .object({ linkedSince: text.nullable(), utilityMessages: z.boolean() })
-      .strict(),
+    permissions: z.object({ linkedSince: text.nullable(), utilityMessages: z.boolean() }).strict(),
     memberships: z.array(
       z
         .object({
@@ -38,12 +36,8 @@ const card = z
         .strict(),
     ),
     visits: z.array(z.object({ id: text, localDate: text, verification: text }).strict()),
-    freezes: z.array(
-      z.object({ id: text, status: text, startsOn: text, endsOn: text }).strict(),
-    ),
-    balance: z
-      .object({ duePaise: z.number().int(), creditPaise: z.number().int() })
-      .strict(),
+    freezes: z.array(z.object({ id: text, status: text, startsOn: text, endsOn: text }).strict()),
+    balance: z.object({ duePaise: z.number().int(), creditPaise: z.number().int() }).strict(),
   })
   .strict();
 const stored = z.object({ card, cachedAt: z.iso.datetime() }).strict();

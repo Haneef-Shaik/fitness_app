@@ -55,8 +55,7 @@ CAUGHT sweep-horizon-too-wide (renewals): the planning horizon
     not ok - AC10: the sweep plans a term only from 7 days before its last included date until 3 days after: 8 days out and 4 days back have no reminders
 CAUGHT sweep-fleet-failure-stops-all (renewals): a failing gym is isolated
     not ok - AC10: one gym that fails does not stop the sweep of the others: the failure is counted, and the other gyms are still swept
-MISSED reminders-read-foreign-member (renewals): a member of another gym is not found
-    expected a failing check named "a member id that is not in this gym"
+CAUGHT reminders-read-foreign-member (renewals): a member of another gym is not found
     not ok - the reminder list is for the owner and a manager only, carries no name, number or text, and a sweep is a service-role call
 CAUGHT sweep-past-due-not-skipped (renewals): a reminder whose day passed is skipped
     not ok - AC10: each due date queues exactly its own offset, and the message names the last included date, not the stored end
@@ -210,8 +209,8 @@ CAUGHT outcome-for-praise-allowed (retention): praise takes no outcome
     not ok - praise: three participation-eligible visits in the current Monday-to-Sunday week, never two, never one that was not eligible; a streak milestone after consecutive weeks of three
 CAUGHT late-visit-not-closing (retention): a visit inside the evidence period closes the alert
     not ok - hardening: a counting visit that arrives late inside the evidence period closes the alert (visited_since); an alert keeps its evidence period against a direct edit
-MISSED raised-for-member-back-today (retention): a member with a visit on a closed day inside the window is not alerted
-    expected a failing check named "absence: closed days are not counted"
+CAUGHT raised-for-member-back-today (retention): a member with a visit on a closed day inside the window is not alerted
+    not ok - absence: closed days are not counted, so the evidence period is the last seven OPEN dates (a gym closed on Sunday)
 CAUGHT prior-window-starts-late (retention): a visit 14 days before the window counts
     not ok - hardening: the 14 days before the window count: a visit 14 days before its first day counts, one 15 days before does not, and the day before it counts
 CAUGHT prior-window-starts-early (retention): a visit 15 days before the window does not count
@@ -237,8 +236,39 @@ CAUGHT one-live-absence-index-dropped (retention): one live absence alert per me
     not ok - hardening: a counting visit that arrives late inside the evidence period closes the alert (visited_since); an alert keeps its evidence period against a direct edit
 CAUGHT outcomes-append-only-off (retention): outcomes cannot be edited
     not ok - outcomes: they are append-only, replay by command id, accept no free text, and belong to the gym of the alert
+CAUGHT absence-age-status-ignored (retention): a member of unknown age is never on the absence list
+    not ok - absence: an archived, unknown-age, frozen, short-history, cancelled, lapsed, recently-visiting or term-less member is never on the list
+CAUGHT absence-cancelled-term-still-active (retention): a cancelled current term is not an active term
+    not ok - hardening: a member with an older term and a current term that was cancelled is not alerted (only the cancelled current term excludes them), and a resolved alert is not raised again by the next window
+CAUGHT absence-resolved-period-reraised (retention): a resolved alert is not raised again by the window that follows it
+    not ok - hardening: a member with an older term and a current term that was cancelled is not alerted (only the cancelled current term excludes them), and a resolved alert is not raised again by the next window
+CAUGHT calls-contact-always-allowed (retention): an overdue renewal carries the opt-out
+    not ok - hardening: contactAllowed follows the member utility opt-out on every entry of the list (an opted-out member stays listed, but is not to be contacted)
+CAUGHT alert-contact-always-allowed (retention): an alert carries the opt-out
+    not ok - hardening: contactAllowed follows the member utility opt-out on every entry of the list (an opted-out member stays listed, but is not to be contacted)
+CAUGHT command-offboarded-gym-writes (retention): an offboarded gym is read-only
+    not ok - hardening: an offboarded gym refuses every alert command with 423 and the sweeps skip it
+CAUGHT alert-fleet-sweep-offboarded-gym (retention): the fleet sweep skips an offboarded gym
+    not ok - hardening: an offboarded gym refuses every alert command with 423 and the sweeps skip it
+CAUGHT route-calls-granted-to-anon (privacy): the calls route is not callable without signing in
+    not ok - H1: every new table is closed to every role and invisible to the API (no grant, row security on), a member reads none of them directly, and every function is granted as designed
+CAUGHT route-coverage-granted-to-anon (privacy): the coverage route is not callable without signing in
+    not ok - H1: every new table is closed to every role and invisible to the API (no grant, row security on), a member reads none of them directly, and every function is granted as designed
+CAUGHT route-precision-granted-to-anon (privacy): the precision route is not callable without signing in
+    not ok - H1: every new table is closed to every role and invisible to the API (no grant, row security on), a member reads none of them directly, and every function is granted as designed
+CAUGHT route-reminders-granted-to-anon (privacy): the reminders route is not callable without signing in
+    not ok - H1: every new table is closed to every role and invisible to the API (no grant, row security on), a member reads none of them directly, and every function is granted as designed
+CAUGHT route-command-granted-to-anon (privacy): the command route is not callable without signing in
+    not ok - H1: every new table is closed to every role and invisible to the API (no grant, row security on), a member reads none of them directly, and every function is granted as designed
+CAUGHT gym_coverage_days-table-granted (privacy): a signed-in role must not read gym_coverage_days
+    not ok - H1: every new table is closed to every role and invisible to the API (no grant, row security on), a member reads none of them directly, and every function is granted as designed
+CAUGHT gym_alert_outcomes-table-granted (privacy): a signed-in role must not read gym_alert_outcomes
+    not ok - H1: every new table is closed to every role and invisible to the API (no grant, row security on), a member reads none of them directly, and every function is granted as designed
+CAUGHT renewal_reminders-table-granted (privacy): a signed-in role must not read renewal_reminders
+    not ok - H1: every new table is closed to every role and invisible to the API (no grant, row security on), a member reads none of them directly, and every function is granted as designed
 CAUGHT command-health-flag-ignored (privacy): a consent, sharing or assignment flag is refused before anything is read
     not ok - gym staff never read private health data through the new routes, whatever a request carries: a consent, sharing or assignment flag is refused before anything is read
+    not ok - a retired trainer role cannot be granted, and a trainer key on any command is refused, so no trainer reads or writes the lists
 CAUGHT alert-json-carries-name (privacy): an alert names no one
     not ok - owner alerts expose no training, nutrition or body detail: a linked member with a workout, a meal, a goal and a weight, alerted for absence, shows none of it on any list, and every key is pinned
 CAUGHT coverage-read-member (privacy): a linked member reads no coverage
@@ -254,13 +284,5 @@ CAUGHT sweep-granted-to-authenticated (privacy): a sweep is not callable by a si
 CAUGHT outcome-note-column (privacy): an outcome has no free text
     not ok - H1: the new tables hold no staff-typed free text: every text column is held by a check constraint, a note on a command is refused, and audit rows carry ids and codes only
 
-89 of 91 mutations caught; every guard was restored (fingerprint equal)
-exit 1
-
---- the two mutations that were MISSED above, rerun after the fixes named below (a wrong expect text for reminders-read-foreign-member; a missing test of a visit on a closed day for raised-for-member-back-today) ---
-CAUGHT reminders-read-foreign-member (renewals): a member of another gym is not found
-    not ok - the reminder list is for the owner and a manager only, carries no name, number or text, and a sweep is a service-role call
-CAUGHT raised-for-member-back-today (retention): a member with a visit on a closed day inside the window is not alerted
-    not ok - absence: closed days are not counted, so the evidence period is the last seven OPEN dates (a gym closed on Sunday)
-
-2 of 2 mutations caught; every guard was restored (fingerprint equal)
+106 of 106 mutations caught; every guard was restored (fingerprint equal)
+exit 0

@@ -954,19 +954,23 @@ ok - hardening: a counting visit that arrives late inside the evidence period cl
 ok - hardening: a gym with no members, no terms and no alerts answers every read with empty lists and no figure, not an error
 ok - hardening: the 14 days before the window count: a visit 14 days before its first day counts, one 15 days before does not, and the day before it counts
 ok - hardening: an overdue renewal is listed for 60 days after the last included date and not on the 61st
+ok - hardening: contactAllowed follows the member utility opt-out on every entry of the list (an opted-out member stays listed, but is not to be contacted)
+ok - hardening: a member with an older term and a current term that was cancelled is not alerted (only the cancelled current term excludes them), and a resolved alert is not raised again by the next window
+ok - hardening: an offboarded gym refuses every alert command with 423 and the sweeps skip it
 ok - Today's calls: owner and manager only, strict keys, an overdue renewal listed until it is renewed, never for a cancelled or archived term
 ok - the sweep is a service-role call: a signed-in owner, an anonymous caller and a stranger cannot run it
 
-gym retention alerts passed, 24 checks on http://127.0.0.1:64941
+gym retention alerts passed, 27 checks on http://127.0.0.1:64941
 ok - owner alerts expose no training, nutrition or body detail: a linked member with a workout, a meal, a goal and a weight, alerted for absence, shows none of it on any list, and every key is pinned
 ok - the lists read operational tables only: no new function names a table that holds a member's training, nutrition, body or goal data (derived from the export registry, not a hand list)
 ok - gym staff never read private health data through the new routes, whatever a request carries: a consent, sharing or assignment flag is refused before anything is read
+ok - a retired trainer role cannot be granted, and a trainer key on any command is refused, so no trainer reads or writes the lists
 ok - a linked member is refused on every route that reads or writes the lists, and their own card and visits carry nothing about an alert
 ok - H1: every new table is closed to every role and invisible to the API (no grant, row security on), a member reads none of them directly, and every function is granted as designed
 ok - H1: the new tables hold no staff-typed free text: every text column is held by a check constraint, a note on a command is refused, and audit rows carry ids and codes only
 ok - every new table is registered for export and erasure and kept with the gym record; no personal table has a trigger or policy that reaches them
 
-gym retention privacy passed, 7 checks on http://127.0.0.1:64941
+gym retention privacy passed, 8 checks on http://127.0.0.1:64941
 Connecting to local database...
 Linting schema: public
 Linting schema: private
@@ -976,7 +980,7 @@ A new version of Supabase CLI is available: v3.7.0 (currently installed v2.121.0
 We recommend updating regularly for new features and bug fixes: https://supabase.com/docs/guides/cli/getting-started#updating-the-supabase-cli
 {"results":[],"message":"db lint"}
 supabase db lint found no warning or error in public, private, in supabase_db_fitlog_g20_replay at http://127.0.0.1:64941
-private.contracts matches the persisted section of contract 0.17.0 (packages/domain/contracts/0.17.0.json, sha256 fc8da19a892c4aa35399310a0c9321b75fa2a0e233f77a89b7122bc2da19ea4d, as manifest.json records): 8 schemas (days, exercise, food, goal, instances, measurements, nutrients, set) in supabase_db_fitlog_g20_replay at http://127.0.0.1:64941
+private.contracts matches the persisted section of contract 0.17.0 (packages/domain/contracts/0.17.0.json, sha256 a4c069ee37394725d4e309c99f982f2dbbd7f5966d2518acedd4e0a3655f11a7, as manifest.json records): 8 schemas (days, exercise, food, goal, instances, measurements, nutrients, set) in supabase_db_fitlog_g20_replay at http://127.0.0.1:64941
 
 G20.api replay: all 31 suites passed on a fresh fitlog_g20_replay (http://127.0.0.1:64941); the replay was stopped
 exit 0

@@ -216,6 +216,6 @@ test('the timing journey makes at least 30 check-ins and 30 cold starts unless a
   assert.equal(g19Runs({ JOURNEY_G19_RUNS: '0' }), 30);
   assert.deepEqual(
     modules('G19T').map((s) => Object.keys(s.args)[0]),
-    ['checkins', 'coldCards'],
+    ['coldCards', 'checkins'],
   );
 });

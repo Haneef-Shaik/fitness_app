@@ -116,8 +116,9 @@ export const JOURNEYS = Object.freeze({
   G19T: checkinJourney(
     'NF-03 and NF-04: scan to durable result and the cold start to the cached gym card, on the phone',
     [
-      { module: 'g19-timing', args: { checkins: g19Runs() } },
+      // The cold starts come first: the check-in runs add entries to the card, and the card timed is the member's own, as it is on a day of no check-ins.
       { module: 'g19-timing', args: { coldCards: g19Runs() } },
+      { module: 'g19-timing', args: { checkins: g19Runs() } },
     ],
     { count: null },
   ),

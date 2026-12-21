@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // G18.app: this goal's own disposable Supabase replay (project fitlog_g18app_replay, ports 646xx), made by the journey suite's stack.mjs, plus
 // the phone block the gym-link journeys sign in with. The committed config's fixed test numbers (9155501000xx) are not valid register phones
-// (+91 then 6 to 9), so the replay's OWN COPY of config.toml gets 916000000101 to 112 with the same fixed code, as G18.api's replay does
+// (+91 then 6 to 9), so the replay's OWN COPY of config.toml gets 916000000101 to 140 with the same fixed code, as G18.api's replay does
 // (scripts/backend/replay-g18.mjs). The committed supabase/config.toml is not changed. The shared stack at 55321 and every other goal's
 // replay are never touched.
 //   node docs/evidence/G18.app/tools/replay.mjs create|start|keys|stop <dir>
@@ -11,7 +11,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 const stack = await import('../../../../scripts/journeys/stack.mjs');
 
-const NUMBERS = Array.from({ length: 12 }, (_, i) => `916000000${String(101 + i)}`);
+const NUMBERS = Array.from({ length: 40 }, (_, i) => `916000000${String(101 + i)}`);
 const HEADER = /^\[auth\.sms\.test_otp\]$/m;
 
 /** The replay config text with the phone block added right after the test-OTP header, reusing the fixed code already there. */

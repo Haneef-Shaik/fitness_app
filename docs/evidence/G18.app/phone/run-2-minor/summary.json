@@ -1,0 +1,59 @@
+{
+  "startedAt": "2026-12-21T00:39:14.344Z",
+  "finishedAt": "2026-12-21T00:41:57.159Z",
+  "device": {
+    "kind": "phone",
+    "model": "CPH2381",
+    "brand": "OnePlus",
+    "android": "14",
+    "sdk": 34,
+    "abi": "arm64-v8a",
+    "ramGb": 5.3
+  },
+  "build": {
+    "bytes": 58899341,
+    "sha256": "daf1aefbd52574cce98efecf1087c38afbb7c6736532c1f30adc974faae6faef",
+    "commit": "3850a81e2d25ac87b248b89c0b4bbfcbb2e24cd0",
+    "dirty": false,
+    "abi": "arm64-v8a",
+    "applicationId": "com.fitlog.app.journeys",
+    "variant": "release",
+    "apiUrl": "http://127.0.0.1:64631",
+    "fontScale": null,
+    "startupTrace": false,
+    "gymPilot": true
+  },
+  "network": {
+    "name": "reference",
+    "downKbps": 1024,
+    "upKbps": 256,
+    "rttMs": 300
+  },
+  "broken": null,
+  "exitCode": 0,
+  "journeys": [
+    {
+      "id": "G18M",
+      "title": "AC07 A minor is refused the invite and nothing is linked",
+      "flows": [
+        {
+          "flow": "g18-1-phone-sign-in.yaml",
+          "status": 0,
+          "ms": 98901
+        },
+        {
+          "flow": "g18-5-refused.yaml",
+          "status": 0,
+          "ms": 50676
+        }
+      ],
+      "ms": 156679,
+      "problems": [],
+      "passed": true
+    }
+  ],
+  "passed": [
+    "G18M"
+  ],
+  "failed": []
+}

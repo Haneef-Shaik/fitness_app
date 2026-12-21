@@ -1,0 +1,140 @@
+{
+  "startedAt": "2026-12-21T00:24:11.510Z",
+  "finishedAt": "2026-12-21T00:36:54.685Z",
+  "device": {
+    "kind": "phone",
+    "model": "CPH2381",
+    "brand": "OnePlus",
+    "android": "14",
+    "sdk": 34,
+    "abi": "arm64-v8a",
+    "ramGb": 5.3
+  },
+  "build": {
+    "bytes": 58899341,
+    "sha256": "daf1aefbd52574cce98efecf1087c38afbb7c6736532c1f30adc974faae6faef",
+    "commit": "3850a81e2d25ac87b248b89c0b4bbfcbb2e24cd0",
+    "dirty": false,
+    "abi": "arm64-v8a",
+    "applicationId": "com.fitlog.app.journeys",
+    "variant": "release",
+    "apiUrl": "http://127.0.0.1:64631",
+    "fontScale": null,
+    "startupTrace": false,
+    "gymPilot": true
+  },
+  "network": {
+    "name": "reference",
+    "downKbps": 1024,
+    "upKbps": 256,
+    "rttMs": 300
+  },
+  "broken": null,
+  "exitCode": 1,
+  "journeys": [
+    {
+      "id": "G18E",
+      "title": "AC07 An invited adult verifies a phone and reaches the right gym card (English)",
+      "flows": [
+        {
+          "flow": "g18-1-phone-sign-in.yaml",
+          "status": 0,
+          "ms": 114977
+        },
+        {
+          "flow": "g18-2-join.yaml",
+          "status": 0,
+          "ms": 47358
+        },
+        {
+          "flow": "g18-3-card.yaml",
+          "status": 0,
+          "ms": 22127
+        }
+      ],
+      "ms": 191300,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "G18H",
+      "title": "AC07 An invited adult verifies a phone and reaches the right gym card (Hindi)",
+      "flows": [
+        {
+          "flow": "g18-1-phone-sign-in.yaml",
+          "status": 0,
+          "ms": 136446
+        },
+        {
+          "flow": "g18-2-join.yaml",
+          "status": 0,
+          "ms": 41179
+        },
+        {
+          "flow": "g18-3-card.yaml",
+          "status": 0,
+          "ms": 23047
+        }
+      ],
+      "ms": 207714,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "G18D",
+      "title": "AC07 A declined invite leaves a working personal app and no link",
+      "flows": [
+        {
+          "flow": "g18-1-phone-sign-in.yaml",
+          "status": 0,
+          "ms": 114690
+        },
+        {
+          "flow": "g18-4-decline.yaml",
+          "status": 0,
+          "ms": 43592
+        }
+      ],
+      "ms": 165509,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "G18W",
+      "title": "AC07 An invite for another phone is refused and nothing is linked",
+      "flows": [
+        {
+          "flow": "g18-1-phone-sign-in.yaml",
+          "status": 0,
+          "ms": 134759
+        },
+        {
+          "flow": "g18-5-refused.yaml",
+          "status": 0,
+          "ms": 48930
+        }
+      ],
+      "ms": 190793,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "G18M",
+      "title": "AC07 A minor is refused the invite and nothing is linked",
+      "flows": [],
+      "ms": 1132,
+      "problems": [],
+      "error": "the replay has no test number left for this journey",
+      "passed": false
+    }
+  ],
+  "passed": [
+    "G18E",
+    "G18H",
+    "G18D",
+    "G18W"
+  ],
+  "failed": [
+    "G18M"
+  ]
+}

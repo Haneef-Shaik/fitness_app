@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="1" failures="0">
+  <testcase name="AC07 A minor is refused the invite and nothing is linked" classname="journeys" time="156.7" />
+</testsuite>

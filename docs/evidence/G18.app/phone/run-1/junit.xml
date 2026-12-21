@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="5" failures="1">
+  <testcase name="AC07 An invited adult verifies a phone and reaches the right gym card (English)" classname="journeys" time="191.3" />
+  <testcase name="AC07 An invited adult verifies a phone and reaches the right gym card (Hindi)" classname="journeys" time="207.7" />
+  <testcase name="AC07 A declined invite leaves a working personal app and no link" classname="journeys" time="165.5" />
+  <testcase name="AC07 An invite for another phone is refused and nothing is linked" classname="journeys" time="190.8" />
+  <testcase name="AC07 A minor is refused the invite and nothing is linked" classname="journeys" time="1.1">
+    <failure message="G18M failed">error: the replay has no test number left for this journey
+no flow ran</failure>
+  </testcase>
+</testsuite>

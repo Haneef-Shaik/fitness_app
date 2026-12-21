@@ -176,6 +176,7 @@ export function logsHolding(projectId, needle) {
       encoding: 'utf8',
       maxBuffer: 256 * 1024 * 1024,
     });
+    assert.equal(out.status, 0, `docker logs of ${service} failed`);
     if (`${out.stdout}\n${out.stderr}`.includes(needle)) holding.push(service);
   }
   return holding;

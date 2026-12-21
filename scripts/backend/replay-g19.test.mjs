@@ -75,7 +75,7 @@ test('the suite list holds every suite that sends a gym command and the three G1
 });
 
 test('every guard mutation names a real suite, the function it breaks, and the check that must fail', () => {
-  assert.ok(MUTATIONS.length >= 50);
+  assert.ok(MUTATIONS.length >= 65);
   assert.equal(new Set(MUTATIONS.map((m) => m.name)).size, MUTATIONS.length);
   assertEveryMutationExpects();
   for (const m of MUTATIONS) {
@@ -100,6 +100,14 @@ test('every guard mutation names a real suite, the function it breaks, and the c
       MUTATIONS.some((m) => m.name === guard),
       guard,
     );
+});
+
+test('every function mutation breaks text that really is in the G19 migrations', () => {
+  const source = ['20261223090000_g19_visit_evidence.sql', '20261223090100_g19_visit_commands.sql']
+    .map((file) => readFileSync(`${REPO_ROOT}/supabase/migrations/${file}`, 'utf8'))
+    .join('\n');
+  for (const m of MUTATIONS.filter((x) => x.kind === 'function'))
+    assert.ok(source.includes(m.from), `${m.name}: the text to break is not in the migrations`);
 });
 
 test('a mutation that does not name the check that must fail is refused, so no stray failure can pass for a guard', () => {

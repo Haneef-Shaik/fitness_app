@@ -509,4 +509,18 @@ test('every real server answer captured from the replay parses under the publish
     false,
     'no signing secret in a sample',
   );
+  const answer = (rpc: string, when: (data: Record<string, unknown>) => boolean) =>
+    samples.some((x) => x.rpc === rpc && when(x.data as Record<string, unknown>));
+  assert.ok(
+    answer('gym_poster_v1', (d) => d.current === null),
+    'a gym with no poster is sampled',
+  );
+  assert.ok(
+    answer('gym_my_visits_v1', (d) => Array.isArray(d.visits) && d.visits.length === 0),
+    'a member with no visits is sampled',
+  );
+  assert.ok(
+    answer('gym_visits_v1', (d) => Array.isArray(d.visits) && d.visits.length === 0),
+    'a gym with no visits is sampled',
+  );
 });

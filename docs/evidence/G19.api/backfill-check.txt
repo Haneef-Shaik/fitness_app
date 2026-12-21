@@ -1,0 +1,25 @@
+# Legacy backfill check (migration 20261223090000, section 9), run once on the disposable G19 replay.
+# Method: four visits were recorded through the real command, their evidence rows were removed inside a transaction (triggers off), the backfill block
+# (restricted to visits without evidence) was run, the new first versions were compared with the old ones, and the transaction was rolled back.
+# The visit rows themselves (eligible, reason) must be untouched. The script is not kept: it is a one-off against a copy of the block.
+
+ legacy_rows 
+-------------
+           4
+(1 row)
+
+ before_elig | after_elig |               before               |               after                | visit_row_untouched | count 
+-------------+------------+------------------------------------+------------------------------------+---------------------+-------
+ f           | f          | {no_active_membership}             | {no_active_membership}             | t                   |     1
+ f           | f          | {no_active_membership,time_review} | {no_active_membership,time_review} | t                   |     1
+ t           | t          | {}                                 | {}                                 | t                   |     2
+(3 rows)
+
+ days 
+------
+    4
+(1 row)
+
+ok - done
+
+backfill passed, 1 checks on http://127.0.0.1:64441

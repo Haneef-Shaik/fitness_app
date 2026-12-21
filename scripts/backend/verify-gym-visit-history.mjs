@@ -658,8 +658,18 @@ export async function suite({ h, check, options }) {
       },
     );
     await check(
-      'import: the dedupe is a database constraint, so a second writer cannot slip a repeated event in',
+      'import: the dedupe is a unique database index, so a second writer cannot make two events share a device and an external id',
       async () => {
+        const pair = sql(
+          `select string_agg(visit_id::text,',') from (select visit_id from private.gym_visit_meta where gym_id='${gym}' and device_id='door-1' order by created_at limit 2) x`,
+        ).split(',');
+        assert.equal(pair.length, 2, 'two device events to collide');
+        assert.match(
+          sql.fails(
+            `update private.gym_visit_meta set external_event_id=(select external_event_id from private.gym_visit_meta where visit_id='${pair[1]}') where visit_id='${pair[0]}'`,
+          ),
+          /duplicate key|unique/i,
+        );
         const constraint = sql(
           `select count(*) from pg_indexes where schemaname='private' and tablename='gym_visit_meta' and indexdef ~* 'unique' and indexdef ~* 'gym_id' and indexdef ~* 'device_id' and indexdef ~* 'external_event_id'`,
         );
@@ -761,6 +771,148 @@ export async function suite({ h, check, options }) {
           sql(`select count(*) from private.gym_visit_days where member_id='${R.memberId}'`),
           '0',
           'no counting visit is left',
+        );
+      },
+    );
+    await check(
+      'an incomplete command is a 422 and changes nothing: a review without a decision, a rebuild without a cause, a reconcile without a decision, an import row with a missing key, a file without rows, an unknown key',
+      async () => {
+        const R = await linkedAdult(h, sql, owner, gym, notices, 'Incomplete input');
+        ageLink(sql, R.memberId, 30);
+        await term(h, owner, gym, R.memberId, plan, today(-10));
+        const late = ok(await record(desk, R.memberId, { occurredAt: hoursAgo(90) }), 'late');
+        const reconciliations = () => sql('select count(*) from private.gym_visit_reconciliations');
+        const before = {
+          rec: reconciliations(),
+          versions: sql('select count(*) from private.gym_visit_eligibility'),
+        };
+        const invalid = { status: 422, hint: 'invalid_input' };
+        for (const payload of [
+          { visitId: late.id },
+          { visitId: late.id, decision: null },
+          { visitId: late.id, decision: 7 },
+        ])
+          assert.deepEqual(
+            refusal(await gymCmd(h, owner, gym, 'visit.review', payload)),
+            invalid,
+            JSON.stringify(payload),
+          );
+        assert.equal(
+          sql(
+            `select coalesce(review,'none') from private.gym_visit_meta where visit_id='${late.id}'`,
+          ),
+          'none',
+        );
+        for (const payload of [{ memberId: R.memberId }, { memberId: R.memberId, cause: null }])
+          assert.deepEqual(
+            refusal(await gymCmd(h, owner, gym, 'visit.rebuild', payload)),
+            invalid,
+            JSON.stringify(payload),
+          );
+        const rc = {
+          visitId: randomUUID(),
+          memberId: R.memberId,
+          originalOperationId: randomUUID(),
+          originalActorId: desk.id,
+          occurredAt: hoursAgo(3),
+        };
+        for (const patch of [{}, { decision: null }, { decision: 'maybe' }])
+          assert.deepEqual(
+            refusal(await reconcile(owner, { ...rc, ...patch })),
+            invalid,
+            JSON.stringify(patch),
+          );
+        assert.equal(reconciliations(), before.rec, 'no operation was burned');
+        assert.equal(sql('select count(*) from private.gym_visit_eligibility'), before.versions);
+        const noon = noonOn(today(-9));
+        const row = {
+          externalEventId: 'K-1',
+          memberNumber: numberOf(R.memberId),
+          occurredAt: noon,
+        };
+        const bad = [
+          { memberNumber: row.memberNumber, occurredAt: noon },
+          { externalEventId: 'K-2', occurredAt: noon },
+          { externalEventId: 'K-3', memberNumber: row.memberNumber },
+          { ...row, externalEventId: 'has space' },
+          { ...row, externalEventId: null },
+        ];
+        const preview = ok(await importPreview(h, owner, gym, 'door-9', bad), 'preview');
+        assert.deepEqual(
+          preview.rows.map((r) => r.status),
+          bad.map(() => 'invalid_row'),
+        );
+        assert.equal(preview.counts.invalidRow, bad.length);
+        const committed = ok(
+          await gymCmd(h, owner, gym, 'visit.import', { deviceId: 'door-9', rows: bad }),
+          'commit',
+        );
+        assert.deepEqual(committed, {
+          created: 0,
+          counted: 0,
+          duplicateEvents: 0,
+          unknownMembers: 0,
+          invalid: bad.length,
+        });
+        assert.equal(
+          refusal(await gymCmd(h, owner, gym, 'visit.import', { deviceId: 'door-9' })).status,
+          422,
+        );
+        assert.equal(refusal(await importPreview(h, owner, gym, 'door-9', [])).status, 422);
+        assert.deepEqual(refusal(await record(owner, R.memberId, { surprise: 1 })), invalid);
+        assert.equal(visitRows(R.memberId), 1);
+      },
+    );
+    await check(
+      "an owner's own gym still answers 404 for another gym's member, visit and operation ids, and says nothing about them",
+      async () => {
+        const foreignMember = await addMember(h, gymB, otherOwner, 'Foreign member');
+        const foreignVisit = randomUUID();
+        ok(
+          await gymCmd(h, otherOwner, gymB, 'visit.record', {
+            memberId: foreignMember,
+            visitId: foreignVisit,
+            occurredAt: hoursAgo(1),
+          }),
+          'gym B visit',
+        );
+        const rows = Number(sql(`select count(*) from public.gym_visits where gym_id='${gym}'`));
+        assert.equal(
+          (await record(owner, foreignMember)).status,
+          404,
+          'visit.record with a foreign member',
+        );
+        assert.equal(
+          (await reviewCmd(owner, foreignVisit, 'reject')).status,
+          404,
+          'visit.review with a foreign visit',
+        );
+        assert.equal(
+          (
+            await gymCmd(h, owner, gym, 'visit.rebuild', {
+              memberId: foreignMember,
+              cause: 'age_correction',
+            })
+          ).status,
+          404,
+          'visit.rebuild with a foreign member',
+        );
+        const body = {
+          visitId: foreignVisit,
+          memberId: staffL.memberId,
+          originalOperationId: randomUUID(),
+          originalActorId: desk.id,
+          occurredAt: hoursAgo(3),
+          decision: 'accept',
+        };
+        assert.equal(
+          (await reconcile(owner, body)).status,
+          404,
+          'visit.reconcile with a foreign visit',
+        );
+        assert.equal(
+          Number(sql(`select count(*) from public.gym_visits where gym_id='${gym}'`)),
+          rows,
         );
       },
     );

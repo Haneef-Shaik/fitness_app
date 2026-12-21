@@ -55,9 +55,9 @@ const NO_FUTURE = "if false then raise exception 'A visit cannot be in the futur
 const ALREADY =
   "raise exception 'An owner already reconciled this queued operation' using errcode='PT409',hint='already_reconciled'; end if;";
 
-// Two guards are deliberately not mutated because no mutation of them can change an observable answer: the gym comparison in poster_check
-// (the MAC is made with that gym's own secret, so another gym's text fails the MAC first) and the date window of the backdated-freeze
-// trigger (an automatic rebuild can only lower a visit, and a visit outside the window has the same evidence either way).
+// One guard is deliberately not mutated because no mutation of it can change an observable answer: the date window of the backdated-freeze
+// trigger when it is WIDENED (an automatic rebuild can only lower a visit, and a visit outside the window has the same evidence either way).
+// Narrowing it is mutated below.
 export const MUTATIONS = [
   // ---- posters: the MAC, the gym, revocation ----
   fn(
@@ -68,6 +68,15 @@ export const MUTATIONS = [
     'or private.poster_mac(k.secret,k.gym_id,k.version)<>m[3]',
     '',
     'another MAC must be refused',
+  ),
+  fn(
+    'poster-gym-not-matched',
+    'visits',
+    'tampered poster',
+    POSTER_CHECK,
+    'or m[1]::uuid<>p_gym',
+    '',
+    "another gym's name around this gym's MAC must be refused",
   ),
   fn(
     'poster-revoked-accepted',
@@ -216,13 +225,14 @@ export const MUTATIONS = [
     "'duplicate',false and exists(",
     'a second scan the same day answers duplicate',
   ),
-  ddl(
-    'one-counting-visit-per-day-dropped',
-    'eligibility',
-    'parallel scans',
-    'alter table private.gym_visit_days drop constraint gym_visit_days_pkey',
-    'alter table private.gym_visit_days add constraint gym_visit_days_pkey primary key(gym_id,member_id,local_date)',
-    'one counting visit per member and day is a key',
+  fn(
+    'settle-never-moves-the-counting-visit',
+    'visits',
+    'dedupe: the highest evidence wins',
+    SETTLE,
+    'on conflict(gym_id,member_id,local_date) do update set visit_id=excluded.visit_id',
+    'on conflict(gym_id,member_id,local_date) do nothing',
+    'a stronger event replaces the counting visit of the day',
   ),
   fn(
     'checkin-not-serialised',
@@ -264,7 +274,7 @@ export const MUTATIONS = [
   ddl(
     'import-event-index-dropped',
     'history',
-    'import: the dedupe is a database constraint',
+    'import: the dedupe is a unique database index',
     'drop index private.gym_visit_meta_device_event',
     'create unique index gym_visit_meta_device_event on private.gym_visit_meta(gym_id,device_id,external_event_id) where device_id is not null',
     'the same external event is one row, by a unique index',
@@ -556,6 +566,134 @@ export const MUTATIONS = [
     'create function private.tmp_g19_leak() returns trigger language plpgsql as $f$ begin perform 1 from private.gym_visit_days limit 1; return new; end $f$; create trigger tmp_g19_leak after insert on public.workout_sessions for each row execute function private.tmp_g19_leak()',
     'drop trigger tmp_g19_leak on public.workout_sessions; drop function private.tmp_g19_leak()',
     'attendance never sits inside a personal write',
+  ),
+  // ---- the time the evidence is judged at, trigger windows, merges ----
+  fn(
+    'membership-judged-today',
+    'eligibility',
+    'historical eligibility survives a later expiry',
+    EVIDENCE,
+    'and p_date>=x.starts_on and p_date<x.ends_on and (x.cancelled_on is null or p_date<x.cancelled_on)',
+    'and current_date>=x.starts_on and current_date<x.ends_on and (x.cancelled_on is null or current_date<x.cancelled_on)',
+    'the term is the one that covered the visit date, not the one running today',
+  ),
+  fn(
+    'freeze-judged-today',
+    'eligibility',
+    'a backdated freeze invalidates only the visit it covers',
+    EVIDENCE,
+    "f.status='approved' and p_date>=f.starts_on and p_date<least(f.ends_on,coalesce(f.ended_early_on,f.ends_on))",
+    "f.status='approved' and current_date>=f.starts_on and current_date<least(f.ends_on,coalesce(f.ended_early_on,f.ends_on))",
+    'a freeze counts for the dates it covers, not for today',
+  ),
+  fn(
+    'freeze-rebuild-window-narrowed',
+    'eligibility',
+    'a backdated freeze invalidates only the visit it covers',
+    'private.visit_trg_freeze()',
+    "'backdated_freeze',new.starts_on,new.ends_on-1,null",
+    "'backdated_freeze',new.starts_on,new.starts_on,null",
+    'a backdated freeze rebuilds every date it covers',
+  ),
+  fn(
+    'cancellation-rebuild-window-narrowed',
+    'eligibility',
+    'a backdated cancellation and a mistaken age correction',
+    'private.visit_trg_cancel()',
+    "'backdated_cancellation',new.cancelled_on,new.ends_on,null",
+    "'backdated_cancellation',new.ends_on,new.ends_on,null",
+    'a backdated cancellation rebuilds every date it covers',
+  ),
+  fn(
+    'auto-rebuild-can-raise-adult',
+    'eligibility',
+    'an automatic correction (an age change)',
+    APPEND,
+    "'adult',(last_v.evidence->>'adult')::boolean and (fresh->>'adult')::boolean",
+    "'adult',(fresh->>'adult')::boolean",
+    'an automatic correction never raises a visit by restoring adulthood',
+  ),
+  fn(
+    'auto-rebuild-never-freezes',
+    'eligibility',
+    'a backdated freeze invalidates only the visit it covers',
+    APPEND,
+    "'frozen',(last_v.evidence->>'frozen')::boolean or (fresh->>'frozen')::boolean",
+    "'frozen',(last_v.evidence->>'frozen')::boolean and (fresh->>'frozen')::boolean",
+    'a backdated freeze turns frozen on',
+  ),
+  fn(
+    'staff-clock-skew-ignored',
+    'history',
+    'late and off-clock staff visits',
+    VISIT_CMD,
+    'skew:=private.visit_skew(occurred,client);\n  ver:=case when skew',
+    'skew:=null;\n  ver:=case when skew',
+    'a staff device clock off by more than ten minutes goes to review',
+  ),
+  fn(
+    'visit-command-raw-location-scan-removed',
+    'visits',
+    'raw coordinates are refused',
+    VISIT_CMD,
+    'perform private.assert_no_raw_location(body);',
+    'null;',
+    'a coordinate in a staff visit command is refused',
+  ),
+  // ---- incomplete input, caps ----
+  fn(
+    'review-null-decision-accepted',
+    'history',
+    'an incomplete command is a 422',
+    VISIT_CMD,
+    "or vid is null or coalesce(decision not in ('accept','reject'),true) then raise exception 'A visit and a decision are required'",
+    "or vid is null or decision not in ('accept','reject') then raise exception 'A visit and a decision are required'",
+    'a review without a decision is refused, not stored as a rejection',
+  ),
+  fn(
+    'reconcile-null-decision-accepted',
+    'history',
+    'an incomplete command is a 422',
+    VISIT_CMD,
+    "or occurred is null or coalesce(decision not in ('accept','reject'),true) then",
+    "or occurred is null or decision not in ('accept','reject') then",
+    'a reconciliation without a decision is refused, not stored as a rejection',
+  ),
+  fn(
+    'import-row-missing-key-accepted',
+    'history',
+    'an incomplete command is a 422',
+    IMPORT,
+    "coalesce(jsonb_typeof(r->'externalEventId')<>'string',true) or coalesce((r->>'externalEventId') !~ '^[A-Za-z0-9._:-]{1,100}$',true)",
+    "jsonb_typeof(r->'externalEventId')<>'string'",
+    'an import row without an external event id is invalid, not new',
+  ),
+  fn(
+    'record-unknown-keys-accepted',
+    'history',
+    'an incomplete command is a 422',
+    VISIT_CMD,
+    "if body-'memberId'-'visitId'-'occurredAt'-'clientNow'-'rosterSyncedAt'<>'{}'::jsonb or mid is null",
+    'if mid is null',
+    'a staff visit carries only the decided keys',
+  ),
+  fn(
+    'checkin-daily-cap-removed',
+    'visits',
+    'a person cannot fill the tables',
+    CHECKIN,
+    'o.local_date=(occurred at time zone g.timezone)::date)>=20 then',
+    'o.local_date=(occurred at time zone g.timezone)::date)>=2000 then',
+    'one account cannot create unlimited events in a day',
+  ),
+  fn(
+    'checkin-replay-after-unlink-refused',
+    'visits',
+    'answered again, from the stored result',
+    CHECKIN,
+    'select * into previous from public.gym_commands where id=oid and gym_id=gid and actor_id=uid;',
+    'select * into previous from public.gym_commands where false;',
+    'a check-in already applied is answered from the stored result',
   ),
 ];
 

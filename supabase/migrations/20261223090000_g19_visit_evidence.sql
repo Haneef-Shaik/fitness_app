@@ -35,6 +35,7 @@ create index gym_member_state_events_member on private.gym_member_state_events(m
 alter table private.gym_member_state_events enable row level security;
 revoke all on private.gym_member_state_events from public,anon,authenticated;
 create trigger gym_member_state_events_append_only before update or delete on private.gym_member_state_events for each row execute function private.guard_g19_append_only();
+create trigger gym_member_state_events_no_truncate before truncate on private.gym_member_state_events for each statement execute function private.guard_g19_append_only();
 create function private.gym_member_state_log() returns trigger language plpgsql security definer set search_path='' as $$
 begin
  insert into private.gym_member_state_events(gym_id,member_id,kind) values(new.gym_id,new.id,case when new.archived then 'archived' else 'unarchived' end);
@@ -65,13 +66,14 @@ begin
   if exists(select 1 from public.gyms g where g.id=old.gym_id and g.closed_at<=now()-interval '1 year') or not exists(select 1 from public.gyms g where g.id=old.gym_id) then return old; end if;
   raise exception 'Poster keys are not deleted' using errcode='42501';
  end if;
- if old.revoked_at is not null or new.secret<>old.secret or new.version<>old.version or new.gym_id<>old.gym_id or new.issued_at<>old.issued_at or new.issued_by<>old.issued_by then
+ if old.revoked_at is not null or new.revoked_at is null or new.secret<>old.secret or new.version<>old.version or new.gym_id<>old.gym_id or new.issued_at<>old.issued_at or new.issued_by<>old.issued_by then
   raise exception 'A poster key only changes by being revoked, once' using errcode='42501';
  end if;
  return new;
 end $$;
 revoke all on function private.guard_gym_poster_keys() from public,anon,authenticated;
 create trigger gym_poster_keys_guard before update or delete on private.gym_poster_keys for each row execute function private.guard_gym_poster_keys();
+create trigger gym_poster_keys_no_truncate before truncate on private.gym_poster_keys for each statement execute function private.guard_g19_append_only();
 create function private.poster_mac(p_secret bytea,p_gym uuid,p_version integer) returns text language sql immutable set search_path='' as $$
  select substr(encode(extensions.hmac(convert_to('FLP1.'||p_gym::text||'.'||p_version::text,'UTF8'),p_secret,'sha256'),'hex'),1,32)
 $$;
@@ -126,7 +128,7 @@ create table private.gym_visit_meta (
  location_band text check(location_band in ('inside','outside','unknown')),
  poster_version integer check(poster_version>=1),
  device_id text check(device_id ~ '^[A-Za-z0-9._-]{1,60}$'),
- external_event_id text check(length(external_event_id) between 1 and 100),
+ external_event_id text check(external_event_id ~ '^[A-Za-z0-9._:-]{1,100}$'),
  skew_review text check(skew_review in ('late_sync','clock_skew')),
  review text check(review in ('accepted','rejected')),
  reviewed_by uuid references private.actors(id) on delete restrict,
@@ -322,14 +324,25 @@ create trigger gym_freezes_visit_rebuild after insert or update on public.gym_fr
 create trigger gym_memberships_visit_rebuild after update of cancelled_on on public.gym_memberships for each row when (new.cancelled_on is not null and new.cancelled_on is distinct from old.cancelled_on) execute function private.visit_trg_cancel();
 create trigger gym_members_visit_rebuild after update of age_status on public.gym_members for each row when (new.age_status is distinct from old.age_status) execute function private.visit_trg_age();
 
--- 9. Visits recorded before this migration get evidence from the same rules, so every visit has one meta row and a first version.
-do $$declare r record;cls text;
+-- 9. Visits recorded before this migration get evidence rows and a first version. The decision the old rules made at the time is kept as it
+-- was (an eligible visit stays eligible, and gym_visits is not rewritten); only the evidence flags are filled in so a later correction has
+-- something to compare with. An ineligible one gets the reasons the evidence now gives, or no_active_membership when nothing else explains it.
+do $$declare r record;cls text;ev jsonb;dec jsonb;reasons text[];actor uuid:='00000000-0000-4000-8000-00000000a001';
 begin
  for r in select v.* from public.gym_visits v order by v.occurred_at,v.id loop
   perform set_config('fitlog.gym_lifecycle',r.gym_id::text,true);
   cls:=case when r.verification='unverified' then 'unverified' when r.source='self' then 'self_verified' else 'staff_verified' end;
   insert into private.gym_visit_meta(visit_id,gym_id,member_id,local_date,mutation_key,base_class,skew_review) values(r.id,r.gym_id,r.member_id,r.local_date,r.id,cls,case when r.verification='needs_review' then 'late_sync' end);
-  perform private.visit_eligibility_append(r.id,'occurrence','occurrence',null);
+  ev:=private.visit_evidence(r.gym_id,r.member_id,r.local_date,r.occurred_at,cls);
+  if r.eligible then
+   ev:=ev||jsonb_build_object('adult',true,'linked',true,'archived',false,'membership',true,'frozen',false);
+   reasons:=array[]::text[];
+  else
+   dec:=private.visit_eligibility_decision((ev->>'adult')::boolean,(ev->>'linked')::boolean,(ev->>'archived')::boolean,(ev->>'membership')::boolean,(ev->>'frozen')::boolean,cls,r.verification='needs_review',false);
+   reasons:=array(select jsonb_array_elements_text(dec->'reasons'));
+   if cardinality(reasons)=0 then reasons:=array['no_active_membership'];ev:=ev||jsonb_build_object('membership',false); end if;
+  end if;
+  insert into private.gym_visit_eligibility(visit_id,version,gym_id,eligible,reasons,evidence,cause,created_by) values(r.id,1,r.gym_id,cardinality(reasons)=0,reasons,ev,'occurrence',actor);
   perform private.gym_visit_day_settle(r.gym_id,r.member_id,r.local_date);
  end loop;
  perform set_config('fitlog.gym_lifecycle','',true);

@@ -21,6 +21,7 @@ import {
   checkin,
   daysPlan,
   goodCheckin,
+  holdGymLock,
   hoursAgo,
   linkedAdult,
   localDateOf,
@@ -75,6 +76,7 @@ export async function suite({ h, check, options }) {
       'dup',
       'upgrade',
       'ties',
+      'capped',
     ]) {
       people[label] = await linkedAdult(h, sql, owner, gym, notices, `Visit ${label}`);
       if (label !== 'lapsed') await term(h, owner, gym, people[label].memberId, plan, today(-10));
@@ -171,6 +173,40 @@ export async function suite({ h, check, options }) {
       },
     );
 
+    await check(
+      'empty states: a gym with no poster, a member with no visits and a gym with no visits answer with empty lists, not an error',
+      async () => {
+        const gymC = await createGym(h, otherOwner, gyms);
+        assert.deepEqual(ok(await h.rpc('gym_poster_v1', { p_gym: gymC }, otherOwner.token)), {
+          gymId: gymC,
+          current: null,
+          versions: [],
+        });
+        assert.deepEqual(ok(await staffVisits(h, otherOwner, gymC)), { visits: [] });
+        const fresh = await linkedAdult(h, sql, owner, gym, notices, 'No visits yet');
+        assert.deepEqual(ok(await myVisits(h, fresh.user, gym)), { visits: [] });
+      },
+    );
+    await check(
+      'a person cannot fill the tables: the 21st self check-in of one day is refused with too_many_checkins and stores nothing; a replay of an earlier one still answers',
+      async () => {
+        const member = people.capped;
+        const first = goodCheckin(p2);
+        const firstId = randomUUID();
+        ok(await checkin(h, member.user, gym, first, firstId), 'first');
+        for (let i = 1; i < 20; i += 1)
+          ok(await checkin(h, member.user, gym, goodCheckin(p2)), `event ${i + 1}`);
+        assert.equal(visitRows(member.memberId), 20);
+        const over = await checkin(h, member.user, gym, goodCheckin(p2));
+        assert.deepEqual(refusal(over), { status: 422, hint: 'too_many_checkins' });
+        assert.equal(visitRows(member.memberId), 20);
+        assert.equal(
+          ok(await checkin(h, member.user, gym, first, firstId), 'replay').eventId,
+          first.visitId,
+        );
+      },
+    );
+
     // ---------------------------------------------------------------- tampering and revocation
     await check(
       'tampered poster: another MAC, another version, another gym, a short or foreign string, and a payload with a member in it are each refused and store nothing',
@@ -190,6 +226,7 @@ export async function suite({ h, check, options }) {
           'the version of another poster': p2.replace(/\.2\./, '.1.'),
           "another gym's poster": posterB,
           'this gym named inside the other gym MAC': posterB.replace(gymB, gym),
+          "another gym's name around this gym's MAC": p2.replace(gym, gymB),
           'a truncated MAC': p2.slice(0, -1),
           'a long MAC': `${p2}0`,
           'an upper-case prefix swapped': p2.replace('FLP1', 'flp1'),
@@ -365,6 +402,8 @@ export async function suite({ h, check, options }) {
         const bad = [
           { locationBand: 'near' },
           { locationBand: undefined },
+          { locationBand: null },
+          { visitId: null },
           { clientNow: undefined },
           { occurredAt: 'yesterday' },
           { visitId: 'not-a-uuid' },
@@ -638,6 +677,13 @@ export async function suite({ h, check, options }) {
         assert.equal(commandRows(), commands, 'no refused request left a command or audit row');
         assert.deepEqual(tablesHolding(sql, SENTINEL_LAT), [], 'no table holds the latitude');
         assert.deepEqual(tablesHolding(sql, SENTINEL_LNG), [], 'no table holds the longitude');
+        const probe = `LOGPROBE${randomUUID().replaceAll('-', '')}`;
+        await h.call(`/rest/v1/gyms?select=id&code=eq.${probe}`, { token: owner.token });
+        assert.notDeepEqual(
+          logsHolding(replayId, probe),
+          [],
+          'the log sweep can see a request that was made (control)',
+        );
         assert.deepEqual(
           logsHolding(replayId, SENTINEL_LAT),
           [],
@@ -693,6 +739,31 @@ export async function suite({ h, check, options }) {
         );
         const workout = await startedWorkout(h, member);
         assert.ok(workout.id, 'the workout started');
+        // While another session holds the gym's lock (every visit write waits for it) a personal workout still starts at once.
+        const another = await linkedAdult(h, sql, owner, gym, notices, 'Workout during the lock');
+        const holder = holdGymLock(options, gym, 4);
+        await holder.ready;
+        const started = Date.now();
+        const second = await startedWorkout(h, { ...another.user, timezone: 'Asia/Kolkata' });
+        assert.ok(second.id, 'a second workout started');
+        assert.ok(Date.now() - started < 3000, 'a personal workout never waits for attendance');
+        await holder.done;
+      },
+    );
+    await check(
+      "a check-in that was applied is answered again, from the stored result, after the member's link ends; a new one is link_revoked",
+      async () => {
+        const person = await linkedAdult(h, sql, owner, gym, notices, 'Replay after unlink');
+        await term(h, owner, gym, person.memberId, plan, today(-10));
+        const body = goodCheckin(p2);
+        const id = randomUUID();
+        const first = ok(await checkin(h, person.user, gym, body, id), 'applied');
+        ok(await h.rpc('gym_unlink_v1', { p_gym: gym }, person.user.token), 'unlink');
+        assert.deepEqual(ok(await checkin(h, person.user, gym, body, id), 'replay'), first);
+        assert.deepEqual(refusal(await checkin(h, person.user, gym, goodCheckin(p2))), {
+          status: 403,
+          hint: 'link_revoked',
+        });
       },
     );
     await check(

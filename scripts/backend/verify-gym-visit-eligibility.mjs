@@ -195,7 +195,7 @@ export async function suite({ h, check, options }) {
       'a backdated freeze invalidates only the visit it covers: a new version with the reason, the audit, and the history readable by staff and by the member',
       async () => {
         const f = await aged('Backdated freeze', plan60, day(-30));
-        for (const offset of [-10, -9, -8])
+        for (const offset of [-10, -9, -8, -7])
           ok(await importAt(owner, f.memberId, day(offset)), `import ${offset}`);
         const freezeId = randomUUID();
         ok(
@@ -204,7 +204,7 @@ export async function suite({ h, check, options }) {
             freezeId,
             membershipId: f.membershipId,
             startsOn: day(-9),
-            endsOn: day(-8),
+            endsOn: day(-7),
             reason: 'Fixture backdated freeze',
           }),
           'request',
@@ -235,10 +235,12 @@ export async function suite({ h, check, options }) {
           'approve',
         );
         const rows = await byDate(f.memberId);
-        assert.equal(rows[day(-9)].eligible, false);
-        assert.deepEqual(rows[day(-9)].reasons, ['frozen']);
-        assert.equal(rows[day(-9)].eligibilityVersion, 2);
-        for (const offset of [-10, -8]) {
+        for (const offset of [-9, -8]) {
+          assert.equal(rows[day(offset)].eligible, false);
+          assert.deepEqual(rows[day(offset)].reasons, ['frozen']);
+          assert.equal(rows[day(offset)].eligibilityVersion, 2);
+        }
+        for (const offset of [-10, -7]) {
           assert.equal(rows[day(offset)].eligible, true);
           assert.equal(
             rows[day(offset)].eligibilityVersion,
@@ -259,8 +261,8 @@ export async function suite({ h, check, options }) {
               `select count(*) from public.gym_audit where gym_id='${gym}' and kind='visit.rebuilt'`,
             ),
           ),
-          audits + 1,
-          'one audit row for the one changed visit',
+          audits + 2,
+          'one audit row for each of the two changed visits',
         );
         const mine = ok(await myVisits(h, f.user, gym), 'mine').visits.find(
           (v) => v.localDate === day(-9),
@@ -276,7 +278,7 @@ export async function suite({ h, check, options }) {
           'a cancelled freeze alone does not upgrade',
         );
         const fixed = ok(await rebuild(manager, f.memberId), 'explicit correction');
-        assert.equal(fixed.changed, 1);
+        assert.equal(fixed.changed, 2);
         const after = (await byDate(f.memberId))[day(-9)];
         assert.equal(after.eligible, true);
         assert.equal(after.eligibilityVersion, 3);
@@ -494,12 +496,32 @@ export async function suite({ h, check, options }) {
     await check(
       'eligibility versions are append-only and carry no name, number or birth date; the rebuild is for owner and manager only',
       async () => {
+        const target = await aged('Reconciled once', plan60, day(-30));
+        ok(
+          await gymCmd(h, owner, gym, 'visit.reconcile', {
+            visitId: randomUUID(),
+            memberId: target.memberId,
+            originalOperationId: randomUUID(),
+            originalActorId: desk.id,
+            occurredAt: new Date(Date.now() - 3 * 3_600_000).toISOString(),
+            decision: 'reject',
+          }),
+          'a reconciliation to try to edit',
+        );
         const err = sql.fails(`update private.gym_visit_eligibility set eligible=not eligible`);
         assert.match(err, /append-only/i);
         assert.match(sql.fails(`delete from private.gym_visit_eligibility`), /append-only/i);
         assert.match(
           sql.fails(`update private.gym_visit_reconciliations set decision='accept'`),
           /append-only/i,
+        );
+        assert.match(sql.fails(`delete from private.gym_visit_reconciliations`), /append-only/i);
+        assert.match(sql.fails(`truncate private.gym_visit_reconciliations`), /append-only/i);
+        assert.match(sql.fails(`truncate private.gym_poster_keys`), /append-only/i);
+        assert.match(sql.fails(`truncate private.gym_member_state_events`), /append-only/i);
+        assert.match(
+          sql.fails(`update private.gym_poster_keys set issued_by=issued_by`),
+          /revoked/i,
         );
         const keys = sql(
           `select string_agg(distinct k,',' order by k) from private.gym_visit_eligibility e, jsonb_object_keys(e.evidence) k`,

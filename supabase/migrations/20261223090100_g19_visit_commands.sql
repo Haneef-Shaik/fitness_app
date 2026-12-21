@@ -6,6 +6,8 @@
 --   gym_visit_import_preview_v1                                   owner, manager
 --   gym_visits_v1           the evidence behind each visit        any staff role
 --   gym_my_visits_v1        a member's own visits, pinned keys    the linked member
+-- Behaviour changes to know: visit.record now keeps a visit for an archived register row (reason `archived`, it cannot rank) instead of
+-- refusing it, because "archived at occurrence" is a fact kept as history; an unlinked row is kept the same way (reason `not_linked`).
 -- Every refusal that stores nothing is raised (and so rolls back). A member route returns only decided keys; the device id, the external
 -- event id, actor keys and the evidence flags stay staff-side.
 
@@ -122,7 +124,13 @@ begin
   or exists(select 1 from jsonb_object_keys(body) k where k not in ('visitId','occurredAt','clientNow','poster','locationBand'))
   or not (body ?& array['visitId','occurredAt','clientNow','locationBand']) then raise exception 'A valid check-in is required' using errcode='PT422',hint='invalid_input'; end if;
  vid:=(body->>'visitId')::uuid;occurred:=private.visit_ts(body->>'occurredAt');client:=private.visit_ts(body->>'clientNow');band:=body->>'locationBand';
- if occurred is null or client is null or band not in ('inside','outside','unknown') or (body ? 'poster' and jsonb_typeof(body->'poster') not in ('string','null')) then raise exception 'A valid check-in is required' using errcode='PT422',hint='invalid_input'; end if;
+ if vid is null or occurred is null or client is null or band is null or band not in ('inside','outside','unknown') or (body ? 'poster' and jsonb_typeof(body->'poster') not in ('string','null')) then raise exception 'A valid check-in is required' using errcode='PT422',hint='invalid_input'; end if;
+ -- A check-in this account already sent is answered from the stored result, whatever has changed since (the link, the gym's state).
+ select * into previous from public.gym_commands where id=oid and gym_id=gid and actor_id=uid;
+ if found then
+  if previous.input_hash<>fp then raise exception 'Command ID reused' using errcode='22023'; end if;
+  return previous.result;
+ end if;
  select m.* into mem from public.gym_members m join public.gyms x on x.id=m.gym_id where m.gym_id=gid and m.linked_user_id=uid and x.closed_at is null;
  if not found then
   if exists(select 1 from private.gym_link_events e where e.gym_id=gid and e.actor_id=uid and e.kind='invite_claimed') then raise exception 'Your link to this gym was withdrawn; staff must review a late check-in' using errcode='42501',hint='link_revoked'; end if;
@@ -151,6 +159,10 @@ begin
   if existing.gym_id<>gid or existing.member_id<>mem.id then raise exception 'Gym record not found' using errcode='PT404'; end if;
   ans:=private.visit_answer(vid);
  else
+  -- One person cannot fill the gym's tables: a generous cap of self events per gym-local day (a real day has a handful, including offline retries).
+  if (select count(*) from public.gym_visits o where o.gym_id=gid and o.member_id=mem.id and o.source='self' and o.local_date=(occurred at time zone g.timezone)::date)>=20 then
+   raise exception 'Too many check-ins for one day' using errcode='PT422',hint='too_many_checkins';
+  end if;
   ans:=private.visit_event_insert(gid,mem.id,vid,occurred,'self',ver,cls,uid,oid,band,ps_version,skew,null,null,null,null);
  end if;
  select d.visit_id into counting from private.gym_visit_days d where d.gym_id=gid and d.member_id=mem.id and d.local_date=(ans->>'localDate')::date;
@@ -175,6 +187,7 @@ declare gid uuid:=(p_command->>'gymId')::uuid;oid uuid:=(p_command->>'id')::uuid
  decision text;cause text;orig_op uuid;orig_actor uuid;
 begin
  if role is null then raise exception 'Gym record not found' using errcode='PT404'; end if;
+ if role not in ('owner','manager','front_desk') then raise exception 'A staff role is required' using errcode='42501'; end if;
  if jsonb_typeof(body)<>'object' or gid is null or oid is null then raise exception 'A valid visit command is required' using errcode='PT422'; end if;
  perform private.assert_no_raw_location(body);
  if kind in ('visit.review','visit.rebuild','visit.reconcile','visit.import') and role not in ('owner','manager') then raise exception 'An owner or manager is required' using errcode='42501'; end if;
@@ -188,7 +201,7 @@ begin
  if exists(select 1 from private.gym_visit_reconciliations r where r.gym_id=gid and r.original_operation_id=oid) then raise exception 'An owner already reconciled this queued operation' using errcode='PT409',hint='already_reconciled'; end if;
  if kind='visit.record' then
   mid:=(body->>'memberId')::uuid;vid:=(body->>'visitId')::uuid;occurred:=private.visit_ts(body->>'occurredAt');
-  if mid is null or vid is null or occurred is null then raise exception 'A member, a visit id and an ISO time are required' using errcode='PT422',hint='invalid_input'; end if;
+  if body-'memberId'-'visitId'-'occurredAt'-'clientNow'-'rosterSyncedAt'<>'{}'::jsonb or mid is null or vid is null or occurred is null then raise exception 'A member, a visit id and an ISO time are required' using errcode='PT422',hint='invalid_input'; end if;
   if body ? 'clientNow' then client:=private.visit_ts(body->>'clientNow'); if client is null then raise exception 'clientNow must be an ISO time' using errcode='PT422',hint='invalid_input'; end if; end if;
   if body ? 'rosterSyncedAt' then
    roster:=private.visit_ts(body->>'rosterSyncedAt');
@@ -207,7 +220,7 @@ begin
   else result:=private.visit_event_insert(gid,mid,vid,occurred,'staff',ver,'staff_verified',uid,oid,null,null,skew,null,null,null,null); end if;
  elsif kind='visit.review' then
   vid:=(body->>'visitId')::uuid;decision:=body->>'decision';
-  if body-'visitId'-'decision'<>'{}'::jsonb or decision not in ('accept','reject') then raise exception 'A visit and a decision are required' using errcode='PT422',hint='invalid_input'; end if;
+  if body-'visitId'-'decision'<>'{}'::jsonb or vid is null or coalesce(decision not in ('accept','reject'),true) then raise exception 'A visit and a decision are required' using errcode='PT422',hint='invalid_input'; end if;
   select * into v from public.gym_visits where id=vid and gym_id=gid;
   if not found then raise exception 'Gym record not found' using errcode='PT404'; end if;
   select * into m from private.gym_visit_meta where visit_id=vid for update;
@@ -220,12 +233,12 @@ begin
   result:=jsonb_build_object('id',vid,'decision',decision,'review',case when decision='accept' then 'accepted' else 'rejected' end,'eligible',ans->'eligible','reasons',ans->'reasons','eligibilityVersion',ans->'eligibilityVersion');
  elsif kind='visit.rebuild' then
   mid:=(body->>'memberId')::uuid;cause:=body->>'cause';
-  if body-'memberId'-'cause'<>'{}'::jsonb or mid is null or cause not in ('membership_correction','link_correction','age_correction') then raise exception 'A member and a correction cause are required' using errcode='PT422',hint='invalid_input'; end if;
+  if body-'memberId'-'cause'<>'{}'::jsonb or mid is null or coalesce(cause not in ('membership_correction','link_correction','age_correction'),true) then raise exception 'A member and a correction cause are required' using errcode='PT422',hint='invalid_input'; end if;
   if not exists(select 1 from public.gym_members where id=mid and gym_id=gid) then raise exception 'Gym record not found' using errcode='PT404'; end if;
   result:=private.visit_rebuild(gid,mid,'explicit',cause,null,null,oid);
  elsif kind='visit.reconcile' then
   vid:=(body->>'visitId')::uuid;mid:=(body->>'memberId')::uuid;orig_op:=(body->>'originalOperationId')::uuid;orig_actor:=(body->>'originalActorId')::uuid;decision:=body->>'decision';occurred:=private.visit_ts(body->>'occurredAt');
-  if body-'visitId'-'memberId'-'originalOperationId'-'originalActorId'-'occurredAt'-'decision'<>'{}'::jsonb or vid is null or mid is null or orig_op is null or orig_actor is null or occurred is null or decision not in ('accept','reject') then raise exception 'A complete reconciliation is required' using errcode='PT422',hint='invalid_input'; end if;
+  if body-'visitId'-'memberId'-'originalOperationId'-'originalActorId'-'occurredAt'-'decision'<>'{}'::jsonb or vid is null or mid is null or orig_op is null or orig_actor is null or occurred is null or coalesce(decision not in ('accept','reject'),true) then raise exception 'A complete reconciliation is required' using errcode='PT422',hint='invalid_input'; end if;
   if not exists(select 1 from public.gym_members where id=mid and gym_id=gid) then raise exception 'Gym record not found' using errcode='PT404'; end if;
   if exists(select 1 from public.gym_visits x where x.id=vid and x.gym_id<>gid) then raise exception 'Gym record not found' using errcode='PT404'; end if;
   if exists(select 1 from private.gym_visit_reconciliations r where r.gym_id=gid and r.original_operation_id=orig_op) then raise exception 'An owner already reconciled this queued operation' using errcode='PT409',hint='already_reconciled'; end if;
@@ -258,15 +271,15 @@ declare r jsonb;i integer:=0;st text;mid uuid;occurred timestamptz;ext text;d da
  vid uuid;ans jsonb;created integer:=0;counted integer:=0;key text;num integer;
 begin
  if p_device is null or p_device !~ '^[A-Za-z0-9._-]{1,60}$' then raise exception 'A device id is plain letters, digits, dot, dash or underscore' using errcode='PT422',hint='invalid_device'; end if;
- if jsonb_typeof(p_rows)<>'array' or jsonb_array_length(p_rows)=0 then raise exception 'The file has no rows' using errcode='PT422',hint='empty_file'; end if;
+ if coalesce(jsonb_typeof(p_rows)<>'array',true) or jsonb_array_length(p_rows)=0 then raise exception 'The file has no rows' using errcode='PT422',hint='empty_file'; end if;
  if jsonb_array_length(p_rows)>500 then raise exception 'A file holds at most 500 rows' using errcode='PT422',hint='too_many_rows'; end if;
  perform private.assert_no_raw_location(p_rows);
  select timezone into tz from public.gyms where id=p_gym;
  for r in select * from jsonb_array_elements(p_rows) loop
   st:='new';mid:=null;occurred:=null;ext:=null;
   if jsonb_typeof(r)<>'object' or exists(select 1 from jsonb_object_keys(r) k where k not in ('externalEventId','memberNumber','occurredAt'))
-   or jsonb_typeof(r->'externalEventId')<>'string' or length(r->>'externalEventId') not between 1 and 100
-   or jsonb_typeof(r->'memberNumber')<>'number' or (r->>'memberNumber') !~ '^[1-9][0-9]{0,8}$' or jsonb_typeof(r->'occurredAt')<>'string' then st:='invalid_row';
+   or coalesce(jsonb_typeof(r->'externalEventId')<>'string',true) or coalesce((r->>'externalEventId') !~ '^[A-Za-z0-9._:-]{1,100}$',true)
+   or coalesce(jsonb_typeof(r->'memberNumber')<>'number',true) or coalesce((r->>'memberNumber') !~ '^[1-9][0-9]{0,8}$',true) or coalesce(jsonb_typeof(r->'occurredAt')<>'string',true) then st:='invalid_row';
   else
    ext:=r->>'externalEventId';num:=(r->>'memberNumber')::integer;occurred:=private.visit_ts(r->>'occurredAt');
    if occurred is null then st:='invalid_time';

@@ -1,0 +1,197 @@
+# G19.api guard mutation checks: node scripts/backend/mutate-g19.mjs <replay dir> (fresh replay, final migrations and suites, no earlier suite run on it, 2026-12-21)
+# 70 mutations; CAUGHT needs a failing check whose name contains the mutation's mandatory 'expect'; fingerprint equal after each.
+
+CAUGHT poster-mac-not-checked (visits): another MAC must be refused
+    not ok - tampered poster: another MAC, another version, another gym, a short or foreign string, and a payload with a member in it are each refused and store nothing
+    not ok - self check-in: a valid poster, inside the band, is self verified, counts, is eligible, and answers exactly the decided keys
+CAUGHT poster-gym-not-matched (visits): another gym's name around this gym's MAC must be refused
+    not ok - tampered poster: another MAC, another version, another gym, a short or foreign string, and a payload with a member in it are each refused and store nothing
+    not ok - self check-in: a valid poster, inside the band, is self verified, counts, is eligible, and answers exactly the decided keys
+CAUGHT poster-revoked-accepted (visits): a revoked poster must be refused at sync
+    not ok - revoked poster: a cached poster is accepted only if it is not revoked at sync, while the newer one keeps working
+    not ok - self check-in: a valid poster, inside the band, is self verified, counts, is eligible, and answers exactly the decided keys
+    not ok - an attendance failure never blocks a personal workout: after refused, rejected and revoked-link check-ins the same account still starts a workout
+CAUGHT poster-version-ignored (visits): a cached older version that is still valid must be accepted, not judged as the newest
+    not ok - tampered poster: another MAC, another version, another gym, a short or foreign string, and a payload with a member in it are each refused and store nothing
+    not ok - revoked poster: a cached poster is accepted only if it is not revoked at sync, while the newer one keeps working
+    not ok - self check-in: a valid poster, inside the band, is self verified, counts, is eligible, and answers exactly the decided keys
+CAUGHT checkin-invalid-poster-accepted (visits): an invalid poster must be refused, not saved as a scan
+    not ok - tampered poster: another MAC, another version, another gym, a short or foreign string, and a payload with a member in it are each refused and store nothing
+    not ok - self check-in: a valid poster, inside the band, is self verified, counts, is eligible, and answers exactly the decided keys
+    not ok - an attendance failure never blocks a personal workout: after refused, rejected and revoked-link check-ins the same account still starts a workout
+CAUGHT checkin-outside-band-self-verified (visits): only the inside band earns self verification
+    not ok - self check-in: outside the radius, location denied or unavailable, or no poster at all each save an UNVERIFIED visit that does not rank
+    not ok - future times: more than five minutes ahead is refused and stores nothing; four minutes ahead is accepted
+CAUGHT checkin-future-allowed (visits): a check-in more than five minutes ahead must be refused
+    not ok - future times: more than five minutes ahead is refused and stores nothing; four minutes ahead is accepted
+    not ok - an attendance failure never blocks a personal workout: after refused, rejected and revoked-link check-ins the same account still starts a workout
+CAUGHT clock-skew-ignored (visits): a device clock more than ten minutes off must go to review
+    not ok - off-clock and late attendance need review and do not rank: a clock 11 minutes off, or a sync 73 hours late; 9 minutes and 71 hours are fine
+CAUGHT late-sync-ignored (visits): an event more than 72 hours late must go to review
+    not ok - off-clock and late attendance need review and do not rank: a clock 11 minutes off, or a sync 73 hours late; 9 minutes and 71 hours are fine
+CAUGHT staff-future-allowed (history): a staff visit in the future must be refused
+    not ok - late and off-clock staff visits need review: more than 72 hours late, or a device clock more than ten minutes off; a future time is refused
+CAUGHT stale-roster-allowed (history): a roster cache more than 24 hours old must not create a visit
+    not ok - a stale roster cache cannot create a staff visit: more than 24 hours between the roster sync and the visit is refused and stores nothing
+CAUGHT checkin-raw-location-scan-removed (visits): a coordinate key must be refused before anything else
+    not ok - raw coordinates are refused wherever they hide (also nested), and a refused request leaves no trace in any table or container log
+CAUGHT raw-location-not-recursive (visits): a coordinate hidden in a nested object must be refused
+    not ok - raw coordinates are refused wherever they hide (also nested), and a refused request leaves no trace in any table or container log
+CAUGHT raw-location-text-allowed (visits): a coordinate pair hidden in a string must be refused
+    not ok - raw coordinates are refused wherever they hide (also nested), and a refused request leaves no trace in any table or container log
+CAUGHT import-raw-location-allowed (history): a coordinate in a device file must be refused
+    not ok - import: a coordinate in a device file, as a key or inside a text, is refused for the whole file on preview and on commit, and nothing is stored
+CAUGHT settle-latest-wins (visits): among equal evidence the first event is the counting visit
+    not ok - dedupe: among equal evidence the earliest occurrence is the counting visit, even when it arrives last
+CAUGHT settle-ignores-evidence-rank (visits): a staff mark beats an unverified scan of the same day
+    not ok - dedupe: the highest evidence wins, and a weaker later event never displaces it
+CAUGHT duplicate-flag-never-set (visits): a second scan the same day answers duplicate
+    not ok - dedupe: a second scan the same day returns the existing visit, keeps its own event for audit, and does not inflate the count
+    not ok - dedupe: the highest evidence wins, and a weaker later event never displaces it
+CAUGHT settle-never-moves-the-counting-visit (visits): a stronger event replaces the counting visit of the day
+    not ok - dedupe: the highest evidence wins, and a weaker later event never displaces it
+    not ok - dedupe: among equal evidence the earliest occurrence is the counting visit, even when it arrives last
+CAUGHT checkin-not-serialised (eligibility): parallel scans of one member are serialised by the gym lock
+    not ok - check-ins and staff visits of one gym are handled one at a time: both wait while another session holds the gym lock
+CAUGHT visit-command-not-serialised (eligibility): staff visit commands of one gym are handled one at a time
+    not ok - check-ins and staff visits of one gym are handled one at a time: both wait while another session holds the gym lock
+CAUGHT checkin-foreign-visit-id-allowed (visits): another member's visit id must answer 404
+    not ok - a visit id that belongs to another gym answers 404 and never says it exists; the same id replayed by the same member is idempotent
+CAUGHT checkin-link-revoked-hidden (visits): a withdrawn link says link_revoked, not not-found
+    not ok - who may check in: an unlinked register row, a stranger, staff who are not linked and another gym member answer 404; an unlinked person who had a link says link_revoked
+    not ok - an attendance failure never blocks a personal workout: after refused, rejected and revoked-link check-ins the same account still starts a workout
+    not ok - a check-in that was applied is answered again, from the stored result, after the member's link ends; a new one is link_revoked
+CAUGHT import-event-index-dropped (history): the same external event is one row, by a unique index
+    not ok - import: the dedupe is a unique database index, so a second writer cannot make two events share a device and an external id
+CAUGHT import-duplicate-event-not-skipped (history): a repeated external event is skipped, not saved twice
+    not ok - import dedupe: the same file again under a new batch skips every event, a partial overlap saves only the new events, and the same external id on another device or another gym is its own event
+CAUGHT import-future-allowed (history): a future time in a file is named and not saved
+    not ok - import preview: new rows, rows already imported, a second row on the same day, an unknown member, a bad time and a future time are each named, and nothing is written
+    not ok - import commit: valid rows become staff verified device events, the repeat of an external event is skipped, and the same day keeps one counting visit; no payment, receipt, charge or identity is created
+    not ok - import dedupe: the same file again under a new batch skips every event, a partial overlap saves only the new events, and the same external id on another device or another gym is its own event
+CAUGHT import-open-to-front-desk (history): only an owner or manager previews a device file
+    not ok - import preview: new rows, rows already imported, a second row on the same day, an unknown member, a bad time and a future time are each named, and nothing is written
+CAUGHT import-commit-open-to-front-desk (history): review, rebuild, reconcile and import are owner and manager only
+    not ok - reconciliation: only an owner or manager reconciles, with a known original actor and a real time; others are refused and nothing is stored
+    not ok - reconciliation: an owner accepts once, the visit keeps its ORIGINAL time and the original actor, is made by the owner, and a replay answers the same
+    not ok - import dedupe: the same file again under a new batch skips every event, a partial overlap saves only the new events, and the same external id on another device or another gym is its own event
+    ... and 1 more failing checks
+CAUGHT poster-command-open-to-front-desk (visits): only an owner or manager issues or revokes a poster
+    not ok - poster: front desk, a linked member, a stranger and another gym cannot issue or revoke
+    not ok - poster: every staff role reads the current poster and the version list, with no secret; a member and a stranger cannot
+    not ok - revoked poster: a cached poster is accepted only if it is not revoked at sync, while the newer one keeps working
+CAUGHT poster-read-open-to-member (visits): a member never reads the poster
+    not ok - poster: every staff role reads the current poster and the version list, with no secret; a member and a stranger cannot
+CAUGHT staff-visits-open-to-member (eligibility): a member never reads the staff evidence list
+    not ok - a member reads their visits through pinned keys only; device ids, external events, actors and the evidence stay staff-side, on every route including the card
+CAUGHT revoked-staff-not-named (history): a revoked role is refused with its own reason
+    not ok - revoked staff: a queued visit sent after the role was revoked is refused with its own reason, and no visit, command, audit row or receipt is made
+CAUGHT reconcile-second-allowed (history): an operation is reconciled once
+    not ok - reconciliation: a second reconciliation of the same original operation, and a later replay of the original, are refused; the revoked user does not regain access
+    not ok - reconciliation: a rejection stores the decision and no visit, keeps the original replay out, and an operation that was already applied cannot be reconciled
+    not ok - import preview: new rows, rows already imported, a second row on the same day, an unknown member, a bad time and a future time are each named, and nothing is written
+    ... and 4 more failing checks
+CAUGHT reconciled-original-replay-allowed (history): a reconciled operation is never applied afterwards
+    not ok - reconciliation: a second reconciliation of the same original operation, and a later replay of the original, are refused; the revoked user does not regain access
+    not ok - reconciliation: a rejection stores the decision and no visit, keeps the original replay out, and an operation that was already applied cannot be reconciled
+CAUGHT reconcile-applied-operation-allowed (history): an operation that was applied cannot be reconciled
+    not ok - reconciliation: a rejection stores the decision and no visit, keeps the original replay out, and an operation that was already applied cannot be reconciled
+CAUGHT reconcile-unknown-actor-allowed (history): the original actor must have held a role in this gym
+    not ok - reconciliation: only an owner or manager reconciles, with a known original actor and a real time; others are refused and nothing is stored
+    not ok - reconciliation: an owner accepts once, the visit keeps its ORIGINAL time and the original actor, is made by the owner, and a replay answers the same
+CAUGHT reconcile-future-allowed (history): a reconciled time in the future is refused
+    not ok - reconciliation: only an owner or manager reconciles, with a known original actor and a real time; others are refused and nothing is stored
+    not ok - reconciliation: an owner accepts once, the visit keeps its ORIGINAL time and the original actor, is made by the owner, and a replay answers the same
+CAUGHT reconcile-uses-now (history): the reconciled visit keeps its original time
+    not ok - reconciliation: an owner accepts once, the visit keeps its ORIGINAL time and the original actor, is made by the owner, and a replay answers the same
+CAUGHT review-twice-allowed (history): a visit is reviewed once
+    not ok - review: a manager accepts a questionable time once, the visit then ranks under a new eligibility version; front desk, a member and a stranger cannot, and a second review is refused
+CAUGHT review-accepts-anything (history): only a visit in time review can be accepted
+    not ok - review: a rejection (revoked evidence) keeps the record, makes it ineligible, and hands the day to the next best event; a verified visit cannot be "accepted", and every decision is audited
+CAUGHT decision-adult-not-checked (eligibility): a non-adult never ranks
+    not ok - the eligibility decision gives the fixture answer for every case (the same file the TypeScript reference is tested against)
+    not ok - a backdated cancellation and a mistaken age correction each append a version for exactly the visits they cover
+    not ok - an automatic correction (an age change) re-reads a lapsed visit but never raises it, even when a backdated term now covers it
+CAUGHT explicit-rebuild-cannot-raise (eligibility): an explicit correction re-reads everything and may raise
+    not ok - a backdated freeze invalidates only the visit it covers: a new version with the reason, the audit, and the history readable by staff and by the member
+    not ok - a backdated cancellation and a mistaken age correction each append a version for exactly the visits they cover
+    not ok - a renewal never makes a lapsed visit eligible; only an explicit correction over a backdated term does, with a new version and the audit
+CAUGHT auto-rebuild-can-raise-membership (eligibility): an automatic correction never raises a visit
+    not ok - an automatic correction (an age change) re-reads a lapsed visit but never raises it, even when a backdated term now covers it
+CAUGHT version-number-reused (eligibility): each change is a new numbered version
+    not ok - a backdated freeze invalidates only the visit it covers: a new version with the reason, the audit, and the history readable by staff and by the member
+    not ok - a backdated cancellation and a mistaken age correction each append a version for exactly the visits they cover
+    not ok - a renewal never makes a lapsed visit eligible; only an explicit correction over a backdated term does, with a new version and the audit
+    ... and 1 more failing checks
+CAUGHT linked-read-at-now (eligibility): linked is judged at the time of the visit, not today
+    not ok - historical eligibility survives a later expiry, a renewal, a future freeze, an archive and an unlink: three eligible visits keep version 1
+    not ok - linked at occurrence: a visit from before the link stays not_linked after the claim, a visit after the claim ranks
+    not ok - eligibility versions are append-only and carry no name, number or birth date; the rebuild is for owner and manager only
+CAUGHT archived-read-at-now (eligibility): archived is judged at the time of the visit, not today
+    not ok - historical eligibility survives a later expiry, a renewal, a future freeze, an archive and an unlink: three eligible visits keep version 1
+    not ok - archived at occurrence: a visit before the archive keeps its eligibility, a visit while archived is kept but cannot rank
+CAUGHT backdated-freeze-trigger-dropped (eligibility): an approved backdated freeze appends versions
+    not ok - a backdated freeze invalidates only the visit it covers: a new version with the reason, the audit, and the history readable by staff and by the member
+CAUGHT backdated-cancellation-trigger-dropped (eligibility): a backdated cancellation appends versions
+    not ok - a backdated cancellation and a mistaken age correction each append a version for exactly the visits they cover
+CAUGHT age-correction-trigger-dropped (eligibility): an age correction appends versions
+    not ok - a backdated cancellation and a mistaken age correction each append a version for exactly the visits they cover
+    not ok - an automatic correction (an age change) re-reads a lapsed visit but never raises it, even when a backdated term now covers it
+CAUGHT eligibility-versions-editable (eligibility): eligibility versions are append-only
+    not ok - eligibility versions are append-only and carry no name, number or birth date; the rebuild is for owner and manager only
+CAUGHT member-visits-add-device-id (eligibility): a member never sees a device id
+    not ok - a member reads their visits through pinned keys only; device ids, external events, actors and the evidence stay staff-side, on every route including the card
+CAUGHT member-visits-add-actor (eligibility): a member never sees which staff member marked a visit
+    not ok - a member reads their visits through pinned keys only; device ids, external events, actors and the evidence stay staff-side, on every route including the card
+CAUGHT member-visits-all-members (eligibility): a member reads only their own visits
+    not ok - a member reads their visits through pinned keys only; device ids, external events, actors and the evidence stay staff-side, on every route including the card
+CAUGHT poster-secret-readable (visits): no signed-in role reads the poster secret
+    not ok - poster: the secret lives in a private table that no signed-in role reads
+CAUGHT visit-evidence-readable (eligibility): no signed-in role reads the visit evidence table
+    not ok - a member reads their visits through pinned keys only; device ids, external events, actors and the evidence stay staff-side, on every route including the card
+CAUGHT workout-trigger-reaches-visits (visits): attendance never sits inside a personal write
+    not ok - no function or trigger on a personal logging table reaches the visit tables, so attendance can never sit inside a personal write
+CAUGHT membership-judged-today (eligibility): the term is the one that covered the visit date, not the one running today
+    not ok - historical eligibility survives a later expiry, a renewal, a future freeze, an archive and an unlink: three eligible visits keep version 1
+    not ok - a renewal never makes a lapsed visit eligible; only an explicit correction over a backdated term does, with a new version and the audit
+CAUGHT freeze-judged-today (eligibility): a freeze counts for the dates it covers, not for today
+    not ok - a backdated freeze invalidates only the visit it covers: a new version with the reason, the audit, and the history readable by staff and by the member
+CAUGHT freeze-rebuild-window-narrowed (eligibility): a backdated freeze rebuilds every date it covers
+    not ok - a backdated freeze invalidates only the visit it covers: a new version with the reason, the audit, and the history readable by staff and by the member
+CAUGHT cancellation-rebuild-window-narrowed (eligibility): a backdated cancellation rebuilds every date it covers
+    not ok - a backdated cancellation and a mistaken age correction each append a version for exactly the visits they cover
+CAUGHT auto-rebuild-can-raise-adult (eligibility): an automatic correction never raises a visit by restoring adulthood
+    not ok - a backdated cancellation and a mistaken age correction each append a version for exactly the visits they cover
+    not ok - an automatic correction (an age change) re-reads a lapsed visit but never raises it, even when a backdated term now covers it
+CAUGHT auto-rebuild-never-freezes (eligibility): a backdated freeze turns frozen on
+    not ok - a backdated freeze invalidates only the visit it covers: a new version with the reason, the audit, and the history readable by staff and by the member
+CAUGHT staff-clock-skew-ignored (history): a staff device clock off by more than ten minutes goes to review
+    not ok - late and off-clock staff visits need review: more than 72 hours late, or a device clock more than ten minutes off; a future time is refused
+    not ok - review: a manager accepts a questionable time once, the visit then ranks under a new eligibility version; front desk, a member and a stranger cannot, and a second review is refused
+    not ok - review: a rejection (revoked evidence) keeps the record, makes it ineligible, and hands the day to the next best event; a verified visit cannot be "accepted", and every decision is audited
+CAUGHT visit-command-raw-location-scan-removed (visits): a coordinate in a staff visit command is refused
+    not ok - raw coordinates are refused wherever they hide (also nested), and a refused request leaves no trace in any table or container log
+CAUGHT review-null-decision-accepted (history): a review without a decision is refused, not stored as a rejection
+    not ok - an incomplete command is a 422 and changes nothing: a review without a decision, a rebuild without a cause, a reconcile without a decision, an import row with a missing key, a file without rows, an unknown key
+CAUGHT reconcile-null-decision-accepted (history): a reconciliation without a decision is refused, not stored as a rejection
+    not ok - an incomplete command is a 422 and changes nothing: a review without a decision, a rebuild without a cause, a reconcile without a decision, an import row with a missing key, a file without rows, an unknown key
+CAUGHT import-row-missing-key-accepted (history): an import row without an external event id is invalid, not new
+    not ok - an incomplete command is a 422 and changes nothing: a review without a decision, a rebuild without a cause, a reconcile without a decision, an import row with a missing key, a file without rows, an unknown key
+CAUGHT record-unknown-keys-accepted (history): a staff visit carries only the decided keys
+    not ok - an incomplete command is a 422 and changes nothing: a review without a decision, a rebuild without a cause, a reconcile without a decision, an import row with a missing key, a file without rows, an unknown key
+CAUGHT checkin-daily-cap-removed (visits): one account cannot create unlimited events in a day
+    not ok - a person cannot fill the tables: the 21st self check-in of one day is refused with too_many_checkins and stores nothing; a replay of an earlier one still answers
+CAUGHT checkin-replay-after-unlink-refused (visits): a check-in already applied is answered from the stored result
+    not ok - a check-in that was applied is answered again, from the stored result, after the member's link ends; a new one is link_revoked
+
+70 of 70 mutations caught; every guard was restored (fingerprint equal)
+
+# After the mutation run, on the same replay, the three suites were run twice more (no dependence on earlier runs):
+round 1: gym visits passed, 24 checks on http://127.0.0.1:64441
+round 1: gym visit history passed, 19 checks on http://127.0.0.1:64441
+round 1: gym visit eligibility passed, 12 checks on http://127.0.0.1:64441
+round 2: gym visits passed, 24 checks on http://127.0.0.1:64441
+round 2: gym visit history passed, 19 checks on http://127.0.0.1:64441
+round 2: gym visit eligibility passed, 12 checks on http://127.0.0.1:64441
+
+# No suite had run on this replay before the mutation run started.

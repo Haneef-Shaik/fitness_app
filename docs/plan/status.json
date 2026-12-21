@@ -562,12 +562,12 @@
       "at": "2026-12-21T03:51:33.541Z"
     },
     "G19.app": {
-      "status": "claimed",
+      "status": "in review",
       "who": "implementer",
-      "ref": "plan/g19-app",
-      "note": "claimed 21 Dec, attempt 1",
+      "ref": "plan/g19-app-visits@23f129cd",
+      "note": "attempt 1 handed back: boxes 1 and 3 met, box 2 (cold start p95 under 3.5 s) MISSED: measured 8.07 s harness / 6.13 s phone clock reference, 5.83 / 4.00 direct; restated budget proposed in handoff; not yet verified (owner asked to stop after running agents finish)",
       "by": "session:implementer",
-      "at": "2026-12-21T02:19:39.114Z"
+      "at": "2026-12-21T05:09:10.119Z"
     }
   }
 }

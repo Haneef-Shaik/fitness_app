@@ -271,6 +271,16 @@ describe('when the server cannot be reached', () => {
     expect(screen.getByText('The app')).toBeTruthy();
   });
 
+  it('the error panel also offers Sign out, so a member who just signed in with Google is never stuck on it', async () => {
+    mockApi.loadAccountSnapshot.mockRejectedValue(offline());
+    await open();
+    expect(screen.getByLabelText(t('authRetry'))).toBeTruthy();
+    fireEvent.press(screen.getByLabelText(t('authSignOut')));
+    await settle();
+    expect(mockSignOut).toHaveBeenCalledWith(OWNER);
+    expect(screen.queryByText('The app')).toBeNull();
+  });
+
   it.each([
     ['a refused read (42501)', { code: '42501', message: 'permission denied' }],
     ['a revoked session (401)', { status: 401, message: 'JWT expired' }],

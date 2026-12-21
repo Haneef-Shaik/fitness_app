@@ -1,5 +1,7 @@
 import { Platform } from 'react-native';
 import * as Crypto from 'expo-crypto';
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
 import {
   createProviderAdapter,
   UNAVAILABLE,
@@ -10,21 +12,29 @@ import {
   type ProviderOutcome,
   type SocialProvider,
 } from '@/data/identity-providers';
-import { supabase } from '@/lib/supabase';
+import { AUTH_CALLBACK_PATH, createAuthCallbackHandler } from '@/lib/auth-callback';
+import { backendConfigured, supabase } from '@/lib/supabase';
 import type { CopyKey } from '@/lib/i18n';
 import { authFailureKey } from './auth-rules';
 import type * as FakeCredentialsModule from './fake-credentials';
 import { googleProviderSlot } from './google-credentials';
+import { googleOAuthOffered, signInWithGoogleOAuth, type GoogleOAuthDeps } from './google-oauth';
 
-// Google and Apple sign-in (MB-1's adapter) behind the welcome screen's buttons. Google has a real credential source on
-// Android (MB-1.google): the native Credential Manager sheet, used only when EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID is set.
-// Apple has none yet (iOS and OW-4 are out of scope), so its button is never drawn. A build with no source at all has
-// `providerConfiguration()` null and draws no button.
+// On the web, the in-app browser's popup reports back to the page that opened it.
+WebBrowser.maybeCompleteAuthSession();
+
+// Sign-in and sign-up with Google go through Supabase Auth's own OAuth flow on every platform (google-oauth.ts, the owner's
+// choice on 21 Dec 2026): no Google SDK and no signing-key tie-in. Google is offered where the environment has it set up
+// (EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID). Apple has no flow yet (iOS and OW-4 are out of scope), so its button is never drawn.
+//
+// `providerConfiguration()` is MB-1's ID-token adapter. It still backs linking Google from Security settings on Android
+// (the native Credential Manager sheet), because the server's link guard needs the Google account's subject before the
+// link is made, which the OAuth flow cannot give it.
 //
 // A build made with EXPO_PUBLIC_AUTH_FAKE_OIDC_URL=http://<host>:<port> gets a source that asks the local fake OpenID
 // issuer (scripts/backend and docs/evidence/SC-5) for an ID token, mapped to the fake issuer's slot in a disposable local
-// Supabase project. It is for local journeys only. The flag test below is a literal comparison the bundler folds, so a
-// normal build drops the branch and the module inside it: the fake source never ships.
+// Supabase project, for both sign-in and linking. It is for local journeys only. The flag test below is a literal
+// comparison the bundler folds, so a normal build drops the branch and the module inside it: the fake source never ships.
 
 export function providerConfiguration(): AvailableProviders | null {
   if (process.env.EXPO_PUBLIC_AUTH_FAKE_OIDC_URL) {
@@ -68,9 +78,38 @@ function adapter() {
   );
 }
 
-/** Signs in (or up) with a provider. Resolves to the adapter's outcome; a missing backend or source is a failure. */
+/** The one-tap sign-ins this build offers, in the order they are drawn. */
+export function offeredSignIns(): readonly SocialProvider[] {
+  if (process.env.EXPO_PUBLIC_AUTH_FAKE_OIDC_URL) {
+    const fake = providerConfiguration();
+    return (['google', 'apple'] as const).filter((name) => fake?.[name] !== undefined);
+  }
+  // A literal property read, so the bundler inlines the environment's value.
+  return googleOAuthOffered(backendConfigured, process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID)
+    ? ['google']
+    : [];
+}
+
+function googleOAuthDeps(): GoogleOAuthDeps | null {
+  if (!supabase) return null;
+  const redirectTo = Linking.createURL(AUTH_CALLBACK_PATH);
+  return {
+    platform: Platform.OS,
+    redirectTo,
+    auth: supabase.auth,
+    openAuthSession: (url, back) => WebBrowser.openAuthSessionAsync(url, back),
+    // The same handler that finishes email links: it takes only a PKCE code this device started, once.
+    finish: createAuthCallbackHandler(supabase.auth, redirectTo),
+  };
+}
+
+/** Signs in (or up) with a provider. A missing backend or flow is a failure. */
 export async function signInWithProvider(provider: SocialProvider): Promise<ProviderOutcome> {
-  return (await adapter()?.signIn(provider)) ?? UNAVAILABLE;
+  if (process.env.EXPO_PUBLIC_AUTH_FAKE_OIDC_URL)
+    return (await adapter()?.signIn(provider)) ?? UNAVAILABLE;
+  const deps =
+    provider === 'google' && offeredSignIns().includes('google') ? googleOAuthDeps() : null;
+  return deps ? signInWithGoogleOAuth(deps) : UNAVAILABLE;
 }
 
 /** Links a provider account to the signed-in account (Security settings). A cancelled sheet links nothing. */

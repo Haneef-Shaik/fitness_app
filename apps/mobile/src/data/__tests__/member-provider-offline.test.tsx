@@ -150,6 +150,7 @@ jest.mock('expo-secure-store', () => {
 jest.mock('expo-crypto', () => ({ randomUUID: () => '00000000-0000-4000-8000-000000000009' }));
 jest.mock('../../features/auth/provider-sign-in', () => ({
   providerConfiguration: () => null,
+  offeredSignIns: () => [],
   signInWithProvider: jest.fn(),
   providerOutcomeKey: () => null,
 }));

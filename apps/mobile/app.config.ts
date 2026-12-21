@@ -46,6 +46,8 @@ const config: ExpoConfig = {
     // at build time and is skipped without it (or with SENTRY_DISABLE_AUTO_UPLOAD=true).
     ['@sentry/react-native/expo', { organization: 'fitlog-m6', project: 'fitlog-app' }],
     'expo-sharing',
+    // Google sign-in opens Supabase's Google page in an in-app browser tab (features/auth/google-oauth.ts).
+    'expo-web-browser',
     ['expo-sqlite', { useSQLCipher: true }],
     [
       'expo-splash-screen',

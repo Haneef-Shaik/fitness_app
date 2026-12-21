@@ -56,6 +56,7 @@ jest.mock('@/lib/supabase', () => ({
 jest.mock('expo-linking', () => ({ createURL: () => 'fitlog://auth/callback' }));
 jest.mock('../provider-sign-in', () => ({
   providerConfiguration: () => null,
+  offeredSignIns: () => [],
   signInWithProvider: jest.fn(),
   providerOutcomeKey: jest.requireActual('../provider-sign-in').providerOutcomeKey,
 }));

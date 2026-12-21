@@ -127,6 +127,12 @@ export function OnboardingGate({ session, children }: PropsWithChildren<{ sessio
           body={t('errorConnectionBody')}
           action={{ label: t('authRetry'), onPress: refresh }}
         />
+        {/* A member who cannot get past this panel (no connection, or a server that cannot answer yet) can still leave. */}
+        <AppButton
+          label={t('authSignOut')}
+          variant="outline"
+          onPress={() => void signOutAndForget(userId).catch(() => undefined)}
+        />
       </Screen>
     );
 

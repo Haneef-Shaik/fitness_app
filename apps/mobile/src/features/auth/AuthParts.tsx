@@ -1,8 +1,15 @@
-import { useState, type PropsWithChildren } from 'react';
+import { useState, type PropsWithChildren, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import { t, tf, type CopyKey } from '@/lib/i18n';
+import {
+  LANGUAGE_NAMES,
+  getCurrentLocale,
+  setCurrentLocale,
+  t,
+  tf,
+  type CopyKey,
+} from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Card, Field, Icon, Screen } from '@/ui';
+import { AppText, Card, Field, Icon, Screen } from '@/ui';
 import { passwordMeter } from './auth-rules';
 
 /** A text button that goes one screen back. The auth flow runs above the router, so it never uses the router's back. */
@@ -28,25 +35,133 @@ export function BackLink({ onPress }: { onPress: () => void }) {
   );
 }
 
-/** The common frame of the signed-out screens: optional back, a title, a line under it, then the body. */
+/**
+ * The common frame of the signed-out screens: a top row (back on the left, `corner` on the right), a title, a line under
+ * it, then the body. `footer` sits at the foot of the screen, under the body, for the route to the other screen.
+ */
 export function AuthFrame({
   title,
   subtitle,
   onBack,
+  corner,
+  footer,
+  compact = false,
   children,
-}: PropsWithChildren<{ title: string; subtitle?: string; onBack?: () => void }>) {
+}: PropsWithChildren<{
+  title: string;
+  /** A smaller title, for the form screens, so the form starts higher. */
+  compact?: boolean;
+  subtitle?: string;
+  onBack?: () => void;
+  corner?: ReactNode;
+  footer?: ReactNode;
+}>) {
   const { theme } = useTheme();
   return (
-    <Screen>
-      {onBack && <BackLink onPress={onBack} />}
+    <Screen fill={footer !== undefined}>
+      {(onBack || corner) && (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: theme.spacing.md,
+          }}
+        >
+          {onBack ? <BackLink onPress={onBack} /> : <View />}
+          {corner}
+        </View>
+      )}
       <View style={{ gap: theme.spacing.sm }}>
-        <AppText variant="display" accessibilityRole="header">
+        <AppText variant={compact ? 'headline' : 'display'} accessibilityRole="header">
           {title}
         </AppText>
         {!!subtitle && <AppText tone="muted">{subtitle}</AppText>}
       </View>
       {children}
+      {footer !== undefined && (
+        <>
+          <View style={{ flexGrow: 1 }} />
+          {footer}
+        </>
+      )}
     </Screen>
+  );
+}
+
+/** A route to another screen drawn as words, not a button: "Forgot password?", "I already have an account". */
+export function TextLink({
+  label,
+  onPress,
+  align = 'center',
+}: {
+  label: string;
+  onPress: () => void;
+  align?: 'center' | 'end';
+}) {
+  const { theme } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="link"
+      accessibilityLabel={label}
+      hitSlop={theme.spacing.xs}
+      style={({ pressed }) => ({
+        minHeight: theme.dimensions.touchTarget,
+        minWidth: theme.dimensions.touchTarget,
+        justifyContent: 'center',
+        alignSelf: align === 'end' ? 'flex-end' : 'center',
+        paddingHorizontal: theme.spacing.sm,
+        borderRadius: theme.radius.full,
+        backgroundColor: pressed ? theme.colors.surfaceHigh : undefined,
+      })}
+    >
+      <AppText variant="label" tone="accent" style={{ textAlign: 'center' }}>
+        {label}
+      </AppText>
+    </Pressable>
+  );
+}
+
+/** A thin line with "or" in the middle, between the one-tap sign-ins and the form. */
+export function OrDivider() {
+  const { theme } = useTheme();
+  const rule = {
+    flex: 1,
+    height: theme.dimensions.border,
+    backgroundColor: theme.colors.outline,
+  };
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
+      <View style={rule} />
+      <AppText tone="muted" variant="caption">
+        {t('authOr')}
+      </AppText>
+      <View style={rule} />
+    </View>
+  );
+}
+
+/** The English · Hindi switch, so a signed-out Hindi reader is never stuck in English. */
+export function LanguageChip() {
+  const { theme } = useTheme();
+  const next = getCurrentLocale() === 'en' ? 'hi' : 'en';
+  return (
+    <Pressable
+      onPress={() => setCurrentLocale(next)}
+      accessibilityRole="button"
+      accessibilityLabel={`${t('authLanguageToggle')}: ${LANGUAGE_NAMES[next]}`}
+      style={{
+        minHeight: theme.dimensions.touchTarget,
+        justifyContent: 'center',
+        paddingHorizontal: theme.spacing.lg,
+        borderRadius: theme.radius.full,
+        borderWidth: theme.dimensions.border,
+        borderColor: theme.colors.outline,
+      }}
+    >
+      <AppText variant="label">{t('authLanguageChip')}</AppText>
+    </Pressable>
   );
 }
 
@@ -59,7 +174,10 @@ export function ErrorLine({ message }: { message: string }) {
   ) : null;
 }
 
-/** A password field with a show/hide button. Paste is allowed (PRD 5.1); the platform's password manager fills it. */
+/**
+ * A password field with an eye button inside its right end that shows or hides what was typed. Paste is allowed (PRD 5.1);
+ * the platform's password manager fills it.
+ */
 export function PasswordField({
   label,
   value,
@@ -73,26 +191,37 @@ export function PasswordField({
   newPassword?: boolean;
   error?: string;
 }) {
+  const { theme } = useTheme();
   const [shown, setShown] = useState(false);
   return (
-    <View>
-      <Field
-        label={label}
-        value={value}
-        onChangeText={onChangeText}
-        secureTextEntry={!shown}
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoComplete={newPassword ? 'new-password' : 'current-password'}
-        textContentType={newPassword ? 'newPassword' : 'password'}
-        {...(error ? { error } : {})}
-      />
-      <AppButton
-        label={t(shown ? 'authHidePassword' : 'authShowPassword')}
-        variant="outline"
-        onPress={() => setShown((current) => !current)}
-      />
-    </View>
+    <Field
+      label={label}
+      value={value}
+      onChangeText={onChangeText}
+      secureTextEntry={!shown}
+      autoCapitalize="none"
+      autoCorrect={false}
+      autoComplete={newPassword ? 'new-password' : 'current-password'}
+      textContentType={newPassword ? 'newPassword' : 'password'}
+      {...(error ? { error } : {})}
+      trailing={
+        <Pressable
+          onPress={() => setShown((current) => !current)}
+          accessibilityRole="button"
+          accessibilityLabel={t(shown ? 'authHidePassword' : 'authShowPassword')}
+          style={({ pressed }) => ({
+            width: theme.dimensions.touchTarget,
+            height: theme.dimensions.touchTarget,
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: theme.radius.full,
+            backgroundColor: pressed ? theme.colors.surfaceHighest : undefined,
+          })}
+        >
+          <Icon name={shown ? 'visibility_off' : 'visibility'} role="onSurfaceVariant" />
+        </Pressable>
+      }
+    />
   );
 }
 

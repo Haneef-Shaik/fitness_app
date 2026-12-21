@@ -56,6 +56,7 @@ jest.mock('../OnboardingGate', () => ({
 }));
 jest.mock('../provider-sign-in', () => ({
   providerConfiguration: () => null,
+  offeredSignIns: () => [],
   signInWithProvider: jest.fn(),
   providerOutcomeKey: () => null,
 }));

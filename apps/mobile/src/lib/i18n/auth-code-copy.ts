@@ -5,7 +5,7 @@ export const authCodeEn = {
   authMethodEmail: 'Use email',
   authMethodPhone: 'Use phone',
   authMethodPassword: 'Use a password',
-  authMethodCode: 'Use a one-time code',
+  authMethodCode: 'Use a code',
   authPhone: 'Phone number',
   authPhoneHelp: 'Indian numbers (+91) for now. Enter the 10 digits.',
   authCodeCreateTitle: 'Create your account',

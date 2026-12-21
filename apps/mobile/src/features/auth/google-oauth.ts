@@ -1,0 +1,78 @@
+import type { ProviderOutcome } from '@/data/identity-providers';
+
+// Google sign-in and sign-up through Supabase Auth's own OAuth flow (owner's choice, 21 Dec 2026): Supabase sends the
+// member to Google and back, with PKCE, so the app holds no Google SDK, no client secret and no signing-key tie-in. The
+// Google page opens in an in-app browser tab; Supabase returns to the app's callback URL with a one-time code, and the
+// same callback handler that finishes email links exchanges it (it accepts only a PKCE code this device started).
+//
+// Accounts are never merged (PRD 5.1): when the Google email already belongs to an account, the server's identity guard
+// refuses the new identity and Supabase comes back with "Error creating identity"; the member is told to log in instead.
+
+/** What the flow needs; the real pieces are wired in provider-sign-in.ts, tests pass fakes. */
+export interface GoogleOAuthDeps {
+  readonly platform: 'android' | 'ios' | 'web' | string;
+  readonly redirectTo: string;
+  readonly auth: {
+    signInWithOAuth(credentials: {
+      provider: 'google';
+      options: {
+        redirectTo: string;
+        skipBrowserRedirect?: boolean;
+        queryParams?: Record<string, string>;
+      };
+    }): Promise<{
+      data: { url: string | null } | null;
+      error: { message: string; code?: string | undefined } | null;
+    }>;
+  };
+  /** Opens the page in an in-app browser and resolves when it returns to `redirectTo` or is closed. */
+  openAuthSession(url: string, redirectTo: string): Promise<{ type: string; url?: string }>;
+  /** Exchanges the callback's code for a session; false when the URL is not a valid callback. */
+  finish(url: string): Promise<boolean>;
+}
+
+// Always show Google's account chooser, so a phone with two Google accounts can pick the right one.
+const QUERY = { prompt: 'select_account' } as const;
+const IDENTITY_REFUSED = /error creating identity/i;
+
+/** The error a callback URL carries, from its query or its fragment; null when it carries none. */
+function callbackError(url: string): { code: string; description: string } | null {
+  const parts = url.split(/[?#]/).slice(1).join('&');
+  const params = new URLSearchParams(parts);
+  const code = params.get('error');
+  return code ? { code, description: params.get('error_description') ?? '' } : null;
+}
+
+export async function signInWithGoogleOAuth(deps: GoogleOAuthDeps): Promise<ProviderOutcome> {
+  const web = deps.platform === 'web';
+  const { data, error } = await deps.auth.signInWithOAuth({
+    provider: 'google',
+    options: web
+      ? { redirectTo: deps.redirectTo, queryParams: QUERY }
+      : { redirectTo: deps.redirectTo, skipBrowserRedirect: true, queryParams: QUERY },
+  });
+  if (error) return { status: 'failed', reason: error.code ?? error.message };
+  // On the web the page itself goes to Google and comes back to the callback route: nothing more happens here.
+  if (web) return { status: 'cancelled' };
+  if (!data?.url) return { status: 'failed', reason: 'no_url' };
+
+  const result = await deps.openAuthSession(data.url, deps.redirectTo);
+  if (result.type !== 'success' || !result.url) return { status: 'cancelled' };
+  const failure = callbackError(result.url);
+  if (failure)
+    return IDENTITY_REFUSED.test(failure.description)
+      ? { status: 'account_exists' }
+      : { status: 'failed', reason: failure.code };
+  return (await deps.finish(result.url))
+    ? { status: 'signed_in' }
+    : { status: 'failed', reason: 'exchange_failed' };
+}
+
+/**
+ * Google is offered where the build talks to a backend and its environment has Google set up. The public web client id
+ * (`EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`) is that marker: it is set only for an environment whose Supabase project has the
+ * Google provider enabled with it (staging today).
+ */
+export function googleOAuthOffered(backend: boolean, webClientId: string | undefined): boolean {
+  return backend && Boolean(webClientId?.trim());
+}

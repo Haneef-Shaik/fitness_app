@@ -32,6 +32,7 @@ jest.mock('@/lib/supabase', () => ({
 }));
 jest.mock('expo-linking', () => ({ createURL: () => 'fitlog://auth/callback' }));
 jest.mock('../provider-sign-in', () => ({
+  offeredSignIns: () => mockProviders.available,
   providerConfiguration: () =>
     mockProviders.available.length
       ? Object.fromEntries(mockProviders.available.map((name) => [name, {}]))
@@ -96,6 +97,22 @@ describe('A-02 welcome', () => {
     expect(signInWithProvider).toHaveBeenCalledWith('apple');
   });
 
+  it('draws Google as Google asks: its own colour G mark on a neutral button, above the email route', async () => {
+    mockProviders.available = ['google'];
+    await renderThemed(<AuthFlow />);
+    const google = screen.getByLabelText(t('authContinueGoogle'));
+    expect(screen.getByTestId('google-g-mark')).toBeTruthy();
+    // Google first, then the one lime action (sign up), then the existing-account link.
+    const order = [t('authContinueGoogle'), t('authGetStarted'), t('authHaveAccount')].map(
+      (label) => screen.UNSAFE_root.findAll((node) => node.props.accessibilityLabel === label)[0],
+    );
+    expect(order.every(Boolean)).toBe(true);
+    const all = screen.UNSAFE_root.findAll((node) => Boolean(node.props.accessibilityLabel));
+    const at = order.map((node) => all.indexOf(node!));
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+    expect(google).toBeEnabled();
+  });
+
   it('draws only the providers the build can offer: Google without Apple', async () => {
     mockProviders.available = ['google'];
     await renderThemed(<AuthFlow />);
@@ -150,6 +167,91 @@ describe('A-02 welcome', () => {
     press(t('authContinueApple'));
     await settle();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('Google on the sign-up and log-in screens', () => {
+  const { signInWithProvider } = jest.requireMock('../provider-sign-in') as {
+    signInWithProvider: jest.Mock;
+  };
+  beforeEach(() => signInWithProvider.mockReset());
+
+  it.each([
+    ['sign up', openSignUp],
+    ['log in', openLogIn],
+  ])('%s: offers Google above the form, with an "or" line between', async (_name, openScreen) => {
+    mockProviders.available = ['google'];
+    signInWithProvider.mockResolvedValue({ status: 'signed_in' });
+    await openScreen();
+    expect(screen.getByText(t('authOr'))).toBeTruthy();
+    press(t('authContinueGoogle'));
+    await settle();
+    expect(signInWithProvider).toHaveBeenCalledWith('google');
+  });
+
+  it.each([
+    ['sign up', openSignUp],
+    ['log in', openLogIn],
+  ])(
+    '%s: no Google button and no "or" line without a credential source',
+    async (_n, openScreen) => {
+      await openScreen();
+      expect(screen.queryByLabelText(t('authContinueGoogle'))).toBeNull();
+      expect(screen.queryByText(t('authOr'))).toBeNull();
+    },
+  );
+
+  it('sign up: a Google email that already has an account is told to log in, never merged', async () => {
+    mockProviders.available = ['google'];
+    signInWithProvider.mockResolvedValue({ status: 'account_exists' });
+    await openSignUp();
+    press(t('authContinueGoogle'));
+    await settle();
+    expect(screen.getByText(t('authErrProviderExists'))).toBeTruthy();
+  });
+
+  it('holds the Google button while its sheet is open, so a second tap cannot start a second sign-in', async () => {
+    mockProviders.available = ['google'];
+    let finish: (value: { status: string }) => void = () => undefined;
+    signInWithProvider.mockImplementation(
+      () => new Promise((resolve) => (finish = resolve as typeof finish)),
+    );
+    await openLogIn();
+    press(t('authContinueGoogle'));
+    await settle();
+    expect(screen.getByLabelText(t('authContinueGoogle')).props.accessibilityState.busy).toBe(true);
+    press(t('authContinueGoogle'));
+    expect(signInWithProvider).toHaveBeenCalledTimes(1);
+    await act(async () => finish({ status: 'cancelled' }));
+    expect(screen.getByLabelText(t('authContinueGoogle'))).toBeEnabled();
+  });
+});
+
+describe('the sign-in form, redesigned', () => {
+  it('asks email-or-phone and password-or-code as two named single-choice groups', async () => {
+    await openSignUp();
+    for (const key of ['authMethodIdentityTitle', 'authMethodCredentialTitle'] as const)
+      expect(screen.getByLabelText(t(key)).props.accessibilityRole).toBe('radiogroup');
+  });
+
+  it('shows and hides the password from an eye button inside the field, and says which it will do', async () => {
+    await openLogIn();
+    expect(screen.getByLabelText(t('authPassword')).props.secureTextEntry).toBe(true);
+    press(t('authShowPassword'));
+    expect(screen.getByLabelText(t('authPassword')).props.secureTextEntry).toBe(false);
+    press(t('authHidePassword'));
+    expect(screen.getByLabelText(t('authPassword')).props.secureTextEntry).toBe(true);
+  });
+
+  it('log in: "Forgot password?" and "Create an account" are links, not extra buttons; Log in is the one button', async () => {
+    await openLogIn();
+    expect(screen.getByLabelText(t('authForgot')).props.accessibilityRole).toBe('link');
+    expect(screen.getByLabelText(t('authNoAccount')).props.accessibilityRole).toBe('link');
+    expect(screen.getByLabelText(t('authLoginAction')).props.accessibilityRole).toBe('button');
+    press(t('authNoAccount'));
+    expect(screen.getByText(t('authCreateTitle'))).toBeTruthy();
+    press(t('authHaveAccount'));
+    expect(screen.getByText(t('authLoginTitle'))).toBeTruthy();
   });
 });
 

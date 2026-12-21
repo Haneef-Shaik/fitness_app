@@ -37,7 +37,7 @@ export const GYM_LINK_COPY = Object.freeze({
     authGetStarted: 'Get started',
     authCreateTitle: 'Create your account',
     authMethodPhone: 'Use phone',
-    authMethodCode: 'Use a one-time code',
+    authMethodCode: 'Use a code',
     authPhone: 'Phone number',
     authSendCode: 'Send me a code',
     authCodeTitle: 'Enter your code',

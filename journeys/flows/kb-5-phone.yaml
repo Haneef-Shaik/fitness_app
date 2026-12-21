@@ -19,10 +19,10 @@ name: KB part 5, A-11 phone number focused
     visibilityPercentage: 50
 - tapOn: 'Use phone'
 - scrollUntilVisible:
-    element: 'Use a one-time code'
+    element: 'Use a code'
     timeout: 60000
     visibilityPercentage: 50
-- tapOn: 'Use a one-time code'
+- tapOn: 'Use a code'
 - scrollUntilVisible:
     element: 'Phone number'
     timeout: 60000

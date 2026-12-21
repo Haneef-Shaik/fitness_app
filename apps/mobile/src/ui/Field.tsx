@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { TextInput, View, type TextInputProps } from 'react-native';
 import { useTheme } from '@/theme';
 import { AppText } from './AppText';
@@ -9,8 +10,14 @@ export function Field({
   error,
   allowFontScaling,
   maxFontSizeMultiplier,
+  trailing,
   ...props
-}: TextInputProps & { label: string; error?: string }) {
+}: TextInputProps & {
+  label: string;
+  error?: string;
+  /** A control drawn inside the field's right end, such as a show-password button; the text keeps clear of it. */
+  trailing?: ReactNode;
+}) {
   const {
     theme: { colors, spacing, radius, dimensions },
   } = useTheme();
@@ -19,26 +26,42 @@ export function Field({
   return (
     <View style={{ gap: spacing.sm }}>
       <AppText variant="label">{label}</AppText>
-      <TextInput
-        {...props}
-        allowFontScaling={false}
-        accessibilityLabel={label}
-        placeholderTextColor={colors.onSurfaceVariant}
-        selectionColor={selectionColor(colors)}
-        style={[
-          type,
-          {
-            color: colors.onSurface,
-            backgroundColor: colors.surfaceHigh,
-            borderColor: error ? colors.error : colors.outline,
-            borderWidth: dimensions.border,
-            borderRadius: radius.lg,
-            minHeight: dimensions.buttonHeight,
-            padding: spacing.lg,
-          },
-          props.style,
-        ]}
-      />
+      <View style={{ justifyContent: 'center' }}>
+        <TextInput
+          {...props}
+          allowFontScaling={false}
+          accessibilityLabel={label}
+          placeholderTextColor={colors.onSurfaceVariant}
+          selectionColor={selectionColor(colors)}
+          style={[
+            type,
+            {
+              color: colors.onSurface,
+              backgroundColor: colors.surfaceHigh,
+              borderColor: error ? colors.error : colors.outline,
+              borderWidth: dimensions.border,
+              borderRadius: radius.lg,
+              minHeight: dimensions.buttonHeight,
+              padding: spacing.lg,
+            },
+            trailing ? { paddingRight: dimensions.touchTarget + spacing.sm } : null,
+            props.style,
+          ]}
+        />
+        {trailing && (
+          <View
+            style={{
+              position: 'absolute',
+              right: spacing.xs,
+              top: 0,
+              bottom: 0,
+              justifyContent: 'center',
+            }}
+          >
+            {trailing}
+          </View>
+        )}
+      </View>
       {!!error && (
         <AppText tone="error" accessibilityLiveRegion="polite">
           {error}

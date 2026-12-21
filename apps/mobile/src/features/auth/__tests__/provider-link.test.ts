@@ -42,24 +42,19 @@ afterEach(() => {
 });
 
 describe('Google through the real source and the app adapter', () => {
-  it('signs in with the token and the raw nonce whose hash the sheet was asked to sign', async () => {
-    await expect(signInWithProvider('google')).resolves.toEqual({ status: 'signed_in' });
+  it('sign-in no longer uses the native sheet: Supabase OAuth owns it (google-oauth.ts), so no ID token is sent', async () => {
+    await signInWithProvider('google');
+    expect(mockNative.signIn).not.toHaveBeenCalled();
+    expect(mockSupabase.auth.signInWithIdToken).not.toHaveBeenCalled();
+  });
+
+  it('a cancelled picker while linking is a cancelled outcome and sends nothing to Auth', async () => {
+    mockNative.signIn.mockResolvedValue(null);
+    await expect(linkWithProvider('google')).resolves.toEqual({ status: 'cancelled' });
     expect(mockNative.signIn).toHaveBeenCalledWith(
       'web.apps.googleusercontent.com',
       `sha(${RAW_NONCE})`,
     );
-    expect(mockSupabase.auth.signInWithIdToken).toHaveBeenCalledWith({
-      provider: 'google',
-      token,
-      nonce: RAW_NONCE,
-    });
-  });
-
-  it('a cancelled picker is a cancelled outcome and sends nothing to Auth', async () => {
-    mockNative.signIn.mockResolvedValue(null);
-    await expect(signInWithProvider('google')).resolves.toEqual({ status: 'cancelled' });
-    await expect(linkWithProvider('google')).resolves.toEqual({ status: 'cancelled' });
-    expect(mockSupabase.auth.signInWithIdToken).not.toHaveBeenCalled();
     expect(mockSupabase.rpc).not.toHaveBeenCalled();
     expect(mockSupabase.auth.linkIdentity).not.toHaveBeenCalled();
   });

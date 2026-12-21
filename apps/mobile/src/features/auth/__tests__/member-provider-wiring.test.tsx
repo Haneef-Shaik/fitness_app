@@ -130,6 +130,7 @@ jest.mock(
 );
 jest.mock('../provider-sign-in', () => ({
   providerConfiguration: () => null,
+  offeredSignIns: () => [],
   signInWithProvider: jest.fn(),
   providerOutcomeKey: () => null,
 }));

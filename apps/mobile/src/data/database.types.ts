@@ -2801,6 +2801,7 @@ export type Database = {
       goal_progress_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       gym_account_v1: { Args: { p_gym: string; p_member: string }; Returns: Json };
       gym_admin_command_v1: { Args: { p_command: Json }; Returns: Json };
+      gym_checkin_v1: { Args: { p_command: Json }; Returns: Json };
       gym_command_v1: { Args: { p_command: Json }; Returns: Json };
       gym_dashboard_v1: { Args: { p_gym: string }; Returns: Json };
       gym_export_file_v1: {
@@ -2823,7 +2824,10 @@ export type Database = {
       gym_lifecycle_command_v1: { Args: { p_command: Json }; Returns: Json };
       gym_messages_v1: { Args: { p_gym: string; p_limit?: number }; Returns: Json };
       gym_my_invites_v1: { Args: Record<PropertyKey, never>; Returns: Json };
+      gym_my_visits_v1: { Args: { p_gym: string; p_limit?: number }; Returns: Json };
       gym_offboard_preview_v1: { Args: { p_gym: string }; Returns: Json };
+      gym_poster_command_v1: { Args: { p_command: Json }; Returns: Json };
+      gym_poster_v1: { Args: { p_gym: string }; Returns: Json };
       gym_register_v1: { Args: { p_gym: string; p_query?: Json }; Returns: Json };
       gym_request_preview_v1: { Args: { p_gym: string; p_request: string }; Returns: Json };
       gym_retention_run_v1: { Args: { p_gym: string }; Returns: Json };
@@ -2832,6 +2836,21 @@ export type Database = {
       gym_staff_list_v1: { Args: { p_gym: string }; Returns: Json };
       gym_unlink_v1: { Args: { p_gym: string }; Returns: Json };
       gym_utility_set_v1: { Args: { p_enabled: boolean; p_gym: string }; Returns: Json };
+      gym_visit_import_preview_v1: {
+        Args: { p_device: string; p_gym: string; p_rows: Json };
+        Returns: Json;
+      };
+      gym_visits_v1: {
+        Args: {
+          p_from?: string;
+          p_gym: string;
+          p_limit?: number;
+          p_member?: string;
+          p_status?: string;
+          p_to?: string;
+        };
+        Returns: Json;
+      };
       gym_workspaces_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       image_access_v1: { Args: { p_asset_id: string; p_purpose: string }; Returns: Json };
       image_content_checked_v1: { Args: { p_asset_id: string; p_ok: boolean }; Returns: Json };

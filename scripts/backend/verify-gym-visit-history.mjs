@@ -543,6 +543,29 @@ export async function suite({ h, check, options }) {
         });
       },
     );
+    await check(
+      'import: a coordinate in a device file, as a key or inside a text, is refused for the whole file on preview and on commit, and nothing is stored',
+      async () => {
+        const visits = () => sql(`select count(*) from public.gym_visits where gym_id='${gym}'`);
+        const before = visits();
+        const bodies = [
+          [{ ...rowFor(m1, noon), lat: 12.97 }],
+          [{ ...rowFor(m1, noon), gps: { lng: 77.59 } }],
+          [rowFor(m1, noon, '12.9716001, 77.5946001')],
+        ];
+        for (const rows of bodies) {
+          assert.deepEqual(refusal(await importPreview(h, owner, gym, 'door-1', rows)), {
+            status: 422,
+            hint: 'raw_location_refused',
+          });
+          assert.deepEqual(refusal(await importCmd(owner, 'door-1', rows)), {
+            status: 422,
+            hint: 'raw_location_refused',
+          });
+        }
+        assert.equal(visits(), before);
+      },
+    );
     let first;
     await check(
       'import commit: valid rows become staff verified device events, the repeat of an external event is skipped, and the same day keeps one counting visit; no payment, receipt, charge or identity is created',

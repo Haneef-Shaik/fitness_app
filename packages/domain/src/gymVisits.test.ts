@@ -462,3 +462,51 @@ test('the gym command surface lists the new visit kinds, and only owner and mana
   }
   assert.equal(gymCanRun('gym_command_v1', 'visit.record', 'front_desk'), true);
 });
+
+// Real answers captured from the disposable replay by scripts/backend/capture-g19-samples.mjs while the three visit suites ran
+// (synthetic data; the signing part of every poster text is replaced). If the server's shape and the published contract ever differ,
+// this is where it shows.
+interface Sample {
+  rpc: string;
+  kind?: string;
+  data: unknown;
+}
+const samples = (
+  JSON.parse(
+    readFileSync(new URL('../fixtures/gym-visit-samples.v1.json', import.meta.url), 'utf8'),
+  ) as { samples: Sample[] }
+).samples;
+const sampleSchemas: Record<string, { safeParse(v: unknown): { success: boolean } }[]> = {
+  'gym_checkin_v1|visit.checkin': [checkinResultSchema],
+  'gym_command_v1|visit.record': [visitRecordResultSchema],
+  'gym_command_v1|visit.review': [visitReviewResultSchema],
+  'gym_command_v1|visit.rebuild': [visitRebuildResultSchema],
+  'gym_command_v1|visit.reconcile': [visitReconcileResultSchema],
+  'gym_command_v1|visit.import': [visitImportResultSchema],
+  'gym_my_visits_v1|': [myVisitsSchema],
+  'gym_poster_command_v1|poster.issue': [posterIssueResultSchema],
+  'gym_poster_command_v1|poster.revoke': [posterRevokeResultSchema],
+  'gym_poster_v1|': [posterReadSchema],
+  'gym_visit_import_preview_v1|': [visitImportPreviewSchema],
+  'gym_visits_v1|': [staffVisitsSchema],
+};
+test('every real server answer captured from the replay parses under the published schema', () => {
+  assert.ok(samples.length >= 30);
+  const seen = new Set<string>();
+  for (const { rpc, kind, data } of samples) {
+    const key = `${rpc}|${kind ?? ''}`;
+    seen.add(key);
+    const schemas = sampleSchemas[key];
+    assert.ok(schemas, `no schema for ${key}`);
+    assert.ok(
+      schemas.some((schema) => ok(schema, data)),
+      `${key}: ${JSON.stringify(data).slice(0, 200)}`,
+    );
+  }
+  assert.deepEqual([...seen].sort(), Object.keys(sampleSchemas).sort(), 'every route is sampled');
+  assert.equal(
+    JSON.stringify(samples).includes('"secret"'),
+    false,
+    'no signing secret in a sample',
+  );
+});

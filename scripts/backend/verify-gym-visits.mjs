@@ -74,6 +74,7 @@ export async function suite({ h, check, options }) {
       'lapsed',
       'dup',
       'upgrade',
+      'ties',
     ]) {
       people[label] = await linkedAdult(h, sql, owner, gym, notices, `Visit ${label}`);
       if (label !== 'lapsed') await term(h, owner, gym, people[label].memberId, plan, today(-10));
@@ -485,6 +486,37 @@ export async function suite({ h, check, options }) {
           ),
           staff.id,
         );
+      },
+    );
+    await check(
+      'dedupe: among equal evidence the earliest occurrence is the counting visit, even when it arrives last',
+      async () => {
+        const member = people.ties;
+        let later = minutesFromNow(-5);
+        let earlier = minutesFromNow(-25);
+        if (localDateOf(later) !== localDateOf(earlier)) {
+          later = minutesFromNow(-1);
+          earlier = minutesFromNow(-2);
+        }
+        const first = ok(
+          await checkin(h, member.user, gym, goodCheckin(p2, { occurredAt: later })),
+          'later occurrence, received first',
+        );
+        assert.equal(first.counted, true);
+        const second = ok(
+          await checkin(h, member.user, gym, goodCheckin(p2, { occurredAt: earlier })),
+          'earlier occurrence, received last',
+        );
+        assert.equal(second.verification, 'self_verified');
+        assert.equal(second.counted, true, 'the earlier occurrence is the counting visit');
+        assert.equal(second.visitId, second.eventId);
+        assert.equal(
+          sql(
+            `select visit_id from private.gym_visit_days where member_id='${member.memberId}' and local_date='${localDateOf(later)}'`,
+          ),
+          second.eventId,
+        );
+        assert.equal(visitRows(member.memberId), 2, 'both events are kept');
       },
     );
     await check(

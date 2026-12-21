@@ -23,6 +23,7 @@ import {
   checkin,
   daysPlan,
   goodCheckin,
+  holdGymLock,
   linkedAdult,
   myVisits,
   noonOn,
@@ -393,6 +394,25 @@ export async function suite({ h, check, options }) {
       },
     );
 
+    await check(
+      'an automatic correction (an age change) re-reads a lapsed visit but never raises it, even when a backdated term now covers it',
+      async () => {
+        const d = await aged('Auto never raises', plan30, day(-60));
+        ok(await importAt(owner, d.memberId, day(-20)), 'import into the gap');
+        await term(h, owner, gym, d.memberId, plan10, day(-25));
+        sql(`update public.gym_members set age_status='unknown' where id='${d.memberId}'`);
+        sql(`update public.gym_members set age_status='adult' where id='${d.memberId}'`);
+        const row = (await byDate(d.memberId))[day(-20)];
+        assert.equal(row.eligible, false);
+        assert.ok(row.reasons.includes('no_active_membership'), row.reasons.join(','));
+        assert.deepEqual(
+          row.versions.map((v) => v.cause),
+          ['occurrence', 'age_correction'],
+          'the age change was written down once; the way back raised nothing',
+        );
+      },
+    );
+
     // ---------------------------------------------------------------- linked and archived at occurrence
     await check(
       'linked at occurrence: a visit from before the link stays not_linked after the claim, a visit after the claim ranks',
@@ -533,6 +553,43 @@ export async function suite({ h, check, options }) {
       },
     );
 
+    await check(
+      'check-ins and staff visits of one gym are handled one at a time: both wait while another session holds the gym lock',
+      async () => {
+        const p = await aged('Lock', plan60, day(-5));
+        const poster = ok(await posterCmd(h, owner, gym, 'poster.issue'), 'poster').payload;
+        const waits = async (send) => {
+          const holder = holdGymLock(options, gym, 4);
+          await holder.ready;
+          const started = Date.now();
+          const pending = send();
+          const early = await Promise.race([
+            pending.then(() => 'done'),
+            new Promise((resolve) => setTimeout(() => resolve('waiting'), 1500)),
+          ]);
+          assert.equal(early, 'waiting', 'the request must wait for the gym lock');
+          const out = await pending;
+          assert.ok(Date.now() - started >= 1500);
+          await holder.done;
+          return out;
+        };
+        ok(
+          await waits(() => checkin(h, p.user, gym, goodCheckin(poster))),
+          'check-in after the lock',
+        );
+        ok(
+          await waits(() =>
+            gymCmd(h, owner, gym, 'visit.record', {
+              memberId: p.memberId,
+              visitId: randomUUID(),
+              occurredAt: new Date().toISOString(),
+            }),
+          ),
+          'staff visit after the lock',
+        );
+      },
+    );
+
     // ---------------------------------------------------------------- what a member may see
     await check(
       'a member reads their visits through pinned keys only; device ids, external events, actors and the evidence stay staff-side, on every route including the card',
@@ -545,7 +602,34 @@ export async function suite({ h, check, options }) {
           .visits[0];
         assert.equal(staff.deviceId, device, 'staff see the device and the event');
         assert.equal(staff.externalEventId, ext);
+        const other = await aged('Someone else', plan60, day(-30));
+        ok(await importAt(owner, other.memberId, day(-3)), 'another member visit in the same gym');
         const mine = ok(await myVisits(h, m.user, gym), 'my visits');
+        assert.equal(
+          mine.visits.length,
+          Number(sql(`select count(*) from public.gym_visits where member_id='${m.memberId}'`)),
+          'only their own visits',
+        );
+        for (const v of mine.visits)
+          assert.equal(
+            sql(`select member_id from public.gym_visits where id='${v.id}'`),
+            m.memberId,
+          );
+        for (const table of [
+          'gym_poster_keys',
+          'gym_visit_meta',
+          'gym_visit_days',
+          'gym_visit_eligibility',
+          'gym_visit_reconciliations',
+          'gym_member_state_events',
+        ])
+          assert.equal(
+            sql(
+              `select bool_or(has_table_privilege(r,'private.${table}',p)) from unnest(array['anon','authenticated']) r, unnest(array['select','insert','update','delete']) p`,
+            ),
+            'f',
+            `${table} is closed to every signed-in role`,
+          );
         assert.deepEqual(Object.keys(mine), ['visits']);
         for (const v of mine.visits) assert.deepEqual(Object.keys(v).sort(), MY_VISIT_KEYS);
         const card = ok(await h.rpc('my_gym_card_v1', { p_gym: gym }, m.user.token), 'card');

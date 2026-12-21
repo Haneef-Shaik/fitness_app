@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { LOCAL_API_URL, REPO_ROOT, localDatabase } from './local-stack.mjs';
 import { ok, today } from './gym-fixtures.mjs';
 import { issueTerm, nextPhone, savePlan } from './g17-fixtures.mjs';
 import { adminPhoneAccount, claim, sendInvite } from './g18-fixtures.mjs';
@@ -178,6 +179,56 @@ export function logsHolding(projectId, needle) {
     if (`${out.stdout}\n${out.stderr}`.includes(needle)) holding.push(service);
   }
   return holding;
+}
+
+/**
+ * Holds the gym's advisory lock (the one every visit write takes, so concurrent events of one gym are handled one at a time) from a second
+ * database session for a number of seconds. `ready` resolves once the lock is held; `done` resolves when the session ends and the lock is free.
+ */
+export function holdGymLock(options, gymId, seconds) {
+  assert.match(gymId, /^[0-9a-f-]{36}$/);
+  const db = localDatabase({
+    projectDir: options.projectDir ?? REPO_ROOT,
+    expectedApiUrl: options.expectedApiUrl ?? LOCAL_API_URL,
+  });
+  const child = spawn(
+    'docker',
+    [
+      'exec',
+      '-i',
+      db.container,
+      'psql',
+      '-U',
+      'postgres',
+      '-d',
+      'postgres',
+      '-X',
+      '-At',
+      '-v',
+      'ON_ERROR_STOP=1',
+      '-c',
+      `select pg_advisory_lock(hashtextextended('${gymId}',1))`,
+      '-c',
+      "select 'held'",
+      '-c',
+      `select pg_sleep(${Number(seconds)})`,
+    ],
+    { stdio: ['ignore', 'pipe', 'pipe'] },
+  );
+  let out = '';
+  const ready = new Promise((resolve, reject) => {
+    child.stdout.on('data', (chunk) => {
+      out += chunk;
+      if (out.includes('held')) resolve();
+    });
+    child.on('error', reject);
+    child.on('close', (code) =>
+      reject(new Error(`the lock session ended (${code}) before it held the lock`)),
+    );
+  });
+  const done = new Promise((resolve) => child.on('close', resolve));
+  ready.catch(() => {});
+  return { ready, done };
 }
 
 /** A refusal: the HTTP status and the hint the server put in the error body (the machine-readable reason). */

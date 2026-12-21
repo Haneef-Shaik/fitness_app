@@ -1,0 +1,1168 @@
+{
+  "version": 1,
+  "samples": [
+    {
+      "rpc": "gym_checkin_v1",
+      "kind": "visit.checkin",
+      "data": {
+        "counted": true,
+        "eventId": "404a215e-bc3a-46a6-b760-68384e756c47",
+        "reasons": [
+          "time_review"
+        ],
+        "visitId": "404a215e-bc3a-46a6-b760-68384e756c47",
+        "eligible": false,
+        "duplicate": false,
+        "localDate": "2026-12-21",
+        "occurredAt": "2026-12-21T00:05:10.912+00:00",
+        "verification": "needs_review",
+        "eligibilityVersion": 1
+      }
+    },
+    {
+      "rpc": "gym_checkin_v1",
+      "kind": "visit.checkin",
+      "data": {
+        "counted": true,
+        "eventId": "241f8232-e970-4cc0-a46c-498bbee1a2c4",
+        "reasons": [
+          "no_active_membership"
+        ],
+        "visitId": "241f8232-e970-4cc0-a46c-498bbee1a2c4",
+        "eligible": false,
+        "duplicate": false,
+        "localDate": "2026-12-21",
+        "occurredAt": "2026-12-21T00:05:10.872+00:00",
+        "verification": "self_verified",
+        "eligibilityVersion": 1
+      }
+    },
+    {
+      "rpc": "gym_checkin_v1",
+      "kind": "visit.checkin",
+      "data": {
+        "counted": true,
+        "eventId": "d0ad287a-3edf-484c-bc80-a915c53e5420",
+        "reasons": [
+          "not_linked"
+        ],
+        "visitId": "d0ad287a-3edf-484c-bc80-a915c53e5420",
+        "eligible": false,
+        "duplicate": true,
+        "localDate": "2026-12-18",
+        "occurredAt": "2026-12-18T01:05:10.926+00:00",
+        "verification": "self_verified",
+        "eligibilityVersion": 1
+      }
+    },
+    {
+      "rpc": "gym_checkin_v1",
+      "kind": "visit.checkin",
+      "data": {
+        "counted": false,
+        "eventId": "23be6cc3-846b-4c27-8b0e-01b663178512",
+        "reasons": [],
+        "visitId": "37e91c0d-579a-4be2-a43a-c2b18a6efe77",
+        "eligible": true,
+        "duplicate": true,
+        "localDate": "2026-12-21",
+        "occurredAt": "2026-12-21T00:05:11.054+00:00",
+        "verification": "self_verified",
+        "eligibilityVersion": 1
+      }
+    },
+    {
+      "rpc": "gym_checkin_v1",
+      "kind": "visit.checkin",
+      "data": {
+        "counted": true,
+        "eventId": "a811ab98-ac1f-4289-8363-f4323bfbe05a",
+        "reasons": [],
+        "visitId": "a811ab98-ac1f-4289-8363-f4323bfbe05a",
+        "eligible": true,
+        "duplicate": false,
+        "localDate": "2026-12-21",
+        "occurredAt": "2026-12-21T00:05:10.815+00:00",
+        "verification": "self_verified",
+        "eligibilityVersion": 1
+      }
+    },
+    {
+      "rpc": "gym_checkin_v1",
+      "kind": "visit.checkin",
+      "data": {
+        "counted": true,
+        "eventId": "1a6398e5-6202-41c3-8374-256faa804438",
+        "reasons": [],
+        "visitId": "1a6398e5-6202-41c3-8374-256faa804438",
+        "eligible": true,
+        "duplicate": true,
+        "localDate": "2026-12-21",
+        "occurredAt": "2026-12-21T00:05:11.175+00:00",
+        "verification": "self_verified",
+        "eligibilityVersion": 1
+      }
+    },
+    {
+      "rpc": "gym_checkin_v1",
+      "kind": "visit.checkin",
+      "data": {
+        "counted": false,
+        "eventId": "18409f22-5f8d-4398-bdd9-271185b82db7",
+        "reasons": [
+          "unverified"
+        ],
+        "visitId": "1a6398e5-6202-41c3-8374-256faa804438",
+        "eligible": false,
+        "duplicate": true,
+        "localDate": "2026-12-21",
+        "occurredAt": "2026-12-21T00:05:11.175+00:00",
+        "verification": "unverified",
+        "eligibilityVersion": 1
+      }
+    },
+    {
+      "rpc": "gym_checkin_v1",
+      "kind": "visit.checkin",
+      "data": {
+        "counted": true,
+        "eventId": "60acf741-c93c-4de8-a0d5-ed345a08b200",
+        "reasons": [
+          "unverified"
+        ],
+        "visitId": "60acf741-c93c-4de8-a0d5-ed345a08b200",
+        "eligible": false,
+        "duplicate": false,
+        "localDate": "2026-12-21",
+        "occurredAt": "2026-12-21T00:05:10.821+00:00",
+        "verification": "unverified",
+        "eligibilityVersion": 1
+      }
+    },
+    {
+      "rpc": "gym_checkin_v1",
+      "kind": "visit.checkin",
+      "data": {
+        "counted": true,
+        "eventId": "898f608f-2151-4837-9db5-2a82761505ae",
+        "reasons": [
+          "unverified"
+        ],
+        "visitId": "898f608f-2151-4837-9db5-2a82761505ae",
+        "eligible": false,
+        "duplicate": true,
+        "localDate": "2026-12-21",
+        "occurredAt": "2026-12-21T00:05:11.175+00:00",
+        "verification": "unverified",
+        "eligibilityVersion": 1
+      }
+    },
+    {
+      "rpc": "gym_command_v1",
+      "kind": "visit.import",
+      "data": {
+        "counted": 0,
+        "created": 0,
+        "invalid": 2,
+        "unknownMembers": 1,
+        "duplicateEvents": 4
+      }
+    },
+    {
+      "rpc": "gym_command_v1",
+      "kind": "visit.import",
+      "data": {
+        "counted": 1,
+        "created": 1,
+        "invalid": 0,
+        "unknownMembers": 0,
+        "duplicateEvents": 0
+      }
+    },
+    {
+      "rpc": "gym_command_v1",
+      "kind": "visit.import",
+      "data": {
+        "counted": 2,
+        "created": 3,
+        "invalid": 2,
+        "unknownMembers": 1,
+        "duplicateEvents": 1
+      }
+    },
+    {
+      "rpc": "gym_command_v1",
+      "kind": "visit.rebuild",
+      "data": {
+        "changed": 0,
+        "examined": 3,
+        "memberId": "e6b839d6-a395-4c23-bae1-17a952d4bbab"
+      }
+    },
+    {
+      "rpc": "gym_command_v1",
+      "kind": "visit.reconcile",
+      "data": {
+        "id": "9584a4ca-dd8a-427f-b963-777364fdba93",
+        "counted": false,
+        "reasons": [],
+        "decision": "accept",
+        "eligible": true,
+        "duplicate": true,
+        "localDate": "2026-12-21",
+        "verification": "staff_verified",
+        "eligibilityVersion": 1,
+        "originalOperationId": "6825e2d1-6b2f-44d9-a4f3-8a64f33dc323"
+      }
+    },
+    {
+      "rpc": "gym_command_v1",
+      "kind": "visit.reconcile",
+      "data": {
+        "id": null,
+        "decision": "reject",
+        "originalOperationId": "707c21c0-2f3e-4516-a89e-7f3c93f4fad5"
+      }
+    },
+    {
+      "rpc": "gym_command_v1",
+      "kind": "visit.record",
+      "data": {
+        "id": "dc7a12f8-626d-441a-adf9-9e49a60d02b4",
+        "counted": true,
+        "reasons": [
+          "time_review"
+        ],
+        "eligible": false,
+        "duplicate": false,
+        "localDate": "2026-12-17",
+        "verification": "needs_review",
+        "eligibilityVersion": 1
+      }
+    },
+    {
+      "rpc": "gym_command_v1",
+      "kind": "visit.record",
+      "data": {
+        "id": "340e3632-10dd-4b11-80fa-0cf995dae436",
+        "counted": false,
+        "reasons": [
+          "archived"
+        ],
+        "eligible": false,
+        "duplicate": true,
+        "localDate": "2026-12-21",
+        "verification": "staff_verified",
+        "eligibilityVersion": 1
+      }
+    },
+    {
+      "rpc": "gym_command_v1",
+      "kind": "visit.record",
+      "data": {
+        "id": "13336f14-60de-4bc9-8f7b-6d2ed876d0e9",
+        "counted": true,
+        "reasons": [
+          "not_linked"
+        ],
+        "eligible": false,
+        "duplicate": false,
+        "localDate": "2026-12-21",
+        "verification": "staff_verified",
+        "eligibilityVersion": 1
+      }
+    },
+    {
+      "rpc": "gym_command_v1",
+      "kind": "visit.record",
+      "data": {
+        "id": "c137e336-d546-4487-9445-82e4aa77b78f",
+        "counted": true,
+        "reasons": [
+          "not_linked"
+        ],
+        "eligible": false,
+        "duplicate": true,
+        "localDate": "2026-12-21",
+        "verification": "staff_verified",
+        "eligibilityVersion": 1
+      }
+    },
+    {
+      "rpc": "gym_command_v1",
+      "kind": "visit.record",
+      "data": {
+        "id": "6f31a6db-bd3a-4899-a8ce-97634b01c9c5",
+        "counted": false,
+        "reasons": [],
+        "eligible": true,
+        "duplicate": true,
+        "localDate": "2026-12-21",
+        "verification": "staff_verified",
+        "eligibilityVersion": 1
+      }
+    },
+    {
+      "rpc": "gym_command_v1",
+      "kind": "visit.record",
+      "data": {
+        "id": "9c5ae769-5825-4ac1-8026-0afcfe41b6d9",
+        "counted": true,
+        "reasons": [],
+        "eligible": true,
+        "duplicate": false,
+        "localDate": "2026-12-21",
+        "verification": "staff_verified",
+        "eligibilityVersion": 1
+      }
+    },
+    {
+      "rpc": "gym_command_v1",
+      "kind": "visit.record",
+      "data": {
+        "id": "353f9dcc-9df1-41b4-b204-d037e2d6daa4",
+        "counted": true,
+        "reasons": [],
+        "eligible": true,
+        "duplicate": true,
+        "localDate": "2026-12-21",
+        "verification": "staff_verified",
+        "eligibilityVersion": 1
+      }
+    },
+    {
+      "rpc": "gym_command_v1",
+      "kind": "visit.review",
+      "data": {
+        "id": "b4b4fc5c-cdcb-408a-bbd9-a18bd0dc1fd9",
+        "review": "rejected",
+        "reasons": [
+          "rejected"
+        ],
+        "decision": "reject",
+        "eligible": false,
+        "eligibilityVersion": 2
+      }
+    },
+    {
+      "rpc": "gym_command_v1",
+      "kind": "visit.review",
+      "data": {
+        "id": "7caef467-8e1b-483b-9625-575adc727160",
+        "review": "accepted",
+        "reasons": [],
+        "decision": "accept",
+        "eligible": true,
+        "eligibilityVersion": 2
+      }
+    },
+    {
+      "rpc": "gym_my_visits_v1",
+      "data": {
+        "visits": [
+          {
+            "id": "77b6dec1-c38e-4c67-8a4f-a98815000113",
+            "review": null,
+            "source": "device",
+            "counted": true,
+            "reasons": [],
+            "eligible": true,
+            "localDate": "2026-12-13",
+            "occurredAt": "2026-12-13T06:30:00+00:00",
+            "receivedAt": "2026-12-21T00:05:36.810338+00:00",
+            "verification": "staff_verified",
+            "eligibilityVersion": 1
+          },
+          {
+            "id": "8054e79c-e3e4-4506-b37b-ddff4ab02457",
+            "review": null,
+            "source": "device",
+            "counted": true,
+            "reasons": [
+              "frozen"
+            ],
+            "eligible": false,
+            "localDate": "2026-12-12",
+            "occurredAt": "2026-12-12T06:30:00+00:00",
+            "receivedAt": "2026-12-21T00:05:36.773128+00:00",
+            "verification": "staff_verified",
+            "eligibilityVersion": 2
+          },
+          {
+            "id": "8d6e1fbd-0829-4906-be9b-3ea385dd9169",
+            "review": null,
+            "source": "device",
+            "counted": true,
+            "reasons": [],
+            "eligible": true,
+            "localDate": "2026-12-11",
+            "occurredAt": "2026-12-11T06:30:00+00:00",
+            "receivedAt": "2026-12-21T00:05:36.730615+00:00",
+            "verification": "staff_verified",
+            "eligibilityVersion": 1
+          }
+        ]
+      }
+    },
+    {
+      "rpc": "gym_my_visits_v1",
+      "data": {
+        "visits": [
+          {
+            "id": "23be6cc3-846b-4c27-8b0e-01b663178512",
+            "review": null,
+            "source": "self",
+            "counted": false,
+            "reasons": [],
+            "eligible": true,
+            "localDate": "2026-12-21",
+            "occurredAt": "2026-12-21T00:05:11.054+00:00",
+            "receivedAt": "2026-12-21T00:05:11.061171+00:00",
+            "verification": "self_verified",
+            "eligibilityVersion": 1
+          },
+          {
+            "id": "37e91c0d-579a-4be2-a43a-c2b18a6efe77",
+            "review": null,
+            "source": "self",
+            "counted": true,
+            "reasons": [],
+            "eligible": true,
+            "localDate": "2026-12-21",
+            "occurredAt": "2026-12-21T00:05:11.054+00:00",
+            "receivedAt": "2026-12-21T00:05:11.057046+00:00",
+            "verification": "self_verified",
+            "eligibilityVersion": 1
+          }
+        ]
+      }
+    },
+    {
+      "rpc": "gym_my_visits_v1",
+      "data": {
+        "visits": [
+          {
+            "id": "7caef467-8e1b-483b-9625-575adc727160",
+            "review": "accepted",
+            "source": "staff",
+            "counted": true,
+            "reasons": [],
+            "eligible": true,
+            "localDate": "2026-12-17",
+            "occurredAt": "2026-12-17T06:05:32.791+00:00",
+            "receivedAt": "2026-12-21T00:05:32.794445+00:00",
+            "verification": "needs_review",
+            "eligibilityVersion": 2
+          }
+        ]
+      }
+    },
+    {
+      "rpc": "gym_poster_command_v1",
+      "kind": "poster.issue",
+      "data": {
+        "payload": "FLP1.af0a11c3-25b6-438b-914c-9c8cbe7ec7a0.1.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "version": 1,
+        "issuedAt": "2026-12-21T00:05:10.466622+00:00"
+      }
+    },
+    {
+      "rpc": "gym_poster_command_v1",
+      "kind": "poster.revoke",
+      "data": {
+        "version": 1,
+        "revokedAt": "2026-12-21T00:05:10.7971+00:00"
+      }
+    },
+    {
+      "rpc": "gym_poster_v1",
+      "data": {
+        "gymId": "af0a11c3-25b6-438b-914c-9c8cbe7ec7a0",
+        "current": {
+          "payload": "FLP1.af0a11c3-25b6-438b-914c-9c8cbe7ec7a0.2.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "version": 2,
+          "issuedAt": "2026-12-21T00:05:10.471395+00:00"
+        },
+        "versions": [
+          {
+            "version": 1,
+            "issuedAt": "2026-12-21T00:05:10.466622+00:00",
+            "revokedAt": null
+          },
+          {
+            "version": 2,
+            "issuedAt": "2026-12-21T00:05:10.471395+00:00",
+            "revokedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "rpc": "gym_visit_import_preview_v1",
+      "data": {
+        "rows": [
+          {
+            "index": 0,
+            "status": "new"
+          },
+          {
+            "index": 1,
+            "status": "new"
+          },
+          {
+            "index": 2,
+            "status": "same_day"
+          },
+          {
+            "index": 3,
+            "status": "unknown_member"
+          },
+          {
+            "index": 4,
+            "status": "invalid_time"
+          },
+          {
+            "index": 5,
+            "status": "future_time"
+          },
+          {
+            "index": 6,
+            "status": "duplicate_event"
+          }
+        ],
+        "counts": {
+          "new": 2,
+          "sameDay": 1,
+          "futureTime": 1,
+          "invalidRow": 0,
+          "invalidTime": 1,
+          "unknownMember": 1,
+          "duplicateEvent": 1
+        }
+      }
+    },
+    {
+      "rpc": "gym_visits_v1",
+      "data": {
+        "visits": [
+          {
+            "id": "23cf64de-45dd-413f-a97d-ea2291b6b5f3",
+            "review": null,
+            "source": "device",
+            "actorId": "e04180b0-a3ee-4a0d-88f9-cdde38b6ce27",
+            "counted": true,
+            "reasons": [],
+            "deviceId": "door-1",
+            "eligible": true,
+            "memberId": "e6b839d6-a395-4c23-bae1-17a952d4bbab",
+            "versions": [
+              {
+                "at": "2026-12-21T00:05:36.296176+00:00",
+                "cause": "occurrence",
+                "reasons": [],
+                "version": 1,
+                "eligible": true
+              }
+            ],
+            "localDate": "2026-12-09",
+            "occurredAt": "2026-12-09T06:30:00+00:00",
+            "receivedAt": "2026-12-21T00:05:36.297476+00:00",
+            "locationBand": null,
+            "verification": "staff_verified",
+            "posterVersion": null,
+            "reconciledFrom": null,
+            "externalEventId": "879b8d38-33d6-4b76-9037-16c3464eb4de",
+            "eligibilityVersion": 1
+          },
+          {
+            "id": "b6772753-b803-4bc0-a107-95a4aecb41e9",
+            "review": null,
+            "source": "device",
+            "actorId": "e04180b0-a3ee-4a0d-88f9-cdde38b6ce27",
+            "counted": true,
+            "reasons": [],
+            "deviceId": "door-1",
+            "eligible": true,
+            "memberId": "e6b839d6-a395-4c23-bae1-17a952d4bbab",
+            "versions": [
+              {
+                "at": "2026-12-21T00:05:36.256246+00:00",
+                "cause": "occurrence",
+                "reasons": [],
+                "version": 1,
+                "eligible": true
+              }
+            ],
+            "localDate": "2026-12-06",
+            "occurredAt": "2026-12-06T06:30:00+00:00",
+            "receivedAt": "2026-12-21T00:05:36.257638+00:00",
+            "locationBand": null,
+            "verification": "staff_verified",
+            "posterVersion": null,
+            "reconciledFrom": null,
+            "externalEventId": "15a7905c-53d1-4699-94fd-92cfa95d6b53",
+            "eligibilityVersion": 1
+          },
+          {
+            "id": "97e4f7fd-49ff-496a-94f9-84bf64374666",
+            "review": null,
+            "source": "device",
+            "actorId": "e04180b0-a3ee-4a0d-88f9-cdde38b6ce27",
+            "counted": true,
+            "reasons": [],
+            "deviceId": "door-1",
+            "eligible": true,
+            "memberId": "e6b839d6-a395-4c23-bae1-17a952d4bbab",
+            "versions": [
+              {
+                "at": "2026-12-21T00:05:36.200132+00:00",
+                "cause": "occurrence",
+                "reasons": [],
+                "version": 1,
+                "eligible": true
+              }
+            ],
+            "localDate": "2026-12-01",
+            "occurredAt": "2026-12-01T06:30:00+00:00",
+            "receivedAt": "2026-12-21T00:05:36.204593+00:00",
+            "locationBand": null,
+            "verification": "staff_verified",
+            "posterVersion": null,
+            "reconciledFrom": null,
+            "externalEventId": "b0cea946-a13c-4b8b-b21f-7d9f458bac42",
+            "eligibilityVersion": 1
+          }
+        ]
+      }
+    },
+    {
+      "rpc": "gym_visits_v1",
+      "data": {
+        "visits": [
+          {
+            "id": "ace2363c-7934-4be6-9488-bdcd5bce4ebe",
+            "review": null,
+            "source": "device",
+            "actorId": "e04180b0-a3ee-4a0d-88f9-cdde38b6ce27",
+            "counted": true,
+            "reasons": [
+              "no_active_membership"
+            ],
+            "deviceId": "door-1",
+            "eligible": false,
+            "memberId": "aa97982f-548c-4872-84ef-3fe56f1f6990",
+            "versions": [
+              {
+                "at": "2026-12-21T00:05:37.294005+00:00",
+                "cause": "occurrence",
+                "reasons": [],
+                "version": 1,
+                "eligible": true
+              },
+              {
+                "at": "2026-12-21T00:05:37.332544+00:00",
+                "cause": "backdated_cancellation",
+                "reasons": [
+                  "no_active_membership"
+                ],
+                "version": 2,
+                "eligible": false
+              }
+            ],
+            "localDate": "2026-12-11",
+            "occurredAt": "2026-12-11T06:30:00+00:00",
+            "receivedAt": "2026-12-21T00:05:37.29539+00:00",
+            "locationBand": null,
+            "verification": "staff_verified",
+            "posterVersion": null,
+            "reconciledFrom": null,
+            "externalEventId": "93e17d70-7528-4217-86dd-6ab68c642fb6",
+            "eligibilityVersion": 2
+          },
+          {
+            "id": "39a77958-1a69-4943-b31f-330559d0604e",
+            "review": null,
+            "source": "device",
+            "actorId": "e04180b0-a3ee-4a0d-88f9-cdde38b6ce27",
+            "counted": true,
+            "reasons": [
+              "no_active_membership"
+            ],
+            "deviceId": "door-1",
+            "eligible": false,
+            "memberId": "aa97982f-548c-4872-84ef-3fe56f1f6990",
+            "versions": [
+              {
+                "at": "2026-12-21T00:05:37.257393+00:00",
+                "cause": "occurrence",
+                "reasons": [],
+                "version": 1,
+                "eligible": true
+              },
+              {
+                "at": "2026-12-21T00:05:37.332544+00:00",
+                "cause": "backdated_cancellation",
+                "reasons": [
+                  "no_active_membership"
+                ],
+                "version": 2,
+                "eligible": false
+              }
+            ],
+            "localDate": "2026-12-10",
+            "occurredAt": "2026-12-10T06:30:00+00:00",
+            "receivedAt": "2026-12-21T00:05:37.258804+00:00",
+            "locationBand": null,
+            "verification": "staff_verified",
+            "posterVersion": null,
+            "reconciledFrom": null,
+            "externalEventId": "af96e1db-3fa3-40d0-b091-c1e8fa16f82d",
+            "eligibilityVersion": 2
+          },
+          {
+            "id": "83d136b0-66db-4b3a-8236-efe22f8bff81",
+            "review": null,
+            "source": "device",
+            "actorId": "e04180b0-a3ee-4a0d-88f9-cdde38b6ce27",
+            "counted": true,
+            "reasons": [],
+            "deviceId": "door-1",
+            "eligible": true,
+            "memberId": "aa97982f-548c-4872-84ef-3fe56f1f6990",
+            "versions": [
+              {
+                "at": "2026-12-21T00:05:37.210862+00:00",
+                "cause": "occurrence",
+                "reasons": [],
+                "version": 1,
+                "eligible": true
+              }
+            ],
+            "localDate": "2026-12-09",
+            "occurredAt": "2026-12-09T06:30:00+00:00",
+            "receivedAt": "2026-12-21T00:05:37.215722+00:00",
+            "locationBand": null,
+            "verification": "staff_verified",
+            "posterVersion": null,
+            "reconciledFrom": null,
+            "externalEventId": "0926eec5-d938-4e2e-a14a-008aa8ab7b3a",
+            "eligibilityVersion": 1
+          }
+        ]
+      }
+    },
+    {
+      "rpc": "gym_visits_v1",
+      "data": {
+        "visits": [
+          {
+            "id": "23be6cc3-846b-4c27-8b0e-01b663178512",
+            "review": null,
+            "source": "self",
+            "actorId": null,
+            "counted": false,
+            "reasons": [],
+            "deviceId": null,
+            "eligible": true,
+            "memberId": "ee1e5958-e8ae-444f-950c-8138f8d42860",
+            "versions": [
+              {
+                "at": "2026-12-21T00:05:11.060368+00:00",
+                "cause": "occurrence",
+                "reasons": [],
+                "version": 1,
+                "eligible": true
+              }
+            ],
+            "localDate": "2026-12-21",
+            "occurredAt": "2026-12-21T00:05:11.054+00:00",
+            "receivedAt": "2026-12-21T00:05:11.061171+00:00",
+            "locationBand": "inside",
+            "verification": "self_verified",
+            "posterVersion": 2,
+            "reconciledFrom": null,
+            "externalEventId": null,
+            "eligibilityVersion": 1
+          },
+          {
+            "id": "37e91c0d-579a-4be2-a43a-c2b18a6efe77",
+            "review": null,
+            "source": "self",
+            "actorId": null,
+            "counted": true,
+            "reasons": [],
+            "deviceId": null,
+            "eligible": true,
+            "memberId": "ee1e5958-e8ae-444f-950c-8138f8d42860",
+            "versions": [
+              {
+                "at": "2026-12-21T00:05:11.056207+00:00",
+                "cause": "occurrence",
+                "reasons": [],
+                "version": 1,
+                "eligible": true
+              }
+            ],
+            "localDate": "2026-12-21",
+            "occurredAt": "2026-12-21T00:05:11.054+00:00",
+            "receivedAt": "2026-12-21T00:05:11.057046+00:00",
+            "locationBand": "inside",
+            "verification": "self_verified",
+            "posterVersion": 2,
+            "reconciledFrom": null,
+            "externalEventId": null,
+            "eligibilityVersion": 1
+          }
+        ]
+      }
+    },
+    {
+      "rpc": "gym_visits_v1",
+      "data": {
+        "visits": [
+          {
+            "id": "7caef467-8e1b-483b-9625-575adc727160",
+            "review": null,
+            "source": "staff",
+            "actorId": "2677d74e-3348-45bb-a028-75d28f0c4141",
+            "counted": true,
+            "reasons": [
+              "time_review"
+            ],
+            "deviceId": null,
+            "eligible": false,
+            "memberId": "70c494e4-634c-4d49-9a79-e803a58d87d8",
+            "versions": [
+              {
+                "at": "2026-12-21T00:05:32.792583+00:00",
+                "cause": "occurrence",
+                "reasons": [
+                  "time_review"
+                ],
+                "version": 1,
+                "eligible": false
+              }
+            ],
+            "localDate": "2026-12-17",
+            "occurredAt": "2026-12-17T06:05:32.791+00:00",
+            "receivedAt": "2026-12-21T00:05:32.794445+00:00",
+            "locationBand": null,
+            "verification": "needs_review",
+            "posterVersion": null,
+            "reconciledFrom": null,
+            "externalEventId": null,
+            "eligibilityVersion": 1
+          }
+        ]
+      }
+    },
+    {
+      "rpc": "gym_visits_v1",
+      "data": {
+        "visits": [
+          {
+            "id": "003277b1-a1b5-4a18-913a-a57521d3be17",
+            "review": null,
+            "source": "staff",
+            "actorId": "2677d74e-3348-45bb-a028-75d28f0c4141",
+            "counted": false,
+            "reasons": [],
+            "deviceId": null,
+            "eligible": true,
+            "memberId": "e4956d16-b96d-413f-8fd3-a29db2be6ec3",
+            "versions": [
+              {
+                "at": "2026-12-21T00:05:15.302472+00:00",
+                "cause": "occurrence",
+                "reasons": [],
+                "version": 1,
+                "eligible": true
+              }
+            ],
+            "localDate": "2026-12-21",
+            "occurredAt": "2026-12-21T00:09:15.301+00:00",
+            "receivedAt": "2026-12-21T00:05:15.303359+00:00",
+            "locationBand": null,
+            "verification": "staff_verified",
+            "posterVersion": null,
+            "reconciledFrom": null,
+            "externalEventId": null,
+            "eligibilityVersion": 1
+          },
+          {
+            "id": "6b96627d-0392-4545-be98-b4fb6de4ac65",
+            "review": null,
+            "source": "staff",
+            "actorId": "2677d74e-3348-45bb-a028-75d28f0c4141",
+            "counted": false,
+            "reasons": [],
+            "deviceId": null,
+            "eligible": true,
+            "memberId": "e4956d16-b96d-413f-8fd3-a29db2be6ec3",
+            "versions": [
+              {
+                "at": "2026-12-21T00:05:15.124153+00:00",
+                "cause": "occurrence",
+                "reasons": [],
+                "version": 1,
+                "eligible": true
+              }
+            ],
+            "localDate": "2026-12-21",
+            "occurredAt": "2026-12-20T21:42:48.395+00:00",
+            "receivedAt": "2026-12-21T00:05:15.128141+00:00",
+            "locationBand": null,
+            "verification": "staff_verified",
+            "posterVersion": null,
+            "reconciledFrom": null,
+            "externalEventId": null,
+            "eligibilityVersion": 1
+          },
+          {
+            "id": "6f31a6db-bd3a-4899-a8ce-97634b01c9c5",
+            "review": null,
+            "source": "staff",
+            "actorId": "8d98aacb-440a-4e67-8700-2652310717e1",
+            "counted": false,
+            "reasons": [],
+            "deviceId": null,
+            "eligible": true,
+            "memberId": "e4956d16-b96d-413f-8fd3-a29db2be6ec3",
+            "versions": [
+              {
+                "at": "2026-12-21T00:05:15.111696+00:00",
+                "cause": "occurrence",
+                "reasons": [],
+                "version": 1,
+                "eligible": true
+              }
+            ],
+            "localDate": "2026-12-21",
+            "occurredAt": "2026-12-20T21:26:24.994+00:00",
+            "receivedAt": "2026-12-21T00:05:15.113764+00:00",
+            "locationBand": null,
+            "verification": "staff_verified",
+            "posterVersion": null,
+            "reconciledFrom": null,
+            "externalEventId": null,
+            "eligibilityVersion": 1
+          },
+          {
+            "id": "9c5ae769-5825-4ac1-8026-0afcfe41b6d9",
+            "review": null,
+            "source": "staff",
+            "actorId": "d3bc1326-457a-4459-af32-d8482c2df35e",
+            "counted": false,
+            "reasons": [],
+            "deviceId": null,
+            "eligible": true,
+            "memberId": "e4956d16-b96d-413f-8fd3-a29db2be6ec3",
+            "versions": [
+              {
+                "at": "2026-12-21T00:05:15.107306+00:00",
+                "cause": "occurrence",
+                "reasons": [],
+                "version": 1,
+                "eligible": true
+              }
+            ],
+            "localDate": "2026-12-21",
+            "occurredAt": "2026-12-20T21:21:43.422+00:00",
+            "receivedAt": "2026-12-21T00:05:15.108463+00:00",
+            "locationBand": null,
+            "verification": "staff_verified",
+            "posterVersion": null,
+            "reconciledFrom": null,
+            "externalEventId": null,
+            "eligibilityVersion": 1
+          },
+          {
+            "id": "9584a4ca-dd8a-427f-b963-777364fdba93",
+            "review": null,
+            "source": "staff",
+            "actorId": "d3bc1326-457a-4459-af32-d8482c2df35e",
+            "counted": false,
+            "reasons": [],
+            "deviceId": null,
+            "eligible": true,
+            "memberId": "e4956d16-b96d-413f-8fd3-a29db2be6ec3",
+            "versions": [
+              {
+                "at": "2026-12-21T00:05:15.785732+00:00",
+                "cause": "occurrence",
+                "reasons": [],
+                "version": 1,
+                "eligible": true
+              }
+            ],
+            "localDate": "2026-12-21",
+            "occurredAt": "2026-12-20T21:05:15.421+00:00",
+            "receivedAt": "2026-12-21T00:05:15.787025+00:00",
+            "locationBand": null,
+            "verification": "staff_verified",
+            "posterVersion": null,
+            "reconciledFrom": {
+              "actorId": "2677d74e-3348-45bb-a028-75d28f0c4141",
+              "operationId": "6825e2d1-6b2f-44d9-a4f3-8a64f33dc323"
+            },
+            "externalEventId": null,
+            "eligibilityVersion": 1
+          },
+          {
+            "id": "d84d440b-67c6-4188-8e6f-65e3787beb40",
+            "review": null,
+            "source": "staff",
+            "actorId": "2677d74e-3348-45bb-a028-75d28f0c4141",
+            "counted": true,
+            "reasons": [],
+            "deviceId": null,
+            "eligible": true,
+            "memberId": "e4956d16-b96d-413f-8fd3-a29db2be6ec3",
+            "versions": [
+              {
+                "at": "2026-12-21T00:05:15.41501+00:00",
+                "cause": "occurrence",
+                "reasons": [],
+                "version": 1,
+                "eligible": true
+              }
+            ],
+            "localDate": "2026-12-21",
+            "occurredAt": "2026-12-20T20:05:15.305+00:00",
+            "receivedAt": "2026-12-21T00:05:15.416265+00:00",
+            "locationBand": null,
+            "verification": "staff_verified",
+            "posterVersion": null,
+            "reconciledFrom": null,
+            "externalEventId": null,
+            "eligibilityVersion": 1
+          },
+          {
+            "id": "45544bc0-8394-44fa-8d12-83a286bac411",
+            "review": null,
+            "source": "staff",
+            "actorId": "d3bc1326-457a-4459-af32-d8482c2df35e",
+            "counted": true,
+            "reasons": [],
+            "deviceId": null,
+            "eligible": true,
+            "memberId": "e4956d16-b96d-413f-8fd3-a29db2be6ec3",
+            "versions": [
+              {
+                "at": "2026-12-21T00:05:15.133285+00:00",
+                "cause": "occurrence",
+                "reasons": [],
+                "version": 1,
+                "eligible": true
+              }
+            ],
+            "localDate": "2026-12-20",
+            "occurredAt": "2026-12-19T22:05:15.131+00:00",
+            "receivedAt": "2026-12-21T00:05:15.134561+00:00",
+            "locationBand": null,
+            "verification": "staff_verified",
+            "posterVersion": null,
+            "reconciledFrom": null,
+            "externalEventId": null,
+            "eligibilityVersion": 1
+          },
+          {
+            "id": "b23e8c9b-4a31-4290-a3d6-ea25bbb2f481",
+            "review": null,
+            "source": "staff",
+            "actorId": "2677d74e-3348-45bb-a028-75d28f0c4141",
+            "counted": false,
+            "reasons": [
+              "time_review"
+            ],
+            "deviceId": null,
+            "eligible": false,
+            "memberId": "e4956d16-b96d-413f-8fd3-a29db2be6ec3",
+            "versions": [
+              {
+                "at": "2026-12-21T00:05:15.292583+00:00",
+                "cause": "occurrence",
+                "reasons": [
+                  "time_review"
+                ],
+                "version": 1,
+                "eligible": false
+              }
+            ],
+            "localDate": "2026-12-19",
+            "occurredAt": "2026-12-19T18:05:15.291+00:00",
+            "receivedAt": "2026-12-21T00:05:15.293568+00:00",
+            "locationBand": null,
+            "verification": "needs_review",
+            "posterVersion": null,
+            "reconciledFrom": null,
+            "externalEventId": null,
+            "eligibilityVersion": 1
+          },
+          {
+            "id": "6768b076-1242-4c13-b910-02a8c8d952cd",
+            "review": null,
+            "source": "staff",
+            "actorId": "2677d74e-3348-45bb-a028-75d28f0c4141",
+            "counted": true,
+            "reasons": [],
+            "deviceId": null,
+            "eligible": true,
+            "memberId": "e4956d16-b96d-413f-8fd3-a29db2be6ec3",
+            "versions": [
+              {
+                "at": "2026-12-21T00:05:15.296325+00:00",
+                "cause": "occurrence",
+                "reasons": [],
+                "version": 1,
+                "eligible": true
+              }
+            ],
+            "localDate": "2026-12-19",
+            "occurredAt": "2026-12-19T17:05:15.295+00:00",
+            "receivedAt": "2026-12-21T00:05:15.297234+00:00",
+            "locationBand": null,
+            "verification": "staff_verified",
+            "posterVersion": null,
+            "reconciledFrom": null,
+            "externalEventId": null,
+            "eligibilityVersion": 1
+          },
+          {
+            "id": "dc7a12f8-626d-441a-adf9-9e49a60d02b4",
+            "review": null,
+            "source": "staff",
+            "actorId": "2677d74e-3348-45bb-a028-75d28f0c4141",
+            "counted": true,
+            "reasons": [
+              "time_review"
+            ],
+            "deviceId": null,
+            "eligible": false,
+            "memberId": "e4956d16-b96d-413f-8fd3-a29db2be6ec3",
+            "versions": [
+              {
+                "at": "2026-12-21T00:05:15.288106+00:00",
+                "cause": "occurrence",
+                "reasons": [
+                  "time_review"
+                ],
+                "version": 1,
+                "eligible": false
+              }
+            ],
+            "localDate": "2026-12-17",
+            "occurredAt": "2026-12-17T16:05:15.286+00:00",
+            "receivedAt": "2026-12-21T00:05:15.289269+00:00",
+            "locationBand": null,
+            "verification": "needs_review",
+            "posterVersion": null,
+            "reconciledFrom": null,
+            "externalEventId": null,
+            "eligibilityVersion": 1
+          }
+        ]
+      }
+    }
+  ]
+}

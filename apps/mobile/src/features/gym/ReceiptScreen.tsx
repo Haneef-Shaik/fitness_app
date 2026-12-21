@@ -31,7 +31,7 @@ export function ReceiptScreen() {
   const { account, error, setError } = useGymAccount(memberId);
   const { theme } = useTheme();
   const [busy, setBusy] = useState(false);
-  const { gym } = useGym();
+  const { gym, role } = useGym();
   const receipt = account?.receipts.find((r) => r.id === receiptId);
   const parsed = receipt ? snapshotSchema.safeParse(receipt.snapshot) : null;
   const snapshot = parsed?.success ? parsed.data : null;
@@ -58,7 +58,7 @@ export function ReceiptScreen() {
         [t('dues'), inr(snapshot.balance.due)],
         [t('credit'), inr(snapshot.balance.credit)],
       ];
-      const html = `<!doctype html><html lang="${t('ownReceiptHtmlLang')}"><meta charset="UTF-8"><title>${escape(receipt.number)}</title><body style="font-family:sans-serif;padding:${theme.spacing.xxl}px;font-size:${theme.typography.body.fontSize}px"><h1>${escape(t('receipt'))}</h1><table>${rows.map(([key, value]) => `<tr><th style="text-align:left;padding:${theme.spacing.sm}px">${escape(key!)}</th><td>${escape(value!)}</td></tr>`).join('')}</table>${snapshot.reason ? `<p>${escape(snapshot.reason)}</p>` : ''}</body></html>`;
+      const html = `<!doctype html><html lang="${t('ownReceiptHtmlLang')}"><meta charset="UTF-8"><title>${escape(receipt.number)}</title><body style="font-family:sans-serif;padding:${theme.spacing.xxl}px;font-size:${theme.typography.body.fontSize}px"><h1>${escape(t('receipt'))}</h1><table>${rows.map(([key, value]) => `<tr><th style="text-align:left;padding:${theme.spacing.sm}px">${escape(key!)}</th><td>${escape(value!)}</td></tr>`).join('')}</table>${snapshot.reason && role !== 'member' ? `<p>${escape(snapshot.reason)}</p>` : ''}</body></html>`;
       if (Platform.OS === 'web') await Print.printAsync({ html });
       else {
         const file = await Print.printToFileAsync({ html });

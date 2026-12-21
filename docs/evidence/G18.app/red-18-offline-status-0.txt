@@ -1,0 +1,3 @@
+    ✕ [Error: TypeError: Network request failed] is offline (1 ms)
+    ✕ {"code": "", "message": "TypeError: Network request failed", "status": 0} is offline (1 ms)
+Tests:       2 failed, 32 passed, 34 total

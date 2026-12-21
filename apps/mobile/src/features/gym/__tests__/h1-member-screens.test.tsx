@@ -1,5 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { setCurrentLocale, t } from '@/lib/i18n';
+import { setCurrentLocale, t, tf } from '@/lib/i18n';
 import { renderKit, schemes } from '@/ui/__tests__/kit-harness';
 import type { ShellValue } from '@/shell/ShellProvider';
 import { FreezeScreen } from '../FreezeScreen';
@@ -42,8 +42,18 @@ jest.mock('react-native-svg', () => {
   };
 });
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'generated-id' }));
-jest.mock('expo-print', () => ({}));
-jest.mock('expo-sharing', () => ({}));
+const mockPrinted: string[] = [];
+jest.mock('expo-print', () => ({
+  printToFileAsync: jest.fn(async ({ html }: { html: string }) => {
+    mockPrinted.push(html);
+    return { uri: 'file:///receipt.pdf' };
+  }),
+  printAsync: jest.fn(async () => {}),
+}));
+jest.mock('expo-sharing', () => ({
+  isAvailableAsync: jest.fn(async () => true),
+  shareAsync: jest.fn(async () => {}),
+}));
 
 const GYM = '11111111-1111-4111-8111-111111111111';
 const MEMBER = '33333333-3333-4333-8333-333333333333';
@@ -97,6 +107,7 @@ jest.mock('../freeze-api', () => ({
   freezePreview: jest.fn(),
   freezeReviewSchema: { parse: (value: unknown) => value },
 }));
+let mockRole = 'member';
 jest.mock('../GymProvider', () => ({
   useGym: () => ({
     gym: {
@@ -105,7 +116,7 @@ jest.mock('../GymProvider', () => ({
       timezone: 'Asia/Kolkata',
     },
     plans: [],
-    role: 'member',
+    role: mockRole,
     can: () => false,
     refresh: jest.fn(),
   }),
@@ -264,6 +275,7 @@ const SCREENS: readonly (readonly [string, () => React.ReactElement])[] = [
 
 beforeEach(() => {
   setCurrentLocale('en');
+  mockRole = 'member';
   mockShell = shell();
   mockRpc.mockReset();
   mockRpc.mockResolvedValue({ data: cardWithStaffText(), error: null });
@@ -305,9 +317,55 @@ describe('H1: the gym card is built from named fields, not from the response', (
     },
   );
 
-  it('the join flow shows the gym’s name and nothing from a member record', async () => {
-    const view = await renderKit(<JoinGymFlow onLinked={jest.fn()} onDecline={jest.fn()} />);
-    fireEvent.press(screen.getByText(t('joinNotNow')));
-    view.unmount();
+  it('the join preview draws the gym’s name and nothing from a member record', async () => {
+    mockRpc.mockResolvedValue({
+      data: { status: 'valid', gymName: 'Iron Works', expiresAt: at },
+      error: null,
+    });
+    await renderKit(<JoinGymFlow onLinked={jest.fn()} onDecline={jest.fn()} />);
+    fireEvent.changeText(screen.getByLabelText(t('joinCodeLabel')), 'ABCDEFGHJKLM');
+    fireEvent.press(screen.getByText(t('joinContinue')));
+    await act(async () => {});
+    expect(
+      screen.getAllByText(tf('joinPreviewTitle', { gym: 'Iron Works' })).length,
+    ).toBeGreaterThan(0);
+    const drawn = JSON.stringify(screen.toJSON());
+    for (const sentinel of SENTINELS) expect(drawn).not.toContain(sentinel);
   });
+});
+
+describe('H1: the printed receipt carries no staff text for a member', () => {
+  it('leaves the reason out of the printed receipt for a member and keeps it for staff', async () => {
+    mockPrinted.length = 0;
+    const print = async () => {
+      await renderKit(<ReceiptScreen />);
+      await act(async () => {});
+      await act(async () => {
+        fireEvent.press(screen.getByText(t('printReceipt')));
+      });
+      await act(async () => {});
+    };
+    await print();
+    expect(mockPrinted).toHaveLength(1);
+    expect(mockPrinted[0]).toContain('IW/1');
+    expect(mockPrinted[0]).not.toContain(REASON);
+    screen.unmount();
+    mockPrinted.length = 0;
+    mockRole = 'owner';
+    await print();
+    expect(mockPrinted[0]).toContain(REASON);
+  });
+});
+
+// The guard must not over-hide: staff still read the reasons of a freeze (the member screens above hide them for a member only).
+describe('H1: staff still see the reasons staff typed', () => {
+  it.each(['owner', 'manager', 'front_desk'])(
+    '%s sees the freeze reason on the freeze screen',
+    async (role) => {
+      mockRole = role;
+      await renderKit(<FreezeScreen />);
+      await act(async () => {});
+      expect(JSON.stringify(screen.toJSON())).toContain(REASON);
+    },
+  );
 });

@@ -1,0 +1,3 @@
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a61eefb297e06610f/scripts/journeys/gym-link-judge.mjs' imported from /Users/Adya/personals/fitness_app/.claude/worktrees/agent-a61eefb297e06610f/scripts/journeys/gym-link-judge.test.mjs
+# pass 0
+# fail 1

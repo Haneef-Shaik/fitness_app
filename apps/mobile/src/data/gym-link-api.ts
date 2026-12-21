@@ -45,9 +45,9 @@ export function linkFailureKind(error: unknown): LinkFailureKind {
   };
   if (status === 429 || code === 'PT429' || hint === 'claim_rate_limited') return 'rate_limited';
   if (code === '42501' || status === 401 || status === 403) return 'not_active';
+  // A dropped line reaches the app with no status, or with status 0 (supabase-js reports a failed fetch that way).
   if (
-    error instanceof Error &&
-    status === undefined &&
+    (status === undefined || status === 0) &&
     typeof message === 'string' &&
     /network|fetch|timed? ?out|offline/i.test(message)
   )

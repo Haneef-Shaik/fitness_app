@@ -11,6 +11,7 @@ import {
 import { minorAccount, replayNumbers, sendInvite, sqlOn } from '../backend/g18-fixtures.mjs';
 import { JOURNEY_API_URL } from './config.mjs';
 import { gymLinkWords } from './gym-link-copy.mjs';
+import { judgeLink } from './gym-link-judge.mjs';
 
 // G18.app (AC07, MS-6): what the gym-link journeys need on the replay. A gym with an owner, one register row with a phone, an invite for it
 // that really went through the message pipeline (the replay's capturing test provider), and an invitee: an adult account whose phone is
@@ -147,7 +148,6 @@ export async function seedGymLink({ keys, scenario, stackDir = process.env.JOURN
 
   /** The server copy afterwards: linked or not, and what a refusal must leave untouched. */
   async function check({ expectLinked, setupMayAdvance = false }) {
-    const problems = [];
     const member = (
       await h.call(`/rest/v1/gym_members?id=eq.${memberId}&select=linked_user_id`, { admin: true })
     ).data?.[0];
@@ -159,21 +159,10 @@ export async function seedGymLink({ keys, scenario, stackDir = process.env.JOURN
         admin: true,
       })
     ).data?.[0];
-    if (expectLinked) {
-      if (member?.linked_user_id !== invitee.id)
-        problems.push('the register row is not linked to the invitee');
-      if (claimedBy !== invitee.id) problems.push('the invite was not claimed by the invitee');
-    } else {
-      if (member?.linked_user_id) problems.push('the register row was linked');
-      if (claimedBy) problems.push('the invite was claimed');
-    }
-    if (!profile?.onboarding_complete) problems.push('the invitee lost the completed onboarding');
-    // Joining a gym is not personal setup: the account keeps the setup step it had (a linked member skips it in the app, the server is not told).
-    // After a declined invite the member may go on with setup, which saves the next step: that is the working personal app.
-    const allowed = setupMayAdvance ? ['units', 'experience'] : ['units'];
-    if (profile && !allowed.includes(profile.setup_step))
-      problems.push(`the personal setup step changed to ${profile.setup_step}`);
-    return problems;
+    return judgeLink(
+      { expectLinked, setupMayAdvance },
+      { userId: invitee.id, memberLinkedTo: member?.linked_user_id ?? null, claimedBy, profile },
+    );
   }
 
   return { flowEnv, check, gymId, memberId, userId: invitee.id };

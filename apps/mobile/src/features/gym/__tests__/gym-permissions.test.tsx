@@ -126,6 +126,20 @@ describe('N-05: operational ownership and the private boundary', () => {
     expect(screen.getByText(tf('permSince', { date: '21 Dec 2026' }))).toBeOnTheScreen();
   });
 
+  it('says the same in Hindi: the gym keeps its records, the private data stays private, and the gym is named', async () => {
+    const english = tf('permPrivateBody', { gym: 'Iron Works' });
+    setCurrentLocale('hi');
+    await show();
+    const hindi = tf('permPrivateBody', { gym: 'Iron Works' });
+    expect(hindi).not.toBe(english);
+    expect(hindi).toMatch(/[\u0900-\u097F]/);
+    expect(hindi).toContain('Iron Works');
+    expect(screen.getByText(hindi)).toBeOnTheScreen();
+    expect(screen.getByText(tf('permGymBody', { gym: 'Iron Works' }))).toBeOnTheScreen();
+    expect(screen.getByText(t('permPrivateTitle'))).toBeOnTheScreen();
+    expect(t('permPrivateTitle')).toMatch(/[\u0900-\u097F]/);
+  });
+
   it.each(schemes)('reads in %s at 200% text', async (scheme) => {
     await show(scheme, 2);
     expect(screen.getByText(tf('permPrivateBody', { gym: 'Iron Works' }))).toBeOnTheScreen();

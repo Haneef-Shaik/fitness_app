@@ -27,3 +27,23 @@ Tests:       1 failed, 24 passed, 25 total
 MUTATION decline claims the invite (Not now on the preview calls claimInvite) | apps/mobile/src/features/gym/join/JoinGymFlow.tsx | const { gymName, busy, error, onJoin, onDecline } = props; -> const { gymName, busy, error, onJoin } = props; const onDecline = () => { void claimInvite('ABCD-EFGH-JKLM'); props.onDecline(); };
 Tests:       1 failed, 31 passed, 32 total
 
+MUTATION: s/if (memberLinkedTo !== userId)/if (memberLinkedTo === userId)/
+not ok 1 - a linked member row and an invite claimed by the invitee pass a join, and an unlinked row fails it
+# pass 2
+# fail 1
+MUTATION: s/if (memberLinkedTo) problems/if (false) problems/
+not ok 2 - a refusal or a decline fails when the row got linked or the invite was claimed
+# pass 2
+# fail 1
+MUTATION: s/const allowed = setupMayAdvance ? \['units', 'experience'\] : \['units'\];/const allowed = ['units', 'experience'];/
+not ok 3 - the personal account is untouched: onboarding stays complete and setup moves on only after a decline
+# pass 2
+# fail 1
+MUTATION FreezeScreen hides reasons from staff too (over-hiding) | apps/mobile/src/features/gym/FreezeScreen.tsx | const staffText = role !== 'member'; -> const staffText = false;
+    ✕ owner sees the freeze reason on the freeze screen (3 ms)
+    ✕ manager sees the freeze reason on the freeze screen (2 ms)
+    ✕ front_desk sees the freeze reason on the freeze screen (2 ms)
+Tests:       3 failed, 17 passed, 20 total
+MUTATION Hindi permPrivateBody replaced by English text | apps/mobile/src/lib/i18n/gym-join-copy.ts
+    ✕ says the same in Hindi: the gym keeps its records, the private data stays private, and the gym is named (5 ms)
+Tests:       1 failed, 11 passed, 12 total

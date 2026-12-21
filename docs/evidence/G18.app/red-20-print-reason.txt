@@ -1,0 +1,2 @@
+    ✕ leaves the reason out of the printed receipt for a member and keeps it for staff (4 ms)
+Tests:       1 failed, 20 passed, 21 total

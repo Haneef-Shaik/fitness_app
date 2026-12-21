@@ -185,3 +185,37 @@ test('the refusal journeys show the right refusal, and the decline journey retur
   assert.deepEqual(flows('G18W').slice(1), ['g18-5-refused.yaml']);
   assert.deepEqual(flows('G18M').slice(1), ['g18-5-refused.yaml']);
 });
+
+test('the G19.app check-in journeys need the pilot and probe builds, and each is judged by its own want', async () => {
+  for (const id of ['G19A', 'G19B', 'G19T']) {
+    assert.equal(JOURNEYS[id].needsGymPilot, true, id);
+    assert.equal(JOURNEYS[id].needsCheckinProbe, true, id);
+    assert.equal(JOURNEYS[id].onRequest, true, id);
+  }
+  const seen = [];
+  const prepared = { check: (want) => (seen.push(want), []) };
+  for (const id of ['G19A', 'G19B', 'G19T']) JOURNEYS[id].check({ prepared });
+  assert.deepEqual(seen, [{ count: 1 }, { count: 1, minDelayMs: 12_000 }, { count: null }]);
+});
+
+test('the offline check-in journey goes offline before it scans, waits, and only then lets the network back', () => {
+  const steps = JOURNEYS.G19B.steps;
+  const at = (match) => steps.findIndex((s) => match(s));
+  const offline = at((s) => s.proxy?.mode === 'offline');
+  const scan = at((s) => s.flow === 'g19-2-checkin.yaml');
+  const wait = at((s) => s.module === 'pause');
+  const back = steps.findLastIndex((s) => s.proxy?.mode === 'pass');
+  assert.ok(offline > 0 && offline < scan && scan < wait && wait < back);
+  assert.ok(steps[wait].args.ms >= 12_000, 'the wait is longer than the delay the judge asks for');
+});
+
+test('the timing journey makes at least 30 check-ins and 30 cold starts unless a trial run lowers it', async () => {
+  const { g19Runs } = await import('./journeys.mjs');
+  assert.equal(g19Runs({}), 30);
+  assert.equal(g19Runs({ JOURNEY_G19_RUNS: '4' }), 4);
+  assert.equal(g19Runs({ JOURNEY_G19_RUNS: '0' }), 30);
+  assert.deepEqual(
+    modules('G19T').map((s) => Object.keys(s.args)[0]),
+    ['checkins', 'coldCards'],
+  );
+});

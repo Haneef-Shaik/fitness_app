@@ -56,14 +56,19 @@ function decode(bytes) {
  * A probe for one screen: `probe(pngBytes)` returns `{ matches, problems }`, the names of the bands that do not look like the
  * reference's. `bands` names the bands to compare (default: all). Throws when the reference cannot be read or one of its bands is blank.
  */
-export function createScreenProbe(referencePng, { bands: names = Object.keys(REGIONS) } = {}) {
+export function createScreenProbe(
+  referencePng,
+  { bands: names = Object.keys(REGIONS), extraRegions = {} } = {},
+) {
+  // G19.app: a screen's own band (the gym card's Check in button) can be named by the caller; the default bands never include one.
+  const regions = { ...REGIONS, ...extraRegions };
   if (names.length === 0) throw new Error('A probe needs at least one band');
   for (const name of names)
-    if (!(name in REGIONS)) throw new Error(`There is no band called ${name}`);
+    if (!(name in regions)) throw new Error(`There is no band called ${name}`);
   const reference = decode(referencePng);
   if (!reference) throw new Error('The reference is not a readable picture');
   const bands = names.map((name) => {
-    const region = REGIONS[name];
+    const region = regions[name];
     const pixels = regionPixels(reference, region);
     const ground = commonest(pixels);
     const drawn = pixels.filter(([, , pixel]) => distance(pixel, ground) > PIXEL_TOLERANCE).length;

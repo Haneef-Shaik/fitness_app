@@ -1,0 +1,10 @@
+# G19.app (AC13): back on the gym card after the result screen, the check-in made offline is shown as saved on this phone (pending), not as
+# a visit the gym holds.
+appId: ${APP_ID}
+name: G19 the card shows the check-in as saved on this phone
+---
+- tapOn: 'Done'
+- extendedWaitUntil:
+    visible: '${T_PENDING_STANDING}'
+    timeout: 20000
+- takeScreenshot: g19-n01-pending

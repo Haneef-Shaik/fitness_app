@@ -1,0 +1,25 @@
+# G19.app (AC08, AC13, N-02, N-03): from the gym card, Check in opens the scan screen; the poster text of the gym (POSTER_TEXT, given by the
+# runner) is put into the journey build's test field and "G19 test scan" sends it down the same path as a camera scan (nobody can hold a QR
+# code to the camera under automation). The durable result is on the screen: "Check-in saved" (queued on this phone) or "Checked in at <gym>".
+appId: ${APP_ID}
+name: G19 check in with the gym poster
+---
+- tapOn: '${T_CARD_CHECKIN}'
+- extendedWaitUntil:
+    visible: '${T_PROBE_FIELD}'
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 2000
+# The camera permission sheet, if the system shows one, is not answered: the test field does not need the camera.
+- takeScreenshot: g19-n02-scan
+- tapOn: '${T_PROBE_FIELD}'
+- eraseText
+- inputText: '${POSTER_TEXT}'
+- hideKeyboard
+- tapOn: '${T_PROBE_BUTTON}'
+- extendedWaitUntil:
+    visible: '${T_CHECKIN_RESULT}'
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: g19-n03-result

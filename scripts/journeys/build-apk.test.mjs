@@ -150,3 +150,13 @@ test('the journey build never uploads source maps: no Sentry token gets in and t
   assert.equal(env.SENTRY_AUTH_TOKEN, undefined);
   assert.equal(env.PATH, '/bin');
 });
+
+test('the check-in probe (G19.app) is in a build only when asked, never from the caller environment, and is recorded by the build command line', () => {
+  const key = 'sb_publishable_x';
+  assert.equal(buildEnv({}, key).EXPO_PUBLIC_G19_PROBE, undefined);
+  assert.equal(buildEnv({}, key, undefined, false, false, true).EXPO_PUBLIC_G19_PROBE, '1');
+  assert.equal(buildEnv({ EXPO_PUBLIC_G19_PROBE: '1' }, key).EXPO_PUBLIC_G19_PROBE, undefined);
+  const plain = parseBuildArgs(['--out', '/o', '--key', key]);
+  assert.equal('checkinProbe' in plain, false);
+  assert.equal(parseBuildArgs(['--out', '/o', '--key', key, '--checkin-probe']).checkinProbe, true);
+});

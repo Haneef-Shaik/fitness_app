@@ -165,5 +165,6 @@ export async function seedGymLink({ keys, scenario, stackDir = process.env.JOURN
     );
   }
 
-  return { flowEnv, check, gymId, memberId, userId: invitee.id };
+  // `owner`, `h` and `sql` let a journey that builds on the link (G19.app: check-in) add to the same gym; they hold no secret that reaches a file.
+  return { flowEnv, check, gymId, memberId, userId: invitee.id, owner, h, sql };
 }

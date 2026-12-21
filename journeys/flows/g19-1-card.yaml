@@ -1,0 +1,13 @@
+# G19.app (AC08, N-02): the joined member is on the gym card and the card offers Check in. Run after g18-2-join.yaml, which ends by opening the card.
+appId: ${APP_ID}
+name: G19 the gym card offers Check in
+---
+- extendedWaitUntil:
+    visible: '${GYM_NAME}'
+    timeout: 60000
+- extendedWaitUntil:
+    visible: '${T_CARD_CHECKIN}'
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: g19-n01-card-check-in

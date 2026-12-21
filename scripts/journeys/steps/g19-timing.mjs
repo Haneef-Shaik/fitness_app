@@ -1,0 +1,198 @@
+// G19.app (AC08, NF-03, NF-04): two timings on the phone, from the signed-in, joined member on the gym card.
+//
+//   checkins: N times, Check in from the card, the gym's poster text into the probe build's test field, "G19 test scan". The build logs
+//     `FLCHECKIN <stage> <ms since the scan> <phone wall clock>` (apps/mobile/src/features/gym/checkin/checkin-probe.ts). The clock starts at
+//     the decoded scan (the test field's button stands in for the camera decode, which is therefore not in the number); `durable` is when the
+//     local record was written, `drawn` when the result screen was drawn. Both are read on the phone, so host and adb time are not in them.
+//   coldCards: N times, force-stop and open the member's card by its link (`am start -W`), then the time until a screenshot matches a
+//     reference of the steady card in its header and its Check in button (screen-probe.mjs). Host screenshot time (about 0.8 s, QA-3.cold) is
+//     in this number, so it is an upper bound.
+//
+// Nothing here blocks the event loop for long: the fault proxy is served by this same process.
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { APP_ID } from '../config.mjs';
+import { adbAsync, screenshotAsync } from '../device.mjs';
+import { decodePng } from '../contrast.mjs';
+import { measureColdStarts, percentile } from '../cold-start.mjs';
+import { steadyShot, tabTarget } from '../cold-start-run.mjs';
+import { createScreenProbe } from '../screen-probe.mjs';
+
+const LINE = /ReactNativeJS.*FLCHECKIN (scan|durable|drawn) (\d+) (\d+)/;
+
+/** The check-in runs in a phone log: `[{ scan, durable, drawn, wall }]`, milliseconds since each run's scan. A run begins at its `scan` line. */
+export function parseCheckinLog(text) {
+  const runs = [];
+  for (const line of text.split('\n')) {
+    const match = LINE.exec(line);
+    if (!match) continue;
+    const [, stage, ms, wall] = match;
+    if (stage === 'scan') runs.push({ scan: Number(ms), wall: Number(wall) });
+    else if (runs.length > 0) runs.at(-1)[stage] = Number(ms);
+  }
+  return runs;
+}
+
+/** n, min, p50, p95 (nearest rank) and max of the values; nulls for no values. */
+export function summarise(values) {
+  if (values.length === 0) return { n: 0, min: null, p50: null, p95: null, max: null };
+  return {
+    n: values.length,
+    min: Math.min(...values),
+    p50: percentile(values, 50),
+    p95: percentile(values, 95),
+    max: Math.max(...values),
+  };
+}
+
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
+async function dump(serial) {
+  const text = await adbAsync(serial, ['exec-out', 'uiautomator', 'dump', '/dev/tty'], {
+    allowFailure: true,
+    timeout: 60_000,
+  });
+  const at = text.indexOf('<?xml');
+  return at >= 0 ? text.slice(at) : null;
+}
+
+/** The point of the lowest control called `label`, once the screen shows it. */
+async function waitFor(serial, label, limitMs = 30_000) {
+  const until = Date.now() + limitMs;
+  for (;;) {
+    const xml = await dump(serial);
+    if (xml) {
+      try {
+        return tabTarget(xml, label);
+      } catch {
+        // not drawn yet
+      }
+    }
+    if (Date.now() > until) throw new Error(`"${label}" never showed on the screen`);
+    await sleep(300);
+  }
+}
+
+const tap = ({ x, y }, serial) => adbAsync(serial, ['shell', 'input', 'tap', String(x), String(y)]);
+
+async function oneCheckin(serial, poster, labels) {
+  await tap(await waitFor(serial, 'Check in'), serial);
+  await tap(await waitFor(serial, labels.field), serial);
+  await sleep(500);
+  await adbAsync(serial, ['shell', 'input', 'text', poster]);
+  await sleep(500);
+  // Back closes the keyboard when it is up; the test button is then in view.
+  await adbAsync(serial, ['shell', 'input', 'keyevent', '4']);
+  await sleep(500);
+  const button = await waitFor(serial, labels.button);
+  const seen = parseCheckinLog(await logText(serial)).length;
+  await tap(button, serial);
+  const until = Date.now() + 20_000;
+  for (;;) {
+    const runs = parseCheckinLog(await logText(serial));
+    const run = runs.length > seen ? runs.at(-1) : null;
+    if (run && run.drawn !== undefined) return run;
+    if (Date.now() > until) return null;
+    await sleep(250);
+  }
+}
+
+const logText = (serial) =>
+  adbAsync(serial, ['logcat', '-d', '-v', 'epoch', 'ReactNativeJS:I'], { allowFailure: true });
+
+async function checkins({ serial, dir, poster, runs }) {
+  const labels = { field: 'G19 test poster text', button: 'G19 test scan' };
+  const samples = [];
+  let failures = 0;
+  for (let n = 1; n <= runs; n += 1) {
+    let run = null;
+    try {
+      run = await oneCheckin(serial, poster, labels);
+      // Back to the card: the result screen's Done.
+      await tap(await waitFor(serial, 'Done', 15_000), serial);
+      await waitFor(serial, 'Check in', 15_000);
+    } catch (error) {
+      failures += 1;
+      samples.push({ run: n, error: error instanceof Error ? error.message : String(error) });
+      if (failures >= 3) break;
+      // Lead the app back to the card if a screen is in the way.
+      await adbAsync(serial, ['shell', 'input', 'keyevent', '4'], { allowFailure: true });
+    }
+    if (run) samples.push({ run: n, durableMs: run.durable, drawnMs: run.drawn });
+    else if (!samples.some((s) => s.run === n)) {
+      failures += 1;
+      samples.push({ run: n, error: 'no check-in log line within 20 s' });
+    }
+    await sleep(2000);
+  }
+  const good = samples.filter((s) => s.drawnMs !== undefined);
+  const result = {
+    kind: 'checkins',
+    runs,
+    failures: samples.length - good.length,
+    durable: summarise(good.map((s) => s.durableMs)),
+    drawn: summarise(good.map((s) => s.drawnMs)),
+    samples,
+  };
+  writeFileSync(join(dir, 'g19-checkin-timing.json'), `${JSON.stringify(result, null, 2)}\n`);
+  return result;
+}
+
+async function coldCards({ serial, dir, gymId, runs }) {
+  const link = `fitlog://gym/${gymId}/card`;
+  const start = () =>
+    adbAsync(
+      serial,
+      ['shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', link, '-n'].concat(
+        `${APP_ID}/com.fitlog.app.MainActivity`,
+      ),
+      { allowFailure: true },
+    );
+  const stop = async () => {
+    await sleep(3000);
+    await adbAsync(serial, ['shell', 'am', 'force-stop', APP_ID], { allowFailure: true });
+  };
+  // A first start by the link fills the card's saved copy and gives the reference picture of the steady card.
+  await stop();
+  await start();
+  const picture = () => screenshotAsync(serial);
+  const reference = await steadyShot({ screenshot: picture, pause: sleep, attempts: 20 });
+  writeFileSync(join(dir, 'cold-card-reference.png'), reference);
+  const button = await waitFor(serial, 'Check in');
+  const { height } = decodePng(reference);
+  const region = {
+    top: Math.max(0, (button.y - 60) / height),
+    bottom: Math.min(1, (button.y + 60) / height),
+  };
+  const probe = createScreenProbe(reference, {
+    bands: ['header', 'check-in'],
+    extraRegions: { 'check-in': region },
+  });
+  const measured = await measureColdStarts({
+    runs,
+    settle: stop,
+    start,
+    probe: async () => probe(await picture()).matches,
+  });
+  const result = { kind: 'cold-cards', link: 'fitlog://gym/<gym>/card', ...measured };
+  writeFileSync(join(dir, 'g19-cold-card-timing.json'), `${JSON.stringify(result, null, 2)}\n`);
+  return result;
+}
+
+export async function run({ serial, dir, state, args }) {
+  const prepared = state.prepared;
+  const problems = [];
+  if (args.checkins) {
+    const poster = prepared?.flowEnv?.POSTER_TEXT;
+    if (!poster) throw new Error('the journey seeded no poster text');
+    const result = await checkins({ serial, dir, poster, runs: args.checkins });
+    if (result.failures > 0) problems.push(`${result.failures} check-in run(s) gave no timing`);
+    return { problems, ...result, samples: undefined };
+  }
+  if (args.coldCards) {
+    const result = await coldCards({ serial, dir, gymId: prepared.gymId, runs: args.coldCards });
+    if (result.failures > 0) problems.push(`${result.failures} cold start(s) never drew the card`);
+    return { problems, ...result, samples: undefined };
+  }
+  throw new Error('g19-timing needs checkins or coldCards');
+}

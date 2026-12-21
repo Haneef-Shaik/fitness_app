@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { seedRelink } from './seed-relink.mjs';
 import { seeder } from './seed.mjs';
+import { seedGymCheckin } from './seed-gym-checkin.mjs';
 import { seedGymLink } from './seed-gym-link.mjs';
 import { seedBody, seedFood, seedSnapshots, seedTraining } from './seed-scenarios.mjs';
 import {
@@ -66,7 +67,60 @@ function gymLinkJourney(title, scenario, linked, flowNames, { setupMayAdvance = 
   };
 }
 
+/** The steps every G19.app check-in journey starts with: the invitee signs in, joins the gym with the invite and is on the card, which offers Check in. */
+const checkinStart = [
+  { proxy: { mode: 'pass' } },
+  { flow: 'g18-1-phone-sign-in.yaml' },
+  { flow: 'g18-2-join.yaml' },
+  { flow: 'g19-1-card.yaml' },
+];
+
+/** How many check-ins and cold starts the G19.app timing journey makes (the budget's sample: at least 30); JOURNEY_G19_RUNS lowers it for a trial run only. */
+export function g19Runs(env = process.env) {
+  const asked = Number(env.JOURNEY_G19_RUNS ?? 30);
+  return Number.isInteger(asked) && asked >= 1 ? asked : 30;
+}
+
+/** One check-in journey: seed the gym, a term and a poster, run `steps` after the join, and judge the member's visits on the server by `want`. */
+function checkinJourney(title, steps, want) {
+  return {
+    onRequest: true,
+    needsGymPilot: true,
+    needsCheckinProbe: true,
+    title,
+    prepare: ({ keys }) => seedGymCheckin({ keys }),
+    steps: [...checkinStart, ...steps],
+    check: ({ prepared }) => prepared.check(want),
+  };
+}
+
 export const JOURNEYS = Object.freeze({
+  // G19.app: a member checks in with the gym's poster (test field of the probe build), online and offline, and the gym's server holds one
+  // unverified self check-in with the time of the scan. The timing journey measures AC08/NF-03 and NF-04 on the phone (steps/g19-timing.mjs).
+  G19A: checkinJourney(
+    'AC08 A member checks in with the poster and the gym holds one unverified self check-in',
+    [{ flow: 'g19-2-checkin.yaml' }],
+    { count: 1 },
+  ),
+  G19B: checkinJourney(
+    'AC13 A check-in made offline waits on the phone, is delivered later with the time of the scan, and counts once',
+    [
+      { proxy: { mode: 'offline' } },
+      { flow: 'g19-2-checkin.yaml' },
+      { flow: 'g19-3-card-after.yaml' },
+      { module: 'pause', args: { ms: 15_000 } },
+      { proxy: { mode: 'pass' } },
+    ],
+    { count: 1, minDelayMs: 12_000 },
+  ),
+  G19T: checkinJourney(
+    'NF-03 and NF-04: scan to durable result and the cold start to the cached gym card, on the phone',
+    [
+      { module: 'g19-timing', args: { checkins: g19Runs() } },
+      { module: 'g19-timing', args: { coldCards: g19Runs() } },
+    ],
+    { count: null },
+  ),
   AC01: {
     title: 'AC01 Chest day planned, logged, finished and reloaded',
     steps: [{ proxy: { mode: 'pass' } }, { flow: 'ac01-chest-day.yaml' }],

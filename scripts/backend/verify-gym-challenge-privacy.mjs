@@ -389,6 +389,28 @@ export async function suite({ h, check, options }) {
           /personal health data/,
           'a flag beside the payload',
         );
+        for (const [route, who, kind] of [
+          ['gym_challenge_member_v1', p.user, 'challenge.join'],
+          ['gym_referral_command_v1', owner, 'referral.record'],
+        ])
+          refused(
+            await h.rpc(
+              route,
+              {
+                p_command: {
+                  id: randomUUID(),
+                  gymId: gym,
+                  kind,
+                  healthAccess: true,
+                  payload: {},
+                },
+              },
+              who.token,
+            ),
+            403,
+            /personal health data/,
+            `a flag beside the ${kind} payload`,
+          );
       },
     );
 
@@ -489,10 +511,15 @@ export async function suite({ h, check, options }) {
       async () => {
         const c = await challenge();
         const p = await add();
-        await join(h, p.user, gym, c.challengeId);
+        await join(h, p.user, gym, c.challengeId, { alias: 'Night Owl' });
         ok(
           await memberCmd(h, p.user, gym, 'challenge.leave', { challengeId: c.challengeId }),
           'leave',
+        );
+        assert.equal(
+          sql(`select count(*) from private.gym_challenge_aliases where member_id='${p.memberId}'`),
+          '0',
+          'opting out removes the alias',
         );
         ok(await memberCmd(h, p.user, gym, 'streak.display', { hidden: true }), 'hide');
         assert.equal(

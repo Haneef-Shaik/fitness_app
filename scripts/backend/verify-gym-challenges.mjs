@@ -15,6 +15,7 @@ import {
 import { sqlOn } from './g18-fixtures.mjs';
 import { daysPlan, minutesFromNow } from './g19-fixtures.mjs';
 import {
+  addDays,
   ageEvent,
   at,
   challengeCmd,
@@ -27,6 +28,7 @@ import {
   keys,
   leave,
   memberCmd,
+  mondayOf,
   noonOn,
   player,
   refused,
@@ -294,6 +296,14 @@ export async function suite({ h, check, options }) {
           422,
           'already_enrolled',
           'second join',
+        );
+        const gone = await add();
+        sql(`update public.gym_members set archived=true where id='${gone.memberId}'`);
+        refused(
+          await memberCmd(h, gone.user, gym, 'challenge.join', body),
+          422,
+          'archived',
+          'an archived register entry',
         );
       },
     );
@@ -692,6 +702,14 @@ export async function suite({ h, check, options }) {
           423,
           'PT423',
           'join',
+        );
+        refused(
+          await memberCmd(h, q.user, g.gym, 'streak.freeze', {
+            weekStart: addDays(mondayOf(day(0)), -7),
+          }),
+          423,
+          'PT423',
+          'streak freeze',
         );
         await leave(h, p.user, g.gym, c.challengeId);
         assert.equal(noonOn(day(0)).slice(0, 10), day(0));

@@ -13,7 +13,9 @@
     { "name": "www.spam.invalid Offer", "alias": null, "expected": "Member" },
     { "name": "प्रिया ९८७६", "alias": null, "expected": "Member" },
     { "name": "Priya Sharma", "alias": "call 9876543210", "expected": "Priya S." },
-    { "name": "Priya Sharma", "alias": "a@b", "expected": "Priya S." }
+    { "name": "Priya Sharma", "alias": "a@b", "expected": "Priya S." },
+    { "name": "Priya\u202e Sharma", "alias": null, "expected": "Member" },
+    { "name": "Priya\nSharma", "alias": null, "expected": "Member" }
   ],
   "aliases": [
     { "alias": "Night Owl", "valid": true },

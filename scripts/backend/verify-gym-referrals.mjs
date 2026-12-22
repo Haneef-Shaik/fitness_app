@@ -175,6 +175,13 @@ export async function suite({ h, check, options }) {
           `update public.gym_members set email='${email.toUpperCase()}' where id='${sameEmail.memberId}'`,
         );
         refused(await record(owner, code, sameEmail.memberId), 422, 'self_referral', 'email');
+        const bare = await add();
+        refused(
+          await record(owner, await codeOf(bare), bare.memberId),
+          422,
+          'self_referral',
+          'own row with no phone or email on the register',
+        );
         const friend = await lead({ phone: true });
         ok(await record(owner, code, friend.memberId), 'positive control');
       },
@@ -247,6 +254,16 @@ export async function suite({ h, check, options }) {
           `set session_replication_role=replica; update public.gym_memberships set starts_on='${day(-90)}',ends_on='${day(0)}' where member_id='${expired.memberId}'; set session_replication_role=origin`,
         );
         refused(await attempt(expired.code), 422, 'code_expired', 'membership ended');
+        const young = await make();
+        sql(
+          `update public.profiles set date_of_birth=current_date-interval '16 years' where id='${young.user.id}'`,
+        );
+        refused(
+          await attempt(young.code),
+          422,
+          'code_expired',
+          'the referrer is found to be a minor',
+        );
         ok(await memberCmd(h, unlinked.user, g.gym, 'referral.code.revoke'), 'noop control');
         const again = await codeOf(unlinked, g.gym);
         ok(await h.rpc('gym_unlink_v1', { p_gym: g.gym }, unlinked.user.token), 'unlink');

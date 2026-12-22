@@ -30,7 +30,10 @@ it.each(['owner', 'manager'])('%s opens it', (role) => {
 });
 
 it('front desk, a trainer, a linked member and a stranger get what a missing route shows', () => {
-  const missing = resolveDeepLink(`/gym/${GYM}/no-such-screen`, ctx(new Map([[GYM, 'front_desk']]), new Map()));
+  const missing = resolveDeepLink(
+    `/gym/${GYM}/no-such-screen`,
+    ctx(new Map([[GYM, 'front_desk']]), new Map()),
+  );
   for (const context of [
     ctx(new Map([[GYM, 'front_desk']]), new Map()),
     ctx(new Map([[GYM, 'trainer']]), new Map()),
@@ -40,5 +43,6 @@ it('front desk, a trainer, a linked member and a stranger get what a missing rou
     expect(open(context).kind).toBe('fallback');
   }
   expect(open(ctx(new Map([[GYM, 'front_desk']]), new Map()))).toEqual(missing);
-  for (const role of ['front_desk', 'trainer', null]) expect(canDo(role, 'retention.follow_up')).toBe(false);
+  for (const role of ['front_desk', 'trainer', null])
+    expect(canDo(role, 'retention.follow_up')).toBe(false);
 });

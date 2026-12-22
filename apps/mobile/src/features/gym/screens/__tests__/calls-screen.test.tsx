@@ -632,6 +632,15 @@ describe('capture days', () => {
     ).toBeNull();
   });
 
+  it('a day nobody marked reads as not checked, never as captured', async () => {
+    await show(<CallsScreen />);
+    await drifting();
+    const day = (date: string) => formatDate(date, 'dayMonth');
+    expect(screen.getByText(tf('gymCallsDayUnchecked', { date: day('2026-12-22') }))).toBeTruthy();
+    expect(screen.getByText(tf('gymCallsDayComplete', { date: day('2026-12-21') }))).toBeTruthy();
+    expect(screen.queryByText(tf('gymCallsDayComplete', { date: day('2026-12-22') }))).toBeNull();
+  });
+
   it('can mark a day as having missed visits', async () => {
     await show(<CallsScreen />);
     await drifting();

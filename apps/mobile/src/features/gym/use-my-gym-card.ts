@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import * as Crypto from 'expo-crypto';
 import { useFocusEffect } from 'expo-router';
 import { clearCachedCard, loadCachedCard, saveCachedCard } from '@/data/gym-card-cache';
+import { forgetLinkedGym } from '@/data/gym-linked-cache';
 import { loadMyGymCard, type MyGymCard } from '@/data/gym-link-api';
 import type { MemberStore } from '@/data/member-store';
 
@@ -56,6 +57,7 @@ export function useMyGymCard(
         const code = (error as { code?: unknown } | null)?.code;
         if (store !== null && (code === 'PT404' || code === '42501')) {
           void clearCachedCard(store, gymId).catch(() => undefined);
+          void forgetLinkedGym(store, gymId).catch(() => undefined);
           setDropped(true);
         }
         const failure = { error, referenceId: Crypto.randomUUID() };

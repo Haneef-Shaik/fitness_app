@@ -6,6 +6,7 @@ import { useMember } from '@/data/MemberProvider';
 import type { CardFreeze, CardVisit, MyGymCard } from '@/data/gym-link-api';
 import { markStartup } from '@/lib/startup-trace';
 import { formatDate, formatDateTime, formatMoney, t, tf, type CopyKey } from '@/lib/i18n';
+import { linkedMemberId } from '@/shell/linked-member';
 import { useShell } from '@/shell/ShellProvider';
 import { ErrorState } from '@/states/ErrorState';
 import { NotFoundState } from '@/states/NotFoundState';
@@ -67,17 +68,18 @@ const visitLine = (v: CardVisit) =>
  */
 export function GymCardScreen() {
   const { gymId } = useLocalSearchParams<{ gymId: string }>();
-  const { gyms } = useShell();
+  const shell = useShell();
+  const { gyms } = shell;
   const router = useRouter();
   const id = gymId.toLowerCase();
-  const memberId = gyms.status === 'ready' ? (gyms.value.linked.get(id) ?? null) : null;
+  const memberId = linkedMemberId(shell, id);
   const { store } = useMember();
   const { card, failure, reload, fromCache, cachedAt } = useMyGymCard(
     memberId === null ? null : id,
     store,
   );
 
-  if (gyms.status === 'loading') {
+  if (gyms.status === 'loading' && memberId === null) {
     return (
       <Screen>
         <Header title={t('gym')} back />
@@ -144,6 +146,11 @@ function CardBody(props: {
   open: (pathname: string, params: Record<string, string>) => void;
 }) {
   const { card, memberId, gymId, open, stale, retry, cachedAt } = props;
+  const kept = cachedAt !== null;
+  // NF-04: the start measured is the one that draws the kept copy, so a trace build names it apart from the server's card.
+  useEffect(() => {
+    if (kept) markStartup('gym-card-cached');
+  }, [kept]);
   const { theme } = useTheme();
   const today = localDateAt(new Date(), card.gym.timezone);
   const standing = membershipStanding(card.memberships, today);

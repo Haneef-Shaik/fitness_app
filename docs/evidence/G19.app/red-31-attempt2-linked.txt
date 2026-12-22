@@ -1,0 +1,16 @@
+$ jest card-checkin gym-permissions gym-checkin-outbox settings-screen gym-tab (before the implementation)
+   1   ● Console
+   1   ● GymTabScreen with no live gym answer › access loading with a kept link: the card can be opened
+   1   ● GymTabScreen with no live gym answer › access unavailable with a kept link: the card can be opened
+   1   ● SettingsScreen (K-01) › signs out and forgets this account when everything is synced
+   1   ● a refusal that says the link is gone › 42501 (link_revoked) removes both
+   1   ● a refusal that says the link is gone › PT404 (something_new) removes both
+   1   ● the links kept on this phone (G19.app) › leaving the gym forgets the kept link
+   1   ● the links kept on this phone (G19.app) › with no live gym answer, a kept link opens the screen: it asks for the card, not Not found
+   1   ● with no live gym answer, on the links kept on this phone › a card read that says the account is not linked (42501) forgets the kept link too
+   1   ● with no live gym answer, on the links kept on this phone › a card read that says the account is not linked (PT404) forgets the kept link too
+   1   ● with no live gym answer, on the links kept on this phone › access loading: the kept card and its Check in are on the screen
+   1   ● with no live gym answer, on the links kept on this phone › access unavailable: the kept card and its Check in are on the screen
+   1   ● with no live gym answer, on the links kept on this phone › logs gym-card-cached only when the card drawn is the kept one
+   1 Test Suites: 5 failed, 1 passed, 6 total
+   1 Tests:       12 failed, 112 passed, 124 total

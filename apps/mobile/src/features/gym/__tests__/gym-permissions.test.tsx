@@ -25,7 +25,16 @@ jest.mock('expo-crypto', () => ({ randomUUID: () => 'fixed-reference-id' }));
 jest.mock('@/data/MemberProvider', () => {
   const store = {
     profile: { id: '00000000-0000-4000-8000-0000000000aa' },
-    snapshot: { drafts: { 'gym-card:v1:11111111-1111-4111-8111-111111111111': { kept: true } } },
+    snapshot: {
+      drafts: {
+        'gym-card:v1:11111111-1111-4111-8111-111111111111': { kept: true },
+        'gym-linked:v1': {
+          userId: '00000000-0000-4000-8000-0000000000aa',
+          savedAt: '2026-12-21T05:00:00.000Z',
+          linked: [{ gymId: '11111111-1111-4111-8111-111111111111', memberId: 'm' }],
+        },
+      },
+    },
     getSnapshot() {
       return store.snapshot;
     },
@@ -257,5 +266,25 @@ describe('no trainer, body-sharing, diet or health control (GT03 removed)', () =
     await show();
     expect(mockRpc).not.toHaveBeenCalled();
     expect(screen.getByText(t('notFound'))).toBeOnTheScreen();
+  });
+});
+
+describe('the links kept on this phone (G19.app)', () => {
+  it('with no live gym answer, a kept link opens the screen: it asks for the card, not Not found', async () => {
+    mockShell = shell({ gyms: { status: 'unavailable' }, cachedLinked: new Map([[GYM, MEMBER]]) });
+    await show();
+    expect(mockRpc).toHaveBeenCalledWith('my_gym_card_v1', expect.anything());
+  });
+
+  it('leaving the gym forgets the kept link', async () => {
+    const { useMember } = jest.requireMock<typeof import('@/data/MemberProvider')>(
+      '@/data/MemberProvider',
+    );
+    const dropped = jest.mocked(useMember().store.mutateDraft);
+    dropped.mockClear();
+    await show();
+    await press(tf('permLeave', { gym: 'Iron Works' }));
+    await press(t('permLeaveConfirm'));
+    expect(dropped).toHaveBeenCalledWith('gym-linked:v1', expect.any(Function));
   });
 });

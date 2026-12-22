@@ -23,7 +23,11 @@ jest.mock(
 const mockPush = jest.fn();
 const mockRouter = { push: (...args: unknown[]) => mockPush(...args) };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
-let mockShell: { gyms: Source<GymAccess>; refresh: () => void };
+let mockShell: {
+  gyms: Source<GymAccess>;
+  cachedLinked?: ReadonlyMap<string, string> | null;
+  refresh: () => void;
+};
 jest.mock('../ShellProvider', () => ({
   ...jest.requireActual<typeof import('../ShellProvider')>('../ShellProvider'),
   useShell: () => mockShell,
@@ -160,5 +164,28 @@ describe('gymTabState (PRD 19.1, DEC-01)', () => {
   it('shows the plain Gym tab while links are unknown, so a linked member is never told to join', () => {
     expect(gymTabState(true, { status: 'loading' })).toBe('linked');
     expect(gymTabState(true, { status: 'unavailable' })).toBe('linked');
+  });
+});
+
+// G19.app: offline, a member linked on this phone still has a way to their card.
+describe('GymTabScreen with no live gym answer', () => {
+  it.each(['loading', 'unavailable'] as const)(
+    'access %s with a kept link: the card can be opened',
+    async (status) => {
+      mockPush.mockReset();
+      mockShell = { gyms: { status }, cachedLinked: new Map([['gym-a', 'm']]), refresh: jest.fn() };
+      await renderKit(<GymTabScreen />);
+      fireEvent.press(screen.getByRole('button', { name: t('continue') }));
+      expect(mockPush).toHaveBeenCalledWith({
+        pathname: '/gym/[gymId]/card',
+        params: { gymId: 'gym-a' },
+      });
+    },
+  );
+
+  it('unreadable with nothing kept still offers the retry, not a card', async () => {
+    mockShell = { gyms: { status: 'unavailable' }, cachedLinked: null, refresh: jest.fn() };
+    await renderKit(<GymTabScreen />);
+    expect(screen.getByRole('button', { name: t('retry') })).toBeOnTheScreen();
   });
 });

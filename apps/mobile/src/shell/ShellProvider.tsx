@@ -6,10 +6,17 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type PropsWithChildren,
 } from 'react';
 import { AppState } from 'react-native';
 import { markStartup } from '@/lib/startup-trace';
+import {
+  clearLinkedGyms,
+  loadLinkedGyms,
+  saveLinkedGyms,
+  LINKED_KEY,
+} from '@/data/gym-linked-cache';
 import { useMember } from '@/data/MemberProvider';
 import { isAuthFailure, loadAcceptedConsent, loadGymAccess } from './access';
 import type { GymAccess, Source } from './deep-link';
@@ -27,6 +34,11 @@ export interface ShellValue {
    * names one is denied (fail closed) rather than opened by default.
    */
   readonly entitlements: Source<ReadonlySet<Entitlement>>;
+  /**
+   * The gym links kept on this phone, offered only while the live answer is not there (loading or unreadable), so a member can
+   * reach their own card and Check in offline (G19.app). Never a role, and never part of `gyms`. Null or absent: nothing to use.
+   */
+  readonly cachedLinked?: ReadonlyMap<string, string> | null | undefined;
   readonly gymTab: GymTabState;
   readonly gymPilotEnabled: boolean;
   /** The gym whose staff workspace the member is in, or null for the personal one. Not rendered from. */
@@ -38,6 +50,7 @@ export interface ShellValue {
 const Context = createContext<ShellValue | null>(null);
 const loading = { status: 'loading' } as const;
 const unavailable = { status: 'unavailable' } as const;
+const noSubscription = () => () => {};
 
 /**
  * How long a failed refresh may keep the last good gym roles. Past it the roles read as unavailable and gym
@@ -57,8 +70,10 @@ export function ShellProvider({
   children,
   gymPilotEnabled = GYM_PILOT_ENABLED,
 }: PropsWithChildren<{ gymPilotEnabled?: boolean }>) {
-  const { profile } = useMember();
+  const { profile, store } = useMember();
   const userId = profile.id;
+  // True once an answer refused this session: nothing kept on the phone is offered after that.
+  const [refused, setRefused] = useState(false);
   const [gyms, setGyms] = useState<Source<GymAccess>>(loading);
   const [consent, setConsent] = useState<Source<ReadonlySet<ConsentPurpose>>>(loading);
   const [generation, setGeneration] = useState(0);
@@ -81,12 +96,20 @@ export function ShellProvider({
         gymsVerifiedAt.current = Date.now();
         markStartup('gyms-ready');
         setGyms({ status: 'ready', value });
+        setRefused(false);
+        // Kept for an offline cold start; a failed write only means that start waits for the network.
+        if (store) void saveLinkedGyms(store, value.linked).catch(() => {});
       },
       (error: unknown) => {
         if (!active) return;
         // Keep the last good roles through a flaky connection, for a short while, and never past an auth failure.
         const age = Date.now() - gymsVerifiedAt.current;
-        const keep = age < STALE_ACCESS_MS && !isAuthFailure(error);
+        const authFailed = isAuthFailure(error);
+        if (authFailed) {
+          setRefused(true);
+          if (store) void clearLinkedGyms(store).catch(() => {});
+        }
+        const keep = age < STALE_ACCESS_MS && !authFailed;
         setGyms((previous) => (previous.status === 'ready' && keep ? previous : unavailable));
         // Nothing else would look again while the app stays open and offline, so the grace ends on a timer.
         if (keep) expiry = setTimeout(() => setGyms(unavailable), STALE_ACCESS_MS - age);
@@ -101,7 +124,18 @@ export function ShellProvider({
       active = false;
       clearTimeout(expiry);
     };
-  }, [userId, generation]);
+  }, [userId, store, generation]);
+
+  const keptCopy = useSyncExternalStore(
+    store?.subscribe ?? noSubscription,
+    () => store?.getSnapshot().drafts[LINKED_KEY],
+  );
+  const offerKept = gyms.status !== 'ready' && !refused;
+  const cachedLinked = useMemo(
+    // Read again whenever the kept copy changes, so a link forgotten on this phone is withdrawn at once.
+    () => (offerKept && store && keptCopy != null ? loadLinkedGyms(store) : null),
+    [offerKept, store, keptCopy],
+  );
 
   // A role revoked on the server takes effect on the next request (PRD 9): look again when the app returns.
   useEffect(() => {
@@ -115,6 +149,7 @@ export function ShellProvider({
     () => ({
       userId,
       gyms,
+      cachedLinked,
       consent,
       entitlements: unavailable,
       gymTab: gymTabState(gymPilotEnabled, gyms),
@@ -123,7 +158,16 @@ export function ShellProvider({
       setCurrentGymId,
       refresh,
     }),
-    [userId, gyms, consent, gymPilotEnabled, getCurrentGymId, setCurrentGymId, refresh],
+    [
+      userId,
+      gyms,
+      cachedLinked,
+      consent,
+      gymPilotEnabled,
+      getCurrentGymId,
+      setCurrentGymId,
+      refresh,
+    ],
   );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

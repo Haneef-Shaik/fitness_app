@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import Constants from 'expo-constants';
 import { useMember } from '@/data/MemberProvider';
+import { clearLinkedGyms } from '@/data/gym-linked-cache';
 import { gymOperations } from '@/data/gym-outbox';
 import type { Profile } from '@/data/types';
 import { signOutAndForget } from '@/features/auth/session-actions';
@@ -70,8 +71,12 @@ export function SettingsScreen() {
     }
     setBusy(true);
     try {
-      // The next person on this phone gets no reminders for this account and finds no export zip.
-      await Promise.allSettled([cancelWorkoutReminders(), clearExportFiles()]);
+      // The next person on this phone gets no reminders for this account and finds no export zip, and no gym link is kept.
+      await Promise.allSettled([
+        cancelWorkoutReminders(),
+        clearExportFiles(),
+        clearLinkedGyms(store),
+      ]);
       await signOutAndForget(profile.id);
     } catch {
       setStatus(failedStatus(t('setSignOutFailed')));

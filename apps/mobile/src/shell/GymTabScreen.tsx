@@ -11,6 +11,8 @@ export function firstLinkedGym(access: GymAccess): string | null {
 
 export interface GymTabViewProps {
   readonly gyms: Source<GymAccess>;
+  /** The gym links kept on this phone, used only while there is no live answer (G19.app). */
+  readonly kept?: ReadonlyMap<string, string> | null | undefined;
   readonly onRetry: () => void;
   readonly onOpenCard: (gymId: string) => void;
   /** Opens the join screen: enter the invite code the gym sent (G18.app). */
@@ -21,7 +23,10 @@ export interface GymTabViewProps {
  * The member's Gym tab (PRD 19.1, DEC-01). Linked members open their gym card; unlinked members get Join gym
  * rather than an empty card, with one control: enter the invite code (the join screen, G18.app).
  */
-export function GymTabView({ gyms, onRetry, onOpenCard, onJoin }: GymTabViewProps) {
+export function GymTabView({ gyms, kept, onRetry, onOpenCard, onJoin }: GymTabViewProps) {
+  if (gyms.status !== 'ready' && kept && kept.size > 0) {
+    return <OpenCard gymId={[...kept.keys()].sort()[0]!} onOpenCard={onOpenCard} />;
+  }
   if (gyms.status === 'loading') {
     return (
       <Screen>
@@ -53,6 +58,16 @@ export function GymTabView({ gyms, onRetry, onOpenCard, onJoin }: GymTabViewProp
       </Screen>
     );
   }
+  return <OpenCard gymId={gymId} onOpenCard={onOpenCard} />;
+}
+
+function OpenCard({
+  gymId,
+  onOpenCard,
+}: {
+  readonly gymId: string;
+  readonly onOpenCard: (gymId: string) => void;
+}) {
   return (
     <Screen>
       <AppText variant="headline" accessibilityRole="header">
@@ -64,11 +79,12 @@ export function GymTabView({ gyms, onRetry, onOpenCard, onJoin }: GymTabViewProp
 }
 
 export function GymTabScreen() {
-  const { gyms, refresh } = useShell();
+  const { gyms, cachedLinked, refresh } = useShell();
   const router = useRouter();
   return (
     <GymTabView
       gyms={gyms}
+      kept={cachedLinked}
       onRetry={refresh}
       onOpenCard={(gymId) => router.push({ pathname: '/gym/[gymId]/card', params: { gymId } })}
       onJoin={() => router.push('/gym-join')}

@@ -8,6 +8,8 @@ import {
   type LocationBand,
 } from '@fitlog/domain';
 import { gymCheckin } from './gym-visits-api';
+import { clearCachedCard } from './gym-card-cache';
+import { forgetLinkedGym } from './gym-linked-cache';
 import type { MemberStore } from './member-store';
 
 // G19.app: a member's own check-in. It is a durable local record first (PRD 15.1: scan, durable local record, success or sync
@@ -139,6 +141,16 @@ function hintOf(error: unknown): CheckinHint {
   const hint = (error as { hint?: unknown } | null)?.hint;
   return CHECKIN_HINTS.find((known) => known !== 'other' && known === hint) ?? 'other';
 }
+/** The answers that mean this account is no longer the gym's linked member. */
+function isLinkGone(error: unknown): boolean {
+  const code = (error as { code?: unknown } | null)?.code;
+  return code === 'PT404' || code === '42501' || hintOf(error) === 'link_revoked';
+}
+/** Takes the gym's kept link and card off the phone; a failed removal only leaves what the next live answer replaces. */
+async function forgetGym(store: MemberStore, gymId: string): Promise<void> {
+  await forgetLinkedGym(store, gymId).catch(() => undefined);
+  await clearCachedCard(store, gymId).catch(() => undefined);
+}
 function isIdReused(error: unknown): boolean {
   return (error as { code?: unknown } | null)?.code === '22023';
 }
@@ -233,6 +245,7 @@ async function pass(store: MemberStore, now: () => number): Promise<boolean> {
         return false;
       }
       await settle(store, entry.id, { status: 'needs_attention', hint: hintOf(error) });
+      if (isLinkGone(error)) await forgetGym(store, entry.gymId);
     }
   }
   if (retried) return pass(store, now);

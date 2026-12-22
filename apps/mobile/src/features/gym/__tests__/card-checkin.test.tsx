@@ -6,6 +6,8 @@ import { createMemberStore } from '@/data/member-store';
 import { emptyMemberData, type LocalCache, type Profile } from '@/data/types';
 import { loadCachedCard, saveCachedCard } from '@/data/gym-card-cache';
 import { queueCheckin } from '@/data/gym-checkin-outbox';
+import { loadLinkedGyms, saveLinkedGyms } from '@/data/gym-linked-cache';
+import { markStartup } from '@/lib/startup-trace';
 import type { MyGymCard } from '@/data/gym-link-api';
 import { GymCardScreen } from '../GymCardScreen';
 
@@ -37,6 +39,7 @@ jest.mock('react-native-svg', () => {
     Path: Nothing,
   };
 });
+jest.mock('@/lib/startup-trace', () => ({ markStartup: jest.fn() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'fixed-reference-id' }));
 jest.mock('@/data/gym-visits-api', () => ({ gymCheckin: jest.fn(() => new Promise(() => {})) }));
 
@@ -271,5 +274,57 @@ describe('a visit is only called what it is', () => {
     await show();
     expect(screen.getByText(t('cardWaitingTitle'))).toBeOnTheScreen();
     expect(screen.getByText(new RegExp(t('visitStandingPending')))).toBeOnTheScreen();
+  });
+});
+
+// G19.app attempt 2: an offline cold start has no live gym answer, only the links kept on this phone.
+describe('with no live gym answer, on the links kept on this phone', () => {
+  const marked = () => jest.mocked(markStartup).mock.calls.map(([stage]) => stage);
+  const offline = (status: 'loading' | 'unavailable') => {
+    mockShell = { ...mockShell, gyms: { status }, cachedLinked: new Map([[GYM, MEMBER]]) };
+  };
+  beforeEach(() => jest.mocked(markStartup).mockReset());
+
+  it.each(['loading', 'unavailable'] as const)(
+    'access %s: the kept card and its Check in are on the screen',
+    async (status) => {
+      offline(status);
+      await saveCachedCard(mockStore, cachedCard, () => Date.parse('2026-12-21T05:00:00.000Z'));
+      mockRpc.mockRejectedValue(new Error('Network request failed'));
+      await show();
+      expect(screen.getByText(/Showing what this phone saved/)).toBeOnTheScreen();
+      expect(screen.getByText(t('cardCheckIn'))).toBeOnTheScreen();
+    },
+  );
+
+  it('logs gym-card-cached only when the card drawn is the kept one', async () => {
+    await saveCachedCard(mockStore, cachedCard, () => Date.parse('2026-12-21T05:00:00.000Z'));
+    mockRpc.mockReturnValue(new Promise(() => {}));
+    await show();
+    expect(marked()).toContain('gym-card-cached');
+  });
+
+  it('does not log gym-card-cached for a card the server has just sent', async () => {
+    mockRpc.mockResolvedValue({ data: serverCard(), error: null });
+    await show();
+    expect(marked()).toContain('gym-card-committed');
+    expect(marked()).not.toContain('gym-card-cached');
+  });
+
+  it.each(['PT404', '42501'])(
+    'a card read that says the account is not linked (%s) forgets the kept link too',
+    async (code) => {
+      await saveLinkedGyms(mockStore, new Map([[GYM, MEMBER]]));
+      mockRpc.mockResolvedValue({ data: null, error: { message: 'no', code } });
+      await show();
+      expect(loadLinkedGyms(mockStore)).toBeNull();
+    },
+  );
+
+  it('a card read that only failed to arrive keeps the link', async () => {
+    await saveLinkedGyms(mockStore, new Map([[GYM, MEMBER]]));
+    mockRpc.mockRejectedValue(new Error('Network request failed'));
+    await show();
+    expect(loadLinkedGyms(mockStore)).not.toBeNull();
   });
 });

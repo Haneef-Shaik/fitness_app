@@ -9,6 +9,8 @@ import {
   queueCheckin,
   syncCheckins,
 } from '../gym-checkin-outbox';
+import { saveCachedCard, loadCachedCard } from '../gym-card-cache';
+import { loadLinkedGyms, saveLinkedGyms } from '../gym-linked-cache';
 
 // G19.app: a member's own check-in is a durable local record first (PRD 15.1: scan, durable local record, success or sync status),
 // then sent. The original time survives any delay; a final refusal becomes Needs attention with a stable reason; and no
@@ -421,5 +423,44 @@ describe('a stored check-in that can no longer be built is not retried for ever'
       status: 'needs_attention',
       hint: 'invalid_input',
     });
+  });
+});
+
+// G19.app: a check-in the gym refuses because the link is gone also takes the kept link and card off the phone.
+describe('a refusal that says the link is gone', () => {
+  const card = {
+    gym: { id: GYM, name: 'Iron Works', timezone: 'Asia/Kolkata' },
+    memberNumber: 1,
+    memberName: 'Fixture',
+    permissions: { linkedSince: null, utilityMessages: true },
+    memberships: [],
+    receipts: [],
+    visits: [],
+    freezes: [],
+    balance: { duePaise: 0, creditPaise: 0 },
+  };
+  async function refused(code: string, hint: string) {
+    const { store } = fixture();
+    await saveCachedCard(store, card);
+    await saveLinkedGyms(store, new Map([[GYM, VISIT]]));
+    jest.mocked(gymCheckin).mockRejectedValue(refusal(code, hint));
+    await queueOne(store);
+    await syncCheckins(store, { now: () => Date.parse(T0) });
+    return store;
+  }
+
+  test.each([
+    ['42501', 'link_revoked'],
+    ['PT404', 'something_new'],
+  ])('%s (%s) removes both', async (code, hint) => {
+    const store = await refused(code, hint);
+    expect(loadLinkedGyms(store)).toBeNull();
+    expect(loadCachedCard(store, GYM)).toBeNull();
+  });
+
+  test('a refusal about the poster keeps both', async () => {
+    const store = await refused('PT422', 'poster_revoked');
+    expect(loadLinkedGyms(store)).not.toBeNull();
+    expect(loadCachedCard(store, GYM)).not.toBeNull();
   });
 });

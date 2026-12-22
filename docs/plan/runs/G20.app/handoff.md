@@ -4,7 +4,7 @@
 
 **Where it is.** Screen `apps/mobile/src/features/gym/screens/CallsScreen.tsx`, parts in `features/gym/calls/`, route `/gym/[gymId]/calls`, entry card on the gym Today screen. The outcome (O-14a) is a sheet on the same screen. No server, contract or migration change.
 
-**Order of work.** `a7182bc6` holds only failing tests (8 suites: 7 failed, most on missing modules; 9 failed tests, 24 passed). `c4d223f5` is the implementation. After the three reviews, `76f38a50` holds the failing tests for their findings (13 failed, 156 passed on `bd2e369c` plus those tests) and `71cdb977` the fixes. One test came after its code: "a day nobody marked reads as not checked" (`bd2e369c`); mutation `unmarked-day-reads-captured` shows it can fail. A few later tests (two presses before a redraw, and the test-only fixes for the AppState and focus mocks) landed with or just before the fixes; each guard they cover has a mutation.
+**Order of work.** `a7182bc6` holds only failing tests (8 suites: 7 failed, most on missing modules; 9 failed tests, 24 passed). `c4d223f5` is the implementation. After the three reviews, `76f38a50` holds the failing tests for their findings (13 failed, 156 passed on the `bd2e369c` code, measured before the two-presses test was added to that same commit) and `71cdb977` the fixes. One test came after its code: "a day nobody marked reads as not checked" (`bd2e369c`); mutation `unmarked-day-reads-captured` shows it can fail. A few later tests (two presses before a redraw, and the test-only fixes for the AppState and focus mocks) landed with or just before the fixes; each guard they cover has a mutation.
 
 ## Done when
 | Box | Met | Evidence |
@@ -22,7 +22,13 @@ No row written: AC11's last prover is G23, and AC13 does not list G20.app.
 | AC11 (app part: confidence and coverage reason explicit) | jest, this tree | pass | calls-screen "keeps higher and low confidence apart and explains each" | no |
 
 ## Gates
-See `docs/evidence/G20.app/gates.txt`.
+| Gate | Command | Result |
+|------|---------|--------|
+| Check | `pnpm check` (at `c7c6bcbd`) | exit 0: domain 326 pass; mobile 308 suites, 5529 tests; lines 91.32, branches 86.35; new code `features/gym/calls` lines 100, branches 95.09; floors unchanged |
+| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` (at `71cdb977`, before a format-only change) | exit 0 |
+| Backend | `pnpm backend:test` | not run: nothing under `supabase/`, `packages/domain/`, `scripts/backend/` or `apps/mobile/src/data/` changed |
+
+Result lines: `docs/evidence/G20.app/gates.txt`.
 
 ## Inherited and used
 | From | Claim | Held? |
@@ -42,7 +48,7 @@ Fixed after review (not re-reviewed by a sub-agent; covered by tests and mutatio
 Left:
 - low · no reviewer or test has seen the screen on a device: the three tab segments at 200% text and the sheet's scroll are pinned only by jest (no fixed heights, no line clamps).
 - low · a failed first load while offline is not separately tested (a refused first load is).
-- low · opt-out read when the list was read: a member who opts out while the list is open and in front keeps the buttons until a reload.
+- low · the opt-out is as fresh as the last successful read: a member who opts out while the list is open keeps the buttons until a reload, and when a refresh fails offline the last-read list stays up with its contact buttons until a read succeeds.
 - low · `calls/PagedList.tsx` keeps its page count only while its list is mounted; changing tab returns to 20.
 
 ## Left undone, and why
@@ -69,4 +75,5 @@ Left:
 
 ## Traps hit
 - `jest.spyOn(AppState, 'addEventListener').mockRestore()` leaves the preset's mock returning nothing and breaks every later test in the file; swap the function and put it back.
-- An empty `try`-free multi-edit script stops at the first text Prettier has reflowed; apply edits after formatting, one assertion per edit.
+- A multi-edit script stops at the first text Prettier has reflowed, leaving the earlier edits applied; check what landed before re-running.
+- `pnpm check` stops at the format step before any test runs, and a command that ends in `tail` reports exit 0 for it; record the check's own exit code.

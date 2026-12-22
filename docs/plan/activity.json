@@ -3113,5 +3113,17 @@
     "by": "session:implementer",
     "at": "2026-12-22T20:07:08.842Z",
     "id": "a-1797970028842-gao1pc"
+  },
+  {
+    "kind": "update",
+    "goal": "G19.app",
+    "from": "in review",
+    "to": "claimed",
+    "who": "implementer",
+    "ref": "plan/g19-app-visits",
+    "note": "attempt 2: verifier failed box 2 (cold start); fix loadGym wait, member-only linked-gym map, harness reference",
+    "by": "session:implementer",
+    "at": "2026-12-22T20:25:31.951Z",
+    "id": "a-1797971131951-svu26u"
   }
 ]

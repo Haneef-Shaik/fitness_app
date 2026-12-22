@@ -1,8 +1,4 @@
-import {
-  ALERT_DISPOSITIONS,
-  alertCommandSchema,
-  alertOutcomeRefusal,
-} from '@fitlog/domain';
+import { ALERT_DISPOSITIONS, alertCommandSchema, alertOutcomeRefusal } from '@fitlog/domain';
 import {
   EMPTY_DRAFT,
   EVIDENCE,

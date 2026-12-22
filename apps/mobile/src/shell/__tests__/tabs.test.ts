@@ -91,6 +91,7 @@ describe('tabsFor: staff shell (PRD 19.1)', () => {
       'report.view',
       'programme.offer',
       'membership.approve',
+      'retention.follow_up',
     ] as const) {
       expect(frontDesk).not.toContain(restricted);
     }
@@ -174,6 +175,7 @@ describe('staff action matrix (PRD 9, permission matrix), row by row', () => {
     ['programme.offer', true, true, false],
     ['challenge.setup', true, true, false],
     ['challenge.attendance', true, true, true],
+    ['retention.follow_up', true, true, false],
   ];
 
   it.each(rows)('%s: owner %s, manager %s, front desk %s', (action, owner, manager, frontDesk) => {

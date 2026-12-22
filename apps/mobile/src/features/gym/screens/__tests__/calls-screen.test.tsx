@@ -2,9 +2,10 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { GYM_ID, mockPush, resetScreenState, setRole, show } from './harness';
 import * as Linking from 'expo-linking';
 import { callsSchema, type RetentionAlert, type RetentionCalls } from '@fitlog/domain';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Text as RNText } from 'react-native';
 import { t, tf, formatDate } from '@/lib/i18n';
 import { renderKit, schemes } from '@/ui/__tests__/kit-harness';
+import { iconFontFile } from '@/theme/tokens';
 import { CallsScreen } from '../CallsScreen';
 import { GymTodayScreen } from '../../GymTodayScreen';
 
@@ -67,7 +68,13 @@ function fixture(over: Partial<RetentionCalls> = {}): RetentionCalls {
       ],
     },
     overdueRenewals: [
-      { memberId: SUNIL, membershipId: id(201), lastIncluded: '2026-12-19', daysOverdue: 4, contactAllowed: true },
+      {
+        memberId: SUNIL,
+        membershipId: id(201),
+        lastIncluded: '2026-12-19',
+        daysOverdue: 4,
+        contactAllowed: true,
+      },
     ],
     absenceHigh: [alert()],
     absenceLow: [
@@ -161,9 +168,12 @@ const checked = (name: string) =>
   screen.getByRole('radio', { name }).props.accessibilityState.checked as boolean;
 const callButton = (name: string) => tf('gymCallsCall', { name });
 const chatButton = (name: string) => tf('gymCallsChat', { name });
-const tab = async (key: 'gymCallsTabRenewals' | 'gymCallsTabDrifting' | 'gymCallsTabPraise', count: number) =>
-  radio(tf(key, { count }));
-const drifting = () => tab('gymCallsTabDrifting', mockCalls.absenceHigh.length + mockCalls.absenceLow.length);
+const tab = async (
+  key: 'gymCallsTabRenewals' | 'gymCallsTabDrifting' | 'gymCallsTabPraise',
+  count: number,
+) => radio(tf(key, { count }));
+const drifting = () =>
+  tab('gymCallsTabDrifting', mockCalls.absenceHigh.length + mockCalls.absenceLow.length);
 const praise = () => tab('gymCallsTabPraise', mockCalls.praise.length);
 const everyText = () => JSON.stringify(screen.toJSON());
 
@@ -183,7 +193,9 @@ describe("the lists on today's calls", () => {
     expect(screen.getByText(tf('gymCallsToFollowUp', { count: 3 }))).toBeTruthy();
     expect(checked(tf('gymCallsTabRenewals', { count: 1 }))).toBe(true);
     expect(screen.getByText('Sunil Rao')).toBeTruthy();
-    expect(screen.getByText(tf('gymCallsTermEnded', { date: formatDate('2026-12-19'), days: 4 }))).toBeTruthy();
+    expect(
+      screen.getByText(tf('gymCallsTermEnded', { date: formatDate('2026-12-19'), days: 4 })),
+    ).toBeTruthy();
   });
 
   it('starts on the first list that has someone', async () => {
@@ -202,18 +214,33 @@ describe("the lists on today's calls", () => {
     expect(screen.getByText(t('gymCallsReason_capture_unknown'), { exact: false })).toBeTruthy();
     expect(
       screen.getByText(
-        tf('gymCallsGaps', { dates: `${formatDate('2026-12-18', 'dayMonth')}, ${formatDate('2026-12-22', 'dayMonth')}` }),
+        tf('gymCallsGaps', {
+          dates: `${formatDate('2026-12-18', 'dayMonth')}, ${formatDate('2026-12-22', 'dayMonth')}`,
+        }),
       ),
     ).toBeTruthy();
-    const interval = tf('gymCallsNoVisit', { from: formatDate('2026-12-10'), to: formatDate('2026-12-22') });
+    const interval = tf('gymCallsNoVisit', {
+      from: formatDate('2026-12-10'),
+      to: formatDate('2026-12-22'),
+    });
     expect(screen.getAllByText(interval)).toHaveLength(2);
   });
 
   it('says which praise it is', async () => {
     mockCalls = fixture({
       praise: [
-        alert({ id: ALERT_PRAISE, rule: 'praise_streak', confidence: 'not_applicable', milestone: 8 }),
-        alert({ id: id(104), memberId: SUNIL, rule: 'praise_weekly', confidence: 'not_applicable' }),
+        alert({
+          id: ALERT_PRAISE,
+          rule: 'praise_streak',
+          confidence: 'not_applicable',
+          milestone: 8,
+        }),
+        alert({
+          id: id(104),
+          memberId: SUNIL,
+          rule: 'praise_weekly',
+          confidence: 'not_applicable',
+        }),
       ],
     });
     await show(<CallsScreen />);
@@ -234,7 +261,13 @@ describe("the lists on today's calls", () => {
   it('keeps a member who is not on the register visible with no contact', async () => {
     mockCalls = fixture({
       overdueRenewals: [
-        { memberId: id(77), membershipId: id(202), lastIncluded: '2026-12-19', daysOverdue: 4, contactAllowed: true },
+        {
+          memberId: id(77),
+          membershipId: id(202),
+          lastIncluded: '2026-12-19',
+          daysOverdue: 4,
+          contactAllowed: true,
+        },
       ],
     });
     await show(<CallsScreen />);
@@ -340,7 +373,13 @@ describe('a member who turned off gym messages is listed with no contact action'
   it('on an overdue renewal', async () => {
     mockCalls = fixture({
       overdueRenewals: [
-        { memberId: OPTED, membershipId: id(205), lastIncluded: '2026-12-19', daysOverdue: 4, contactAllowed: false },
+        {
+          memberId: OPTED,
+          membershipId: id(205),
+          lastIncluded: '2026-12-19',
+          daysOverdue: 4,
+          contactAllowed: false,
+        },
       ],
       absenceHigh: [],
       absenceLow: [],
@@ -354,10 +393,18 @@ describe('a member who turned off gym messages is listed with no contact action'
     const one = alert({
       memberId: OPTED,
       contactAllowed: false,
-      ...(list === 'praise' ? { rule: 'praise_weekly' as const, confidence: 'not_applicable' as const } : {}),
+      ...(list === 'praise'
+        ? { rule: 'praise_weekly' as const, confidence: 'not_applicable' as const }
+        : {}),
       ...(list === 'absenceLow' ? { confidence: 'low' as const } : {}),
     });
-    mockCalls = fixture({ overdueRenewals: [], absenceHigh: [], absenceLow: [], praise: [], [list]: [one] });
+    mockCalls = fixture({
+      overdueRenewals: [],
+      absenceHigh: [],
+      absenceLow: [],
+      praise: [],
+      [list]: [one],
+    });
     await show(<CallsScreen />);
     noContact();
   });
@@ -365,7 +412,13 @@ describe('a member who turned off gym messages is listed with no contact action'
   it('says when there is no number to dial', async () => {
     mockCalls = fixture({
       overdueRenewals: [
-        { memberId: NOPHONE, membershipId: id(206), lastIncluded: '2026-12-19', daysOverdue: 4, contactAllowed: true },
+        {
+          memberId: NOPHONE,
+          membershipId: id(206),
+          lastIncluded: '2026-12-19',
+          daysOverdue: 4,
+          contactAllowed: true,
+        },
       ],
     });
     await show(<CallsScreen />);
@@ -399,8 +452,12 @@ describe('unknown evidence never reads as a confirmed absence', () => {
     });
     await show(<CallsScreen />);
     await drifting();
-    expect(screen.getByText(tf('gymCallsLatestContact', { value: t('gymCallsDisp_plans_to_return') }))).toBeTruthy();
-    expect(screen.getByText(tf('gymCallsLatestEvidence', { value: t('gymCallsVer_unknown') }))).toBeTruthy();
+    expect(
+      screen.getByText(tf('gymCallsLatestContact', { value: t('gymCallsDisp_plans_to_return') })),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(tf('gymCallsLatestEvidence', { value: t('gymCallsVer_unknown') })),
+    ).toBeTruthy();
     expect(everyText()).not.toContain(t('gymCallsVer_verified_absence'));
   });
 
@@ -410,28 +467,42 @@ describe('unknown evidence never reads as a confirmed absence', () => {
     await press(t('gymCallsLog'));
     expect(checked(t('gymCallsEvidence_unknown'))).toBe(true);
     expect(checked(t('gymCallsDisp_contacted'))).toBe(false);
-    expect(screen.getByRole('button', { name: t('gymCallsSave') }).props.accessibilityState.disabled).toBe(true);
+    expect(
+      screen.getByRole('button', { name: t('gymCallsSave') }).props.accessibilityState.disabled,
+    ).toBe(true);
     await press(t('gymCallsSave'));
     expect(mockCommands).toEqual([]);
     expect(
-      screen.getByText(tf('gymCallsEvidenceQuestion', { from: formatDate('2026-12-10'), to: formatDate('2026-12-22') })),
+      screen.getByText(
+        tf('gymCallsEvidenceQuestion', {
+          from: formatDate('2026-12-10'),
+          to: formatDate('2026-12-22'),
+        }),
+      ),
     ).toBeTruthy();
   });
 
-  it.each(['contacted', 'no_response', 'renewed', 'wrong_number', 'declined', 'plans_to_return'] as const)(
-    'choosing %s sends the contact result with Unknown evidence',
-    async (disposition) => {
-      await show(<CallsScreen />);
-      await drifting();
-      await press(t('gymCallsLog'));
-      await radio(t(`gymCallsDisp_${disposition}`));
-      expect(checked(t('gymCallsEvidence_unknown'))).toBe(true);
-      await press(t('gymCallsSave'));
-      expect(mockCommands.map((c) => [c.kind, c.payload])).toEqual([
-        ['alert.outcome', { alertId: ALERT_HIGH, disposition, verification: 'unknown', basis: 'none' }],
-      ]);
-    },
-  );
+  it.each([
+    'contacted',
+    'no_response',
+    'renewed',
+    'wrong_number',
+    'declined',
+    'plans_to_return',
+  ] as const)('choosing %s sends the contact result with Unknown evidence', async (disposition) => {
+    await show(<CallsScreen />);
+    await drifting();
+    await press(t('gymCallsLog'));
+    await radio(t(`gymCallsDisp_${disposition}`));
+    expect(checked(t('gymCallsEvidence_unknown'))).toBe(true);
+    await press(t('gymCallsSave'));
+    expect(mockCommands.map((c) => [c.kind, c.payload])).toEqual([
+      [
+        'alert.outcome',
+        { alertId: ALERT_HIGH, disposition, verification: 'unknown', basis: 'none' },
+      ],
+    ]);
+  });
 
   it('sends a verified absence only when the person chose it with its evidence', async () => {
     await show(<CallsScreen />);
@@ -464,7 +535,7 @@ describe('unknown evidence never reads as a confirmed absence', () => {
   it('offers capture evidence only for a period that was fully captured', async () => {
     await show(<CallsScreen />);
     await drifting();
-    await press(t('gymCallsLog', ), 1);
+    await press(t('gymCallsLog'), 1);
     expect(screen.queryByRole('radio', { name: t('gymCallsEvidence_absence_capture') })).toBeNull();
     await press(t('gymCallsSheetClose'));
     await press(t('gymCallsLog'), 0);
@@ -484,14 +555,19 @@ describe('unknown evidence never reads as a confirmed absence', () => {
     await show(<CallsScreen />);
     await drifting();
     await press(t('gymCallsCloseAlert'));
-    expect(mockCommands.map((c) => [c.kind, c.payload])).toEqual([['alert.resolve', { alertId: ALERT_HIGH }]]);
+    expect(mockCommands.map((c) => [c.kind, c.payload])).toEqual([
+      ['alert.resolve', { alertId: ALERT_HIGH }],
+    ]);
   });
 
   it('snooze sends seven days', async () => {
     await show(<CallsScreen />);
     await drifting();
     await press(t('gymCallsSnooze'));
-    expect(mockCommands[0]).toMatchObject({ kind: 'alert.snooze', payload: { alertId: ALERT_HIGH, days: 7 } });
+    expect(mockCommands[0]).toMatchObject({
+      kind: 'alert.snooze',
+      payload: { alertId: ALERT_HIGH, days: 7 },
+    });
   });
 });
 
@@ -550,7 +626,9 @@ describe('capture days', () => {
       ['coverage.mark', { date: '2026-12-22', state: 'complete' }],
     ]);
     expect(
-      screen.queryByRole('button', { name: tf('gymCallsMarkComplete', { date: formatDate('2026-12-21', 'dayMonth') }) }),
+      screen.queryByRole('button', {
+        name: tf('gymCallsMarkComplete', { date: formatDate('2026-12-21', 'dayMonth') }),
+      }),
     ).toBeNull();
   });
 
@@ -562,7 +640,9 @@ describe('capture days', () => {
   });
 
   it('is absent for a gym that records app check-ins only', async () => {
-    mockCalls = fixture({ coverage: { mode: 'partial', days: [{ date: '2026-12-22', state: null }] } });
+    mockCalls = fixture({
+      coverage: { mode: 'partial', days: [{ date: '2026-12-22', state: null }] },
+    });
     await show(<CallsScreen />);
     await drifting();
     expect(screen.queryByText(t('gymCallsCoverageTitle'))).toBeNull();
@@ -574,7 +654,10 @@ describe('the Today entry', () => {
     setRole(role);
     await show(<GymTodayScreen />);
     await press(t('gymCallsEntry'));
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/gym/[gymId]/calls', params: { gymId: GYM_ID } });
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/gym/[gymId]/calls',
+      params: { gymId: GYM_ID },
+    });
   });
 
   it('front desk does not', async () => {
@@ -597,14 +680,21 @@ describe('themes, Hindi, large text and Reduce Motion', () => {
     expect(t('gymCallsTitle', 'hi')).not.toBe(t('gymCallsTitle', 'en'));
   });
 
-  it.each(schemes)('at 200 percent text with Reduce Motion no text is clipped to one line (%s)', async (scheme) => {
-    await renderKit(<CallsScreen />, { scheme, fontScale: 2, reduced: true });
-    await act(async () => {});
-    for (const node of screen.root.findAll((n) => typeof n.type === 'string' && n.type === 'Text')) {
-      expect(node.props.numberOfLines).toBeUndefined();
-      const style = StyleSheet.flatten(node.props.style) as { height?: number } | undefined;
-      expect(style?.height).toBeUndefined();
-    }
-    expect(screen.getByRole('button', { name: callButton('Sunil Rao') })).toBeTruthy();
-  });
+  it.each(schemes)(
+    'at 200 percent text with Reduce Motion no text is clipped to one line (%s)',
+    async (scheme) => {
+      await renderKit(<CallsScreen />, { scheme, fontScale: 2, reduced: true });
+      await act(async () => {});
+      // Icons are glyphs of a fixed size that do not grow with text (ui/Icon.tsx); every line of words must be free to grow.
+      const words = screen
+        .UNSAFE_getAllByType(RNText)
+        .filter((node) => StyleSheet.flatten(node.props.style)?.fontFamily !== iconFontFile);
+      expect(words.length).toBeGreaterThan(5);
+      for (const node of words) {
+        expect(node.props.numberOfLines).toBeUndefined();
+        expect(StyleSheet.flatten(node.props.style)?.height).toBeUndefined();
+      }
+      expect(screen.getByRole('button', { name: callButton('Sunil Rao') })).toBeTruthy();
+    },
+  );
 });

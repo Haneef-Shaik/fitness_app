@@ -41,12 +41,20 @@ describe('contactTargets: the contact actions a member may be offered', () => {
     ]);
   });
 
-  it.each([null, undefined, '', '  ', '12345', 'call me', '+91 98765 43210 ext 2', '1'.repeat(16), '*123#', '+9198765;43210'])(
-    'offers nothing for %p',
-    (phone) => {
-      expect(contactTargets({ contactAllowed: true, phone })).toEqual([]);
-    },
-  );
+  it.each([
+    null,
+    undefined,
+    '',
+    '  ',
+    '12345',
+    'call me',
+    '+91 98765 43210 ext 2',
+    '1'.repeat(16),
+    '*123#',
+    '+9198765;43210',
+  ])('offers nothing for %p', (phone) => {
+    expect(contactTargets({ contactAllowed: true, phone })).toEqual([]);
+  });
 
   it('never opens anything by being asked what may be offered', () => {
     contactTargets({ contactAllowed: true, phone: '+919876543210' });
@@ -62,6 +70,8 @@ describe('openContact', () => {
 
   it('says false when no app can open it, without throwing', async () => {
     jest.mocked(Linking.openURL).mockRejectedValueOnce(new Error('No Activity found'));
-    await expect(openContact({ channel: 'chat', url: 'https://wa.me/919876543210' })).resolves.toBe(false);
+    await expect(openContact({ channel: 'chat', url: 'https://wa.me/919876543210' })).resolves.toBe(
+      false,
+    );
   });
 });

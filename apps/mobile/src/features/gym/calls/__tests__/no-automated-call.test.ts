@@ -40,7 +40,9 @@ function files(path: string): string[] {
       : files(join(path, name)),
   );
 }
-const sources = SHIPPED.flatMap(files).filter((f) => /\.(ts|tsx|js|mjs|cjs|json|sql|kt|swift|xml)$/.test(f));
+const sources = SHIPPED.flatMap(files).filter((f) =>
+  /\.(ts|tsx|js|mjs|cjs|json|sql|kt|swift|xml)$/.test(f),
+);
 const read = (file: string) => readFileSync(join(ROOT, file), 'utf8');
 const matching = (pattern: RegExp) => sources.filter((file) => pattern.test(read(file)));
 

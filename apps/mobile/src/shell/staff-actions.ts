@@ -44,6 +44,8 @@ const ACTION_ROLES = {
   'programme.offer': ['owner', 'manager'],
   'challenge.setup': ['owner', 'manager'],
   'challenge.attendance': ['owner', 'manager', 'front_desk'],
+  // Today's calls, call outcomes, snoozes and capture-day marks (PRD 9 retention outcomes): never the front desk.
+  'retention.follow_up': ['owner', 'manager'],
 } as const satisfies Record<string, readonly StaffRole[]>;
 
 export type StaffAction = keyof typeof ACTION_ROLES;

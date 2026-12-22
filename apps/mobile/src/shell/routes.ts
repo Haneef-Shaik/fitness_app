@@ -165,6 +165,8 @@ export const ROUTES: readonly RouteRule[] = [
   staff('/gym/[gymId]/renew', 'membership.renew'),
   staff('/gym/[gymId]/correction', 'charge.reverse'),
   staff('/gym/[gymId]/reconcile', 'payment.record'),
+  // G20.app: O-14, today's calls and follow-up outcomes.
+  staff('/gym/[gymId]/calls', 'retention.follow_up'),
   { pattern: '/gym/[gymId]/card', scope: 'gym-linked' },
   // G18.app: N-05, a linked member's own gym permissions. Never a staff route, and it names no staff action.
   { pattern: '/gym/[gymId]/permissions', scope: 'gym-linked' },

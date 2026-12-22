@@ -87,7 +87,8 @@ const gym = define({
 const joinGym: ShellTab = { ...gym, labelKey: 'joinGym' };
 
 const STAFF_TABS: readonly TabDefinition[] = [
-  TODAY,
+  // Today carries the calls entry (G20.app); `tabsFor` drops it for a role the matrix withholds it from.
+  { ...TODAY, actions: ['retention.follow_up'] },
   {
     id: 'members',
     labelKey: 'members',

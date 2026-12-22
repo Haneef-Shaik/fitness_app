@@ -1850,6 +1850,7 @@ friends.
 **Outcome.** The gym MVP (owner, manager, front desk and member gym) runs in five signed India gyms,
 with complete English and Hindi, clear operational permissions, and no trainer or private-health
 sharing.
+From G20.api (added 23 Dec 2026): call the renewal and alert sweeps once per gym; defer a reminder with a stale end date before judging it frozen; re-plan reminders voided by a renewal that was later cancelled; and settle how gym join, opt-out and linking verify a phone now that phone sign-in is removed.
 
 **PRD.** §§23, 25, 26.2; every G row; NF-02–NF-04; DEC-03, DEC-04, DEC-05, DEC-13; PD-02, PD-03,
 PD-04, PD-07, PD-08.

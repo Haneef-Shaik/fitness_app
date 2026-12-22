@@ -1,0 +1,27 @@
+not ok - a member registers this phone once, and only a valid token on a known platform is accepted
+  Expected values to be strictly deep-equal:
+not ok - an account keeps at most its ten newest phones
+  The expression evaluated to a falsy value:
+not ok - the token is readable by no other account, no gym staff and no anonymous caller: only the server worker receives it
+  gym owner calls push_claim_v1: HTTP 200 {"code":null,"message":null}
+not ok - signing out removes the token, on this phone or on the others, and an ended sign-in cannot register
+  Expected values to be strictly equal:
+not ok - asking to delete the account removes its tokens and pending pushes at once
+  Expected values to be strictly equal:
+not ok - a phone that changes account takes nothing with it: the old account's queued pushes are not sent to it
+  Expected values to be strictly deep-equal:
+not ok - one delivery per registered phone is queued with a notice, and none without a phone: the inbox still lists and marks it
+  Expected values to be strictly deep-equal:
+not ok - no push carries a name, meal text, body value or note: the real claim and adapter build generic copy and a destination only
+  Expected values to be strictly deep-equal:
+not ok - a dead token is removed, from the ticket or from the receipt, and no other answer removes one
+  Expected values to be strictly deep-equal:
+not ok - a failed send is retried after 1, 5 and 30 minutes and given up after four attempts, keeping the token
+  attempt 1 is claimed
+not ok - a lost worker loses its claim after five minutes, an old push expires unsent and an inactive account gets none
+  Cannot read properties of undefined (reading 'deliveryId')
+not ok - the deployed function refuses members and, without push credentials, claims nothing and says so
+  a member
+
+12 of 12 push checks failed: a member registers this phone once, and only a valid token on a known platform is accepted; an account keeps at most its ten newest phones; the token is readable by no other account, no gym staff and no anonymous caller: only the server worker receives it; signing out removes the token, on this phone or on the others, and an ended sign-in cannot register; asking to delete the account removes its tokens and pending pushes at once; a phone that changes account takes nothing with it: the old account's queued pushes are not sent to it; one delivery per registered phone is queued with a notice, and none without a phone: the inbox still lists and marks it; no push carries a name, meal text, body value or note: the real claim and adapter build generic copy and a destination only; a dead token is removed, from the ticket or from the receipt, and no other answer removes one; a failed send is retried after 1, 5 and 30 minutes and given up after four attempts, keeping the token; a lost worker loses its claim after five minutes, an old push expires unsent and an inactive account gets none; the deployed function refuses members and, without push credentials, claims nothing and says so
+Fixture cleanup needs attention: foods (HTTP 409 {"code":"23503","message":"update or delete on table \"foods\" violates foreign key constraint \"food_revisions_food_id_fkey\" on table \"food_revisions\""}); account fedeb62d-200b-4cf2-aead-755a9c529244 (HTTP 500 {"code":"23503","message":"update or delete on table \"profiles\" violates foreign key constraint \"foods_owner_id_fkey\" on table \"foods\""})

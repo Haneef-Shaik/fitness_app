@@ -73,5 +73,13 @@ export async function syncPushDevice(deps: PushDeps = pushDeps()): Promise<PushO
   return 'registered';
 }
 
-// Skeleton (red).
-export async function releasePushDevice(_deps: PushDeps = pushDeps()): Promise<void> {}
+/**
+ * Sign-out. The server removes the registration with the sign-in, but a sign-out that cannot reach the server still ends on
+ * the phone (auth-js drops the local session), so the phone also stops receiving on its own side: the record is removed if the
+ * server answers, and the device is unregistered for notifications either way. Never throws: sign-out must go on.
+ */
+export async function releasePushDevice(deps: PushDeps = pushDeps()): Promise<void> {
+  if (!deps.enabled || (deps.platform !== 'android' && deps.platform !== 'ios')) return;
+  await deps.port.unregister().catch(() => undefined);
+  await deps.api.unregisterForNotificationsAsync().catch(() => undefined);
+}

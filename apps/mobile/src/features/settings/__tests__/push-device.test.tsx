@@ -140,7 +140,7 @@ describe('signing out', () => {
 
   it('the app’s sign-out releases the phone', async () => {
     process.env.EXPO_PUBLIC_PUSH_ENABLED = '1';
-    await signOutAndForget('member-1').catch(() => undefined);
+    await signOutAndForget('70000000-0000-4000-8000-000000000009');
     expect(mockDeviceUnregister).toHaveBeenCalledTimes(1);
     expect(mockRpc).toHaveBeenCalledWith('push_device_unregister_v1');
     delete process.env.EXPO_PUBLIC_PUSH_ENABLED;

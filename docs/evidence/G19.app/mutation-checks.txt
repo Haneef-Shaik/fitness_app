@@ -149,3 +149,21 @@ MUTATION: a review of the other decision reuses the operation id
     ● reviewing a time (owner and manager only) › the same decision retried keeps its operation id, and the other decision is a new command
 
 Note: assertRosterFresh is called twice (markVisit and queueGymCommand): removing both is caught by the 24 h and no-roster tests, removing either alone is caught by its own test (mark-visit.test.ts and the new gym-outbox.test.ts test).
+
+== attempt 2: kept gym links and the gym gate (each mutation applied, the named test run, the file restored) ==
+KILLED card screen waits for the gym again -> GymScreenGate: what a member screen does not wait for › the card screen shows while the gym has not loaded, and no load is started for it
+KILLED kept links beat a live answer -> GymScreenGate: what a member screen does not wait for › a live answer without the link wins over anything kept
+KILLED no account check -> a copy saved by another account is refused
+KILLED no maximum age -> the maximum age: exactly 7 days is still read, one millisecond more is not
+KILLED no clock check -> a clock set back more than five minutes before the save is not trusted
+KILLED roles accepted in the copy -> a role, or any key nobody named, makes the copy unreadable
+KILLED kept link opens staff routes -> links kept on this phone (offline cold start) › /gym/[gymId]/today stays closed on the kept links alone
+KILLED kept link beats a live answer in the gate -> links kept on this phone (offline cold start) › a live answer wins: without the link the route is denied whatever was kept
+KILLED auth refusal keeps the copy -> an answer that refuses the session ({ status: 401 }) removes what was kept and offers nothing
+KILLED kept links published as ready -> offline, the access stays unavailable (never ready) and the kept links are offered beside it
+KILLED live answer not kept -> keeps the links of a live answer, and offers none while the live answer is there
+KILLED leaving keeps the link -> the links kept on this phone (G19.app) › leaving the gym forgets the kept link
+KILLED card refusal keeps the link -> with no live gym answer, on the links kept on this phone › a card read that says the account is not linked (PT404) forgets the kept link too
+KILLED check-in refusal keeps the link -> a refusal that says the link is gone › 42501 (link_revoked) removes both
+KILLED sign-out keeps the link -> SettingsScreen (K-01) › signs out and forgets this account when everything is synced
+KILLED cached mark on every card -> with no live gym answer, on the links kept on this phone › does not log gym-card-cached for a card the server has just sent

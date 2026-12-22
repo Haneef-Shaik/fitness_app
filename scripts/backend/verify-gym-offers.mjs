@@ -1060,12 +1060,14 @@ export async function suite({ h, check, options }) {
           await sources(h, raw),
         ])
           assert.equal(out.status, 403, brief(out));
-        for (const name of ['my_gym_offers_v1', 'gym_offer_accept_v1', 'my_programme_sources_v1'])
-          assert.equal(
-            (await h.rpc(name, { p_offer: aliceOffer, p_gym: null }, undefined)).ok,
-            false,
-            `${name} answers a caller with no session`,
-          );
+        for (const [name, args] of [
+          ['my_gym_offers_v1', { p_gym: null }],
+          ['gym_offer_accept_v1', { p_offer: aliceOffer }],
+          ['my_programme_sources_v1', {}],
+        ]) {
+          const out = await h.rpc(name, args, undefined);
+          assert.equal(out.status, 401, `${name} answers a caller with no session: ${brief(out)}`);
+        }
       },
     );
 

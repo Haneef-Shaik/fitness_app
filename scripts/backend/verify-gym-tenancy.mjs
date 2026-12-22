@@ -979,13 +979,17 @@ export async function suite({ h, check, target, options }) {
         const functions = db.psql([
           '-At',
           '-c',
-          "select n.nspname||'.'||p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','private') and p.proname ~ '^(gym_|freeze_|job_|assert_gym|guard_gym)' and p.prosrc ~* 'public\\.(body_entries|goals|workout_sessions|performed_sets|workout_revisions|meal_items|nutrition_targets|schedule_occurrences|programme_schedules|programmes|mutation_outcomes|foods|exercises|consent_events)\\y'",
+          "select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','private') and p.proname ~ '^(gym_|freeze_|job_|assert_gym|guard_gym)' and p.prosrc ~* 'public\\.(body_entries|goals|workout_sessions|performed_sets|workout_revisions|meal_items|nutrition_targets|schedule_occurrences|programme_schedules|programmes|mutation_outcomes|foods|exercises|consent_events)\\y'",
         ]);
         assert.equal(functions.status, 0, psqlFailure(functions));
         // G21.api: two functions are named in the allow-list, each for a reason that verify-gym-offer-privacy.mjs and its mutation
         // checks pin down. gym_template_rx reads only catalogue exercises (owner_id is null), never a member's rows; gym_offer_accept
         // is the MEMBER's own acceptance, writing the one private copy into that member's own programmes, and no staff route reaches it.
-        const G21_ALLOWED = new Set(['private.gym_template_rx', 'private.gym_offer_accept']);
+        // Pinned by full signature: another function of the same name (an overload) is not exempt.
+        const G21_ALLOWED = new Set([
+          'private.gym_template_rx(jsonb)',
+          'private.gym_offer_accept(uuid)',
+        ]);
         const unexpected = functions.stdout
           .split('\n')
           .map((line) => line.trim())

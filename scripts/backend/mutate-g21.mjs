@@ -68,7 +68,6 @@ const OFFBOARDED = 'AC26: the copy survives gym offboarding';
 const UNLINKED = 'unlinking withdraws';
 const DEFENCE = 'a pending offer is not accepted for an archived register row';
 const GUARDS = 'database guards:';
-const STAFF_WRITES = 'AC09: staff cannot record or change measurements';
 const REGISTRY = 'MB-7 registry';
 const STATUS_ONLY = 'AC26 gym sees status only';
 const STAFF_READS = 'every staff role, a stranger and another gym';
@@ -667,13 +666,16 @@ export const MUTATIONS = [
     'drop policy g21_staff_peek on public.workout_sessions',
     "staff cannot read a member's workouts",
   ),
-  ddl(
-    'staff-insert-policy-on-body-entries',
-    'privacy',
-    STAFF_WRITES,
-    'grant insert on public.body_entries to authenticated; create policy g21_staff_write on public.body_entries for insert to authenticated with check (exists(select 1 from public.gym_roles r where r.user_id=(select auth.uid()) and r.revoked_at is null))',
-    'drop policy g21_staff_write on public.body_entries; revoke insert on public.body_entries from authenticated',
-    "staff cannot record a member's measurement",
+  // A leaked direct-write grant with a staff insert policy, one for each personal table a staff role might try to write.
+  ...['body_entries', 'goals', 'progress_photos', 'workout_sessions'].map((table) =>
+    ddl(
+      `staff-insert-policy-on-${table.replaceAll('_', '-')}`,
+      'privacy',
+      `AC09: staff cannot write ${table} for a member by a direct table insert`,
+      `grant insert on public.${table} to authenticated; create policy g21_staff_write on public.${table} for insert to authenticated with check (exists(select 1 from public.gym_roles r where r.user_id=(select auth.uid()) and r.revoked_at is null))`,
+      `drop policy g21_staff_write on public.${table}; revoke insert on public.${table} from authenticated`,
+      `staff cannot write ${table} for a member`,
+    ),
   ),
   ddl(
     'trainer-role-allowed',
@@ -732,7 +734,8 @@ const FINGERPRINT = `select md5(coalesce(string_agg(x,E'\\n' order by x),'')) fr
  union all select 'constraint '||conrelid::regclass::text||conname||pg_get_constraintdef(oid) from pg_constraint where conrelid::regclass::text ~ '^(private\\.gym_programme_|public\\.gym_roles|public\\.gym_staff_invites)'
  union all select 'index '||indexrelid::regclass::text||pg_get_indexdef(indexrelid) from pg_index where indrelid::regclass::text ~ '^private\\.gym_programme_'
  union all select 'relation '||c.oid::regclass::text||c.relrowsecurity::text||coalesce(c.relacl::text,'') from pg_class c where c.relnamespace='private'::regnamespace and c.relkind='r' and c.relname ~ '^gym_programme_'
- union all select 'policy '||schemaname||'.'||tablename||policyname||coalesce(qual,'') from pg_policies where tablename ~ '^(gym_programme_|programmes$|workout_sessions$|body_entries$|goals$)'
+ union all select 'policy '||schemaname||'.'||tablename||policyname||coalesce(qual,'') from pg_policies where tablename ~ '^(gym_programme_|programmes$|workout_sessions$|body_entries$|goals$|progress_photos$)'
+ union all select 'personal relation '||c.oid::regclass::text||c.relrowsecurity::text||coalesce(c.relacl::text,'') from pg_class c where c.relnamespace='public'::regnamespace and c.relname in ('body_entries','goals','progress_photos','workout_sessions')
  union all select 'registry '||entity||relation||disposition||erase from private.personal_entities where entity ~ '^gym_programme_'
 ) s`;
 

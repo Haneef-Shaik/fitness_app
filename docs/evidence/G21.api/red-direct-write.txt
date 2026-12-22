@@ -1,0 +1,17 @@
+RED for verdict attempt 1: the four grant-and-policy mutations against the suite of 422ebee9 (verify-gym-offer-privacy.mjs unchanged), run at Tue Dec 22 19:56:18 UTC 2026
+MISSED staff-insert-policy-on-body-entries (privacy): staff cannot write body_entries for a member
+MISSED staff-insert-policy-on-goals (privacy): staff cannot write goals for a member
+MISSED staff-insert-policy-on-progress-photos (privacy): staff cannot write progress_photos for a member
+MISSED staff-insert-policy-on-workout-sessions (privacy): staff cannot write workout_sessions for a member
+0 of 4 mutations caught; every guard was restored (fingerprint equal)
+
+GREEN: the same four mutations against the fixed suite, run at Tue Dec 22 19:58:00 UTC 2026
+CAUGHT staff-insert-policy-on-body-entries (privacy): staff cannot write body_entries for a member
+    not ok - AC09: staff cannot write body_entries for a member by a direct table insert: a permission refusal of a row the service role can insert
+CAUGHT staff-insert-policy-on-goals (privacy): staff cannot write goals for a member
+    not ok - AC09: staff cannot write goals for a member by a direct table insert: a permission refusal of a row the service role can insert
+CAUGHT staff-insert-policy-on-progress-photos (privacy): staff cannot write progress_photos for a member
+    not ok - AC09: staff cannot write progress_photos for a member by a direct table insert: a permission refusal of a row the service role can insert
+CAUGHT staff-insert-policy-on-workout-sessions (privacy): staff cannot write workout_sessions for a member
+    not ok - AC09: staff cannot write workout_sessions for a member by a direct table insert: a permission refusal of a row the service role can insert
+4 of 4 mutations caught; every guard was restored (fingerprint equal)

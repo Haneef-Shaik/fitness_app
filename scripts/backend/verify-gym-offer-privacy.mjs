@@ -14,7 +14,7 @@ import {
   revision,
 } from './gym-fixtures.mjs';
 import { adminPhoneAccount, sqlOn } from './g18-fixtures.mjs';
-import { applyOk, operation } from './plans-harness.mjs';
+import { applyOk, localDate, operation } from './plans-harness.mjs';
 import { setOp, startOp } from './logging-harness.mjs';
 import { tablesHolding } from './g19-fixtures.mjs';
 import {
@@ -60,6 +60,13 @@ const MEMBER_ROUTES = [
   'gym_offer_decline_v1',
   'my_programme_sources_v1',
 ];
+/** The arguments of each member route: a call with another route's arguments only finds no function. */
+const memberArgs = (name, offerId) =>
+  name === 'my_programme_sources_v1'
+    ? {}
+    : name === 'my_gym_offers_v1'
+      ? { p_gym: null }
+      : { p_offer: offerId };
 
 export async function suite({ h, check, options }) {
   const notices = await noticeVersions(h);
@@ -403,30 +410,7 @@ export async function suite({ h, check, options }) {
         const goalsBefore = goals();
         assert.equal(bodyBefore, bodyStart + 1, 'the member recorded their own measurement');
         assert.equal(goalsBefore, goalsStart + 1, 'the member set their own goal');
-        const entry = {
-          id: randomUUID(),
-          owner_id: mem.id,
-          measured_at: new Date().toISOString(),
-          local_date: new Date().toISOString().slice(0, 10),
-          timezone: 'Asia/Kolkata',
-          weight_kg: 50,
-        };
         for (const [who, user] of Object.entries({ ...staff, ...outsiders })) {
-          for (const [table, body] of [
-            ['body_entries', entry],
-            ['goals', { id: randomUUID(), owner_id: mem.id, name: 'x' }],
-            ['progress_photos', { id: randomUUID(), owner_id: mem.id }],
-            ['workout_sessions', { id: randomUUID(), owner_id: mem.id, name: 'x' }],
-          ]) {
-            const out = await h.call(`/rest/v1/${table}`, {
-              method: 'POST',
-              token: user.token,
-              // Without this the API reads the row back, and a read policy that hides it fails a write that was allowed.
-              headers: { Prefer: 'return=minimal' },
-              body,
-            });
-            assert.equal(out.ok, false, `${who} wrote ${table}`);
-          }
           for (const kind of [
             'body.save',
             'goal.save',
@@ -489,6 +473,109 @@ export async function suite({ h, check, options }) {
         assert.equal(count('workout_sessions', `owner_id='${mem.id}'`), 1);
       },
     );
+    // Direct table writes over the API. The row is valid at any time of day (its date is taken in its own time zone) and complete,
+    // which the service role proves by inserting it; so the only thing that can refuse a staff write is the missing permission.
+    const zone = 'Asia/Kolkata';
+    const now = () => new Date();
+    const directRows = {
+      body_entries: () => {
+        const at = now();
+        return {
+          measured_at: at.toISOString(),
+          local_date: localDate(zone, at),
+          timezone: zone,
+          weight_kg: 50,
+        };
+      },
+      goals: () => {
+        const at = now();
+        return {
+          name: 'Direct write',
+          goal_type: 'loss',
+          metric: 'weight',
+          baseline: 82,
+          baseline_cutoff: at.toISOString(),
+          start_date: localDate(zone, at),
+          target: 78,
+        };
+      },
+      progress_photos: (assetId) => ({
+        asset_id: assetId,
+        taken_on: localDate(zone, now()),
+        view: 'front',
+      }),
+      workout_sessions: () => {
+        const at = now();
+        return {
+          name: 'Direct write',
+          started_at: at.toISOString(),
+          ended_at: at.toISOString(),
+          local_date: localDate(zone, at),
+          timezone: zone,
+          status: 'completed',
+          instances: [],
+        };
+      },
+    };
+    const insert = (table, row, auth) =>
+      h.call(`/rest/v1/${table}`, {
+        method: 'POST',
+        ...auth,
+        // Without this the API reads the row back, and a read policy that hides it fails a write that was allowed.
+        headers: { Prefer: 'return=minimal' },
+        body: row,
+      });
+    for (const [table, build] of Object.entries(directRows))
+      await check(
+        `AC09: staff cannot write ${table} for a member by a direct table insert: a permission refusal of a row the service role can insert`,
+        async () => {
+          const assetId = table === 'progress_photos' ? randomUUID() : null;
+          const row = { id: randomUUID(), owner_id: mem.id, ...build(assetId) };
+          const remove = () => sql(`delete from public.${table} where id='${row.id}'`);
+          if (assetId) {
+            const asset = await insert(
+              'assets',
+              {
+                id: assetId,
+                owner_id: mem.id,
+                object_path: `${mem.id}/${assetId}`,
+                purpose: 'progress_photo',
+                variant: 'original',
+                content_type: 'image/jpeg',
+                reserved_bytes: 1,
+                bytes: 1,
+                status: 'active',
+                operation_id: randomUUID(),
+                request_hash: 'g21-direct-write',
+                expires_at: now().toISOString(),
+                finalized_at: now().toISOString(),
+              },
+              { admin: true },
+            );
+            assert.equal(asset.ok, true, `asset: ${brief(asset)}`);
+          }
+          try {
+            const control = await insert(table, row, { admin: true });
+            assert.equal(control.ok, true, `the service role inserts it: ${brief(control)}`);
+            assert.equal(count(`public.${table}`, `id='${row.id}'`), 1);
+            remove();
+            for (const [who, user] of Object.entries({ ...staff, ...outsiders })) {
+              const out = await insert(table, row, { token: user.token });
+              assert.equal(out.status, 403, `${who} ${table}: ${brief(out)}`);
+              assert.equal(out.data?.code, '42501', `${who} ${table}: ${brief(out)}`);
+              assert.match(
+                String(out.data?.message),
+                new RegExp(`permission denied for table ${table}`),
+                `${who} ${table}`,
+              );
+              assert.equal(count(`public.${table}`, `id='${row.id}'`), 0, `${who} wrote ${table}`);
+            }
+          } finally {
+            remove();
+            if (assetId) sql(`delete from public.assets where id='${assetId}'`);
+          }
+        },
+      );
     await check(
       'AC09: the trainer role is invalid everywhere: the staff API, the table constraint, the invite table, and no trainer, coaching or assignment function or column exists',
       async () => {
@@ -701,12 +788,10 @@ export async function suite({ h, check, options }) {
           const detail = await myOffer(h, user, offerId);
           assert.equal(detail.status, mine ? 200 : 404, `${who} detail`);
         }
-        for (const name of MEMBER_ROUTES)
-          assert.equal(
-            (await h.rpc(name, { p_offer: offerId, p_gym: null })).ok,
-            false,
-            `${name} with no session`,
-          );
+        for (const name of MEMBER_ROUTES) {
+          const out = await h.rpc(name, memberArgs(name, offerId));
+          assert.equal(out.status, 401, `${name} with no session: ${brief(out)}`);
+        }
         // another linked member of the same gym answers 404 on someone else's offer and the offer does not move
         const fresh = await saveTemplate(h, owner, gym, { name: 'Sweep pending' });
         const pending = await sendOffer(h, owner, gym, mem0.memberId, fresh.templateId, 1);

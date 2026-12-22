@@ -677,6 +677,22 @@ export const MUTATIONS = [
       `staff cannot write ${table} for a member`,
     ),
   ),
+  // A bare grant, with no policy: nothing is written yet, but the next permissive policy would open it.
+  ...[
+    ['update', 'body_entries', 'authenticated'],
+    ['delete', 'workout_sessions', 'authenticated'],
+    ['update', 'progress_photos', 'authenticated'],
+    ['insert', 'goals', 'anon'],
+  ].map(([verb, table, role]) =>
+    ddl(
+      `${verb}-grant-to-${role}-on-${table.replaceAll('_', '-')}`,
+      'privacy',
+      'AC09: no signed-in or anonymous caller holds a direct write privilege',
+      `grant ${verb} on public.${table} to ${role}`,
+      `revoke ${verb} on public.${table} from ${role}`,
+      `no caller may ${verb} ${table} directly`,
+    ),
+  ),
   ddl(
     'trainer-role-allowed',
     'privacy',

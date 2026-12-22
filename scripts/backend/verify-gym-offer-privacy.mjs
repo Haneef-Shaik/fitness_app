@@ -576,6 +576,20 @@ export async function suite({ h, check, options }) {
           }
         },
       );
+    // Changing and removing rows: a direct update or delete that matches nothing looks the same as a refusal over the API (the
+    // member's rows are hidden from staff), so the privilege itself is asserted. Column grants count.
+    await check(
+      'AC09: no signed-in or anonymous caller holds a direct write privilege on the personal measurement, goal, photo or session tables',
+      async () => {
+        for (const table of Object.keys(directRows))
+          for (const role of ['anon', 'authenticated']) {
+            const held = sql(
+              `select concat_ws(',', case when has_any_column_privilege('${role}','public.${table}','insert') then 'insert' end, case when has_any_column_privilege('${role}','public.${table}','update') then 'update' end, case when has_table_privilege('${role}','public.${table}','delete') then 'delete' end, case when has_table_privilege('${role}','public.${table}','truncate') then 'truncate' end)`,
+            );
+            assert.equal(held, '', `${role} holds a write privilege on ${table}`);
+          }
+      },
+    );
     await check(
       'AC09: the trainer role is invalid everywhere: the staff API, the table constraint, the invite table, and no trainer, coaching or assignment function or column exists',
       async () => {

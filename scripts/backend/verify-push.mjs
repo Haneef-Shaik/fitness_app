@@ -464,10 +464,10 @@ async function suite({ h, check, ids, gyms, options, target }) {
       const token = await registered(a);
       const send = async (ticketId) => {
         notify(a);
-        await dispatchPush({
-          rpc: service,
-          transport: captureTransport({ [token]: { kind: 'ticket', ticketId } }),
-        });
+        const sending = captureTransport({ [token]: { kind: 'ticket', ticketId } });
+        await dispatchPush({ rpc: service, transport: sending });
+        // The same run checks receipts: this one is not due for fifteen minutes.
+        assert.ok(!sending.asked.includes(ticketId), 'the receipt is not asked for at once');
         due(a);
       };
       const state = () =>

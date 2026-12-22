@@ -144,6 +144,13 @@ export const join = async (h, user, gymId, challengeId, extra = {}) =>
 export const leave = async (h, user, gymId, challengeId) =>
   ok(await memberCmd(h, user, gymId, 'challenge.leave', { challengeId }), 'challenge.leave');
 
+/** Closes every open challenge of a gym, so a check never runs into the limit of five that earlier checks opened. */
+export function closeOpen(sql, gymId, userId) {
+  sql(
+    `update private.gym_challenges set closed_at=now(),closed_by='${userId}' where gym_id='${gymId}' and closed_at is null`,
+  );
+}
+
 /**
  * Moves the newest enrolment event of one member to another instant. The events are append-only for every role, so the fixture skips the
  * triggers inside ONE statement batch on the disposable replay.

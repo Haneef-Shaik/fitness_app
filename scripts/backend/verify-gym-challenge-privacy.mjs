@@ -18,6 +18,7 @@ import {
   at,
   challengeCmd,
   challengesOf,
+  closeOpen,
   createChallenge,
   day,
   join,
@@ -81,7 +82,10 @@ export async function suite({ h, check, options }) {
     await grantRole(h, gym, desk, 'front_desk');
     const plan = await daysPlan(h, owner, gym, 200);
     const add = (opts = {}) => player(h, sql, owner, gym, notices, { plan, ...opts });
-    const challenge = () => createChallenge(h, owner, gym, { startsOn: day(-20), endsOn: day(10) });
+    const challenge = () => {
+      closeOpen(sql, gym, owner.id);
+      return createChallenge(h, owner, gym, { startsOn: day(-20), endsOn: day(10) });
+    };
     /** One ranked control beside each subject: joined at the same instant, with the same visit. */
     const pair = async (opts = {}) => {
       const c = await challenge();

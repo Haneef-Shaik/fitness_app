@@ -19,6 +19,7 @@ import {
   at,
   challengeCmd,
   challengesOf,
+  closeOpen,
   createChallenge,
   day,
   join,
@@ -68,8 +69,10 @@ export async function suite({ h, check, options }) {
     const add = (opts = {}, g = main) =>
       player(h, sql, owner, g.gym, notices, { plan: g.plan, ...opts });
     /** A challenge that has been running for twenty days, so visits of the last days fall inside it. */
-    const running = (g = gym, extra = {}) =>
-      createChallenge(h, owner, g, { startsOn: day(-20), endsOn: day(10), ...extra });
+    const running = (g = gym, extra = {}) => {
+      closeOpen(sql, g, owner.id);
+      return createChallenge(h, owner, g, { startsOn: day(-20), endsOn: day(10), ...extra });
+    };
     const staffBoard = async (g, challengeId) =>
       ok(await standingsOf(h, owner, g, challengeId), 'standings');
     const myBoard = async (p, g, challengeId) =>

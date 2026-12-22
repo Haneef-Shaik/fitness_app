@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { verifyContracts } from './verify-contracts.mjs';
 import { invokedDirectly, projectId, REPO_ROOT, spawnRunner } from './local-stack.mjs';
-import { G17OWNER_SUITES } from './replay-g17owner.mjs';
+import { G20_SUITES } from './replay-g20.mjs';
 
 // A disposable local Supabase project for G21.api (programme offers and member-owned copies). It is a copy of supabase/
 // with its own project_id and 650xx ports, so it never shares a container, volume or port with the shared stack (553xx) or any other
@@ -100,16 +100,12 @@ export const start = (dir, run = spawnRunner) => supabase(['start', '-x', EXCLUD
 export const stop = (dir, run = spawnRunner) => supabase(['stop', '--no-backup'], dir, run);
 
 /**
- * Every suite that sends a gym command (G17.owner's list, which is G17.api's without its timing run), bound to this replay, plus the
- * G18.api suites and the G21.api suites. Each entry is [script, ...arguments after the directory].
+ * Every suite of the G20.api replay (G17.owner's list, the G18.api link suites, the G19.api visit suites and the G20.api retention
+ * suites), bound to this replay, plus the MB-2 and MB-7 suites and the G21.api suites. Each entry is [script, ...arguments after the
+ * directory].
  */
 export const G21_SUITES = [
-  ...G17OWNER_SUITES.map(([script]) => [script, G21_API_URL]),
-  ['scripts/backend/verify-gym-link.mjs', G21_API_URL],
-  ['scripts/backend/verify-gym-messages.mjs', G21_API_URL],
-  ['scripts/backend/verify-gym-visits.mjs', G21_API_URL],
-  ['scripts/backend/verify-gym-visit-history.mjs', G21_API_URL],
-  ['scripts/backend/verify-gym-visit-eligibility.mjs', G21_API_URL],
+  ...G20_SUITES.map(([script]) => [script, G21_API_URL]),
   // MB-2 programme and schedule suites and the MB-7 export and erasure suites: a member-owned copy is a programme, so it joins both.
   ...[
     'verify-plans',

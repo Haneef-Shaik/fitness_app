@@ -1,6 +1,6 @@
 import type { RetentionCalls } from '@fitlog/domain';
 import { formatDate, t, tf, type CopyKey } from '@/lib/i18n';
-import { AppButton, AppText, Card } from '@/ui';
+import { AppButton, AppText, Banner, Card } from '@/ui';
 
 type Day = RetentionCalls['coverage']['days'][number];
 
@@ -18,20 +18,23 @@ const stateKey = (state: Day['state']): CopyKey =>
 export function CoverageCard({
   days,
   busy,
+  problem,
   onMark,
 }: {
   readonly days: readonly Day[];
   readonly busy: boolean;
+  readonly problem: CopyKey | null;
   readonly onMark: (date: string, state: 'complete' | 'partial') => void;
 }) {
   return (
-    <Card tone="high">
+    <Card tone="high" testID="call-coverage">
       <AppText variant="titleMedium" accessibilityRole="header">
         {t('gymCallsCoverageTitle')}
       </AppText>
       <AppText variant="bodyMedium" tone="muted">
         {t('gymCallsCoverageBody')}
       </AppText>
+      {problem && <Banner kind="error" message={t(problem)} />}
       {days.map((day) => {
         const date = formatDate(day.date, 'dayMonth');
         return (

@@ -10,14 +10,14 @@ import { requireBackend } from '@/lib/supabase';
 
 /**
  * The G20.api reads and commands of today's calls, each answer checked against the contract. The lists carry ids only, so the names and
- * numbers are read from the register: those three columns of the listed members and nothing else (no notes, email or money).
+ * numbers are read from the register: the name, phone and archived flag of the listed members and nothing else (no notes, email or money).
  */
 
 const memberSchema = z.object({
   id: z.uuid(),
   name: z.string(),
-  number: z.number().int(),
   phone: z.string().nullable(),
+  archived: z.boolean(),
 });
 export type CallMember = z.infer<typeof memberSchema>;
 
@@ -39,7 +39,7 @@ async function readMembers(gymId: string, ids: readonly string[]) {
   for (let start = 0; start < ids.length; start += MEMBERS_PER_READ) {
     const { data, error } = await requireBackend()
       .from('gym_members')
-      .select('id,name,number,phone')
+      .select('id,name,phone,archived')
       .eq('gym_id', gymId)
       .in('id', ids.slice(start, start + MEMBERS_PER_READ));
     if (error) throw error;
@@ -48,11 +48,31 @@ async function readMembers(gymId: string, ids: readonly string[]) {
   return members;
 }
 
+/**
+ * The lists without archived members. Archiving takes a member off the active lists (PRD 12.2), and the server leaves them out of the
+ * renewals only: their open absence and praise alerts still come back, so they are dropped here.
+ */
+function withoutArchived(
+  calls: RetentionCalls,
+  members: ReadonlyMap<string, CallMember>,
+): RetentionCalls {
+  const active = <T extends { memberId: string }>(list: readonly T[]) =>
+    list.filter((entry) => members.get(entry.memberId)?.archived !== true);
+  return {
+    ...calls,
+    overdueRenewals: active(calls.overdueRenewals),
+    absenceHigh: active(calls.absenceHigh),
+    absenceLow: active(calls.absenceLow),
+    praise: active(calls.praise),
+  };
+}
+
 export async function loadCalls(gymId: string): Promise<TodaysCalls> {
   const { data, error } = await requireBackend().rpc('gym_calls_v1', { p_gym: gymId });
   if (error) throw error;
   const calls = callsSchema.parse(data);
-  return { calls, members: await readMembers(gymId, listedMemberIds(calls)) };
+  const members = await readMembers(gymId, listedMemberIds(calls));
+  return { calls: withoutArchived(calls, members), members };
 }
 
 export async function sendAlertCommand(command: AlertCommand) {

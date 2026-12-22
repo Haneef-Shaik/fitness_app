@@ -1,5 +1,5 @@
-import { useCallback, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import type { RetentionAlert } from '@fitlog/domain';
 import { formatNumber, t, tf } from '@/lib/i18n';
@@ -12,9 +12,17 @@ import { CoverageCard } from '../calls/CoverageCard';
 import { OutcomeSheet } from '../calls/OutcomeSheet';
 import { PagedList } from '../calls/PagedList';
 import { useAlertCommands } from '../calls/use-alert-commands';
+import { isConnectionProblem } from './command-error';
 import { LoadGate, useLoad } from './use-load';
 
 type Tab = 'renewals' | 'drifting' | 'praise';
+
+/** Renewals, then absence, then praise (PRD 15.2): the screen opens on the first list with someone in it. */
+function firstTab({ calls }: TodaysCalls): Tab {
+  if (calls.overdueRenewals.length) return 'renewals';
+  if (calls.absenceHigh.length + calls.absenceLow.length) return 'drifting';
+  return calls.praise.length ? 'praise' : 'renewals';
+}
 
 function Heading({ children }: { readonly children: string }) {
   return (
@@ -35,36 +43,40 @@ function CallsBody({ data, reload }: { data: TodaysCalls; reload: () => void }) 
   const { calls, members } = data;
   const { overdueRenewals, absenceHigh, absenceLow, praise } = calls;
   const drifting = absenceHigh.length + absenceLow.length;
-  const [chosen, setChosen] = useState<Tab | null>(null);
+  // Chosen once: a list emptying under the person's finger never moves them to another one.
+  const [tab, setTab] = useState<Tab>(() => firstTab(data));
   const [logging, setLogging] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const commands = useAlertCommands(gym.id);
 
-  // Renewals, then absence, then praise (PRD 15.2): the screen opens on the first list with someone in it.
-  const tab: Tab =
-    chosen ??
-    (overdueRenewals.length
-      ? 'renewals'
-      : drifting
-        ? 'drifting'
-        : praise.length
-          ? 'praise'
-          : 'renewals');
   const people = new Set(
     [...overdueRenewals, ...absenceHigh, ...absenceLow, ...praise].map((entry) => entry.memberId),
   ).size;
   const loggingAlert = [...absenceHigh, ...absenceLow].find((alert) => alert.id === logging);
+
+  // A failure is shown beside what it is about; one whose card has gone is shown above the lists.
+  const problemFor = (target: string) =>
+    commands.problem?.target === target && logging !== target ? commands.problem.key : null;
+  const shownTargets = new Set([
+    ...[...absenceHigh, ...absenceLow, ...praise].map((alert) => alert.id),
+    ...calls.coverage.days.map((day) => day.date),
+  ]);
+  const orphan =
+    commands.problem && !shownTargets.has(commands.problem.target) ? commands.problem.key : null;
 
   const openMember = (memberId: string) =>
     router.push({ pathname: '/gym/[gymId]/member', params: { gymId: gym.id, memberId } });
 
   async function run(request: Parameters<typeof commands.send>[0]) {
     setSaved(false);
-    if (await commands.send(request)) reload();
+    const result = await commands.send(request);
+    // A refusal means the lists are out of date too; with no answer there is nothing new to read.
+    if (result === 'done' || result === 'refused') reload();
   }
 
   const actions = (alert: RetentionAlert) => ({
     busy: commands.busy,
+    problem: problemFor(alert.id),
     onSnooze: () => {
       void run({ kind: 'alert.snooze', payload: { alertId: alert.id, days: 7 } });
     },
@@ -92,7 +104,7 @@ function CallsBody({ data, reload }: { data: TodaysCalls; reload: () => void }) 
     key,
     label,
     selected: tab === key,
-    onPress: () => setChosen(key),
+    onPress: () => setTab(key),
   });
 
   return (
@@ -118,7 +130,7 @@ function CallsBody({ data, reload }: { data: TodaysCalls; reload: () => void }) 
         ]}
       />
       {saved && <Banner kind="success" message={t('gymCallsSaved')} />}
-      {!loggingAlert && commands.problem && <Banner kind="error" message={t(commands.problem)} />}
+      {orphan && <Banner kind="error" message={t(orphan)} />}
       {tab === 'renewals' &&
         (overdueRenewals.length === 0 ? (
           <Empty title={t('gymCallsRenewalsEmpty')} />
@@ -157,6 +169,9 @@ function CallsBody({ data, reload }: { data: TodaysCalls; reload: () => void }) 
             <CoverageCard
               days={calls.coverage.days}
               busy={commands.busy}
+              problem={
+                calls.coverage.days.map((day) => problemFor(day.date)).find((key) => key) ?? null
+              }
               onMark={(date, state) => {
                 void run({ kind: 'coverage.mark', payload: { date, state } });
               }}
@@ -189,17 +204,18 @@ function CallsBody({ data, reload }: { data: TodaysCalls; reload: () => void }) 
             calls.coverage.mode === 'complete' && loggingAlert.coverageGaps.length === 0
           }
           busy={commands.busy}
-          problem={commands.problem}
+          problem={commands.problem?.target === loggingAlert.id ? commands.problem.key : null}
           onDismiss={() => {
             commands.clearProblem();
             setLogging(null);
           }}
           onSave={(payload) => {
-            void commands.send({ kind: 'alert.outcome', payload }).then((done) => {
-              if (!done) return;
-              setLogging(null);
-              setSaved(true);
-              reload();
+            void commands.send({ kind: 'alert.outcome', payload }).then((result) => {
+              if (result === 'done') {
+                setLogging(null);
+                setSaved(true);
+              }
+              if (result === 'done' || result === 'refused') reload();
             });
           }}
         />
@@ -211,7 +227,11 @@ function CallsBody({ data, reload }: { data: TodaysCalls; reload: () => void }) 
 function CallsList() {
   const { gym } = useGym();
   const { state, reload } = useLoad(() => loadCalls(gym.id), [gym.id]);
-  // Coming back to the screen reads the lists again; the first focus is the load that is already running.
+  // What was last read stays on screen while it is read again, and when the phone cannot reach the server.
+  const [kept, setKept] = useState<TodaysCalls | null>(null);
+  if (state.status === 'ready' && state.data !== kept) setKept(state.data);
+  // Read again on coming back to the screen (the first focus is the load already running) and to the app, so a member who has since
+  // turned messages off loses their buttons.
   const focused = useRef(false);
   useFocusEffect(
     useCallback(() => {
@@ -219,16 +239,41 @@ function CallsList() {
       focused.current = true;
     }, [reload]),
   );
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (next) => {
+      if (next === 'active') reload();
+    });
+    return () => subscription.remove();
+  }, [reload]);
+
+  const unreachable = state.status === 'failed' && isConnectionProblem(state.error);
+  const data =
+    state.status === 'ready' ? state.data : state.status === 'loading' || unreachable ? kept : null;
+  if (!data) {
+    return (
+      <LoadGate state={state} onRetry={reload}>
+        {() => null}
+      </LoadGate>
+    );
+  }
   return (
-    <LoadGate state={state} onRetry={reload}>
-      {(data) => <CallsBody data={data} reload={reload} />}
-    </LoadGate>
+    <>
+      {unreachable && (
+        <Banner
+          kind="offline"
+          message={t('gymCallsStale')}
+          actionLabel={t('tryAgain')}
+          onAction={reload}
+        />
+      )}
+      <CallsBody data={data} reload={reload} />
+    </>
   );
 }
 
 /** O-14, today's calls (G20.app): overdue renewals, members drifting and praise, for the owner and managers. */
 export function CallsScreen() {
-  const { can } = useGym();
+  const { gym, can } = useGym();
   return (
     <Screen>
       <Header title={t('gymCallsTitle')} back />
@@ -237,7 +282,7 @@ export function CallsScreen() {
           <AppText variant="caption" tone="muted">
             {t('gymCallsOpenNote')}
           </AppText>
-          <CallsList />
+          <CallsList key={gym.id} />
         </>
       ) : (
         <StatePanel kind="unauthorized" title={t('gymUnavailableTitle')} />

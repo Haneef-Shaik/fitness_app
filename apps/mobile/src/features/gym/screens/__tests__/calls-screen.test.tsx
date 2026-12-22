@@ -724,10 +724,11 @@ describe('the contact actions and lists stay current', () => {
     const original = router.useFocusEffect;
     let refocus: () => void = () => {};
     const { useEffect } = jest.requireActual<typeof import('react')>('react');
-    router.useFocusEffect = (effect: () => void) => {
+    function useCapturedFocus(effect: () => void) {
       refocus = effect;
       useEffect(effect, [effect]);
-    };
+    }
+    router.useFocusEffect = useCapturedFocus;
     try {
       await show(<CallsScreen />);
       expect(screen.getByRole('button', { name: callButton('Sunil Rao') })).toBeTruthy();
@@ -744,13 +745,12 @@ describe('the contact actions and lists stay current', () => {
 
   it('reads the lists again when the app comes back to the front', async () => {
     const listeners: ((state: string) => void)[] = [];
-    const spy = jest.spyOn(AppState, 'addEventListener').mockImplementation(((
-      _type: string,
-      listener: (state: string) => void,
-    ) => {
+    // The preset's own AppState mock is put back by hand: restoring a spy over it would leave it returning nothing.
+    const original = AppState.addEventListener;
+    AppState.addEventListener = ((_type: string, listener: (state: string) => void) => {
       listeners.push(listener);
       return { remove: jest.fn() };
-    }) as never);
+    }) as never;
     try {
       await show(<CallsScreen />);
       const reads = () => mockRpc.mock.calls.filter((c) => c[0] === 'gym_calls_v1').length;
@@ -760,7 +760,7 @@ describe('the contact actions and lists stay current', () => {
       expect(reads()).toBe(2);
       expect(Linking.openURL).not.toHaveBeenCalled();
     } finally {
-      spy.mockRestore();
+      AppState.addEventListener = original;
     }
   });
 
@@ -793,12 +793,14 @@ describe('the contact actions and lists stay current', () => {
   });
 
   it('never opens a link through React Native either', async () => {
-    const native = jest.spyOn(NativeLinking, 'openURL').mockResolvedValue(undefined as never);
+    const original = NativeLinking.openURL;
+    const native = jest.fn(async () => undefined);
+    NativeLinking.openURL = native as never;
     await show(<CallsScreen />);
     await drifting();
     await press(t('gymCallsLog'));
     expect(native).not.toHaveBeenCalled();
-    native.mockRestore();
+    NativeLinking.openURL = original;
   });
 
   it('opens the member page from an absence card', async () => {

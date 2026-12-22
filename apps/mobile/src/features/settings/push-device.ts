@@ -18,6 +18,7 @@ export interface PushDeps {
   readonly api: {
     getPermissionsAsync(): Promise<{ status: string }>;
     getExpoPushTokenAsync(options: { projectId: string }): Promise<{ data: string }>;
+    unregisterForNotificationsAsync(): Promise<unknown>;
   };
   readonly port: {
     register(token: string, platform: string): Promise<void>;
@@ -39,6 +40,7 @@ export const pushDeps = (): PushDeps => ({
   api: {
     getPermissionsAsync: () => Notifications.getPermissionsAsync(),
     getExpoPushTokenAsync: (options) => Notifications.getExpoPushTokenAsync(options),
+    unregisterForNotificationsAsync: () => Notifications.unregisterForNotificationsAsync(),
   },
   port: {
     register: async (token, platform) =>
@@ -70,3 +72,6 @@ export async function syncPushDevice(deps: PushDeps = pushDeps()): Promise<PushO
   await deps.port.register(token, platform);
   return 'registered';
 }
+
+// Skeleton (red).
+export async function releasePushDevice(_deps: PushDeps = pushDeps()): Promise<void> {}

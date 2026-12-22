@@ -6,7 +6,8 @@ import { renderKit } from '@/ui/__tests__/kit-harness';
 import { type InboxClient } from '@/data/notifications';
 import { NotificationsScreen } from '@/features/today/NotificationsScreen';
 import { memberFixture, type MemberFixture } from '../../progress/__tests__/member-fixtures';
-import { pushDeps, syncPushDevice, type PushDeps } from '../push-device';
+import { signOutAndForget } from '@/features/auth/session-actions';
+import { pushDeps, releasePushDevice, syncPushDevice, type PushDeps } from '../push-device';
 import { PushUpkeep } from '../PushUpkeep';
 
 jest.mock('react-native-reanimated', () =>
@@ -39,10 +40,13 @@ jest.mock('@/lib/supabase', () => ({ requireBackend: () => ({ rpc: mockRpc }) })
 const mockPermissions = jest.fn(async () => ({ status: 'denied', canAskAgain: false }));
 const mockExpoToken = jest.fn(async () => ({ data: 'ExponentPushToken[device-000001]' }));
 const mockRequest = jest.fn();
+const mockDeviceUnregister = jest.fn(async () => {});
+jest.mock('@/data/cache', () => ({ openCache: jest.fn() }));
 jest.mock('expo-notifications', () => ({
   getPermissionsAsync: () => mockPermissions(),
   requestPermissionsAsync: () => mockRequest(),
   getExpoPushTokenAsync: (options: unknown) => mockExpoToken.apply(null, [options] as never),
+  unregisterForNotificationsAsync: () => mockDeviceUnregister(),
 }));
 
 const TOKEN = 'ExponentPushToken[device-000001]';
@@ -52,12 +56,17 @@ function fake(status: 'granted' | 'denied' | 'undetermined', over: Partial<PushD
     token: jest.fn(async () => ({ data: TOKEN })),
     register: jest.fn(async () => {}),
     unregister: jest.fn(async () => {}),
+    deviceUnregister: jest.fn(async () => {}),
   };
   const deps: PushDeps = {
     enabled: true,
     platform: 'android',
     projectId: 'project-1',
-    api: { getPermissionsAsync: calls.permissions, getExpoPushTokenAsync: calls.token },
+    api: {
+      getPermissionsAsync: calls.permissions,
+      getExpoPushTokenAsync: calls.token,
+      unregisterForNotificationsAsync: calls.deviceUnregister,
+    },
     port: { register: calls.register, unregister: calls.unregister },
     ...over,
   };
@@ -111,6 +120,34 @@ describe('syncPushDevice', () => {
   });
 });
 
+describe('signing out', () => {
+  it('unregisters the phone itself as well as the account’s record, even when the server cannot be reached', async () => {
+    const { deps, calls } = fake('granted');
+    calls.unregister.mockRejectedValueOnce(new Error('offline'));
+    await releasePushDevice(deps);
+    expect(calls.unregister).toHaveBeenCalledTimes(1);
+    expect(calls.deviceUnregister).toHaveBeenCalledTimes(1);
+  });
+
+  it('does nothing in a build without push, and never throws', async () => {
+    const off = fake('granted', { enabled: false });
+    await releasePushDevice(off.deps);
+    expect(touched(off.calls)).toBe(0);
+    const failing = fake('granted');
+    failing.calls.deviceUnregister.mockRejectedValueOnce(new Error('offline'));
+    await expect(releasePushDevice(failing.deps)).resolves.toBeUndefined();
+  });
+
+  it('the app’s sign-out releases the phone', async () => {
+    process.env.EXPO_PUBLIC_PUSH_ENABLED = '1';
+    await signOutAndForget('member-1').catch(() => undefined);
+    expect(mockDeviceUnregister).toHaveBeenCalledTimes(1);
+    expect(mockRpc).toHaveBeenCalledWith('push_device_unregister_v1');
+    delete process.env.EXPO_PUBLIC_PUSH_ENABLED;
+    mockRpc.mockClear();
+  });
+});
+
 describe('the app’s own wiring', () => {
   const flag = process.env.EXPO_PUBLIC_PUSH_ENABLED;
   afterEach(() => {
@@ -125,6 +162,14 @@ describe('the app’s own wiring', () => {
     process.env.EXPO_PUBLIC_PUSH_ENABLED = '1';
     expect(pushDeps().enabled).toBe(true);
     expect(pushDeps().platform).toBe(Platform.OS);
+  });
+
+  it('asks the phone for its token with the project id, once permission is granted', async () => {
+    process.env.EXPO_PUBLIC_PUSH_ENABLED = '1';
+    mockPermissions.mockResolvedValueOnce({ status: 'granted', canAskAgain: true });
+    await expect(syncPushDevice({ ...pushDeps(), platform: 'android' })).resolves.toBe(
+      pushDeps().projectId ? 'registered' : 'unavailable',
+    );
   });
 
   it('registers and unregisters through the two RPCs, and reports their errors', async () => {

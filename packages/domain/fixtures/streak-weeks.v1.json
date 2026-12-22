@@ -1,0 +1,18 @@
+{
+  "rule": "A week is met with at least three eligible dates. Weeks are listed newest first, closed weeks only. A frozen week keeps the streak and adds nothing to it.",
+  "cases": [
+    { "name": "no weeks", "weeks": [], "length": 0 },
+    { "name": "two met weeks", "weeks": [{ "eligibleDays": 3, "frozen": false }, { "eligibleDays": 5, "frozen": false }], "length": 2 },
+    { "name": "two visits do not make a week", "weeks": [{ "eligibleDays": 2, "frozen": false }, { "eligibleDays": 3, "frozen": false }], "length": 0 },
+    { "name": "a missed week ends the streak", "weeks": [{ "eligibleDays": 3, "frozen": false }, { "eligibleDays": 0, "frozen": false }, { "eligibleDays": 4, "frozen": false }], "length": 1 },
+    { "name": "a frozen week bridges and adds no credit", "weeks": [{ "eligibleDays": 3, "frozen": false }, { "eligibleDays": 1, "frozen": true }, { "eligibleDays": 4, "frozen": false }], "length": 2 },
+    { "name": "a frozen newest week keeps the streak behind it", "weeks": [{ "eligibleDays": 0, "frozen": true }, { "eligibleDays": 3, "frozen": false }], "length": 1 },
+    { "name": "a frozen week alone is no streak", "weeks": [{ "eligibleDays": 0, "frozen": true }], "length": 0 }
+  ],
+  "months": [
+    { "weekStart": "2026-09-28", "month": "2026-10-01" },
+    { "weekStart": "2026-10-26", "month": "2026-11-01" },
+    { "weekStart": "2026-10-19", "month": "2026-10-01" },
+    { "weekStart": "2026-12-28", "month": "2027-01-01" }
+  ]
+}

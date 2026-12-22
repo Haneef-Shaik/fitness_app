@@ -76,6 +76,9 @@ const NO_SERVER_COUNTERPART: readonly StaffAction[] = [
   'programme.offer',
   'challenge.setup',
   'challenge.attendance',
+  // G20.app: the server has it (gym_alert_command_v1, owner and manager), but `gymPermissions` in @fitlog/domain has no entry for that
+  // route yet; verify-gym-retention.mjs refuses the front desk with 403. Move it into PAIRS when the domain entry lands.
+  'retention.follow_up',
 ];
 
 describe('the parity table is complete', () => {

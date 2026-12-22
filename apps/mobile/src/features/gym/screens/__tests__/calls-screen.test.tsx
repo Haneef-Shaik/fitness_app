@@ -1,8 +1,8 @@
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { GYM_ID, mockPush, resetScreenState, setRole, show } from './harness';
 import * as Linking from 'expo-linking';
 import { callsSchema, type RetentionAlert, type RetentionCalls } from '@fitlog/domain';
-import { StyleSheet, Text as RNText } from 'react-native';
+import { AppState, Linking as NativeLinking, StyleSheet, Text as RNText } from 'react-native';
 import { t, tf, formatDate } from '@/lib/i18n';
 import { renderKit, schemes } from '@/ui/__tests__/kit-harness';
 import { iconFontFile } from '@/theme/tokens';
@@ -103,6 +103,7 @@ function fixture(over: Partial<RetentionCalls> = {}): RetentionCalls {
 let mockCalls: RetentionCalls;
 let mockCommandError: unknown = null;
 let mockLoadError: unknown = null;
+const mockArchived = new Set<string>();
 const mockCommands: { id: string; kind: string; payload: Record<string, unknown> }[] = [];
 const mockRpc = jest.fn(async (name: string, args: Record<string, unknown>) => {
   if (name === 'gym_calls_v1') {
@@ -150,7 +151,7 @@ jest.mock('@/lib/supabase', () => ({
   }),
 }));
 function mockPeople() {
-  return PEOPLE;
+  return PEOPLE.map((person) => ({ ...person, archived: mockArchived.has(person.id) }));
 }
 
 const opened = () => jest.mocked(Linking.openURL).mock.calls.map((c) => c[0]);
@@ -183,6 +184,7 @@ beforeEach(() => {
   mockCommandError = null;
   mockLoadError = null;
   mockCommands.length = 0;
+  mockArchived.clear();
   mockRpc.mockClear();
   jest.mocked(Linking.openURL).mockClear();
 });
@@ -704,6 +706,284 @@ describe('themes, Hindi, large text and Reduce Motion', () => {
         expect(StyleSheet.flatten(node.props.style)?.height).toBeUndefined();
       }
       expect(screen.getByRole('button', { name: callButton('Sunil Rao') })).toBeTruthy();
+    },
+  );
+});
+
+describe('the contact actions and lists stay current', () => {
+  it('drops everything about a member who is archived on the register', async () => {
+    mockArchived.add(MEERA);
+    mockCalls = fixture({ overdueRenewals: [] });
+    await show(<CallsScreen />);
+    expect(screen.queryByText('Meera Das')).toBeNull();
+    expect(screen.getByText(tf('gymCallsToFollowUp', { count: 1 }))).toBeTruthy();
+  });
+
+  it('reads the lists again on coming back to the screen and drops contact for a member who opted out', async () => {
+    const router = jest.requireMock('expo-router') as { useFocusEffect: (e: () => void) => void };
+    const original = router.useFocusEffect;
+    let refocus: () => void = () => {};
+    const { useEffect } = jest.requireActual<typeof import('react')>('react');
+    router.useFocusEffect = (effect: () => void) => {
+      refocus = effect;
+      useEffect(effect, [effect]);
+    };
+    try {
+      await show(<CallsScreen />);
+      expect(screen.getByRole('button', { name: callButton('Sunil Rao') })).toBeTruthy();
+      mockCalls = fixture({
+        overdueRenewals: [{ ...fixture().overdueRenewals[0]!, contactAllowed: false }],
+      });
+      await act(async () => refocus());
+      expect(screen.queryByRole('button', { name: callButton('Sunil Rao') })).toBeNull();
+      expect(screen.getByText(t('gymCallsOptedOut'))).toBeTruthy();
+    } finally {
+      router.useFocusEffect = original;
+    }
+  });
+
+  it('reads the lists again when the app comes back to the front', async () => {
+    const listeners: ((state: string) => void)[] = [];
+    const spy = jest.spyOn(AppState, 'addEventListener').mockImplementation(((
+      _type: string,
+      listener: (state: string) => void,
+    ) => {
+      listeners.push(listener);
+      return { remove: jest.fn() };
+    }) as never);
+    try {
+      await show(<CallsScreen />);
+      const reads = () => mockRpc.mock.calls.filter((c) => c[0] === 'gym_calls_v1').length;
+      await act(async () => listeners.forEach((l) => l('background')));
+      expect(reads()).toBe(1);
+      await act(async () => listeners.forEach((l) => l('active')));
+      expect(reads()).toBe(2);
+      expect(Linking.openURL).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('keeps the lists on screen, and says so, when reading again fails', async () => {
+    await show(<CallsScreen />);
+    await drifting();
+    mockLoadError = { code: '', message: 'TypeError: Network request failed' };
+    await press(t('gymCallsSnooze'));
+    expect(screen.getByText('Meera Das')).toBeTruthy();
+    expect(screen.getByText(t('gymCallsStale'))).toBeTruthy();
+    mockLoadError = null;
+    await press(t('tryAgain'));
+    expect(screen.queryByText(t('gymCallsStale'))).toBeNull();
+    expect(checked(tf('gymCallsTabDrifting', { count: 2 }))).toBe(true);
+  });
+
+  it('stays on the list it opened on when that list empties', async () => {
+    mockCalls = fixture({ overdueRenewals: [], absenceLow: [] });
+    await show(<CallsScreen />);
+    mockCalls = fixture({ overdueRenewals: [], absenceHigh: [], absenceLow: [] });
+    await press(t('gymCallsCloseAlert'));
+    expect(checked(tf('gymCallsTabDrifting', { count: 0 }))).toBe(true);
+    expect(screen.getByText(t('gymCallsDriftingEmpty'))).toBeTruthy();
+  });
+
+  it('opens on praise when that is the only list with someone', async () => {
+    mockCalls = fixture({ overdueRenewals: [], absenceHigh: [], absenceLow: [] });
+    await show(<CallsScreen />);
+    expect(checked(tf('gymCallsTabPraise', { count: 1 }))).toBe(true);
+  });
+
+  it('never opens a link through React Native either', async () => {
+    const native = jest.spyOn(NativeLinking, 'openURL').mockResolvedValue(undefined as never);
+    await show(<CallsScreen />);
+    await drifting();
+    await press(t('gymCallsLog'));
+    expect(native).not.toHaveBeenCalled();
+    native.mockRestore();
+  });
+
+  it('opens the member page from an absence card', async () => {
+    await show(<CallsScreen />);
+    await drifting();
+    await press(t('gymCallsMember'), 0);
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/gym/[gymId]/member',
+      params: { gymId: GYM_ID, memberId: MEERA },
+    });
+  });
+});
+
+describe('commands in flight and commands that fail', () => {
+  const lost = { code: '', message: 'TypeError: Network request failed' };
+
+  it('sends one command while one is pending, and no other outcome can be opened', async () => {
+    await show(<CallsScreen />);
+    await drifting();
+    let finish: (value: { data: unknown; error: null }) => void = () => {};
+    mockRpc.mockImplementationOnce(
+      () => new Promise((resolve) => (finish = resolve as never)) as never,
+    );
+    await press(t('gymCallsSnooze'));
+    await press(t('gymCallsSnooze'), 1);
+    await press(t('gymCallsCloseAlert'), 1);
+    await press(t('gymCallsLog'));
+    expect(screen.queryByRole('button', { name: t('gymCallsSave') })).toBeNull();
+    expect(mockRpc.mock.calls.filter((c) => c[0] === 'gym_alert_command_v1')).toHaveLength(1);
+    await act(async () =>
+      finish({
+        data: { alertId: ALERT_HIGH, snoozedUntil: '2026-12-30T05:00:00+00:00' },
+        error: null,
+      }),
+    );
+  });
+
+  it('two presses before the screen has redrawn still send one command', async () => {
+    await show(<CallsScreen />);
+    await drifting();
+    const snooze = screen.getAllByRole('button', { name: t('gymCallsSnooze') })[0]!;
+    await act(async () => {
+      fireEvent.press(snooze);
+      fireEvent.press(snooze);
+    });
+    expect(mockCommands).toHaveLength(1);
+  });
+
+  it('keeps the id of a lost outcome after another command goes through', async () => {
+    await show(<CallsScreen />);
+    await drifting();
+    await press(t('gymCallsLog'));
+    await radio(t('gymCallsDisp_contacted'));
+    mockCommandError = lost;
+    await press(t('gymCallsSave'));
+    await press(t('gymCallsSheetClose'));
+    await press(t('gymCallsSnooze'), 1);
+    await press(t('gymCallsLog'));
+    await radio(t('gymCallsDisp_contacted'));
+    await press(t('gymCallsSave'));
+    const outcomes = mockCommands.filter((c) => c.kind === 'alert.outcome');
+    expect(outcomes).toHaveLength(2);
+    expect(outcomes[1]!.id).toBe(outcomes[0]!.id);
+  });
+
+  it('gives a capture mark a new id once a different mark of that day went through', async () => {
+    await show(<CallsScreen />);
+    await drifting();
+    const date = formatDate('2026-12-22', 'dayMonth');
+    mockCommandError = lost;
+    await press(tf('gymCallsMarkComplete', { date }));
+    await press(tf('gymCallsMarkPartial', { date }));
+    await press(tf('gymCallsMarkComplete', { date }));
+    expect(mockCommands[2]!.id).not.toBe(mockCommands[0]!.id);
+  });
+
+  it('shows a failed snooze on its own card', async () => {
+    await show(<CallsScreen />);
+    await drifting();
+    mockCommandError = lost;
+    await press(t('gymCallsSnooze'));
+    const card = screen.getByTestId(`call-alert-${ALERT_HIGH}`);
+    expect(within(card).getByText(t('ownErrOffline'))).toBeTruthy();
+    expect(screen.getAllByText(t('ownErrOffline'))).toHaveLength(1);
+    expect(mockRpc.mock.calls.filter((c) => c[0] === 'gym_calls_v1')).toHaveLength(1);
+  });
+
+  it('shows a failed capture mark beside the days', async () => {
+    await show(<CallsScreen />);
+    await drifting();
+    mockCommandError = { code: 'PT422', hint: 'coverage_date_invalid', message: 'x' };
+    await press(tf('gymCallsMarkComplete', { date: formatDate('2026-12-22', 'dayMonth') }));
+    expect(
+      within(screen.getByTestId('call-coverage')).getByText(
+        t('gymCallsRefusal_coverage_date_invalid'),
+      ),
+    ).toBeTruthy();
+  });
+
+  it('reads the lists again after the server refuses a command', async () => {
+    await show(<CallsScreen />);
+    await drifting();
+    mockCommandError = { code: 'PT422', hint: 'alert_resolved', message: 'x' };
+    await press(t('gymCallsSnooze'));
+    expect(mockRpc.mock.calls.filter((c) => c[0] === 'gym_calls_v1')).toHaveLength(2);
+  });
+});
+
+describe('what the outcome sheet and the cards say', () => {
+  it.each([
+    ['verified_absence', 'member_confirmed_absence'],
+    ['verified_false_alarm', 'verified_visit'],
+    ['unknown', 'none'],
+  ] as const)('shows %s under its own label', async (verification, basis) => {
+    mockCalls = fixture({
+      absenceHigh: [
+        alert({
+          latestOutcome: {
+            disposition: 'contacted',
+            verification,
+            basis,
+            at: '2026-12-23T05:00:00+00:00',
+          },
+        }),
+      ],
+      absenceLow: [],
+    });
+    await show(<CallsScreen />, { locale: 'hi' });
+    await drifting();
+    expect(
+      screen.getByText(tf('gymCallsLatestEvidence', { value: t(`gymCallsVer_${verification}`) })),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(tf('gymCallsLatestContact', { value: t('gymCallsDisp_contacted') })),
+    ).toBeTruthy();
+  });
+
+  it('asks for the contact result before any evidence', async () => {
+    await show(<CallsScreen />);
+    await drifting();
+    await press(t('gymCallsLog'));
+    await radio(t('gymCallsEvidence_alarm_member'));
+    expect(screen.getByText(t('gymCallsContactFirst'))).toBeTruthy();
+    expect(checked(t('gymCallsEvidence_unknown'))).toBe(true);
+  });
+
+  it('puts contradicted evidence back to Unknown and carries nothing to the next member', async () => {
+    await show(<CallsScreen />);
+    await drifting();
+    await press(t('gymCallsLog'));
+    await radio(t('gymCallsDisp_contacted'));
+    await radio(t('gymCallsEvidence_alarm_member'));
+    await radio(t('gymCallsDisp_plans_to_return'));
+    expect(checked(t('gymCallsEvidence_unknown'))).toBe(true);
+    expect(screen.getByText(t('gymCallsRefusal_contradiction'))).toBeTruthy();
+    await radio(t('gymCallsEvidence_absence_member'));
+    await press(t('gymCallsSheetClose'));
+    await press(t('gymCallsLog'), 1);
+    expect(checked(t('gymCallsEvidence_unknown'))).toBe(true);
+    expect(checked(t('gymCallsDisp_plans_to_return'))).toBe(false);
+  });
+
+  it('does not claim full capture once a day of the period is no longer marked complete', async () => {
+    mockCalls = fixture({ absenceHigh: [alert({ coverageGaps: ['2026-12-18'] })], absenceLow: [] });
+    await show(<CallsScreen />);
+    await drifting();
+    expect(screen.queryByText(t('gymCallsReason_capture_complete'), { exact: false })).toBeNull();
+    expect(screen.getByText(t('gymCallsReason_prior_visits_ok'), { exact: false })).toBeTruthy();
+  });
+
+  it.each(schemes)(
+    'draws the drifting list and the sheet at 200 percent text (%s)',
+    async (scheme) => {
+      await renderKit(<CallsScreen />, { scheme, fontScale: 2, reduced: true });
+      await act(async () => {});
+      await drifting();
+      await press(t('gymCallsLog'));
+      const words = screen
+        .UNSAFE_getAllByType(RNText)
+        .filter((node) => StyleSheet.flatten(node.props.style)?.fontFamily !== iconFontFile);
+      for (const node of words) {
+        expect(node.props.numberOfLines).toBeUndefined();
+        expect(StyleSheet.flatten(node.props.style)?.height).toBeUndefined();
+      }
+      expect(screen.getByRole('button', { name: t('gymCallsSave') })).toBeTruthy();
     },
   );
 });

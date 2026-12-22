@@ -5,7 +5,9 @@ jest.mock('@/data/gym-api', () => ({ gymCommand: jest.fn(), loadGymAccount: jest
 
 it('/gym/[gymId]/calls opens CallsScreen', () => {
   const file = jest.requireActual('@/app/gym/[gymId]/calls') as { default: unknown };
-  const screen = jest.requireActual('@/features/gym/screens/CallsScreen') as { CallsScreen: unknown };
+  const screen = jest.requireActual('@/features/gym/screens/CallsScreen') as {
+    CallsScreen: unknown;
+  };
   expect(file.default).toBeDefined();
   expect(file.default).toBe(screen.CallsScreen);
 });

@@ -36,17 +36,17 @@ beforeEach(() => {
   mockSelect.mockReturnValue({ eq: mockEq });
   mockEq.mockReturnValue({ in: mockIn });
   mockIn.mockImplementation(async (_c: string, ids: string[]) => ({
-    data: ids.map((memberId) => ({ id: memberId, name: 'M', number: 1, phone: null })),
+    data: ids.map((memberId) => ({ id: memberId, name: 'M', phone: null, archived: false })),
     error: null,
   }));
 });
 
-it('reads the lists, then only name, number and phone of the listed members of this gym', async () => {
+it('reads the lists, then only name, phone and the archived flag of the listed members of this gym', async () => {
   mockRpc.mockResolvedValue({ data: calls(2), error: null });
   const result = await loadCalls(GYM);
   expect(mockRpc).toHaveBeenCalledWith('gym_calls_v1', { p_gym: GYM });
   expect(mockFrom).toHaveBeenCalledWith('gym_members');
-  expect(mockSelect).toHaveBeenCalledWith('id,name,number,phone');
+  expect(mockSelect).toHaveBeenCalledWith('id,name,phone,archived');
   expect(mockEq).toHaveBeenCalledWith('gym_id', GYM);
   expect(mockIn).toHaveBeenCalledWith('id', [id(1), id(2)]);
   expect(result.members.get(id(2))?.name).toBe('M');
@@ -101,4 +101,47 @@ it('refuses to send a command that carries free text', async () => {
     } as never),
   ).rejects.toThrow();
   expect(mockRpc).not.toHaveBeenCalled();
+});
+
+it('leaves an archived member out of every list', async () => {
+  const alertFor = (n: number) => ({
+    id: id(2000 + n),
+    memberId: id(n),
+    rule: 'absence',
+    ruleVersion: 1,
+    periodStart: '2026-12-10',
+    periodEnd: '2026-12-22',
+    confidence: 'low',
+    confidenceReasons: [],
+    coverageGaps: [],
+    contactAllowed: true,
+    milestone: null,
+    status: 'open',
+    snoozedUntil: null,
+    closedReason: null,
+    createdAt: '2026-12-23T04:00:00+00:00',
+    latestOutcome: null,
+  });
+  mockRpc.mockResolvedValue({
+    data: {
+      ...calls(2),
+      absenceHigh: [alertFor(1), alertFor(2)],
+      absenceLow: [alertFor(1)],
+      praise: [{ ...alertFor(1), rule: 'praise_weekly', confidence: 'not_applicable' }],
+    },
+    error: null,
+  });
+  mockIn.mockImplementation(async (_c: string, ids: string[]) => ({
+    data: ids.map((memberId) => ({
+      id: memberId,
+      name: 'M',
+      phone: null,
+      archived: memberId === id(1),
+    })),
+    error: null,
+  }));
+  const { calls: kept } = await loadCalls(GYM);
+  for (const list of [kept.overdueRenewals, kept.absenceHigh, kept.absenceLow, kept.praise])
+    expect(list.map((entry) => entry.memberId)).not.toContain(id(1));
+  expect(kept.absenceHigh).toHaveLength(1);
 });

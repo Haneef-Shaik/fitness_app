@@ -21,9 +21,12 @@ const CONTACT_MODULE = 'apps/mobile/src/features/gym/calls/contact.ts';
 
 /** Anything that could place a call by itself or through a voice or telephony vendor. */
 const PLACES_A_CALL =
-  /twilio|exotel|knowlarity|ozonetel|plivo|vonage|nexmo|\bvapi\b|retellai|retell-sdk|bland\.ai|elevenlabs|livekit|immediate-phone-call|phone-caller|CALL_PHONE|ACTION_CALL\b|RNImmediatePhoneCall|outbound_?call|auto_?dial|robocall|place_?call\b/i;
+  /twilio|exotel|knowlarity|ozonetel|plivo|vonage|nexmo|telnyx|kaleyra|\bsinch\b|\bvapi\b|retellai|retell-sdk|bland\.ai|elevenlabs|livekit|\/v1\/realtime|phone-call|phone-caller|CALL_PHONE|ACTION_CALL\b|action\.CALL\b|RNImmediatePhoneCall|outbound[-_]?call|auto[-_]?dial|robocall|(place|make)[-_]?calls?\b/i;
 /** A link that opens a dialler or a chat app. */
-const CONTACT_LINK = /['"`](tel|telprompt|sms|smsto|whatsapp):|wa\.me\/|api\.whatsapp\.com/i;
+const CONTACT_LINK =
+  /['"`](tel|telprompt|sms|smsto|whatsapp|viber|facetime(-audio)?|intent):|['"`/.]wa\.me\b|\bt\.me\/|api\.whatsapp\.com/i;
+/** A way to hand a link or an intent to another app. */
+const OPENS_A_LINK = /\bopenURL\b|sendIntent|startActivityAsync/;
 
 function files(path: string): string[] {
   const full = join(ROOT, path);
@@ -47,6 +50,21 @@ const read = (file: string) => readFileSync(join(ROOT, file), 'utf8');
 const matching = (pattern: RegExp) => sources.filter((file) => pattern.test(read(file)));
 
 describe('no automated call exists anywhere', () => {
+  it.each([
+    'apps/mobile/src',
+    'apps/mobile/app.config.ts',
+    'apps/mobile/package.json',
+    'supabase/functions',
+    'supabase/migrations',
+    'packages/domain/src',
+  ])('reads files under %s', (path) => {
+    expect(files(path).length).toBeGreaterThan(0);
+  });
+
+  it('only the contact module hands a link to another app', () => {
+    expect(matching(OPENS_A_LINK)).toEqual([CONTACT_MODULE]);
+  });
+
   it('scans the shipped sources, not an empty list', () => {
     expect(sources.length).toBeGreaterThan(200);
     expect(sources).toContain(CONTACT_MODULE);
@@ -61,9 +79,19 @@ describe('no automated call exists anywhere', () => {
       'android.permission.CALL_PHONE',
       'await client.placeCall(number)',
       'queue_outbound_call()',
+      'android.intent.action.CALL',
+      "require('react-native-phone-call')",
+      'await makeCall(number)',
+      'auto-dial',
     ])
       expect(planted).toMatch(PLACES_A_CALL);
-    for (const planted of ["openURL('tel:123')", '`https://wa.me/${n}`', "'whatsapp://send'"])
+    for (const planted of [
+      "openURL('tel:123')",
+      '`https://wa.me/${n}`',
+      "'https://wa.me' + '/' + n",
+      "'whatsapp://send'",
+      "'facetime-audio:1'",
+    ])
       expect(planted).toMatch(CONTACT_LINK);
   });
 
@@ -76,12 +104,17 @@ describe('no automated call exists anywhere', () => {
   });
 
   it('the contact module is used only by the calls screens', () => {
-    const users = matching(/from ['"](\.\.?\/|@\/features\/gym\/)(calls\/)?contact['"]/);
+    const users = matching(/(from |require\(|import\()['"]([^'"]*\/)?(calls|\.)\/contact['"]/);
     expect(users).toEqual(['apps/mobile/src/features/gym/calls/ContactActions.tsx']);
   });
 
-  it('the calls feature reaches no function, AI gateway or voice service', () => {
-    const calls = sources.filter((f) => f.startsWith('apps/mobile/src/features/gym/calls/'));
+  it('the calls feature and its screen reach no function, AI gateway or voice service', () => {
+    const calls = sources.filter(
+      (f) =>
+        f.startsWith('apps/mobile/src/features/gym/calls/') ||
+        f === 'apps/mobile/src/features/gym/screens/CallsScreen.tsx',
+    );
+    expect(calls).toContain('apps/mobile/src/features/gym/screens/CallsScreen.tsx');
     expect(calls.length).toBeGreaterThan(3);
     for (const file of calls) expect(read(file)).not.toMatch(/functions\.invoke|\/ai\b|fetch\(/);
   });

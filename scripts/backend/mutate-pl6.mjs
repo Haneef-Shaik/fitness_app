@@ -15,7 +15,9 @@ import { PL6_API_URL, PL6_PROJECT_ID } from './replay-pl6.mjs';
 const DB_SUITE = 'scripts/backend/verify-push.mjs';
 const ADAPTER_SUITE = 'scripts/backend/push-adapter.test.mjs';
 const APP_SUITE = 'src/features/settings/__tests__/push-device.test.tsx';
+const LAYOUT_SUITE = 'src/ui/__tests__/root-layout-gate.test.tsx';
 const PUSH = 'supabase/functions/_shared/push';
+const APP = 'apps/mobile/src';
 
 const fn = (name, expect, signature, from, to) => ({
   name,
@@ -66,8 +68,8 @@ export const MUTATIONS = [
     'message-spreads-claim',
     'nothing else the claim carries reaches the message',
     `${PUSH}/payload.ts`,
-    'return { to: token,',
-    'return { ...push, to: token,',
+    '    to: token,',
+    '    ...push,\n    to: token,',
   ),
   source(
     'destination-unchecked',
@@ -204,6 +206,94 @@ export const MUTATIONS = [
     "if (!isServiceRoleBearer(request.headers.get('authorization')))",
     'if (!isServiceRoleBearer)',
   ),
+  // ---- review findings ----
+  fn(
+    'unregister-removes-every-phone',
+    'signing out removes the token',
+    UNREGISTER,
+    " and t.session_id::text=(select auth.jwt()->>'session_id')",
+    '',
+  ),
+  fn(
+    'receipt-never-delivers',
+    'a receipt marks a push delivered',
+    REPORT,
+    "(o='delivered' and d.status<>'ticketed')",
+    "o='delivered'",
+  ),
+  fn(
+    'rejection-is-retried',
+    'a dead token is removed',
+    REPORT,
+    "elsif o='rejected' then",
+    "elsif o='never' then",
+  ),
+  fn(
+    'receipt-asked-too-early',
+    'a receipt marks a push delivered',
+    REPORT,
+    "claimed_at=now(),run_after=now()+interval '15 minutes'",
+    'claimed_at=now(),run_after=now()',
+  ),
+  fn(
+    'claim-limit-unchecked',
+    'a lost worker loses its claim',
+    CLAIM,
+    'p_limit not between 1 and 100',
+    'p_limit not between 1 and 100000',
+  ),
+  source(
+    'refused-batch-not-split',
+    'one bad token cannot fail the others',
+    `${PUSH}/expo.ts`,
+    'batch.length > 1',
+    'batch.length > 1000',
+  ),
+  source(
+    'stale-report-counted',
+    'a report the database did not apply',
+    `${PUSH}/dispatch.ts`,
+    'answer?.applied !== false',
+    'true',
+  ),
+  source(
+    'refusing-provider-silent',
+    'accepted nothing from',
+    `${PUSH}/handler.ts`,
+    'summary.codes.length && !summary.ticketed',
+    'false',
+  ),
+  source(
+    'rpc-error-quotes-body',
+    'service-role RPC port',
+    `${PUSH}/handler.ts`,
+    'failed with HTTP ${response.status}`',
+    'failed with HTTP ${response.status} ${await response.text()}`',
+  ),
+  source(
+    'sign-out-keeps-the-device',
+    'unregisters the phone itself',
+    `${APP}/features/settings/push-device.ts`,
+    'await deps.api.unregisterForNotificationsAsync().catch(() => undefined);',
+    '',
+    'app',
+  ),
+  source(
+    'sign-out-skips-the-release',
+    'sign-out releases the phone',
+    `${APP}/features/auth/session-actions.ts`,
+    '    releasePushDevice(),\n',
+    '',
+    'app',
+  ),
+  source(
+    'upkeep-not-mounted',
+    'not the type specimen, in a normal build',
+    `${APP}/app/_layout.tsx`,
+    '<PushUpkeep />',
+    '',
+    'layout',
+  ),
   // ---- the app ----
   source(
     'registers-without-permission',
@@ -231,16 +321,18 @@ function fingerprint(db) {
 
 /** The failing check names of one suite run, as each runner prints them. */
 function runSuite(suite, dir) {
+  const jest = (file) => [
+    ['exec', 'jest', file, '--ci', '--no-watchman', '--verbose'],
+    join(REPO_ROOT, 'apps/mobile'),
+    /^\s*✕ (.*?)(?: \(\d+ ms\))?$/,
+  ];
   const [args, cwd, failing] = {
     push: [[DB_SUITE, dir, PL6_API_URL], REPO_ROOT, /^not ok - (.*)$/],
     adapter: [['--test', '--test-reporter=tap', ADAPTER_SUITE], REPO_ROOT, /^not ok \d+ - (.*)$/],
-    app: [
-      ['exec', 'jest', APP_SUITE, '--ci', '--no-watchman', '--verbose'],
-      join(REPO_ROOT, 'apps/mobile'),
-      /^\s*✕ (.*?)(?: \(\d+ ms\))?$/,
-    ],
+    app: jest(APP_SUITE),
+    layout: jest(LAYOUT_SUITE),
   }[suite];
-  const run = spawnSync(suite === 'app' ? 'pnpm' : process.execPath, args, {
+  const run = spawnSync(suite === 'app' || suite === 'layout' ? 'pnpm' : process.execPath, args, {
     cwd,
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
@@ -271,6 +363,7 @@ export function assertExpectsExist() {
     push: DB_SUITE,
     adapter: ADAPTER_SUITE,
     app: join('apps/mobile', APP_SUITE),
+    layout: join('apps/mobile', LAYOUT_SUITE),
   };
   for (const { name, suite, expect } of MUTATIONS) {
     const names = readFileSync(join(REPO_ROOT, text[suite]), 'utf8');
@@ -294,6 +387,15 @@ if (invokedDirectly(import.meta.url)) {
   const chosen = names.length ? MUTATIONS.filter((m) => names.includes(m.name)) : MUTATIONS;
   if (names.length && chosen.length !== names.length)
     throw new Error('Unknown mutation name in the arguments');
+  // A suite that already fails would let every mutation of it look caught.
+  for (const suite of new Set(chosen.map((m) => m.suite))) {
+    const green = runSuite(suite, resolve(dir));
+    if (green.status !== 0)
+      throw new Error(
+        `the ${suite} suite is not green before any mutation: ${green.failed.join('; ')}`,
+      );
+    process.stdout.write(`BASELINE ${suite}: green before any mutation\n`);
+  }
   const baseline = fingerprint(db);
   let missed = 0;
   for (const mutation of chosen) {

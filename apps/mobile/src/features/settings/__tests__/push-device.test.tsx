@@ -1,0 +1,201 @@
+/** PL-6: this phone registers for push only with permission already granted; with it denied, the inbox still works. */
+import { act, render } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
+import { AppState, Platform, type AppStateStatus } from 'react-native';
+import type { AppNotification } from '@fitlog/domain';
+import { renderKit } from '@/ui/__tests__/kit-harness';
+import { type InboxClient } from '@/data/notifications';
+import { NotificationsScreen } from '@/features/today/NotificationsScreen';
+import { memberFixture, type MemberFixture } from '../../progress/__tests__/member-fixtures';
+import { pushDeps, syncPushDevice, type PushDeps } from '../push-device';
+import { PushUpkeep } from '../PushUpkeep';
+
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: jest.fn(() => ({ width: 411, height: 914, scale: 2.625, fontScale: 1 })),
+}));
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  getItem: jest.fn(async () => null),
+  setItem: jest.fn(async () => {}),
+}));
+jest.mock('react-native-safe-area-context', () => ({
+  SafeAreaView: jest.requireActual('react-native').View,
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ back: jest.fn(), push: jest.fn(), canGoBack: () => true, replace: jest.fn() }),
+}));
+let mockMember: MemberFixture = memberFixture();
+jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
+const mockRpc = jest.fn(async () => ({ data: true, error: null as unknown }));
+jest.mock('@/lib/supabase', () => ({ requireBackend: () => ({ rpc: mockRpc }) }));
+const mockPermissions = jest.fn(async () => ({ status: 'denied', canAskAgain: false }));
+const mockExpoToken = jest.fn(async () => ({ data: 'ExponentPushToken[device-000001]' }));
+const mockRequest = jest.fn();
+jest.mock('expo-notifications', () => ({
+  getPermissionsAsync: () => mockPermissions(),
+  requestPermissionsAsync: () => mockRequest(),
+  getExpoPushTokenAsync: (options: unknown) => mockExpoToken.apply(null, [options] as never),
+}));
+
+const TOKEN = 'ExponentPushToken[device-000001]';
+function fake(status: 'granted' | 'denied' | 'undetermined', over: Partial<PushDeps> = {}) {
+  const calls = {
+    permissions: jest.fn(async () => ({ status })),
+    token: jest.fn(async () => ({ data: TOKEN })),
+    register: jest.fn(async () => {}),
+    unregister: jest.fn(async () => {}),
+  };
+  const deps: PushDeps = {
+    enabled: true,
+    platform: 'android',
+    projectId: 'project-1',
+    api: { getPermissionsAsync: calls.permissions, getExpoPushTokenAsync: calls.token },
+    port: { register: calls.register, unregister: calls.unregister },
+    ...over,
+  };
+  return { deps, calls };
+}
+const touched = (calls: ReturnType<typeof fake>['calls']) =>
+  Object.values(calls).reduce((sum, call) => sum + call.mock.calls.length, 0);
+
+describe('syncPushDevice', () => {
+  it('registers this phone when notifications are allowed', async () => {
+    const { deps, calls } = fake('granted');
+    await expect(syncPushDevice(deps)).resolves.toBe('registered');
+    expect(calls.token).toHaveBeenCalledWith({ projectId: 'project-1' });
+    expect(calls.register).toHaveBeenCalledWith(TOKEN, 'android');
+    expect(calls.unregister).not.toHaveBeenCalled();
+  });
+
+  it.each(['denied', 'undetermined'] as const)(
+    'when notifications are %s it asks for no token and removes the phone’s registration',
+    async (status) => {
+      const { deps, calls } = fake(status);
+      await expect(syncPushDevice(deps)).resolves.toBe('denied');
+      expect(calls.token).not.toHaveBeenCalled();
+      expect(calls.register).not.toHaveBeenCalled();
+      expect(calls.unregister).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('does nothing at all in a build without push, or on the web', async () => {
+    for (const over of [{ enabled: false }, { platform: 'web' }]) {
+      const { deps, calls } = fake('granted', over);
+      await expect(syncPushDevice(deps)).resolves.toBe('disabled');
+      expect(touched(calls)).toBe(0);
+    }
+  });
+
+  it('a phone that cannot get a token (no push credentials in the build) registers nothing', async () => {
+    const noProject = fake('granted', { projectId: undefined });
+    await expect(syncPushDevice(noProject.deps)).resolves.toBe('unavailable');
+    expect(noProject.calls.token).not.toHaveBeenCalled();
+    const failing = fake('granted');
+    failing.calls.token.mockRejectedValueOnce(new Error('FirebaseApp is not initialized'));
+    await expect(syncPushDevice(failing.deps)).resolves.toBe('unavailable');
+    expect(failing.calls.register).not.toHaveBeenCalled();
+  });
+
+  it('reports a registration the server refused to the caller', async () => {
+    const { deps, calls } = fake('granted');
+    calls.register.mockRejectedValueOnce(new Error('offline'));
+    await expect(syncPushDevice(deps)).rejects.toThrow('offline');
+  });
+});
+
+describe('the app’s own wiring', () => {
+  const flag = process.env.EXPO_PUBLIC_PUSH_ENABLED;
+  afterEach(() => {
+    process.env.EXPO_PUBLIC_PUSH_ENABLED = flag;
+    if (flag === undefined) delete process.env.EXPO_PUBLIC_PUSH_ENABLED;
+    mockRpc.mockClear();
+  });
+
+  it('is off unless the build sets EXPO_PUBLIC_PUSH_ENABLED=1', () => {
+    delete process.env.EXPO_PUBLIC_PUSH_ENABLED;
+    expect(pushDeps().enabled).toBe(false);
+    process.env.EXPO_PUBLIC_PUSH_ENABLED = '1';
+    expect(pushDeps().enabled).toBe(true);
+    expect(pushDeps().platform).toBe(Platform.OS);
+  });
+
+  it('registers and unregisters through the two RPCs, and reports their errors', async () => {
+    const { port } = pushDeps();
+    await port.register(TOKEN, 'android');
+    expect(mockRpc).toHaveBeenLastCalledWith('push_device_register_v1', {
+      p_token: TOKEN,
+      p_platform: 'android',
+    });
+    await port.unregister();
+    expect(mockRpc).toHaveBeenLastCalledWith('push_device_unregister_v1');
+    mockRpc.mockResolvedValueOnce({ data: false, error: new Error('refused') });
+    await expect(port.register(TOKEN, 'android')).rejects.toThrow('refused');
+  });
+});
+
+describe('PushUpkeep', () => {
+  let listener: ((state: AppStateStatus) => void) | null = null;
+  const remove = jest.fn();
+  beforeEach(() => {
+    listener = null;
+    remove.mockReset();
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, handler) => {
+      listener = handler as (state: AppStateStatus) => void;
+      return { remove } as unknown as ReturnType<typeof AppState.addEventListener>;
+    });
+  });
+
+  it('syncs when the signed-in app starts and on every return, never throwing, and stops on sign-out', async () => {
+    const sync = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue('registered');
+    const view = render(<PushUpkeep sync={sync} />);
+    await act(async () => {});
+    expect(sync).toHaveBeenCalledTimes(1);
+    await act(async () => listener?.('background'));
+    expect(sync).toHaveBeenCalledTimes(1);
+    await act(async () => listener?.('active'));
+    expect(sync).toHaveBeenCalledTimes(2);
+    view.unmount();
+    expect(remove).toHaveBeenCalledTimes(1);
+  });
+});
+
+const notice: AppNotification = {
+  id: '80000000-0000-4000-8000-000000000001',
+  kind: 'export_ready',
+  destination: 'account/export/70000000-0000-4000-8000-000000000001',
+  params: {},
+  createdAt: '2026-12-01T05:00:00.000Z',
+  read: false,
+  readAt: null,
+  revision: 1,
+};
+
+describe('with notifications denied', () => {
+  it('registers no phone, asks for nothing, and the in-app inbox still lists and marks the notice', async () => {
+    process.env.EXPO_PUBLIC_PUSH_ENABLED = '1';
+    mockMember = memberFixture();
+    const inbox = {
+      load: jest.fn(async () => ({ unread: 1, items: [notice] })),
+      mark: jest.fn(async () => ({ ...notice, read: true, readAt: notice.createdAt })),
+      markAll: jest.fn(async () => 1),
+    } satisfies InboxClient;
+    await expect(syncPushDevice(pushDeps())).resolves.toBe('denied');
+    expect(mockExpoToken).not.toHaveBeenCalled();
+    expect(mockRequest).not.toHaveBeenCalled();
+    expect(mockRpc).not.toHaveBeenCalledWith('push_device_register_v1', expect.anything());
+    await renderKit(<NotificationsScreen inbox={inbox} />);
+    await act(async () => {});
+    expect(screen.getByTestId(`notice-title-${notice.id}`)).toBeTruthy();
+    fireEvent.press(screen.getByText('Mark as read'));
+    await act(async () => {});
+    expect(inbox.mark).toHaveBeenCalledWith(notice.id, true);
+    delete process.env.EXPO_PUBLIC_PUSH_ENABLED;
+  });
+});

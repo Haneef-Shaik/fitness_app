@@ -1,6 +1,10 @@
+BASELINE push: green before any mutation
+BASELINE adapter: green before any mutation
+BASELINE app: green before any mutation
+BASELINE layout: green before any mutation
 CAUGHT claim-returns-notice-params: private.push_claim: 'destination',o.destination)
     not ok - no push carries a name, meal text, body value or note: the real claim and adapter build generic copy and a destination only
-CAUGHT message-spreads-claim: supabase/functions/_shared/push/payload.ts: return { to: token,
+CAUGHT message-spreads-claim: supabase/functions/_shared/push/payload.ts:     to: token,
     not ok - nothing else the claim carries reaches the message: no name, meal text, body value or note
 CAUGHT destination-unchecked: supabase/functions/_shared/push/payload.ts: typeof destination !== 'string' || !DESTINATION.test(destination)
     not ok - a destination outside the two inbox screens, an unknown copy key or a malformed token is refused without echoing it
@@ -44,7 +48,32 @@ CAUGHT any-error-removes-device: supabase/functions/_shared/push/expo.ts: if (er
     not ok - send posts the messages to the Expo push API with the access token and reads each ticket
 CAUGHT member-may-dispatch: supabase/functions/_shared/push/handler.ts: if (!isServiceRoleBearer(request.headers.get('authorization')))
     not ok - only a service-role POST dispatches
+CAUGHT unregister-removes-every-phone: private.push_token_unregister:  and t.session_id::text=(select auth.jwt()->>'session_id')
+    not ok - signing out removes the token, on this phone or on the others, and an ended sign-in cannot register
+CAUGHT receipt-never-delivers: private.push_report: (o='delivered' and d.status<>'ticketed')
+    not ok - a receipt marks a push delivered or sends it again, and one that is not ready is asked for later
+CAUGHT rejection-is-retried: private.push_report: elsif o='rejected' then
+    not ok - a dead token is removed, from the ticket or from the receipt, and no other answer removes one
+CAUGHT receipt-asked-too-early: private.push_report: claimed_at=now(),run_after=now()+interval '15 minutes'
+    not ok - a receipt marks a push delivered or sends it again, and one that is not ready is asked for later
+CAUGHT claim-limit-unchecked: private.push_claim: p_limit not between 1 and 100
+    not ok - a lost worker loses its claim after five minutes, an old push expires unsent and an inactive account gets none
+CAUGHT refused-batch-not-split: supabase/functions/_shared/push/expo.ts: batch.length > 1
+    not ok - one bad token cannot fail the others: a batch refused as a whole is sent again one by one
+CAUGHT stale-report-counted: supabase/functions/_shared/push/dispatch.ts: answer?.applied !== false
+    not ok - a report the database did not apply is not counted
+CAUGHT refusing-provider-silent: supabase/functions/_shared/push/handler.ts: summary.codes.length && !summary.ticketed
+    not ok - the function reports a dispatch the provider accepted nothing from, and a result it could not record
+CAUGHT rpc-error-quotes-body: supabase/functions/_shared/push/handler.ts: failed with HTTP ${response.status}`
+    not ok - the service-role RPC port posts to this project with the service key and fails without the body
+CAUGHT sign-out-keeps-the-device: apps/mobile/src/features/settings/push-device.ts: await deps.api.unregisterForNotificationsAsync().catch(() => undefined);
+    not ok - unregisters the phone itself as well as the account’s record, even when the server cannot be reached
+CAUGHT sign-out-skips-the-release: apps/mobile/src/features/auth/session-actions.ts:     releasePushDevice(),
+
+    not ok - the app’s sign-out releases the phone
+CAUGHT upkeep-not-mounted: apps/mobile/src/app/_layout.tsx: <PushUpkeep />
+    not ok - renders the app, not the type specimen, in a normal build
 CAUGHT registers-without-permission: apps/mobile/src/features/settings/push-device.ts: !== 'granted'
     not ok - when notifications are denied it asks for no token and removes the phone’s registration
 
-24 of 24 mutations caught; every guard was restored
+36 of 36 mutations caught; every guard was restored

@@ -554,12 +554,12 @@
       "at": "2026-12-22T19:57:59.930Z"
     },
     "G21.api": {
-      "status": "in review",
+      "status": "claimed",
       "who": "implementer",
-      "ref": "plan/g21-api@422ebee9",
-      "note": "attempt 1 handed back, 3/3 boxes, not yet verified (owner asked to stop after running agents finish)",
+      "ref": "plan/g21-api",
+      "note": "attempt 2: verifier failed box 2 (direct-write refusal tests cannot catch a leaked grant)",
       "by": "session:implementer",
-      "at": "2026-12-21T03:51:33.541Z"
+      "at": "2026-12-22T20:05:57.518Z"
     },
     "G19.app": {
       "status": "in review",
@@ -568,6 +568,22 @@
       "note": "attempt 1 handed back: boxes 1 and 3 met, box 2 (cold start p95 under 3.5 s) MISSED: measured 8.07 s harness / 6.13 s phone clock reference, 5.83 / 4.00 direct; restated budget proposed in handoff; not yet verified (owner asked to stop after running agents finish)",
       "by": "session:implementer",
       "at": "2026-12-21T05:09:10.119Z"
+    },
+    "G22.api": {
+      "status": "claimed",
+      "who": "implementer",
+      "ref": "plan/g22-api",
+      "note": "claimed 23 Dec, attempt 1",
+      "by": "session:implementer",
+      "at": "2026-12-22T20:05:57.565Z"
+    },
+    "G20.app": {
+      "status": "claimed",
+      "who": "implementer",
+      "ref": "plan/g20-app",
+      "note": "claimed 23 Dec, attempt 1",
+      "by": "session:implementer",
+      "at": "2026-12-22T20:05:57.605Z"
     }
   }
 }

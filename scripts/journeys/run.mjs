@@ -414,6 +414,7 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
           const { problems: found = [], ...rest } = await mod.run({
             ...{ serial: options.serial, dir, account, keys, state: moduleState },
             ...{ args: step.args ?? {}, stackDir: options['stack-dir'] },
+            ...{ proxy, network: options.network },
           });
           modules.push({ name: step.module, ...rest });
           stepProblems.push(...found.map((p) => `${step.module}: ${p}`));

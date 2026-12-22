@@ -313,3 +313,36 @@ test('a lost reply keeps the server status, and an unreachable upstream is a 502
     await dead.close();
   }
 });
+
+// G19.app: the card request can be left unanswered, so the screen stays on the copy kept on the phone for a reference picture.
+test('hold leaves a listed path unanswered and unforwarded, and every other path passes', async () => {
+  await withProxy(async ({ base, proxy }) => {
+    received.length = 0;
+    proxy.setMode({ mode: 'hold', paths: ['/rest/v1/rpc/my_gym_card_v1'] });
+    const aborted = AbortSignal.timeout(300);
+    await assert.rejects(
+      fetch(`${base}/rest/v1/rpc/my_gym_card_v1`, { method: 'POST', body: '{}', signal: aborted }),
+    );
+    const other = await fetch(`${base}/rest/v1/profiles`);
+    assert.equal(other.status, 200);
+    await settle();
+    assert.deepEqual(
+      proxy.log().map((e) => [e.path, e.outcome]),
+      [
+        ['/rest/v1/rpc/my_gym_card_v1', 'held'],
+        ['/rest/v1/profiles', 'passed'],
+      ],
+    );
+    assert.equal(
+      received.some((r) => r.url.includes('my_gym_card_v1')),
+      false,
+    );
+  });
+});
+
+test('hold without a list of paths is refused', async () => {
+  await withProxy(async ({ proxy }) => {
+    assert.throws(() => proxy.setMode({ mode: 'hold' }), /Unknown proxy mode/);
+    assert.throws(() => proxy.setMode({ mode: 'hold', paths: [] }), /Unknown proxy mode/);
+  });
+});

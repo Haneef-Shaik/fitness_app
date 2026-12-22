@@ -187,15 +187,28 @@ test('the refusal journeys show the right refusal, and the decline journey retur
 });
 
 test('the G19.app check-in journeys need the pilot and probe builds, and each is judged by its own want', async () => {
-  for (const id of ['G19A', 'G19B', 'G19C', 'G19T']) {
+  for (const id of ['G19A', 'G19B', 'G19C', 'G19T', 'G19O']) {
     assert.equal(JOURNEYS[id].needsGymPilot, true, id);
     assert.equal(JOURNEYS[id].needsCheckinProbe, true, id);
     assert.equal(JOURNEYS[id].onRequest, true, id);
   }
   const seen = [];
   const prepared = { check: (want) => (seen.push(want), []) };
-  for (const id of ['G19A', 'G19B', 'G19T']) JOURNEYS[id].check({ prepared });
-  assert.deepEqual(seen, [{ count: 1 }, { count: 1, minDelayMs: 12_000 }, { count: null }]);
+  for (const id of ['G19A', 'G19B', 'G19T', 'G19O']) JOURNEYS[id].check({ prepared });
+  assert.deepEqual(seen, [
+    { count: 1 },
+    { count: 1, minDelayMs: 12_000 },
+    { count: null },
+    { count: 1, minDelayMs: 12_000 },
+  ]);
+});
+
+test('the offline cold start journey does the start and the check-in offline, waits, and only then lets the network back', () => {
+  const steps = JOURNEYS.G19O.steps;
+  const offline = steps.findIndex((s) => s.module === 'g19-offline');
+  const wait = steps.findIndex((s) => s.module === 'pause');
+  const back = steps.findLastIndex((s) => s.proxy?.mode === 'pass');
+  assert.ok(offline > 0 && offline < wait && wait < back);
 });
 
 test('the offline check-in journey goes offline before it scans, waits, and only then lets the network back', () => {

@@ -113,6 +113,15 @@ export const JOURNEYS = Object.freeze({
     ],
     { count: 1, minDelayMs: 12_000 },
   ),
+  G19O: checkinJourney(
+    'NF-04 and AC13: a cold start with no network reaches the gym card and a check-in, delivered later',
+    [
+      { module: 'g19-offline' },
+      { module: 'pause', args: { ms: 15_000 } },
+      { proxy: { mode: 'pass' } },
+    ],
+    { count: 1, minDelayMs: 12_000 },
+  ),
   // The check-in timings alone (the same step as G19T's second half), for a run that repeats them without the cold starts.
   G19C: checkinJourney(
     'NF-03: scan to durable result on the phone, 30 check-ins',

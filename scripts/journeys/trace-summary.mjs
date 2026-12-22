@@ -3,7 +3,7 @@
 // journeys app; each FLTRACE line carries the phone's wall clock (JS Date.now), so a stage is that clock minus the launch's, both read
 // on the phone. Pure parsing, tested on recorded lines.
 
-const START =
+export const START =
   /^\s*(\d+\.\d+)\b.*ActivityTaskManager.*START u\d+ \{.*cmp=com\.fitlog\.app\.journeys\//;
 const MARK = /FLTRACE (\S+) (\d+) (\d+)/;
 

@@ -782,13 +782,14 @@ test('a module step gets its arguments, the replay keys and a state it can leave
     try {
       const seen = [];
       const cleaned = [];
+      const proxy = fakeProxy();
       const result = await runJourney(
         {
           id: 'CS',
-          options: { serial: 's', 'stack-dir': '/replay' },
+          options: { serial: 's', 'stack-dir': '/replay', network: 'reference' },
           device: {},
           keys: { k: 1 },
-          proxy: fakeProxy(),
+          proxy,
           out,
         },
         {
@@ -806,6 +807,9 @@ test('a module step gets its arguments, the replay keys and a state it can leave
       assert.deepEqual(seen[0][1].args, { action: 'start' });
       assert.deepEqual(seen[0][1].keys, { k: 1 });
       assert.equal(seen[0][1].stackDir, '/replay');
+      // G19.app: a timing or offline step switches the network itself, and needs to know whether there is a proxy at all.
+      assert.equal(seen[0][1].proxy, proxy);
+      assert.equal(seen[0][1].network, 'reference');
       assert.equal(seen[0][1].state, seen[1][1].state, 'one state for the whole journey');
       assert.deepEqual(cleaned, ['first'], 'the clean-up ran after the last step');
       assert.match(result.problems.join('\n'), /second: stop here/);

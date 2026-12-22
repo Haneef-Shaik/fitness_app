@@ -55,7 +55,8 @@ async function graph({ h, check, ids, gyms, db }) {
               'goals','mutation_outcomes','workout_revisions','consent_events','programme_revisions','food_revisions','recipes',
               'recipe_revisions','food_favourites','body_entry_revisions','goal_revisions','assets','progress_photos',
               'notifications','private.push_outbox','private.account_exports','private.account_job_operations',
-              'private.gym_programme_copies'])) order by 1`,
+              'private.gym_programme_copies',
+              'private.push_tokens','private.push_deliveries'])) order by 1`,
       );
       assert.deepEqual(
         kept.map((row) => row.ref),

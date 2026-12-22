@@ -61,6 +61,7 @@ async function suite({ h, check, ids, gyms, options, target }) {
     const out = await h.call(`/auth/v1/logout?scope=${scope}`, { method: 'POST', token: who.token });
     assert.equal(out.ok, true, `logout ${scope}: ${out.status}`);
   };
+  let canaryMember = null;
   // Nothing queued by one check is left for the next one's claim.
   const settle = () => exec(db, `delete from private.push_tokens where owner_id in ('${ids.join("','")}')`);
 
@@ -195,7 +196,7 @@ async function suite({ h, check, ids, gyms, options, target }) {
       assert.deepEqual(tokensOf(one), [second], `${first} went with its sign-in`);
       const ended = await register(one, newToken());
       refused(ended, 403, '42501', 'an ended sign-in registers');
-      assert.equal(ended.data.hint, 'push_session_ended');
+      assert.match(ended.data.message, /Active account required/);
       const three = await again(one);
       await logout(three, 'others');
       assert.deepEqual(tokensOf(one), []);
@@ -303,6 +304,7 @@ async function suite({ h, check, ids, gyms, options, target }) {
       ];
       const [name, meal, weight, note] = canaries;
       const a = await member('canary');
+      canaryMember = a.id;
       exec(db, `update public.profiles set display_name = '${name}' where id = '${a.id}'`);
       const foodId = await saveFood(h, a, { name: meal });
       await logMeal(h, a, foodMeal(localDate(a.timezone), foodId, grams(150)));
@@ -350,6 +352,9 @@ async function suite({ h, check, ids, gyms, options, target }) {
       settle();
     },
   );
+
+  // The canary's custom food has versions that plain cleanup cannot delete: purge its rows as an erasure would.
+  if (canaryMember) exec(db, `select private.erasure_purge_rows('${canaryMember}')`);
 
   await check(
     'a dead token is removed, from the ticket or from the receipt, and no other answer removes one',

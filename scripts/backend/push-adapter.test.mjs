@@ -25,12 +25,7 @@ const claim = (n, extra = {}) => ({
   destination: EXPORT,
   ...extra,
 });
-const CANARIES = [
-  'Zebulon Quackenbush',
-  'paneer-canary-bhurji',
-  '87.35',
-  'private-note-canary',
-];
+const CANARIES = ['Zebulon Quackenbush', 'paneer-canary-bhurji', '87.35', 'private-note-canary'];
 
 /** A fetch that records each request and answers from `reply(url, body)`. */
 function fakeFetch(reply) {
@@ -199,7 +194,10 @@ test('receipts report delivery and dead devices; a missing receipt or a failed r
   assert.equal(calls[0].url, RECEIPTS);
   assert.deepEqual(calls[0].body, { ids: ['a', 'b', 'c', 'd', 'e'] });
   for (const reply of [{ status: 500, body: 'x' }, new Error('down'), { body: 'not json' }]) {
-    const failing = expoTransport({ accessToken: 't', fetchImpl: fakeFetch(() => reply).fetchImpl });
+    const failing = expoTransport({
+      accessToken: 't',
+      fetchImpl: fakeFetch(() => reply).fetchImpl,
+    });
     assert.equal((await failing.receipts(['a'])).size, 0);
   }
 });
@@ -303,7 +301,10 @@ test('a dispatch then checks the receipts that are due and removes a dead device
     ticketId: `T${n}`,
   }));
   const db = fakeRpc({ receipts: due });
-  const transport = captureTransport({}, { T1: { kind: 'delivered' }, T2: { kind: 'device_gone' } });
+  const transport = captureTransport(
+    {},
+    { T1: { kind: 'delivered' }, T2: { kind: 'device_gone' } },
+  );
   const summary = await dispatchPush({ rpc: db.rpc, transport });
   assert.deepEqual(transport.asked, ['T1', 'T2', 'T3']);
   assert.equal(transport.sent.length, 0);
@@ -314,8 +315,7 @@ test('a dispatch then checks the receipts that are due and removes a dead device
   assert.deepEqual([summary.delivered, summary.removed], [1, 1]);
 });
 
-const jwt = (role) =>
-  `Bearer x.${Buffer.from(JSON.stringify({ role })).toString('base64url')}.y`;
+const jwt = (role) => `Bearer x.${Buffer.from(JSON.stringify({ role })).toString('base64url')}.y`;
 const post = (role = 'service_role', method = 'POST') =>
   new Request('http://local/functions/v1/push-dispatch-v1', {
     method,

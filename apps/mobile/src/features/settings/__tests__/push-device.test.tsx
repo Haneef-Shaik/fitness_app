@@ -1,6 +1,5 @@
 /** PL-6: this phone registers for push only with permission already granted; with it denied, the inbox still works. */
-import { act, render } from '@testing-library/react-native';
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AppState, Platform, type AppStateStatus } from 'react-native';
 import type { AppNotification } from '@fitlog/domain';
 import { renderKit } from '@/ui/__tests__/kit-harness';
@@ -26,7 +25,12 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: jest.fn(), push: jest.fn(), canGoBack: () => true, replace: jest.fn() }),
+  useRouter: () => ({
+    back: jest.fn(),
+    push: jest.fn(),
+    canGoBack: () => true,
+    replace: jest.fn(),
+  }),
 }));
 let mockMember: MemberFixture = memberFixture();
 jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));

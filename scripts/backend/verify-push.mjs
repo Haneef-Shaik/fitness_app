@@ -7,7 +7,16 @@ import { foodMeal, grams, logMeal, saveFood } from './food-harness.mjs';
 import { createGym, grantRole } from './gym-fixtures.mjs';
 import { memberCommand } from './member-writes.mjs';
 import { activeMember, localDate, runPlanSuite } from './plans-harness.mjs';
-import { database, exec, execError, okData, refused, rows, scalar, serviceRpc } from './account-harness.mjs';
+import {
+  database,
+  exec,
+  execError,
+  okData,
+  refused,
+  rows,
+  scalar,
+  serviceRpc,
+} from './account-harness.mjs';
 import { captureTransport, leaks } from './push-test-transport.mjs';
 
 // PL-6, push (PRD 19.3, 22.1): the device tokens, the delivery queue and the server adapter over the real RPCs, the TEST
@@ -27,9 +36,10 @@ async function suite({ h, check, ids, gyms, options, target }) {
     return token;
   };
   const tokensOf = (who) =>
-    rows(db, `select token from private.push_tokens where owner_id = '${who.id}' order by token`).map(
-      (row) => row.token,
-    );
+    rows(
+      db,
+      `select token from private.push_tokens where owner_id = '${who.id}' order by token`,
+    ).map((row) => row.token);
   const deliveries = (who) =>
     rows(
       db,
@@ -58,12 +68,16 @@ async function suite({ h, check, ids, gyms, options, target }) {
     exec(db, `update private.push_deliveries set run_after = now() where owner_id = '${who.id}'`);
   const again = async (account) => ({ ...account, token: await h.token(account) });
   const logout = async (who, scope) => {
-    const out = await h.call(`/auth/v1/logout?scope=${scope}`, { method: 'POST', token: who.token });
+    const out = await h.call(`/auth/v1/logout?scope=${scope}`, {
+      method: 'POST',
+      token: who.token,
+    });
     assert.equal(out.ok, true, `logout ${scope}: ${out.status}`);
   };
   let canaryMember = null;
   // Nothing queued by one check is left for the next one's claim.
-  const settle = () => exec(db, `delete from private.push_tokens where owner_id in ('${ids.join("','")}')`);
+  const settle = () =>
+    exec(db, `delete from private.push_tokens where owner_id in ('${ids.join("','")}')`);
 
   await check(
     'a member registers this phone once, and only a valid token on a known platform is accepted',
@@ -214,30 +228,33 @@ async function suite({ h, check, ids, gyms, options, target }) {
     },
   );
 
-  await check('asking to delete the account removes its tokens and pending pushes at once', async () => {
-    const [a, control] = [await member('erase'), await member('erase-control')];
-    await registered(a);
-    const kept = await registered(control);
-    notify(a);
-    notify(control);
-    assert.equal(deliveries(a).length, 1);
-    okData(
-      await h.rpc(
-        'account_deletion_request_v1',
-        { p_operation_id: randomUUID(), p_confirmed: true },
-        a.token,
-      ),
-      'deletion request',
-    );
-    assert.deepEqual(tokensOf(a), []);
-    assert.equal(
-      scalar(db, `select count(*) from private.push_deliveries where owner_id = '${a.id}'`),
-      0,
-    );
-    assert.deepEqual(tokensOf(control), [kept]);
-    assert.equal(deliveries(control).length, 1);
-    settle();
-  });
+  await check(
+    'asking to delete the account removes its tokens and pending pushes at once',
+    async () => {
+      const [a, control] = [await member('erase'), await member('erase-control')];
+      await registered(a);
+      const kept = await registered(control);
+      notify(a);
+      notify(control);
+      assert.equal(deliveries(a).length, 1);
+      okData(
+        await h.rpc(
+          'account_deletion_request_v1',
+          { p_operation_id: randomUUID(), p_confirmed: true },
+          a.token,
+        ),
+        'deletion request',
+      );
+      assert.deepEqual(tokensOf(a), []);
+      assert.equal(
+        scalar(db, `select count(*) from private.push_deliveries where owner_id = '${a.id}'`),
+        0,
+      );
+      assert.deepEqual(tokensOf(control), [kept]);
+      assert.equal(deliveries(control).length, 1);
+      settle();
+    },
+  );
 
   await check(
     "a phone that changes account takes nothing with it: the old account's queued pushes are not sent to it",
@@ -280,12 +297,13 @@ async function suite({ h, check, ids, gyms, options, target }) {
         0,
       );
       const inbox = okData(await h.rpc('notifications_v1', {}, denied.token), 'inbox');
-      assert.deepEqual(
-        [inbox.unread, inbox.items.map((n) => n.destination)],
-        [1, [notice]],
-      );
+      assert.deepEqual([inbox.unread, inbox.items.map((n) => n.destination)], [1, [notice]]);
       const read = okData(
-        await h.rpc('notification_mark_v1', { p_id: inbox.items[0].id, p_read: true }, denied.token),
+        await h.rpc(
+          'notification_mark_v1',
+          { p_id: inbox.items[0].id, p_read: true },
+          denied.token,
+        ),
         'mark read',
       );
       assert.equal(read.read, true);

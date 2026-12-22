@@ -49,6 +49,13 @@ const ranking = JSON.parse(
   ),
 );
 
+const names = JSON.parse(
+  readFileSync(
+    new URL('../../packages/domain/fixtures/challenge-display-name.v1.json', import.meta.url),
+    'utf8',
+  ),
+);
+
 export async function suite({ h, check, options }) {
   const notices = await noticeVersions(h);
   const gyms = [];
@@ -96,6 +103,25 @@ export async function suite({ h, check, options }) {
             c.name,
           );
         }
+      },
+    );
+
+    await check(
+      'the SQL board name and alias rules equal the fixture: never a digit, an address or a control character',
+      async () => {
+        const literal = (v) => (v === null ? 'null' : `$f$${v}$f$`);
+        for (const c of names.cases)
+          assert.equal(
+            sql(`select private.challenge_display_name(${literal(c.name)},${literal(c.alias)})`),
+            c.expected,
+            `${c.name} / ${c.alias}`,
+          );
+        for (const a of names.aliases)
+          assert.equal(
+            sql(`select private.challenge_alias_valid(${literal(a.alias)})`),
+            a.valid ? 't' : 'f',
+            JSON.stringify(a.alias),
+          );
       },
     );
 

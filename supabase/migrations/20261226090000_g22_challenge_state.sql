@@ -14,8 +14,9 @@
 -- are the only way in. Nothing here reads a table that holds a member's training, nutrition, body or goal data.
 
 -- 1. The pure rules. Each is tested against a fixture file that the TypeScript reference in packages/domain is tested against as well.
+-- Spaces only: a tab or a line break is not tidied away, so the character rules below refuse it.
 create function private.challenge_tidy(p text) returns text language sql immutable set search_path='' as $$
- select regexp_replace(btrim(coalesce(p,''),E' \t\n\r'),E'[ \t\n\r]+',' ','g')
+ select regexp_replace(btrim(coalesce(p,''),' '),' +',' ','g')
 $$;
 -- A safe alias: 2 to 24 letters (Latin or Devanagari, with its vowel signs), spaces, apostrophes and hyphens, starting with a letter. No
 -- digit, no "@" and no dot, so it cannot carry a phone number or an address.

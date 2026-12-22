@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { dispatchPush } from '../../supabase/functions/_shared/push/dispatch.ts';
+import { serviceRpc as serviceRpcPort } from '../../supabase/functions/_shared/push/handler.ts';
 import { PUSH_COPY } from '../../supabase/functions/_shared/push/payload.ts';
 import { invokedDirectly, REPO_ROOT, spawnRunner } from './local-stack.mjs';
 import { foodMeal, grams, logMeal, saveFood } from './food-harness.mjs';
@@ -75,9 +76,44 @@ async function suite({ h, check, ids, gyms, options, target }) {
     assert.equal(out.ok, true, `logout ${scope}: ${out.status}`);
   };
   let canaryMember = null;
+  const stack = async () =>
+    JSON.parse(
+      (
+        await spawnRunner(
+          'pnpm',
+          [
+            'exec',
+            'supabase',
+            'status',
+            '-o',
+            'json',
+            '--workdir',
+            options.projectDir ?? REPO_ROOT,
+          ],
+          { cwd: REPO_ROOT },
+        )
+      ).stdout,
+    );
+  /** The function's own service-role port, pointed at this stack (the key is never printed). */
+  const ownRpc = async () => {
+    const { API_URL, SERVICE_ROLE_KEY } = await stack();
+    const vars = { SUPABASE_URL: API_URL, SUPABASE_SERVICE_ROLE_KEY: SERVICE_ROLE_KEY };
+    return serviceRpcPort((key) => vars[key]);
+  };
   // Nothing queued by one check is left for the next one's claim.
   const settle = () =>
     exec(db, `delete from private.push_tokens where owner_id in ('${ids.join("','")}')`);
+
+  // A failed check leaves nothing queued for the next one.
+  const rawCheck = check;
+  check = (name, run) =>
+    rawCheck(name, async () => {
+      try {
+        await run();
+      } finally {
+        settle();
+      }
+    });
 
   await check(
     'a member registers this phone once, and only a valid token on a known platform is accepted',
@@ -111,7 +147,6 @@ async function suite({ h, check, ids, gyms, options, target }) {
       });
       refused(anonymous, 401, '42501', 'anon registers');
       assert.deepEqual(tokensOf(a), [second]);
-      settle();
     },
   );
 
@@ -131,7 +166,6 @@ async function suite({ h, check, ids, gyms, options, target }) {
     assert.equal(kept.length, 10);
     assert.ok(kept.includes(newest));
     assert.ok(!kept.includes('ExponentPushToken[cap-phone-00000001]'), 'the oldest goes');
-    settle();
   });
 
   await check(
@@ -180,6 +214,14 @@ async function suite({ h, check, ids, gyms, options, target }) {
         `select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
           where n.nspname in ('public', 'private') and p.prosrc ~ 'push_(tokens|deliveries)' order by 1`,
       ).map((row) => row.proname);
+      assert.deepEqual(
+        rows(
+          db,
+          `select viewname from pg_views where definition ~ 'push_(tokens|deliveries)'
+            union all select matviewname from pg_matviews where definition ~ 'push_(tokens|deliveries)'`,
+        ),
+        [],
+      );
       assert.deepEqual(readers, [
         'push_claim',
         'push_fan_out',
@@ -194,7 +236,6 @@ async function suite({ h, check, ids, gyms, options, target }) {
         mine.map((m) => m.destination),
         [destination],
       );
-      settle();
     },
   );
 
@@ -224,7 +265,18 @@ async function suite({ h, check, ids, gyms, options, target }) {
         okData(await h.rpc('push_device_unregister_v1', {}, three.token), 'unregister again'),
         false,
       );
-      settle();
+      // Only this phone: the account's other phone stays registered.
+      const four = await again(one);
+      const staying = await registered(four);
+      await registered(three);
+      assert.equal(tokensOf(one).length, 2);
+      okData(await h.rpc('push_device_unregister_v1', {}, three.token), 'unregister one of two');
+      assert.deepEqual(tokensOf(one), [staying]);
+      // The same phone signed in again keeps its registration when the earlier sign-in ends.
+      const five = await again(one);
+      await registered(five, staying);
+      await logout(four, 'local');
+      assert.deepEqual(tokensOf(one), [staying]);
     },
   );
 
@@ -252,7 +304,6 @@ async function suite({ h, check, ids, gyms, options, target }) {
       );
       assert.deepEqual(tokensOf(control), [kept]);
       assert.equal(deliveries(control).length, 1);
-      settle();
     },
   );
 
@@ -268,7 +319,6 @@ async function suite({ h, check, ids, gyms, options, target }) {
       const own = notify(b);
       const sent = (await claim()).filter((m) => m.token === token).map((m) => m.destination);
       assert.deepEqual(sent, [own], `${theirs} is not sent`);
-      settle();
     },
   );
 
@@ -289,6 +339,11 @@ async function suite({ h, check, ids, gyms, options, target }) {
         `select private.notify('${a.id}', 'export_ready', '${destination}', '{}', 'export:${id}')`,
       );
       assert.equal(deliveries(a).length, 2, 'the same notice twice is one push per phone');
+      // A notice written before a phone registers is never sent to it.
+      const late = await member('late');
+      notify(late);
+      await registered(late);
+      assert.equal(deliveries(late).length, 0);
       // Notifications denied: no phone ever registered. The notice is still there.
       const denied = await member('denied');
       const notice = notify(denied);
@@ -307,7 +362,6 @@ async function suite({ h, check, ids, gyms, options, target }) {
         'mark read',
       );
       assert.equal(read.read, true);
-      settle();
     },
   );
 
@@ -346,7 +400,7 @@ async function suite({ h, check, ids, gyms, options, target }) {
       const inbox = okData(await h.rpc('notifications_v1', {}, a.token), 'inbox');
       assert.deepEqual(leaks(inbox, canaries), canaries);
       const transport = captureTransport();
-      await dispatchPush({ rpc: service, transport });
+      await dispatchPush({ rpc: await ownRpc(), transport });
       const sent = transport.sent.filter((m) => m.to === token);
       assert.deepEqual(sent, [
         {
@@ -354,6 +408,7 @@ async function suite({ h, check, ids, gyms, options, target }) {
           title: PUSH_COPY['push.generic'].title,
           body: PUSH_COPY['push.generic'].body,
           data: { destination },
+          ttl: 86400,
         },
       ]);
       assert.deepEqual(leaks(transport.sent, canaries), []);
@@ -367,7 +422,6 @@ async function suite({ h, check, ids, gyms, options, target }) {
         'token',
       ]);
       assert.deepEqual(leaks(raw, canaries), []);
-      settle();
     },
   );
 
@@ -389,6 +443,8 @@ async function suite({ h, check, ids, gyms, options, target }) {
       });
       await dispatchPush({ rpc: service, transport: first });
       assert.deepEqual(tokensOf(one), [atReceipt, kept].sort());
+      const [refusal] = deliveries(one).filter((d) => d.token === kept);
+      assert.deepEqual([refusal.status, refusal.reason], ['failed', 'MESSAGE_TOO_BIG']);
       // The receipt is asked for later: not before it is due.
       const early = captureTransport({}, { 'R-dead': { kind: 'device_gone' } });
       await dispatchPush({ rpc: service, transport: early });
@@ -398,7 +454,48 @@ async function suite({ h, check, ids, gyms, options, target }) {
       await dispatchPush({ rpc: service, transport: later });
       assert.ok(later.asked.includes('R-dead'));
       assert.deepEqual(tokensOf(one), [kept]);
-      settle();
+    },
+  );
+
+  await check(
+    'a receipt marks a push delivered or sends it again, and one that is not ready is asked for later',
+    async () => {
+      const a = await member('receipt');
+      const token = await registered(a);
+      const send = async (ticketId) => {
+        notify(a);
+        await dispatchPush({
+          rpc: service,
+          transport: captureTransport({ [token]: { kind: 'ticket', ticketId } }),
+        });
+        due(a);
+      };
+      const state = () =>
+        deliveries(a).map((d) => [d.status, d.reason, d.ticket_id, d.attempts, d.wait]);
+      await send('R-slow');
+      const none = captureTransport();
+      await dispatchPush({ rpc: service, transport: none });
+      assert.ok(none.asked.includes('R-slow'));
+      assert.deepEqual(state(), [['ticketed', null, 'R-slow', 1, 900]]);
+      due(a);
+      await dispatchPush({
+        rpc: service,
+        transport: captureTransport({}, { 'R-slow': { kind: 'delivered' } }),
+      });
+      assert.deepEqual(
+        state().map((row) => row[0]),
+        ['delivered'],
+      );
+      exec(db, `delete from private.push_deliveries where owner_id = '${a.id}'`);
+      await send('R-busy');
+      await dispatchPush({
+        rpc: service,
+        transport: captureTransport(
+          {},
+          { 'R-busy': { kind: 'retry', code: 'MESSAGE_RATE_EXCEEDED' } },
+        ),
+      });
+      assert.deepEqual(state(), [['queued', 'MESSAGE_RATE_EXCEEDED', null, 1, 60]]);
     },
   );
 
@@ -446,7 +543,6 @@ async function suite({ h, check, ids, gyms, options, target }) {
       due(a);
       assert.deepEqual(await mine(), []);
       assert.deepEqual(tokensOf(a), [token]);
-      settle();
     },
   );
 
@@ -469,8 +565,40 @@ async function suite({ h, check, ids, gyms, options, target }) {
       assert.deepEqual(await report(held, { outcome: 'ticket', ticketId: 'stale' }), {
         applied: false,
       });
+      set(`attempts = 4, claimed_at = now() - interval '6 minutes'`);
+      assert.deepEqual(await mine(), []);
+      assert.deepEqual(
+        deliveries(a).map((d) => [d.status, d.reason]),
+        [['failed', 'WORKER_LOST']],
+      );
+      exec(db, `delete from private.push_deliveries where owner_id = '${a.id}'`);
+      notify(a);
+      const [fresh] = await mine();
+      for (const outcome of [
+        {},
+        { outcome: 'sent' },
+        { outcome: 'ticket' },
+        { outcome: 'retry' },
+        { outcome: 'rejected', code: 'lower case' },
+      ])
+        refused(
+          await serviceRpc(h, 'push_report_v1', {
+            p_delivery: fresh.deliveryId,
+            p_claim: fresh.claimId,
+            p_outcome: outcome,
+          }),
+          400,
+          '22023',
+          JSON.stringify(outcome),
+        );
+      for (const [name, over] of [
+        ['push_claim_v1', 101],
+        ['push_claim_v1', 0],
+        ['push_receipts_claim_v1', 1001],
+      ])
+        refused(await serviceRpc(h, name, { p_limit: over }), 400, '22023', `${name} ${over}`);
       // A ticket whose receipt never comes is closed after a day.
-      await report(retaken, { outcome: 'ticket', ticketId: 'R-lost' });
+      await report(fresh, { outcome: 'ticket', ticketId: 'R-lost' });
       set(`claimed_at = now() - interval '25 hours', run_after = now()`);
       const receipts = (await service('push_receipts_claim_v1', { p_limit: 1000 })).receipts;
       assert.ok(!receipts.some((r) => r.ticketId === 'R-lost'));
@@ -494,7 +622,6 @@ async function suite({ h, check, ids, gyms, options, target }) {
         deliveries(a).map((d) => [d.status, d.reason]),
         [['failed', 'ACCOUNT_INACTIVE']],
       );
-      settle();
     },
   );
 
@@ -508,20 +635,17 @@ async function suite({ h, check, ids, gyms, options, target }) {
         h.call('/functions/v1/push-dispatch-v1', { method: 'POST', body: {}, ...extra });
       assert.equal((await call({ token: a.token })).status, 401, 'a member');
       assert.equal((await call({})).status, 401, 'the public key');
+      // A token that only claims to be the service role is refused by the gateway's signature check.
+      const forged = `x.${Buffer.from('{"role":"service_role"}').toString('base64url')}.y`;
+      assert.equal((await call({ token: forged })).status, 401, 'a forged token');
       // The gateway verifies a JWT, so the operator's call carries the local stack's service-role token (never printed).
-      const status = await spawnRunner(
-        'pnpm',
-        ['exec', 'supabase', 'status', '-o', 'json', '--workdir', options.projectDir ?? REPO_ROOT],
-        { cwd: REPO_ROOT },
-      );
-      const out = await call({ admin: true, token: JSON.parse(status.stdout).SERVICE_ROLE_KEY });
+      const out = await call({ admin: true, token: (await stack()).SERVICE_ROLE_KEY });
       assert.deepEqual([out.status, out.data?.code], [503, 'PUSH_NOT_CONFIGURED']);
       assert.match(out.data.message, /nothing was claimed/i);
       assert.deepEqual(
         deliveries(a).map((d) => [d.status, d.attempts]),
         [['queued', 0]],
       );
-      settle();
     },
   );
 }

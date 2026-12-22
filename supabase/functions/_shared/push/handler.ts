@@ -46,3 +46,8 @@ export async function handlePushDispatch(
     });
   }
 }
+
+// Skeleton (red).
+export const serviceRpc =
+  (_env: (name: string) => string | undefined, _fetchImpl?: typeof fetch): PushRpc =>
+  async () => null;

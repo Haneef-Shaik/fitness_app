@@ -7,7 +7,7 @@ import {
 } from '../../supabase/functions/_shared/push/payload.ts';
 import { expoTransport, pushTransportFromEnv } from '../../supabase/functions/_shared/push/expo.ts';
 import { dispatchPush } from '../../supabase/functions/_shared/push/dispatch.ts';
-import { handlePushDispatch } from '../../supabase/functions/_shared/push/handler.ts';
+import { handlePushDispatch, serviceRpc } from '../../supabase/functions/_shared/push/handler.ts';
 import { captureTransport, leaks } from './push-test-transport.mjs';
 
 // The server's push adapter (PL-6; PRD 19.3, 22.1), run under Node with every outside port faked: no request leaves this process.
@@ -48,6 +48,8 @@ test('a message is the generic copy, the device token and the destination, and n
     title: PUSH_COPY['push.generic'].title,
     body: PUSH_COPY['push.generic'].body,
     data: { destination: EXPORT },
+    // The provider drops it after a day, as the queue does.
+    ttl: 86400,
   });
   assert.equal(PUSH_COPY['push.generic'].title, 'FitLog');
   assert.match(PUSH_COPY['push.generic'].body, /^You have a new notification\./);
@@ -153,6 +155,25 @@ test('a failed request is retried for every message and never removes a device',
       code,
     );
   }
+});
+
+test('one bad token cannot fail the others: a batch refused as a whole is sent again one by one', async () => {
+  const messages = [1, 2, 3].map((n) => buildPushMessage(claim(n)));
+  const { fetchImpl, calls } = fakeFetch((_url, body) =>
+    body.some((m) => m.to === token(2))
+      ? { status: 400, body: { errors: [{ code: 'PUSH_TOO_MANY_EXPERIENCE_IDS' }] } }
+      : { body: { data: body.map(() => ({ status: 'ok', id: 'T' })) } },
+  );
+  const out = await expoTransport({ accessToken: 't', fetchImpl }).send(messages);
+  assert.deepEqual(out, [
+    { kind: 'ticket', ticketId: 'T' },
+    { kind: 'retry', code: 'HTTP_400' },
+    { kind: 'ticket', ticketId: 'T' },
+  ]);
+  assert.deepEqual(
+    calls.map((c) => c.body.length),
+    [3, 1, 1, 1],
+  );
 });
 
 test('send splits more than 100 messages into requests of 100 and keeps their order', async () => {
@@ -266,7 +287,19 @@ test('a dispatch claims, sends to the test transport and reports every answer wi
     retried: 1,
     rejected: 0,
     unreported: 0,
+    codes: ['HTTP_503'],
   });
+});
+
+test('a report the database did not apply is not counted', async () => {
+  const rpc = async (name) =>
+    name === 'push_claim_v1'
+      ? { messages: [claim(1)] }
+      : name === 'push_receipts_claim_v1'
+        ? { receipts: [] }
+        : { applied: false };
+  const summary = await dispatchPush({ rpc, transport: captureTransport() });
+  assert.deepEqual([summary.claimed, summary.ticketed], [1, 0]);
 });
 
 test('a transport that throws retries the batch, a refused payload is never sent, and one failed report does not stop the rest', async () => {
@@ -375,4 +408,50 @@ test('a configured function runs one dispatch through the real transport, and a 
   });
   assert.equal(reports.length, 1);
   assert.doesNotMatch(String(reports[0].message), /ExponentPushToken/);
+});
+
+test('the function reports a dispatch the provider accepted nothing from, and a result it could not record', async () => {
+  const reports = [];
+  const report = async (error) => reports.push(error.message);
+  const deps = (db, reply) => ({
+    env: env(CONFIGURED),
+    fetchImpl: fakeFetch(() => reply).fetchImpl,
+    rpc: db.rpc,
+    report,
+  });
+  const refused = { status: 401, body: {} };
+  await handlePushDispatch(post(), deps(fakeRpc({ messages: [claim(1)] }), refused));
+  assert.deepEqual(reports, ['push dispatch: the provider accepted nothing (HTTP_401)']);
+  const unrecorded = fakeRpc({
+    messages: [claim(1)],
+    fail: (name) => name === 'push_report_v1',
+  });
+  await handlePushDispatch(
+    post(),
+    deps(unrecorded, { body: { data: [{ status: 'ok', id: 'T' }] } }),
+  );
+  assert.equal(reports.at(-1), 'push dispatch: 1 results were not recorded');
+  // Nothing to send is not a failure.
+  await handlePushDispatch(post(), deps(fakeRpc(), refused));
+  assert.equal(reports.length, 2);
+});
+
+test('the service-role RPC port posts to this project with the service key and fails without the body', async () => {
+  const vars = { SUPABASE_URL: 'http://kong:8000', SUPABASE_SERVICE_ROLE_KEY: 'service-key' };
+  const { fetchImpl, calls } = fakeFetch((url) =>
+    url.endsWith('push_claim_v1')
+      ? { body: { messages: [] } }
+      : { status: 403, body: { message: token(1) } },
+  );
+  const rpc = serviceRpc(env(vars), fetchImpl);
+  assert.deepEqual(await rpc('push_claim_v1', { p_limit: 100 }), { messages: [] });
+  assert.equal(calls[0].url, 'http://kong:8000/rest/v1/rpc/push_claim_v1');
+  assert.equal(calls[0].init.method, 'POST');
+  assert.equal(calls[0].init.headers.apikey, 'service-key');
+  assert.equal(calls[0].init.headers.authorization, 'Bearer service-key');
+  assert.deepEqual(calls[0].body, { p_limit: 100 });
+  await assert.rejects(rpc('push_report_v1', {}), {
+    message: 'push_report_v1 failed with HTTP 403',
+  });
+  await assert.rejects(serviceRpc(env({}), fetchImpl)('push_claim_v1', {}), /is not set/);
 });

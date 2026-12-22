@@ -584,6 +584,14 @@
       "note": "claimed 23 Dec, attempt 1",
       "by": "session:implementer",
       "at": "2026-12-22T20:05:57.605Z"
+    },
+    "G13": {
+      "status": "on hold",
+      "who": "orchestrator",
+      "ref": "",
+      "note": "superseded: owner removed phone sign-in 21 Dec (OD23-PH)",
+      "by": "session:orchestrator",
+      "at": "2026-12-22T20:07:02.277Z"
     }
   }
 }

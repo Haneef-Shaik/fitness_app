@@ -3089,5 +3089,17 @@
     "by": "session:implementer",
     "at": "2026-12-22T20:05:57.605Z",
     "id": "a-1797969957605-yxkn9p"
+  },
+  {
+    "kind": "update",
+    "goal": "G13",
+    "from": "not started",
+    "to": "on hold",
+    "who": "orchestrator",
+    "ref": "",
+    "note": "superseded: owner removed phone sign-in 21 Dec (OD23-PH)",
+    "by": "session:orchestrator",
+    "at": "2026-12-22T20:07:02.277Z",
+    "id": "a-1797970022277-mprt9e"
   }
 ]

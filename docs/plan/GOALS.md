@@ -372,14 +372,25 @@ review; it owns the tombstone register).
 - **Lane:** S1 Platform · **Size:** S · **Milestone:** M1 · **Label:** push on
 - **Needs:** PL-2
 
-**Outcome.** Transactional pushes arrive on a real device, for example "your analysis is ready", and
-private content never appears on the lock screen.
+**Outcome.** Transactional pushes such as "your analysis is ready" go through one server adapter, and
+private content never appears on the lock screen. Delivery to a real device needs push credentials
+from a Google/Firebase account, which is deferred, so that proof is OW-16.
 
 **PRD.** §19.3.
 
 **Done when.**
-- [ ] A push sent through the server's push adapter from staging arrives on an Android device (capture in `docs/evidence/PL-6/`)
+- [ ] The server's push adapter builds and sends a push to a test transport, with retries and dead-token removal tested (delivery to a real device moved to OW-16 on 23 Dec 2026)
 - [ ] A test shows push payloads carry no meal text, body values or names; with notifications denied, in-app notices still work
+
+### OW-16 · Push credentials and one push on a real phone *(new 23 Dec)*
+- **Lane:** You · **Size:** S · **Milestone:** M1 · **Label:** push proof
+- **Needs:** PL-6
+
+**Outcome.** The push credentials exist and a real push arrives on an Android phone. Split out of PL-6
+on 23 Dec 2026: creating the Google/Firebase project is the owner's account step (deferred, 16 Dec).
+
+**Done when.**
+- [ ] A push sent through the server's push adapter from staging arrives on an Android device (capture in `docs/evidence/PL-6/`)
 
 ### PL-9 · Monitoring, alerts, feature flags and the runbook *(new 25 Oct)*
 - **Lane:** S1 Platform · **Size:** M · **Milestone:** M1 · **Label:** ops + runbook
@@ -412,7 +423,7 @@ fall back to a test provider.
 
 ### MS-1 · Production platform
 - **Lane:** Milestones · **Size:** S · **Milestone:** M1 · **Label:** M1 platform
-- **Needs:** PL-3, PL-4, PL-5, PL-6, PL-9, AI-1
+- **Needs:** PL-3, PL-4, PL-5, PL-6, OW-16, PL-9, AI-1
 
 **Exit.** Staging and production run on the owner's accounts, deployed from `main` by CI, with email,
 push, the real guarded AI provider, alerts, flags, a runbook and a proven restore.
@@ -1339,15 +1350,15 @@ verifying states.
 
 ### MS-4 · Launch foundations
 - **Lane:** Milestones · **Size:** S · **Milestone:** M4 · **Label:** M4 phone/Hindi/AI/Pro
-- **Needs:** G13, G14.data, G14.hi, OW-15, G15.app, AI-2
+- **Needs:** OW-5, G14.data, G14.hi, OW-15, G15.app, AI-2
 
-**Exit.** Phone sign-in, complete Hindi, Indian food depth, real guarded food AI and Pro are on
+**Exit.** Email and Google sign-in (the owner removed phone sign-in on 21 Dec 2026), complete Hindi, Indian food depth, real guarded food AI and Pro are on
 `main`, proven on an Android release build against staging.
 
 **Exit checks.**
 - [ ] Every goal this gate needs is Done, with its handoff in the tracker
 - [ ] AC04 (in full), AC12, AC27, AC28, AC40 and AC44 pass on an Android release build against staging (evidence linked)
-- [ ] A real +91 OTP sign-in and a sandbox purchase are shown on the same build
+- [ ] An email-code sign-in and a sandbox purchase are shown on the same build
 - [ ] `node scripts/plan/status.mjs gate MS-4` shows no open ledger row (DEC-05 phone, DEC-06, DEC-08)
 
 ---
@@ -1730,6 +1741,21 @@ operational permissions. There are no health-sharing switches. The app must move
 - [ ] N-05 explains operational ownership and the private personal-data boundary (screen test and capture)
 - [ ] H1: no member-facing gym screen shows a linked member the staff-only notes, tags or `external_id` of their own record (screen test; added by default 18 Dec 2026)
 
+### G18.join · Join a gym without a phone sign-in *(new 23 Dec)*
+- **Lane:** S2 Backend · **Size:** M · **Milestone:** M6 · **Label:** join without phone
+- **Needs:** G18.api, G18.app
+
+**Outcome.** The owner removed mobile-number sign-in on 21 Dec 2026, and gym linking checked a verified
+phone on the account. A member who signed in by email or Google can still join: they enter the invite
+code, and the link happens only once someone at that gym confirms it is the right person (or another
+route that proves the same). The verified-phone route keeps working where an account has one.
+
+**PRD.** §§14.1, 16.1; AC07, AC23.
+
+**Done when.**
+- [ ] An account with no verified phone can ask to join with an invite code and is linked only after a staff confirmation (or an equally strong proof); the wrong person, a minor, a replayed or expired code, a duplicate identity and an already-linked claim are refused or routed idempotently (tests, mutation-checked), and nothing private is shown to staff
+- [ ] The member and staff screens work on an Android release build signed in by email (journey), and the contract is published (SP3)
+
 ### G19.api · Visits, historical eligibility and offline reconciliation
 - **Lane:** S2 Backend · **Size:** M · **Milestone:** M6 · **Label:** visits API
 - **Needs:** G18.api
@@ -1845,7 +1871,7 @@ friends.
 
 ### G23 · India five-gym pilot release
 - **Lane:** S7 Quality · **Size:** L · **Milestone:** M6 · **Label:** pilot release
-- **Needs:** G17.app, G17.app.timed, G17.owner, SC-5.staff, G18.app, G19.app, G20.app, G21.app, G22.app, OW-6, OW-10, OW-11, MS-5
+- **Needs:** G17.app, G17.app.timed, G17.owner, SC-5.staff, G18.app, G18.join, G19.app, G20.app, G21.app, G22.app, OW-6, OW-10, OW-11, MS-5
 
 **Outcome.** The gym MVP (owner, manager, front desk and member gym) runs in five signed India gyms,
 with complete English and Hindi, clear operational permissions, and no trainer or private-health

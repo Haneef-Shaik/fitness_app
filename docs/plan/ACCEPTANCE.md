@@ -117,7 +117,7 @@ lists what still stands between a gate and its declaration.
 | DEC-03 | — | Statutory receipt and tax setup reviewed; taxes off until approved | OW-6, G23 | MS-6 | open |
 | DEC-04 | — | Member terms, privacy and notices reviewed (adult only, private personal data) | OW-6 | MS-5 | open |
 | DEC-04 | — | Gym DPA, utility basis, financial retention and notices reviewed | OW-9, G23 | MS-6 | open |
-| DEC-05 | — | Phone registrations and +91 OTP delivery live | OW-5, G13 | MS-4 | open |
+| DEC-05 | — | SMS and WhatsApp registrations started (phone sign-in and its +91 OTP removed by the owner, 21 Dec 2026, OD23-PH) | OW-5 | MS-4 | open |
 | DEC-05 | — | Utility message templates, credentials and real-send budgets approved | OW-11, G23 | MS-6 | open |
 | DEC-06 | — | Localized Pro price, SKUs and store billing accounts | OW-7, G15.app | MS-4 | open |
 | DEC-07 | — | City, five signed gyms, baseline and sample records | OW-9, OW-10 | MS-6 | open |

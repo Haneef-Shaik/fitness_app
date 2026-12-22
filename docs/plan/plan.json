@@ -338,6 +338,18 @@
       "doc": "docs/plan/GOALS.md#pl-6--push-notifications-switched-on"
     },
     {
+      "id": "OW-16",
+      "title": "Push credentials and one push on a real phone *(new 23 Dec)*",
+      "owner": "You",
+      "needs": [
+        "PL-6"
+      ],
+      "size": "S",
+      "track": "M1",
+      "label": "push proof",
+      "doc": "docs/plan/GOALS.md#ow-16--push-credentials-and-one-push-on-a-real-phone-new-23-dec"
+    },
+    {
       "id": "PL-9",
       "title": "Monitoring, alerts, feature flags and the runbook *(new 25 Oct)*",
       "owner": "S1 Platform",
@@ -371,6 +383,7 @@
         "PL-4",
         "PL-5",
         "PL-6",
+        "OW-16",
         "PL-9",
         "AI-1"
       ],
@@ -1031,7 +1044,7 @@
       "title": "Launch foundations",
       "owner": "Milestones",
       "needs": [
-        "G13",
+        "OW-5",
         "G14.data",
         "G14.hi",
         "OW-15",
@@ -1373,6 +1386,19 @@
       "doc": "docs/plan/GOALS.md#g18app--join-gym-gym-card-and-operational-permissions"
     },
     {
+      "id": "G18.join",
+      "title": "Join a gym without a phone sign-in *(new 23 Dec)*",
+      "owner": "S2 Backend",
+      "needs": [
+        "G18.api",
+        "G18.app"
+      ],
+      "size": "M",
+      "track": "M6",
+      "label": "join without phone",
+      "doc": "docs/plan/GOALS.md#g18join--join-a-gym-without-a-phone-sign-in-new-23-dec"
+    },
+    {
       "id": "G19.api",
       "title": "Visits, historical eligibility and offline reconciliation",
       "owner": "S2 Backend",
@@ -1483,6 +1509,7 @@
         "G17.owner",
         "SC-5.staff",
         "G18.app",
+        "G18.join",
         "G19.app",
         "G20.app",
         "G21.app",

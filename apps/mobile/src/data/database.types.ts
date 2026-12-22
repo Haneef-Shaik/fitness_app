@@ -2978,6 +2978,14 @@ export type Database = {
         };
         Returns: Json;
       };
+      push_claim_v1: { Args: { p_limit?: number }; Returns: Json };
+      push_device_register_v1: { Args: { p_platform: string; p_token: string }; Returns: boolean };
+      push_device_unregister_v1: { Args: Record<PropertyKey, never>; Returns: boolean };
+      push_receipts_claim_v1: { Args: { p_limit?: number }; Returns: Json };
+      push_report_v1: {
+        Args: { p_claim: string; p_delivery: string; p_outcome: Json };
+        Returns: Json;
+      };
       recent_items_v1: { Args: { p_limit?: number }; Returns: Json };
       refresh_schedules_v1: { Args: Record<PropertyKey, never>; Returns: undefined };
       revoke_session_v1: { Args: { p_session: string }; Returns: boolean };

@@ -1835,6 +1835,7 @@ and staff measurement writes are withdrawn; GT01–GT04 are retired.
 
 **Outcome.** Owners and managers manage templates and offers under More → Programmes. Members preview,
 accept or decline a gym offer.
+From G20.app (added 23 Dec 2026): on Today's calls, drop the loaded lists after a refusal (42501) so a retry never redraws old names and contact buttons, and clear a hidden capture-evidence choice when a capture gap appears while the outcome sheet is open.
 
 **PRD.** §16.2; AC13, AC26. Screens O-23 and O-24 (to be drawn; see OW-1's gap list) and N-06.
 
@@ -1877,6 +1878,7 @@ friends.
 with complete English and Hindi, clear operational permissions, and no trainer or private-health
 sharing.
 From G20.api (added 23 Dec 2026): call the renewal and alert sweeps once per gym; defer a reminder with a stale end date before judging it frozen; re-plan reminders voided by a renewal that was later cancelled; and settle how gym join, opt-out and linking verify a phone now that phone sign-in is removed.
+From G20.app (added 23 Dec 2026): `gym_calls_v1` must leave archived members out of the absence and praise alerts (the app only filters them today).
 
 **PRD.** §§23, 25, 26.2; every G row; NF-02–NF-04; DEC-03, DEC-04, DEC-05, DEC-13; PD-02, PD-03,
 PD-04, PD-07, PD-08.

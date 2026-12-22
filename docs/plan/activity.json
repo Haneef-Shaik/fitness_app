@@ -3137,5 +3137,17 @@
     "by": "session:implementer",
     "at": "2026-12-22T20:27:49.884Z",
     "id": "a-1797971269884-6iur7j"
+  },
+  {
+    "kind": "update",
+    "goal": "G20.app",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "794d44f9",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-22T20:43:55.387Z",
+    "id": "a-1797972235387-pudfki"
   }
 ]

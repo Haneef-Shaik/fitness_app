@@ -695,6 +695,15 @@ export async function suite({ h, check, target, options }) {
         'gym_programme_template_v1',
         'gym_offers_v1',
         'gym_offer_preview_staff_v1',
+        // G22.api: the challenge, streak and referral routes also refuse a caller with no session.
+        'gym_challenge_command_v1',
+        'gym_challenge_member_v1',
+        'gym_challenge_standings_v1',
+        'gym_challenges_v1',
+        'gym_my_referrals_v1',
+        'gym_my_streak_v1',
+        'gym_referral_command_v1',
+        'gym_referrals_v1',
       ];
       for (const name of names) {
         const out = await h.rpc(name, rpcArgs(name));
@@ -1144,6 +1153,15 @@ export async function suite({ h, check, target, options }) {
           'gym_offer_preview_staff_v1',
           'gym_offer_accept_v1',
           'gym_offer_decline_v1',
+          // G22.api: covered by their own per-role, tenant and privacy checks in verify-gym-challenges.mjs, verify-gym-streaks.mjs, verify-gym-referrals.mjs and verify-gym-challenge-privacy.mjs.
+          'gym_challenge_command_v1',
+          'gym_challenge_member_v1',
+          'gym_challenge_standings_v1',
+          'gym_challenges_v1',
+          'gym_my_referrals_v1',
+          'gym_my_streak_v1',
+          'gym_referral_command_v1',
+          'gym_referrals_v1',
         ];
         assert.deepEqual(
           functions.stdout.trim().split('\n').sort(),

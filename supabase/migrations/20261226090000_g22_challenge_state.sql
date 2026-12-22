@@ -24,18 +24,17 @@ create function private.challenge_alias_valid(p text) returns boolean language s
  select p is not null and p ~ '^[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u0900-\u0963][A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u0900-\u0963 ''-]{1,23}$'
 $$;
 -- The name on a board: the alias, or else first name and last initial of the member's OWN account name (never the register name, which
--- staff type). A name with a digit, an address, a link or a direction override in it shows as "Member".
+-- staff type). Only those two parts are shown, and each must be letters of the alias's scripts (a first name may end in a dot, as an
+-- initial does): a number in any script, an address, a link, a control or an unusual space shows as "Member".
 create function private.challenge_display_name(p_name text,p_alias text) returns text language plpgsql immutable set search_path='' as $$
-declare a text:=private.challenge_tidy(p_alias);n text:=private.challenge_tidy(p_name);parts text[];
+declare a text:=private.challenge_tidy(p_alias);parts text[]:=string_to_array(private.challenge_tidy(p_name),' ');initial text;
 begin
  if private.challenge_alias_valid(a) then return a; end if;
- if n='' or n ~ '[0-9\u0660-\u0669\u06F0-\u06F9\u0966-\u096F\uFF10-\uFF19@]' or n ~* '(://|www\.)' or n ~ '[\u0001-\u001F\u007F\u200B\u200E\u200F\u202A-\u202E\u2066-\u2069]' then
-  return 'Member';
- end if;
- parts:=string_to_array(n,' ');
- if length(parts[1])>30 then return 'Member'; end if;
+ if coalesce(parts[1],'') !~ '^[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u0900-\u0963][A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u0900-\u0963''-]{0,29}\.?$' then return 'Member'; end if;
  if cardinality(parts)=1 then return parts[1]; end if;
- return parts[1]||' '||left(parts[cardinality(parts)],1)||'.';
+ initial:=left(parts[cardinality(parts)],1);
+ if initial !~ '^[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u0904-\u0939\u0958-\u0961]$' then return 'Member'; end if;
+ return parts[1]||' '||initial||'.';
 end $$;
 -- The tie rule (PRD 17): counted visits descending, then the time the count was reached ascending, then the stable id.
 create function private.challenge_ranked(p_entries jsonb) returns jsonb language sql stable set search_path='' as $$
@@ -247,8 +246,8 @@ insert into private.personal_entities(entity,relation,owner_column,disposition,e
  ('gym_member_commands','private.gym_member_commands',null,'exclude','keep',null,null,'{}','Replay store of member commands: ids, dates, fixed codes and, for an opt-in, the chosen alias and referral code.');
 
 -- 8. The gym relationship ends things (PRD 17): unlinking (and account erasure, which unlinks) ends every opt-in, removes the aliases and
--- revokes the code; archiving a register row revokes the code. It never raises and takes no lock of its own: it runs inside unlink and
--- erasure, which already hold the register row.
+-- revokes the code; archiving a register row revokes the code. It never raises and asks for no row lock of its own beyond what its
+-- writes need: it runs inside unlink and erasure, which already hold the register row.
 create function private.gym_challenge_member_changed() returns trigger language plpgsql security definer set search_path='' as $$
 declare system constant uuid:='00000000-0000-4000-8000-00000000a001';
 begin

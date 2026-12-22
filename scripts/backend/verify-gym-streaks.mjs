@@ -8,6 +8,7 @@ import {
   createGym,
   freezeCmd,
   grantRole,
+  gymCmd,
   noticeVersions,
   ok,
   purgeGyms,
@@ -128,14 +129,25 @@ export async function suite({ h, check, options }) {
         const out = ok(
           await checkin(h, p.user, gym, {
             visitId: randomUUID(),
-            occurredAt: hoursAgo(1),
+            occurredAt: hoursAgo(0),
             clientNow: new Date().toISOString(),
             locationBand: 'outside',
           }),
           'unverified check-in',
         );
         assert.equal(out.verification, 'unverified');
+        const control = await add();
+        ok(
+          await gymCmd(h, owner, gym, 'visit.record', {
+            memberId: control.memberId,
+            visitId: randomUUID(),
+            occurredAt: new Date(Date.now() - 5000).toISOString(),
+          }),
+          'staff mark now',
+        );
+        assert.equal((await mine(control)).streak.current.eligibleDays, 1, 'control: today counts');
         const got = await mine(p);
+        assert.equal(got.streak.current.eligibleDays, 0, 'an unverified visit today does not');
         assert.equal(got.streak.weeks, 0);
         assert.equal(got.streak.recent[0].eligibleDays, 2);
         assert.equal(got.streak.recent[0].status, 'missed');
@@ -148,6 +160,10 @@ export async function suite({ h, check, options }) {
         const short = await daysPlan(h, owner, gym, 45);
         const p = await add({ plan: short, startsOn: '2026-09-01' });
         await visitsOn(h, sql, owner, gym, p.memberId, ['2026-10-05', '2026-10-06', '2026-10-07']);
+        const last = streakAt(sql, gym, p.memberId, at('2026-10-11', '23:59')).streak;
+        assert.equal(last.weeks, 0, 'Sunday night: the week has not closed');
+        assert.equal(last.current.eligibleDays, 3);
+        assert.equal(streakAt(sql, gym, p.memberId, at('2026-10-12', '00:00')).streak.weeks, 1);
         const then = at('2026-10-14', '12:00');
         assert.equal(streakAt(sql, gym, p.memberId, then).streak.weeks, 1);
         await termFor(h, owner, gym, p.memberId, plan, day(0));
@@ -203,8 +219,19 @@ export async function suite({ h, check, options }) {
         refused(await freeze(addDays(thisWeek, -14)), 422, 'freeze_window_closed', 'older');
         refused(await freeze(addDays(thisWeek, -6)), 422, 'invalid_input', 'not a Monday');
         assert.equal(tokens(p), 0);
-        const out = ok(await freeze(addDays(thisWeek, -7)), 'freeze');
+        const commandId = randomUUID();
+        const send = () =>
+          memberCmd(
+            h,
+            p.user,
+            gym,
+            'streak.freeze',
+            { weekStart: addDays(thisWeek, -7) },
+            commandId,
+          );
+        const out = ok(await send(), 'freeze');
         assert.deepEqual(out, { weekStart: addDays(thisWeek, -7), status: 'frozen' });
+        assert.deepEqual(ok(await send(), 'replay'), out);
         const after = await mine(p);
         assert.equal(after.streak.weeks, 2, 'bridged, with no credit for the frozen week');
         assert.equal(after.streak.recent[0].status, 'frozen');
@@ -241,6 +268,10 @@ export async function suite({ h, check, options }) {
           at('2026-10-20', '10:00'),
           'token_used',
         );
+        const offered = (who) =>
+          streakAt(sql, gym, who.memberId, at('2026-10-20', '10:00')).streak.freezeWeek;
+        assert.equal(offered(p), null, "no freeze is offered once the month's token is used");
+        assert.equal(offered(q), '2026-10-12', 'control');
         assert.equal(
           freezeAt(sql, gym, p.memberId, '2026-10-26', at('2026-11-03', '10:00')).status,
           'frozen',

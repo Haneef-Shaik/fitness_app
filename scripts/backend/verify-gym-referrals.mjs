@@ -356,6 +356,146 @@ export async function suite({ h, check, options }) {
     );
 
     await check(
+      'a referral row only ends, once: no code is revived and no attribution re-pointed or deleted',
+      async () => {
+        const g = await newGym();
+        const a = await add({}, g);
+        const b = await add({}, g);
+        const code = await codeOf(a, g.gym);
+        const friend = await lead({}, g);
+        const referralId = randomUUID();
+        ok(await record(owner, code, friend.memberId, g.gym, referralId), 'record');
+        ok(await memberCmd(h, a.user, g.gym, 'referral.code.revoke'), 'revoke');
+        const only = /changes only by ending it|are not deleted/;
+        for (const change of [
+          `update private.gym_referral_codes set revoked_at=null,revoked_reason=null where code='${code}'`,
+          `update private.gym_referral_codes set member_id='${b.memberId}' where code='${code}'`,
+          `delete from private.gym_referral_codes where code='${code}'`,
+          `update private.gym_referrals set referrer_member_id='${b.memberId}' where id='${referralId}'`,
+          `delete from private.gym_referrals where id='${referralId}'`,
+        ])
+          assert.match(sql.fails(change), only, change);
+      },
+    );
+
+    await check(
+      'a referral command is answered again only to the same actor with the same payload, and ids of another gym are not found',
+      async () => {
+        const g = await newGym();
+        const other = await newGym();
+        const a = await add({}, g);
+        const code = await codeOf(a, g.gym);
+        const friend = await lead({}, g);
+        const second = await lead({}, g);
+        const referralId = randomUUID();
+        const commandId = randomUUID();
+        const payload = { referralId, code, memberId: friend.memberId };
+        const send = (who, body, id) => referralCmd(h, who, g.gym, 'referral.record', body, id);
+        const first = ok(await send(desk, payload, commandId), 'record');
+        assert.deepEqual(ok(await send(desk, payload, commandId), 'replay'), first);
+        refused(
+          await send(desk, { ...payload, memberId: second.memberId }, commandId),
+          400,
+          '22023',
+          'another payload',
+        );
+        refused(await send(manager, payload, commandId), 400, '22023', 'another actor');
+        refused(
+          await send(desk, { ...payload, memberId: second.memberId }),
+          422,
+          'referral_exists',
+          'a taken referral id',
+        );
+        const theirs = await add({}, other);
+        const theirCode = await codeOf(theirs, other.gym);
+        const theirLead = await lead({}, other);
+        const theirId = randomUUID();
+        ok(await record(owner, theirCode, theirLead.memberId, other.gym, theirId), 'their record');
+        refused(
+          await record(owner, code, theirLead.memberId, g.gym),
+          404,
+          /Member not found/,
+          "another gym's register row",
+        );
+        refused(
+          await record(owner, code, second.memberId, g.gym, theirId),
+          404,
+          /Gym record not found/,
+          "another gym's referral id",
+        );
+        refused(
+          await referralCmd(h, owner, g.gym, 'referral.correct', {
+            referralId: theirId,
+            action: 'void',
+            reason: 'duplicate',
+          }),
+          404,
+          /Referral not found/,
+          "correcting another gym's referral",
+        );
+        refused(
+          await referralCmd(h, owner, g.gym, 'referral.correct', {
+            referralId,
+            action: 'reassign',
+            reason: 'wrong_code',
+            code,
+            replacementId: theirId,
+          }),
+          404,
+          /Gym record not found/,
+          "another gym's replacement id",
+        );
+      },
+    );
+
+    await check(
+      'an archived row or an old member is not attributed, a reassignment is checked like a new one, and a lapsed code is not shown',
+      async () => {
+        const g = await newGym();
+        const a = await add({}, g);
+        const b = await add({ phone: true }, g);
+        const code = await codeOf(a, g.gym);
+        const other = await codeOf(b, g.gym);
+        const archived = await lead({}, g);
+        sql(`update public.gym_members set archived=true where id='${archived.memberId}'`);
+        refused(await record(owner, code, archived.memberId, g.gym), 422, 'archived', 'archived');
+        const imported = await lead({}, g);
+        await termFor(h, owner, g.gym, imported.memberId, g.plan, day(-30));
+        refused(
+          await record(owner, code, imported.memberId, g.gym),
+          422,
+          'already_member',
+          'a term that started before the code, entered after it',
+        );
+        const friend = await lead({}, g);
+        const referralId = randomUUID();
+        ok(await record(owner, code, friend.memberId, g.gym, referralId), 'record');
+        sql(`update public.gym_members set phone='${b.phone}' where id='${friend.memberId}'`);
+        refused(
+          await referralCmd(h, owner, g.gym, 'referral.correct', {
+            referralId,
+            action: 'reassign',
+            reason: 'wrong_code',
+            code: other,
+            replacementId: randomUUID(),
+          }),
+          422,
+          'self_referral',
+          'reassigned to the person themselves',
+        );
+        assert.equal(
+          (await listed(g.gym)).find((x) => x.id === referralId).voided,
+          false,
+          'a refused reassignment voids nothing',
+        );
+        sql(
+          `set session_replication_role=replica; update public.gym_memberships set starts_on='${day(-90)}',ends_on='${day(0)}' where member_id='${a.memberId}'; set session_replication_role=origin`,
+        );
+        assert.equal((await mine(a, g.gym)).code, null, 'a lapsed code is not offered');
+      },
+    );
+
+    await check(
       'only owner and manager read the referral list; a front desk and a member are refused and a stranger learns nothing',
       async () => {
         ok(await referralsOf(h, owner, gym), 'owner');

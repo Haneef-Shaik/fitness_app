@@ -12,11 +12,12 @@
 -- opt-out shows at once. The core functions take the clock as a parameter; no signed-in role can call them.
 
 -- 1. Helpers.
--- Adult now, by the register's age status AND the linked account's own date of birth.
+-- Adult now, by the register's age status AND the linked account's own date of birth. The day is the gym's: an account's time zone is a
+-- value its owner can write, and it must never decide, or break, another person's read.
 create function private.challenge_adult(p_gym uuid,p_member uuid) returns boolean language sql stable security definer set search_path='' as $$
- select exists(select 1 from public.gym_members m left join public.profiles p on p.id=m.linked_user_id
+ select exists(select 1 from public.gym_members m join public.gyms g on g.id=m.gym_id left join public.profiles p on p.id=m.linked_user_id
   where m.gym_id=p_gym and m.id=p_member and m.age_status='adult'
-   and (p.date_of_birth is null or p.date_of_birth<=((now() at time zone coalesce(p.timezone,'Asia/Kolkata'))::date-interval '18 years')::date))
+   and (p.date_of_birth is null or p.date_of_birth<=((now() at time zone g.timezone)::date-interval '18 years')::date))
 $$;
 create function private.gym_has_term(p_gym uuid,p_member uuid,p_date date) returns boolean language sql stable security definer set search_path='' as $$
  select exists(select 1 from public.gym_memberships x where x.gym_id=p_gym and x.member_id=p_member and x.ends_on>p_date and (x.cancelled_on is null or x.cancelled_on>p_date))
@@ -30,14 +31,21 @@ create function private.challenge_json(c private.gym_challenges,p_tz text,p_now 
   'status',case when private.challenge_closed_at(c.closed_at,c.ends_on,p_tz,p_now) is null then 'active' else 'closed' end,
   'closedAt',private.challenge_closed_at(c.closed_at,c.ends_on,p_tz,p_now))
 $$;
--- The challenge-counted days of one member: the counting visit of the day, inside the challenge dates, after the opt-in, before an early
--- close, and participation-eligible by its latest version. One per date, so a date never counts twice across opt-in sessions.
+-- The challenge-counted days of one member (PRD 17): a date inside the challenge counts once when any visit of that date is
+-- participation-eligible by its latest version, happened after the opt-in and happened before an early close. The first such visit is the
+-- time the day was earned, so a later scan or staff mark of the same date changes nothing.
 create function private.challenge_counted_days(c private.gym_challenges,p_member uuid,p_since timestamptz) returns table(local_date date,occurred_at timestamptz) language sql stable security definer set search_path='' as $$
- select d.local_date,v.occurred_at from private.gym_visit_days d
-  join public.gym_visits v on v.id=d.visit_id
-  join private.gym_visit_eligibility e on e.visit_id=d.visit_id and e.version=(select max(z.version) from private.gym_visit_eligibility z where z.visit_id=d.visit_id)
-  where d.gym_id=c.gym_id and d.member_id=p_member and d.local_date>=c.starts_on and d.local_date<c.ends_on
+ select v.local_date,min(v.occurred_at) from public.gym_visits v
+  join private.gym_visit_eligibility e on e.visit_id=v.id and e.version=(select max(z.version) from private.gym_visit_eligibility z where z.visit_id=v.id)
+  where v.gym_id=c.gym_id and v.member_id=p_member and v.local_date>=c.starts_on and v.local_date<c.ends_on
    and v.occurred_at>p_since and (c.closed_at is null or v.occurred_at<c.closed_at) and e.eligible
+  group by v.local_date
+$$;
+-- The participation-eligible dates of a member between two dates: a date counts when any of its visits is eligible now.
+create function private.participation_days(p_gym uuid,p_member uuid,p_from date,p_to date) returns integer language sql stable security definer set search_path='' as $$
+ select count(distinct v.local_date)::integer from public.gym_visits v
+  join private.gym_visit_eligibility e on e.visit_id=v.id and e.version=(select max(z.version) from private.gym_visit_eligibility z where z.visit_id=v.id)
+  where v.gym_id=p_gym and v.member_id=p_member and v.local_date between p_from and p_to and e.eligible
 $$;
 -- One row per participant: everyone opted in at the moment the challenge closed (or now, while it is open), so the totals of a closed
 -- challenge stay. `visible` is whether they are still opted in: a later opt-out removes the row and the name.
@@ -51,13 +59,17 @@ create function private.challenge_board(c private.gym_challenges,p_tz text,p_now
   where a.kind='joined' and private.challenge_adult(c.gym_id,a.member_id)
   group by a.member_id,l.kind
 $$;
--- Visits that were eligible when recorded and are not now, with the recorded reason and cause (a backdated freeze or correction).
+-- Dates that lost their eligibility: a visit of the date was eligible once, is not now, and no other visit of the date is. One entry per
+-- date, with the recorded cause and reasons (a backdated freeze or correction).
 create function private.visit_adjustments(p_gym uuid,p_member uuid,p_from date,p_to date) returns jsonb language sql stable security definer set search_path='' as $$
- select coalesce(jsonb_agg(jsonb_build_object('localDate',v.local_date,'cause',l.cause,'reasons',to_jsonb(l.reasons)) order by v.local_date,v.id),'[]'::jsonb)
-  from public.gym_visits v
-  join private.gym_visit_eligibility f on f.visit_id=v.id and f.version=1
-  join lateral (select z.eligible,z.cause,z.reasons from private.gym_visit_eligibility z where z.visit_id=v.id order by z.version desc limit 1) l on true
-  where v.gym_id=p_gym and v.member_id=p_member and v.local_date>=p_from and v.local_date<p_to and f.eligible and not l.eligible
+ select coalesce(jsonb_agg(jsonb_build_object('localDate',x.local_date,'cause',x.cause,'reasons',to_jsonb(x.reasons)) order by x.local_date),'[]'::jsonb) from (
+  select distinct on (v.local_date) v.local_date,l.cause,l.reasons from public.gym_visits v
+   join lateral (select z.eligible,z.cause,z.reasons from private.gym_visit_eligibility z where z.visit_id=v.id order by z.version desc limit 1) l on true
+   where v.gym_id=p_gym and v.member_id=p_member and v.local_date>=p_from and v.local_date<p_to and not l.eligible
+    and exists(select 1 from private.gym_visit_eligibility f where f.visit_id=v.id and f.eligible)
+    and private.participation_days(p_gym,p_member,v.local_date,v.local_date)=0
+   order by v.local_date,v.occurred_at,v.id
+ ) x
 $$;
 
 -- 2. Standings and the list, at an injected instant. p_viewer is the caller's own register row (or null); p_staff says the caller is the
@@ -113,7 +125,7 @@ begin
  if exists(select 1 from private.gym_streak_prefs s where s.gym_id=p_gym and s.member_id=p_member and s.hidden) then return jsonb_build_object('hidden',true,'streak',null); end if;
  select g.timezone into tz from public.gyms g where g.id=p_gym;
  today:=(p_now at time zone tz)::date;cur:=today-(extract(isodow from today)::integer-1);
- select array_agg(private.gym_eligible_days(p_gym,p_member,cur-7*n,cur-7*n+6) order by n),
+ select array_agg(private.participation_days(p_gym,p_member,cur-7*n,cur-7*n+6) order by n),
    array_agg(exists(select 1 from private.gym_streak_tokens t where t.gym_id=p_gym and t.member_id=p_member and t.week_start=cur-7*n) order by n)
   into days,frozen from generate_series(1,104) n;
  select jsonb_agg(jsonb_build_object('weekStart',cur-7*n,'eligibleDays',days[n],'status',case when days[n]>=3 then 'met' when frozen[n] then 'frozen' else 'missed' end) order by n)
@@ -124,7 +136,7 @@ begin
  end if;
  return jsonb_build_object('hidden',false,'streak',jsonb_build_object(
   'weeks',private.streak_length(days,frozen),
-  'current',jsonb_build_object('weekStart',cur,'eligibleDays',private.gym_eligible_days(p_gym,p_member,cur,cur+6),'target',3,'partial',true),
+  'current',jsonb_build_object('weekStart',cur,'eligibleDays',private.participation_days(p_gym,p_member,cur,cur+6),'target',3,'partial',true),
   'recent',recent,'freezeWeek',freeze_week,'adjustments',private.visit_adjustments(p_gym,p_member,cur-182,cur+7)));
 end $$;
 -- A freeze preserves one missed week without adding a visit: only the week that just closed (the seven days after its close), once per
@@ -138,7 +150,7 @@ begin
  if p_week>=cur then raise exception 'This week has not closed' using errcode='PT422',hint='week_not_closed'; end if;
  if p_week<cur-7 then raise exception 'A freeze is applied within seven days of the week closing' using errcode='PT422',hint='freeze_window_closed'; end if;
  if exists(select 1 from private.gym_streak_tokens t where t.gym_id=p_gym and t.member_id=p_member and t.week_start=p_week) then raise exception 'This week is already frozen' using errcode='PT422',hint='already_frozen'; end if;
- if private.gym_eligible_days(p_gym,p_member,p_week,p_week+6)>=3 then raise exception 'This week was not missed' using errcode='PT422',hint='week_not_missed'; end if;
+ if private.participation_days(p_gym,p_member,p_week,p_week+6)>=3 then raise exception 'This week was not missed' using errcode='PT422',hint='week_not_missed'; end if;
  if exists(select 1 from private.gym_streak_tokens t where t.gym_id=p_gym and t.member_id=p_member and t.token_month=private.streak_token_month(p_week)) then
   raise exception 'This month''s streak freeze is used' using errcode='PT422',hint='token_used';
  end if;
@@ -171,9 +183,10 @@ create function private.referral_stage(p_gym uuid,p_member uuid) returns text la
   else 'lead' end from public.gym_members m where m.gym_id=p_gym and m.id=p_member
 $$;
 -- Why a register row cannot be attributed to a code (null when it can): the referrer themselves (same row, phone or email, including the
--- referrer's account), an archived row, or somebody who already had a membership before the code existed.
+-- referrer's account), an archived row, or somebody who was already a member before the code existed: a membership recorded before it, or
+-- one that started before its day (an import made later does not turn an old member into a referral).
 create function private.referral_target_refusal(p_gym uuid,p_code text,p_target public.gym_members) returns text language plpgsql stable security definer set search_path='' as $$
-declare c private.gym_referral_codes;me public.gym_members;account record;
+declare c private.gym_referral_codes;me public.gym_members;account record;tz text;
 begin
  select * into c from private.gym_referral_codes x where x.gym_id=p_gym and x.code=p_code;
  select * into me from public.gym_members x where x.gym_id=p_gym and x.id=c.member_id;
@@ -184,11 +197,12 @@ begin
   return 'self_referral';
  end if;
  if p_target.archived then return 'archived'; end if;
- if exists(select 1 from public.gym_memberships x where x.gym_id=p_gym and x.member_id=p_target.id and x.created_at<c.created_at) then return 'already_member'; end if;
+ select g.timezone into tz from public.gyms g where g.id=p_gym;
+ if exists(select 1 from public.gym_memberships x where x.gym_id=p_gym and x.member_id=p_target.id and (x.created_at<c.created_at or x.starts_on<(c.created_at at time zone tz)::date)) then return 'already_member'; end if;
  return null;
 end $$;
 revoke all on function private.challenge_adult(uuid,uuid),private.gym_has_term(uuid,uuid,date),private.challenge_closed_at(timestamptz,date,text,timestamptz),private.challenge_json(private.gym_challenges,text,timestamptz),
- private.challenge_counted_days(private.gym_challenges,uuid,timestamptz),private.challenge_board(private.gym_challenges,text,timestamptz),private.visit_adjustments(uuid,uuid,date,date),
+ private.challenge_counted_days(private.gym_challenges,uuid,timestamptz),private.participation_days(uuid,uuid,date,date),private.challenge_board(private.gym_challenges,text,timestamptz),private.visit_adjustments(uuid,uuid,date,date),
  private.challenge_standings(uuid,uuid,uuid,boolean,timestamptz),private.challenge_list(uuid,uuid,timestamptz),private.streak_view(uuid,uuid,timestamptz),private.streak_freeze(uuid,uuid,date,timestamptz),
  private.referral_code_state(uuid,text,timestamptz),private.referral_new_code(),private.referral_stage(uuid,uuid),private.referral_target_refusal(uuid,text,public.gym_members) from public,anon,authenticated;
 
@@ -246,7 +260,7 @@ end $$;
 -- 6. Staff challenge commands. There is no command that enrols a member, edits a challenge or gives a point: an unknown kind or key is a 422.
 create function private.gym_challenge_command(p_command jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
 declare gid uuid;oid uuid;kind text;body jsonb;uid uuid:=auth.uid();scope text;g public.gyms;previous public.gym_commands;fp text:=md5(p_command::text);result jsonb;
- cid uuid;ttl text;starts date;ends date;today date;length_days integer;goal integer;c private.gym_challenges;other uuid;
+ cid uuid;ttl text;starts date;ends date;today date;length_days integer;goal integer;c private.gym_challenges;other uuid;closing timestamptz;
 begin
  if not private.member_active() or jsonb_typeof(p_command)<>'object' then raise exception 'Active account and command required' using errcode='42501'; end if;
  gid:=(p_command->>'gymId')::uuid;oid:=(p_command->>'id')::uuid;kind:=p_command->>'kind';body:=p_command->'payload';
@@ -300,9 +314,11 @@ begin
   if body-'challengeId'<>'{}'::jsonb then raise exception 'Unknown challenge field' using errcode='PT422',hint='invalid_input'; end if;
   select * into c from private.gym_challenges x where x.id=cid and x.gym_id=gid for update;
   if not found then raise exception 'Challenge not found' using errcode='PT404'; end if;
-  if private.challenge_closed_at(c.closed_at,c.ends_on,g.timezone,now()) is not null then raise exception 'This challenge is already closed' using errcode='PT422',hint='challenge_closed'; end if;
-  update private.gym_challenges set closed_at=now(),closed_by=uid where id=cid;
-  result:=jsonb_build_object('challengeId',cid,'closedAt',now());
+  if c.closed_at is not null or private.challenge_closed_at(c.closed_at,c.ends_on,g.timezone,now()) is not null then raise exception 'This challenge is already closed' using errcode='PT422',hint='challenge_closed'; end if;
+  -- Taken after the lock, like an opt-in's time, so the two are ordered as they were written.
+  closing:=clock_timestamp();
+  update private.gym_challenges set closed_at=closing,closed_by=uid where id=cid;
+  result:=jsonb_build_object('challengeId',cid,'closedAt',closing);
  end if;
  insert into public.gym_commands(id,gym_id,actor_id,kind,input_hash,result) values(oid,gid,uid,kind,fp,result);
  insert into public.gym_audit(gym_id,actor_id,operation_id,kind,detail) values(gid,uid,oid,kind,result);
@@ -327,10 +343,17 @@ begin
  select * into previous from private.gym_member_commands where id=oid;
  if found then
   if previous.gym_id<>gid or previous.actor_id<>uid or previous.input_hash<>fp then raise exception 'Command ID reused' using errcode='22023'; end if;
+  -- The alias is not kept in the replay store (opting out removes it everywhere), so a replay reads the current one.
+  if previous.kind='challenge.join' then
+   return previous.result||jsonb_build_object('alias',(select al.alias from private.gym_challenge_aliases al where al.challenge_id=(previous.result->>'challengeId')::uuid and al.member_id=mid));
+  end if;
   return previous.result;
  end if;
- select * into g from public.gyms where id=gid;
- select * into m from public.gym_members where id=mid and gym_id=gid;
+ -- Unlinking takes only the register row, not the gym lock, so the row is locked and the link read again: a request that waited cannot
+ -- write for somebody who has since unlinked. The gym row first, then the member, as every staff command locks them.
+ select * into g from public.gyms where id=gid for share;
+ select * into m from public.gym_members where id=mid and gym_id=gid for update;
+ if m.linked_user_id is distinct from uid then raise exception 'Gym record not found' using errcode='PT404'; end if;
  if g.offboarded_at is not null and kind in ('challenge.join','streak.freeze','referral.code') then raise exception 'This gym is offboarded and read-only; its export stays available' using errcode='PT423'; end if;
  today:=(now() at time zone g.timezone)::date;
  if kind in ('challenge.join','challenge.leave') then
@@ -350,7 +373,7 @@ begin
   if kind='challenge.join' then
    if m.archived then raise exception 'This register entry is archived' using errcode='PT422',hint='archived'; end if;
    if not private.challenge_adult(gid,mid) then raise exception 'Challenges are for adults' using errcode='PT422',hint='not_adult'; end if;
-   if private.challenge_closed_at(c.closed_at,c.ends_on,g.timezone,now()) is not null then raise exception 'This challenge is closed' using errcode='PT422',hint='challenge_closed'; end if;
+   if c.closed_at is not null or private.challenge_closed_at(c.closed_at,c.ends_on,g.timezone,now()) is not null then raise exception 'This challenge is closed' using errcode='PT422',hint='challenge_closed'; end if;
    if last_kind='joined' then raise exception 'You are already in this challenge' using errcode='PT422',hint='already_enrolled'; end if;
    insert into private.gym_challenge_events(gym_id,challenge_id,member_id,kind,notice_version,actor_id) values(gid,c.id,mid,'joined',body->>'noticeVersion',uid) returning created_at into joined_at;
    if nickname is not null then insert into private.gym_challenge_aliases(challenge_id,member_id,gym_id,alias) values(c.id,mid,gid,nickname) on conflict(challenge_id,member_id) do update set alias=excluded.alias; end if;
@@ -386,7 +409,7 @@ begin
    result:=jsonb_build_object('revoked',live is not null);
   end if;
  end if;
- insert into private.gym_member_commands(id,gym_id,member_id,actor_id,kind,input_hash,result) values(oid,gid,mid,uid,kind,fp,result);
+ insert into private.gym_member_commands(id,gym_id,member_id,actor_id,kind,input_hash,result) values(oid,gid,mid,uid,kind,fp,result-'alias');
  return result;
 exception when invalid_text_representation or numeric_value_out_of_range or invalid_datetime_format then raise exception 'A valid member command is required' using errcode='PT422',hint='invalid_input';
 end $$;
@@ -394,7 +417,7 @@ end $$;
 -- 8. Referral commands. A desk records which register row a code brought in; an owner or manager corrects it, with a fixed reason.
 create function private.gym_referral_command(p_command jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
 declare gid uuid;oid uuid;kind text;body jsonb;uid uuid:=auth.uid();scope text;g public.gyms;previous public.gym_commands;fp text:=md5(p_command::text);result jsonb;
- rid uuid;code_text text;state text;refusal text;target public.gym_members;c private.gym_referral_codes;r private.gym_referrals;action text;why text;replacement uuid;
+ rid uuid;other uuid;code_text text;state text;refusal text;target public.gym_members;c private.gym_referral_codes;r private.gym_referrals;action text;why text;replacement uuid;
 begin
  if not private.member_active() or jsonb_typeof(p_command)<>'object' then raise exception 'Active account and command required' using errcode='42501'; end if;
  gid:=(p_command->>'gymId')::uuid;oid:=(p_command->>'id')::uuid;kind:=p_command->>'kind';body:=p_command->'payload';
@@ -428,7 +451,9 @@ begin
   refusal:=private.referral_target_refusal(gid,code_text,target);
   if refusal is not null then raise exception 'This person cannot be attributed' using errcode='PT422',hint=refusal; end if;
   if exists(select 1 from private.gym_referrals x where x.gym_id=gid and x.member_id=target.id and x.voided_at is null) then raise exception 'This person is already attributed' using errcode='PT422',hint='already_attributed'; end if;
-  if exists(select 1 from private.gym_referrals x where x.id=rid) then raise exception 'This referral already exists' using errcode='PT422',hint='referral_exists'; end if;
+  select x.gym_id into other from private.gym_referrals x where x.id=rid;
+  if other<>gid then raise exception 'Gym record not found' using errcode='PT404'; end if;
+  if other is not null then raise exception 'This referral already exists' using errcode='PT422',hint='referral_exists'; end if;
   select * into c from private.gym_referral_codes x where x.code=code_text;
   insert into private.gym_referrals(id,gym_id,referrer_member_id,code,member_id,recorded_by) values(rid,gid,c.member_id,code_text,target.id,uid);
   result:=jsonb_build_object('referralId',rid,'memberId',target.id,'stage',private.referral_stage(gid,target.id));
@@ -452,7 +477,9 @@ begin
    select * into target from public.gym_members x where x.id=r.member_id and x.gym_id=gid;
    refusal:=private.referral_target_refusal(gid,code_text,target);
    if refusal is not null then raise exception 'This person cannot be attributed' using errcode='PT422',hint=refusal; end if;
-   if exists(select 1 from private.gym_referrals x where x.id=replacement) then raise exception 'This referral already exists' using errcode='PT422',hint='referral_exists'; end if;
+   select x.gym_id into other from private.gym_referrals x where x.id=replacement;
+   if other<>gid then raise exception 'Gym record not found' using errcode='PT404'; end if;
+   if other is not null then raise exception 'This referral already exists' using errcode='PT422',hint='referral_exists'; end if;
    select * into c from private.gym_referral_codes x where x.code=code_text;
    insert into private.gym_referrals(id,gym_id,referrer_member_id,code,member_id,recorded_by,recorded_at) values(replacement,gid,c.member_id,code_text,r.member_id,uid,r.recorded_at);
   end if;

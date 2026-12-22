@@ -109,7 +109,7 @@ export async function visits(h, sql, staff, gymId, memberId, instants) {
   const number = Number(sql(`select number from public.gym_members where id='${memberId}'`));
   serial += 1;
   const run = `g22-${serial}-${randomUUID().slice(0, 8)}`;
-  ok(
+  const out = ok(
     await gymCmd(h, staff, gymId, 'visit.import', {
       deviceId: 'door-g22',
       rows: instants.map((occurredAt, i) => ({
@@ -120,6 +120,8 @@ export async function visits(h, sql, staff, gymId, memberId, instants) {
     }),
     'visit.import',
   );
+  // A skipped row would answer success too, and a check that "a visit does not count" would then prove nothing.
+  assert.equal(out.created, instants.length, 'every imported visit was stored');
 }
 export const visitsOn = (h, sql, staff, gymId, memberId, dates) =>
   visits(h, sql, staff, gymId, memberId, dates.map(noonOn));

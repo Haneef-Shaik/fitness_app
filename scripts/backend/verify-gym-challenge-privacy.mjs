@@ -13,7 +13,7 @@ import {
   purgeGyms,
 } from './gym-fixtures.mjs';
 import { sqlOn } from './g18-fixtures.mjs';
-import { checkin, daysPlan, hoursAgo } from './g19-fixtures.mjs';
+import { checkin, daysPlan, holdGymLock, hoursAgo } from './g19-fixtures.mjs';
 import {
   at,
   challengeCmd,
@@ -63,6 +63,12 @@ const ROUTES = [
 ];
 const CLOCKED = [
   'private.challenge_standings(uuid,uuid,uuid,boolean,timestamptz)',
+  'private.challenge_list(uuid,uuid,timestamptz)',
+  'private.challenge_board(private.gym_challenges,text,timestamptz)',
+  'private.challenge_counted_days(private.gym_challenges,uuid,timestamptz)',
+  'private.participation_days(uuid,uuid,date,date)',
+  'private.visit_adjustments(uuid,uuid,date,date)',
+  'private.referral_code_state(uuid,text,timestamptz)',
   'private.streak_view(uuid,uuid,timestamptz)',
   'private.streak_freeze(uuid,uuid,date,timestamptz)',
 ];
@@ -147,6 +153,80 @@ export async function suite({ h, check, options }) {
           'not_adult',
           'join',
         );
+      },
+    );
+
+    await check("one account's unreadable time zone breaks nobody's reads", async () => {
+      const { c, subject, control } = await pair();
+      await bothVisit([subject, control]);
+      sql(`update public.profiles set timezone='not/a zone' where id='${subject.user.id}'`);
+      assert.equal(await rankedCount(c, subject), 1);
+      ok(await challengesOf(h, owner, gym), 'list');
+      ok(await standingsOf(h, control.user, gym, c.challengeId), 'another member');
+      sql(`update public.profiles set timezone='Asia/Kolkata' where id='${subject.user.id}'`);
+    });
+
+    await check(
+      'a request that waited behind the gym lock writes nothing for someone who has unlinked meanwhile',
+      async () => {
+        const c = await challenge();
+        for (const [kind, payload] of [
+          ['challenge.join', { challengeId: c.challengeId, noticeVersion: 'dev', alias: 'Owl' }],
+          ['referral.code', {}],
+        ]) {
+          const p = await add();
+          const lock = holdGymLock(options, gym, 4);
+          await lock.ready;
+          const waiting = memberCmd(h, p.user, gym, kind, payload);
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+          ok(await h.rpc('gym_unlink_v1', { p_gym: gym }, p.user.token), 'unlink');
+          refused(await waiting, 404, /Gym record not found/, `${kind} after the unlink`);
+          await lock.done;
+          for (const table of [
+            'gym_challenge_events',
+            'gym_challenge_aliases',
+            'gym_referral_codes',
+          ])
+            assert.equal(
+              sql(`select count(*) from private.${table} where member_id='${p.memberId}'`),
+              '0',
+              `${kind}: ${table}`,
+            );
+        }
+      },
+    );
+
+    await check(
+      'a member command is answered again only to the same actor with the same payload, and no alias is kept in the replay store',
+      async () => {
+        const c = await challenge();
+        const p = await add();
+        const q = await add();
+        const commandId = randomUUID();
+        const body = { challengeId: c.challengeId, noticeVersion: 'dev', alias: 'Night Owl' };
+        const send = (who, payload) =>
+          memberCmd(h, who.user, gym, 'challenge.join', payload, commandId);
+        const first = ok(await send(p, body), 'join');
+        assert.equal(first.alias, 'Night Owl');
+        assert.deepEqual(ok(await send(p, body), 'replay'), first);
+        refused(await send(p, { ...body, alias: 'Day Owl' }), 400, '22023', 'another payload');
+        refused(await send(q, body), 400, '22023', 'another member');
+        assert.doesNotMatch(
+          sql(`select result from private.gym_member_commands where id='${commandId}'`),
+          /Night Owl|alias/,
+        );
+        ok(
+          await memberCmd(h, p.user, gym, 'challenge.leave', { challengeId: c.challengeId }),
+          'leave',
+        );
+        assert.deepEqual(ok(await send(p, body), 'replay after leaving'), {
+          ...first,
+          alias: null,
+        });
+        const codeId = randomUUID();
+        const code = () => memberCmd(h, p.user, gym, 'referral.code', {}, codeId);
+        const issued = ok(await code(), 'code');
+        assert.deepEqual(ok(await code(), 'code replay'), issued);
       },
     );
 

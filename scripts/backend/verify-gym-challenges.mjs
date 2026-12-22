@@ -229,6 +229,16 @@ export async function suite({ h, check, options }) {
         for (const key of ['name', 'points', 'bonus', 'memberIds', 'description'])
           await bad({ [key]: 1 }, 'invalid_input', `key ${key}`);
         const one = base();
+        const short = { challengeId: randomUUID(), startsOn: day(0), endsOn: day(5) };
+        const made = ok(await challengeCmd(h, owner, g.gym, 'challenge.create', short), 'short');
+        assert.equal(made.target, 5, 'the default target never exceeds the days');
+        const long = { challengeId: randomUUID(), startsOn: day(0), endsOn: day(92) };
+        ok(await challengeCmd(h, owner, g.gym, 'challenge.create', long), '92 days');
+        for (const x of [short, long])
+          ok(
+            await challengeCmd(h, owner, g.gym, 'challenge.close', { challengeId: x.challengeId }),
+            'close',
+          );
         ok(await challengeCmd(h, owner, g.gym, 'challenge.create', one), 'positive control');
         refused(
           await challengeCmd(h, owner, g.gym, 'challenge.create', one),
@@ -287,6 +297,12 @@ export async function suite({ h, check, options }) {
           422,
           'invalid_input',
           'a member id in the payload',
+        );
+        refused(
+          await memberCmd(h, member.user, gym, 'challenge.join', { challengeId: c.challengeId }),
+          422,
+          'invalid_input',
+          'no notice version',
         );
         assert.equal(rowFor(await staffBoard(gym, c.challengeId), member.memberId), undefined);
         await join(h, member.user, gym, c.challengeId);
@@ -394,7 +410,7 @@ export async function suite({ h, check, options }) {
     );
 
     await check(
-      'a visit before the opt-in earns nothing, and a day whose counting visit came before the opt-in earns nothing even with a later scan',
+      'a visit before the opt-in earns nothing, and a date counts once however many visits it has',
       async () => {
         const c = await running();
         const p = await add();
@@ -404,10 +420,19 @@ export async function suite({ h, check, options }) {
           at(day(-3), '11:00'),
           at(day(-3), '18:00'),
           at(day(-2), '12:00'),
+          at(day(-2), '18:00'),
         ]);
         const mine = await myBoard(p, gym, c.challengeId);
-        assert.equal(mine.you.count, 1);
-        assert.equal(mine.you.reachedAt.startsWith(day(-2)), true);
+        assert.equal(
+          mine.you.count,
+          2,
+          'the scan after the opt-in earns its date; the 4th does not',
+        );
+        assert.equal(
+          Date.parse(mine.you.reachedAt),
+          Date.parse(at(day(-2), '12:00')),
+          'the first visit of the date is when it was earned',
+        );
       },
     );
 
@@ -423,6 +448,10 @@ export async function suite({ h, check, options }) {
         2,
         'the end date is excluded',
       );
+      const status = (instant) =>
+        standingsAt(sql, gym, c.challengeId, instant, p.memberId).challenge.status;
+      assert.equal(status(at(day(-3), '23:59')), 'active', 'open until the last minute');
+      assert.equal(status(at(day(-2), '00:00')), 'closed', 'closed from midnight gym time');
     });
 
     await check(
@@ -533,6 +562,70 @@ export async function suite({ h, check, options }) {
     );
 
     await check(
+      'an opt-out before the close leaves the totals too, and so do the visits after it',
+      async () => {
+        const c = await running();
+        const p = await add();
+        const q = await add();
+        await joinAt(h, sql, p, gym, c.challengeId, at(day(-10), '00:00'));
+        await joinAt(h, sql, q, gym, c.challengeId, at(day(-10), '00:00'));
+        await visitsOn(h, sql, owner, gym, p.memberId, [day(-4)]);
+        await visitsOn(h, sql, owner, gym, q.memberId, [day(-4)]);
+        await leave(h, p.user, gym, c.challengeId);
+        await visitsOn(h, sql, owner, gym, p.memberId, [day(-3)]);
+        const expected = { participants: 1, countedVisits: 1, reachedTarget: 0 };
+        assert.deepEqual((await staffBoard(gym, c.challengeId)).summary, expected);
+        const listed = ok(await challengesOf(h, owner, gym), 'list').challenges.find(
+          (x) => x.id === c.challengeId,
+        );
+        assert.equal(listed.participants, 1);
+        assert.equal(listed.countedVisits, 1);
+      },
+    );
+
+    await check(
+      "another gym's challenge is not found, even by the owner of both gyms",
+      async () => {
+        const mineGym = await newGym();
+        const theirs = await newGym();
+        const c = await running(theirs.gym);
+        const p = await add({}, mineGym);
+        refused(
+          await challengeCmd(h, owner, mineGym.gym, 'challenge.close', {
+            challengeId: c.challengeId,
+          }),
+          404,
+          /Challenge not found/,
+          'close',
+        );
+        refused(
+          await challengeCmd(h, owner, mineGym.gym, 'challenge.create', {
+            challengeId: c.challengeId,
+          }),
+          404,
+          /Gym record not found/,
+          'create with a taken id',
+        );
+        for (const kind of ['challenge.join', 'challenge.leave'])
+          refused(
+            await memberCmd(h, p.user, mineGym.gym, kind, {
+              challengeId: c.challengeId,
+              ...(kind === 'challenge.join' ? { noticeVersion: 'dev' } : {}),
+            }),
+            404,
+            /Challenge not found/,
+            kind,
+          );
+        ok(
+          await challengeCmd(h, owner, theirs.gym, 'challenge.close', {
+            challengeId: c.challengeId,
+          }),
+          'positive control',
+        );
+      },
+    );
+
+    await check(
       'closing: an early close stops counting and keeps the totals, a later opt-out removes the row and keeps them, and nobody joins after',
       async () => {
         const c = await running();
@@ -556,6 +649,33 @@ export async function suite({ h, check, options }) {
           'close',
         );
         assert.equal(closed.challengeId, c.challengeId);
+        assert.deepEqual(
+          ok(
+            await challengeCmd(
+              h,
+              owner,
+              gym,
+              'challenge.close',
+              { challengeId: c.challengeId },
+              commandId,
+            ),
+            'replay',
+          ),
+          closed,
+        );
+        refused(
+          await challengeCmd(
+            h,
+            manager,
+            gym,
+            'challenge.close',
+            { challengeId: c.challengeId },
+            commandId,
+          ),
+          400,
+          '22023',
+          "another actor with the owner's command id",
+        );
         await visits(h, sql, owner, gym, p.memberId, [minutesFromNow(2)]);
         const board = await staffBoard(gym, c.challengeId);
         assert.equal(board.challenge.status, 'closed');

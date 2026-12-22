@@ -14,6 +14,12 @@
     { "name": "प्रिया ९८७६", "alias": null, "expected": "Member" },
     { "name": "Priya Sharma", "alias": "call 9876543210", "expected": "Priya S." },
     { "name": "Priya Sharma", "alias": "a@b", "expected": "Priya S." },
+    { "name": "A. K. Sharma", "alias": null, "expected": "A. S." },
+    { "name": "spam.invalid offers", "alias": null, "expected": "Member" },
+    { "name": "Priya\u00a0Sharma", "alias": null, "expected": "Member" },
+    { "name": "\u09ef\u09ee\u09ed\u09ec Das", "alias": null, "expected": "Member" },
+    { "name": "Priya \u09ef\u09ee", "alias": null, "expected": "Member" },
+    { "name": "Priya\u061c Sharma", "alias": null, "expected": "Member" },
     { "name": "Priya\u202e Sharma", "alias": null, "expected": "Member" },
     { "name": "Priya\nSharma", "alias": null, "expected": "Member" }
   ],

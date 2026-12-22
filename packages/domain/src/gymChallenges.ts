@@ -95,11 +95,13 @@ export function rankChallengeEntries<T extends ChallengeEntry>(
 }
 
 // The same character classes as private.challenge_alias_valid and private.challenge_display_name.
-const LETTER = 'A-Za-z\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0900-\\u0963';
+const LATIN = 'A-Za-z\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F';
+const LETTER = `${LATIN}\\u0900-\\u0963`;
 const ALIAS_PATTERN = new RegExp(`^[${LETTER}][${LETTER} '-]{1,23}$`, 'u');
-/** A digit of the scripts in use, an "@", a control or direction-override character, or a link. */
-const UNSAFE_NAME =
-  /[0-9\u0660-\u0669\u06F0-\u06F9\u0966-\u096F\uFF10-\uFF19@\u0001-\u001F\u007F\u200B\u200E\u200F\u202A-\u202E\u2066-\u2069]|:\/\/|www\./iu;
+/** The first name as a board shows it: letters only, and it may end in a dot as an initial does. */
+const FIRST_NAME = new RegExp(`^[${LETTER}][${LETTER}'-]{0,29}\\.?$`, 'u');
+/** A letter that can stand as an initial: no combining mark. */
+const INITIAL = new RegExp(`^[${LATIN}\\u0904-\\u0939\\u0958-\\u0961]$`, 'u');
 /** Spaces only: a tab or a line break is not tidied away, so the character rules refuse it. */
 const tidy = (text: string) => text.replace(/ +/g, ' ').replace(/^ | $/g, '');
 
@@ -108,17 +110,19 @@ export function challengeAliasValid(alias: string): boolean {
   return ALIAS_PATTERN.test(tidy(alias));
 }
 
-/** The alias, or else the first name and last initial of the member's own account name, or "Member" when that is not safe to show. */
+/**
+ * The alias, or else the first name and last initial of the member's own account name. Only those two parts are shown, and when either
+ * is not plain letters (a number, an address, a link, a control or an unusual space) the name is "Member".
+ */
 export function challengeDisplayName(accountName: string, alias: string | null): string {
   const chosen = tidy(alias ?? '');
   if (ALIAS_PATTERN.test(chosen)) return chosen;
-  const name = tidy(accountName);
-  if (name === '' || UNSAFE_NAME.test(name)) return CHALLENGE_RULES.fallbackName;
-  const parts = name.split(' ');
+  const parts = tidy(accountName).split(' ');
   const first = parts[0] ?? '';
-  if ([...first].length > 30) return CHALLENGE_RULES.fallbackName;
+  if (!FIRST_NAME.test(first)) return CHALLENGE_RULES.fallbackName;
   if (parts.length === 1) return first;
-  return `${first} ${[...(parts.at(-1) ?? '')][0]}.`;
+  const initial = [...(parts.at(-1) ?? '')][0] ?? '';
+  return INITIAL.test(initial) ? `${first} ${initial}.` : CHALLENGE_RULES.fallbackName;
 }
 
 export interface StreakWeek {
@@ -152,7 +156,8 @@ const gymId = id;
 const command = <K extends string, P extends z.ZodType>(kind: K, payload: P) =>
   z.object({ id: commandId, gymId, kind: z.literal(kind), payload }).strict();
 
-const alias = z.string().refine(challengeAliasValid, 'Use 2 to 24 letters');
+/** A nickname a member types about themselves (letters only). */
+export const challengeAliasSchema = z.string().refine(challengeAliasValid, 'Use 2 to 24 letters');
 const referralCode = z.string().min(10).max(19);
 
 export const challengeCommandSchema = z.discriminatedUnion('kind', [
@@ -178,7 +183,7 @@ export const challengeMemberCommandSchema = z.discriminatedUnion('kind', [
       .object({
         challengeId: id,
         noticeVersion: z.string().min(1).max(40),
-        alias: alias.optional(),
+        alias: challengeAliasSchema.optional(),
       })
       .strict(),
   ),

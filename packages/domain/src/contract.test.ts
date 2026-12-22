@@ -40,6 +40,7 @@ import {
   persistedContracts,
 } from './contract.ts';
 import { paise } from './finance.ts';
+import { challengeAliasSchema } from './gymChallenges.ts';
 import { bodyEntrySchema, goalSchema, name, prescriptionSchema, timezone } from './models.ts';
 import {
   dashboardOrderSchema,
@@ -937,6 +938,8 @@ const refinementVectors: readonly (readonly [string, z.ZodType, unknown, readonl
     { ...planPrescription, repsMin: 9, repsMax: 8 },
     ['custom@repsMax'],
   ],
+  ['a letters-only alias', challengeAliasSchema, 'Night Owl', []],
+  ['an alias with a digit', challengeAliasSchema, 'Owl 7', ['custom@']],
   ['different weekdays', weekdaysSchema, [1, 4], []],
   ['the same weekday twice', weekdaysSchema, [1, 1], ['custom@']],
   ['different reminder days', reminderDaysSchema, [1, 7], []],
@@ -961,6 +964,7 @@ test('rules JSON Schema cannot express hold at their accept and reject boundarie
 test('the refines and transforms the snapshot drops are exactly the ones the vectors cover', () => {
   assert.deepEqual(dropped(Object.values(contractSchemas).flatMap((schema) => reachable(schema))), [
     'bodyEntrySchema: custom',
+    'challengeAliasSchema: custom',
     'dashboardOrderSchema: custom',
     'equipmentListSchema: custom',
     'goalSchema: custom',

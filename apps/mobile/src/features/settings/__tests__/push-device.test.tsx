@@ -193,7 +193,7 @@ describe('with notifications denied', () => {
     await renderKit(<NotificationsScreen inbox={inbox} />);
     await act(async () => {});
     expect(screen.getByTestId(`notice-title-${notice.id}`)).toBeTruthy();
-    fireEvent.press(screen.getByText('Mark as read'));
+    fireEvent.press(screen.getByText('Mark read'));
     await act(async () => {});
     expect(inbox.mark).toHaveBeenCalledWith(notice.id, true);
     delete process.env.EXPO_PUBLIC_PUSH_ENABLED;

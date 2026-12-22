@@ -1,4 +1,16 @@
-// Skeleton (PL-6, red).
+import Constants from 'expo-constants';
+import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
+import { requireBackend } from '@/lib/supabase';
+
+/**
+ * Registers this phone for transactional pushes (PL-6, PRD 19.3). It never asks for permission: the notification primer
+ * (K-06) does that before its own use, and a phone registers only when permission is already granted. A denial removes the
+ * registration; the in-app inbox does not depend on any of this.
+ *
+ * Off unless the build sets EXPO_PUBLIC_PUSH_ENABLED=1: getting a token calls the Expo push service and needs the push
+ * credentials OW-16 sets up. A sign-out needs nothing here, because the server ties a registration to its sign-in.
+ */
 export interface PushDeps {
   readonly enabled: boolean;
   readonly platform: string;
@@ -12,16 +24,49 @@ export interface PushDeps {
     unregister(): Promise<void>;
   };
 }
+
+export type PushOutcome = 'registered' | 'denied' | 'disabled' | 'unavailable';
+
+const checked = ({ error }: { error: unknown }) => {
+  if (error) throw error;
+};
+
 export const pushDeps = (): PushDeps => ({
-  enabled: true,
-  platform: '',
-  projectId: undefined,
+  enabled: process.env.EXPO_PUBLIC_PUSH_ENABLED === '1',
+  platform: Platform.OS,
+  projectId: (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas
+    ?.projectId,
   api: {
-    getPermissionsAsync: async () => ({ status: '' }),
-    getExpoPushTokenAsync: async () => ({ data: '' }),
+    getPermissionsAsync: () => Notifications.getPermissionsAsync(),
+    getExpoPushTokenAsync: (options) => Notifications.getExpoPushTokenAsync(options),
   },
-  port: { register: async () => {}, unregister: async () => {} },
+  port: {
+    register: async (token, platform) =>
+      checked(
+        await requireBackend().rpc('push_device_register_v1', {
+          p_token: token,
+          p_platform: platform,
+        }),
+      ),
+    unregister: async () => checked(await requireBackend().rpc('push_device_unregister_v1')),
+  },
 });
-export async function syncPushDevice(_deps: PushDeps = pushDeps()): Promise<string> {
-  return '';
+
+export async function syncPushDevice(deps: PushDeps = pushDeps()): Promise<PushOutcome> {
+  const { platform } = deps;
+  if (!deps.enabled || (platform !== 'android' && platform !== 'ios')) return 'disabled';
+  if ((await deps.api.getPermissionsAsync()).status !== 'granted') {
+    await deps.port.unregister();
+    return 'denied';
+  }
+  if (!deps.projectId) return 'unavailable';
+  let token: string;
+  try {
+    token = (await deps.api.getExpoPushTokenAsync({ projectId: deps.projectId })).data;
+  } catch {
+    // A build without push credentials (or offline) has no token: in-app notices still work; tried again on the next return.
+    return 'unavailable';
+  }
+  await deps.port.register(token, platform);
+  return 'registered';
 }

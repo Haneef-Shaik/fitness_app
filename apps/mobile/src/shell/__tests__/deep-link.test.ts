@@ -563,7 +563,8 @@ describe('route table', () => {
 // G19.app: the links kept on the phone open a linked member's own routes while the live answer is not there, and nothing else.
 describe('links kept on this phone (offline cold start)', () => {
   const kept = new Map([[GYM, MEMBER]]);
-  const without = (status: 'loading' | 'unavailable') => ctx({ gyms: { status }, cachedLinked: kept });
+  const without = (status: 'loading' | 'unavailable') =>
+    ctx({ gyms: { status }, cachedLinked: kept });
 
   it.each(['card', 'checkin', 'permissions'])(
     'opens /gym/x/%s while the access is loading or unreadable',
@@ -574,14 +575,13 @@ describe('links kept on this phone (offline cold start)', () => {
     },
   );
 
-  it.each(ROUTES.filter((r) => r.scope === 'gym-staff' || r.scope === 'gym-either').map((r) => r.pattern))(
-    '%s stays closed on the kept links alone',
-    (pattern) => {
-      const link = `${pattern.replace('[gymId]', GYM)}?memberId=${MEMBER}`;
-      expect(resolveDeepLink(link, without('unavailable')).kind).toBe('fallback');
-      expect(resolveDeepLink(link, without('loading')).kind).toBe('pending');
-    },
-  );
+  it.each(
+    ROUTES.filter((r) => r.scope === 'gym-staff' || r.scope === 'gym-either').map((r) => r.pattern),
+  )('%s stays closed on the kept links alone', (pattern) => {
+    const link = `${pattern.replace('[gymId]', GYM)}?memberId=${MEMBER}`;
+    expect(resolveDeepLink(link, without('unavailable')).kind).toBe('fallback');
+    expect(resolveDeepLink(link, without('loading')).kind).toBe('pending');
+  });
 
   it('another gym is not opened', () => {
     const other = '99999999-9999-4999-8999-999999999999';

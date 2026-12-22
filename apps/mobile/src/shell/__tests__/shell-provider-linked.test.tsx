@@ -24,7 +24,10 @@ const GYM = '00000000-0000-4000-8000-000000000002';
 const MEMBER = '00000000-0000-4000-8000-000000000033';
 const loadGyms = jest.mocked(loadGymAccess);
 const links = new Map([[GYM, MEMBER]]);
-const access = (linked: Map<string, string> = links) => ({ roles: new Map<string, string>(), linked });
+const access = (linked: Map<string, string> = links) => ({
+  roles: new Map<string, string>(),
+  linked,
+});
 
 function newStore() {
   const cache: LocalCache = {
@@ -55,7 +58,9 @@ function Probe() {
   return (
     <>
       <Text testID="gyms">{shell.gyms.status}</Text>
-      <Text testID="kept">{shell.cachedLinked ? [...shell.cachedLinked.keys()].join() : 'none'}</Text>
+      <Text testID="kept">
+        {shell.cachedLinked ? [...shell.cachedLinked.keys()].join() : 'none'}
+      </Text>
       <Text testID="refresh" onPress={shell.refresh}>
         refresh
       </Text>

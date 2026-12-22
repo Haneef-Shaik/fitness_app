@@ -277,9 +277,8 @@ describe('the links kept on this phone (G19.app)', () => {
   });
 
   it('leaving the gym forgets the kept link', async () => {
-    const { useMember } = jest.requireMock<typeof import('@/data/MemberProvider')>(
-      '@/data/MemberProvider',
-    );
+    const { useMember } =
+      jest.requireMock<typeof import('@/data/MemberProvider')>('@/data/MemberProvider');
     const dropped = jest.mocked(useMember().store.mutateDraft);
     dropped.mockClear();
     await show();

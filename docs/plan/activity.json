@@ -3101,5 +3101,17 @@
     "by": "session:orchestrator",
     "at": "2026-12-22T20:07:02.277Z",
     "id": "a-1797970022277-mprt9e"
+  },
+  {
+    "kind": "update",
+    "goal": "PL-6",
+    "from": "not started",
+    "to": "claimed",
+    "who": "implementer",
+    "ref": "plan/pl-6",
+    "note": "claimed 23 Dec, attempt 1",
+    "by": "session:implementer",
+    "at": "2026-12-22T20:07:08.842Z",
+    "id": "a-1797970028842-gao1pc"
   }
 ]

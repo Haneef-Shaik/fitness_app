@@ -21,7 +21,12 @@ export interface PushMessage {
   title: string;
   body: string;
   data: { destination: string };
+  /** Seconds the provider keeps trying. */
+  ttl: number;
 }
+
+/** A push is stale after a day: the queue expires it (push_claim_v1) and the provider drops it. */
+const TTL_SECONDS = 24 * 60 * 60;
 
 export class PushPayloadError extends Error {
   readonly code: string;
@@ -44,5 +49,11 @@ export function buildPushMessage(push: ClaimedPush): PushMessage {
   if (typeof destination !== 'string' || !DESTINATION.test(destination))
     throw new PushPayloadError('DESTINATION_REFUSED');
   const copy = PUSH_COPY[copyKey as keyof typeof PUSH_COPY];
-  return { to: token, title: copy.title, body: copy.body, data: { destination } };
+  return {
+    to: token,
+    title: copy.title,
+    body: copy.body,
+    data: { destination },
+    ttl: TTL_SECONDS,
+  };
 }

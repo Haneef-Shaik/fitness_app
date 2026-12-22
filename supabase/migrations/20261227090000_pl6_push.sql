@@ -50,7 +50,8 @@ revoke all on private.push_deliveries from public,anon,authenticated;
 create function private.push_fan_out() returns trigger language plpgsql security definer set search_path='' as $$
 begin
  insert into private.push_deliveries(push_id,token_id,owner_id)
-  select new.id,t.id,new.owner_id from private.push_tokens t where t.owner_id=new.owner_id;
+  -- Locked, so a token removed while this runs is skipped instead of failing the notice that is being written.
+  select new.id,t.id,new.owner_id from private.push_tokens t where t.owner_id=new.owner_id for key share of t;
  return new;
 end $$;
 revoke all on function private.push_fan_out() from public,anon,authenticated;
@@ -141,6 +142,8 @@ end $$;
 create function private.push_report(p_delivery uuid,p_claim uuid,p_outcome jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
 declare d private.push_deliveries;o text:=p_outcome->>'outcome';code text:=p_outcome->>'code';ticket text:=p_outcome->>'ticketId';
 begin
+ -- Token first, then delivery: the order a sign-out takes them in, so the two cannot deadlock.
+ perform 1 from private.push_tokens t where t.id=(select x.token_id from private.push_deliveries x where x.id=p_delivery) for update;
  select * into d from private.push_deliveries where id=p_delivery for update;
  if not found or d.claim_id is distinct from p_claim or d.status not in ('sending','ticketed') then return jsonb_build_object('applied',false); end if;
  if o is null or o not in ('ticket','delivered','device_gone','rejected','retry')

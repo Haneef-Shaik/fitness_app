@@ -84,6 +84,12 @@ export function expoTransport({
   async function sendBatch(batch: PushMessage[]): Promise<PushResult[]> {
     const out = await post('send', batch);
     const retry = (code: string) => batch.map((): PushResult => ({ kind: 'retry', code }));
+    // The service refuses a whole request over one bad token (another app's project, say). Sent alone, only that one fails.
+    if ('code' in out && out.code === 'HTTP_400' && batch.length > 1) {
+      const singly: PushResult[] = [];
+      for (const message of batch) singly.push(...(await sendBatch([message])));
+      return singly;
+    }
     if ('code' in out) return retry(out.code);
     const tickets = out.data;
     if (!Array.isArray(tickets) || tickets.length !== batch.length) return retry('BAD_RESPONSE');

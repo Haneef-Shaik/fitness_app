@@ -15,6 +15,8 @@ export interface DispatchSummary {
   retried: number;
   rejected: number;
   unreported: number;
+  /** The distinct codes of the answers that were not accepted, for monitoring. */
+  codes: string[];
 }
 
 interface Claim {
@@ -40,13 +42,15 @@ async function report(
   result: PushResult,
   summary: DispatchSummary,
 ): Promise<void> {
+  if ('code' in result && !summary.codes.includes(result.code)) summary.codes.push(result.code);
   try {
-    await rpc('push_report_v1', {
+    const answer = (await rpc('push_report_v1', {
       p_delivery: claim.deliveryId,
       p_claim: claim.claimId,
       p_outcome: asOutcome(result),
-    });
-    summary[SUMMARY_KEY[result.kind]] += 1;
+    })) as { applied?: boolean } | null;
+    // A claim that was taken back, or a phone already removed, changes nothing and is not counted.
+    if (answer?.applied !== false) summary[SUMMARY_KEY[result.kind]] += 1;
   } catch {
     summary.unreported += 1;
   }
@@ -103,6 +107,7 @@ export async function dispatchPush({
     retried: 0,
     rejected: 0,
     unreported: 0,
+    codes: [],
   };
   await sendDue(rpc, transport, summary);
   await checkReceipts(rpc, transport, summary);

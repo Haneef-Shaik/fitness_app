@@ -899,6 +899,78 @@ ok - check-ins and staff visits of one gym are handled one at a time: both wait 
 ok - a member reads their visits through pinned keys only; device ids, external events, actors and the evidence stay staff-side, on every route including the card
 
 gym visit eligibility passed, 12 checks on http://127.0.0.1:65041
+ok - AC36: the reminder dates follow the finance rule for every fixture term (31 January to 28 February included, a leap day, a year end)
+ok - AC36: a monthly term sold on 31 January 2027 is valid through 28 February (stored end 1 March); the reminders are planned for 21 Feb, 25 Feb, 28 Feb and 3 Mar
+ok - AC10: one logical dispatch per due key: the same sweep twice, and the next day, queue the D-7 reminder once, at 10:00 gym time
+ok - AC10: each due date queues exactly its own offset, and the message names the last included date, not the stored end
+ok - AC10: the reminder is queued from 10:00 to just before 20:00 gym time (Asia/Kolkata), not at 09:59:59 and not at 20:00:00
+ok - AC10: a reminder missed for the whole window is skipped, never sent late (the next day marks it skipped)
+ok - AC10: a term imported late sends no backdated reminder: the offsets already past are skipped and the later ones are planned
+ok - AC10: the due date is the gym-local date, not the UTC date: 00:30 IST on the 24th is the 23rd in UTC and sends nothing for the 23rd
+ok - AC10: a gym in a daylight-saving zone (America/New_York): 10:00 EST is 15:00Z, 10:00 EDT on 14 March 2027 is 14:00Z
+ok - AC10: a gym in a daylight-saving zone on the fall-back day (7 November 2027): 10:00 EDT is 14:00Z before, 10:00 EST is 15:00Z on the day
+ok - AC10: the sending window is [09:00, 20:00) gym time, tested at fixed instants in two zones across the clock change
+ok - AC10: replays send nothing twice: queue, send, then sweep and send again, and the provider holds one message for the key
+ok - AC10: no marketing: every reminder uses a utility template, and a marketing purpose to a gym-supplied number is refused by the guard
+ok - AC10: a reminder queued earlier is not sent after 20:00 gym time, and the next day it is suppressed, not sent late
+ok - AC10: a reminder is not sent before 09:00 gym time even when its run time has passed
+ok - AC10: a reminder nobody claimed on its day is suppressed at the claim of a later day (PAST_DUE), even inside the window, and nothing is sent
+ok - AC10: the claim gate decides at fixed gym-time instants: 08:59:59 and 20:00:00 wait, 09:00:00 and 19:59:59 send, the next day is past due, the day before waits
+ok - AC10: a renewal before the claim suppresses the reminder (RENEWED) and nothing is sent
+ok - AC10: a cancellation, an archive and a freeze that covers the day each suppress the reminder with their own reason
+ok - AC10: a member who opted out of utility messages, and a register row with no phone, get no reminder (OPTED_OUT, NO_PHONE)
+ok - AC10: the sweep itself suppresses the unsent offsets of a renewed term (void RENEWED) and the queued one (suppressed RENEWED), before any claim
+ok - AC36: a freeze that moves the end date reschedules the unsent offsets (new dates, version 2) and leaves the sent one alone
+ok - AC36: a queued, unclaimed reminder is moved to its new date by the same dispatch row (same key, new run time, version 2)
+ok - AC36: an offset skipped because its day had passed follows a moved end date and is planned again for its new day (version 2)
+ok - AC10: the sweep plans a term only from 7 days before its last included date until 3 days after: 8 days out and 4 days back have no reminders
+ok - AC10: a message the adapter refuses is recorded on the reminder (void MESSAGE_REFUSED) and does not stop the sweep
+ok - AC10: an archived member is voided by the sweep itself on the due day (void ARCHIVED), inside the window, and nothing is queued
+ok - AC10: a reminder whose end date moved after it was queued is held at the claim, not sent for the old date, until a sweep moves it
+ok - AC10: a phone number changed or cleared after the reminder was queued is not sent to the old number (PHONE_CHANGED)
+ok - AC10: one gym that fails does not stop the sweep of the others: the failure is counted, and the other gyms are still swept
+ok - the reminder list is for the owner and a manager only, carries no name, number or text, and a sweep is a service-role call
+
+gym renewal reminders passed, 31 checks on http://127.0.0.1:65041
+ok - absence confidence gives the fixture answer for every case (the same file the TypeScript reference is tested against)
+ok - the outcome rules give the fixture refusal for every case, and precision is exact for every fixture count
+ok - coverage: an owner or manager marks a gym-local day complete or partial; it is audited with the previous state; a desk, a stranger and a partial-mode gym are refused
+ok - coverage: a future day, a day more than 60 days back and an unknown state are refused; a replayed command answers the same and a reused id with another body is refused
+ok - absence: no counting visit in the last seven open dates, an adult with an active term of at least 14 days, gives a low-confidence alert while coverage is unknown (Low confidence - attendance may be incomplete)
+ok - absence: complete capture on all seven open dates and two prior visits is high confidence; one prior visit is low; the alert keeps its evidence period and rule version
+ok - absence: an archived, unknown-age, frozen, short-history, cancelled, lapsed, recently-visiting or term-less member is never on the list
+ok - absence: closed days are not counted, so the evidence period is the last seven OPEN dates (a gym closed on Sunday)
+ok - absence: an app-only (partial) gym never infers absence for an unlinked member, and a linked member is only ever low confidence
+ok - absence: one alert per member and period: a second sweep adds none, a snooze defaults to 7 days and hides the alert, a resolve suppresses the same period, a later visit closes it
+ok - praise: three participation-eligible visits in the current Monday-to-Sunday week, never two, never one that was not eligible; a streak milestone after consecutive weeks of three
+ok - AC41: ten resolved contact outcomes (4 verified absence, 2 verified false alarm, 4 unknown) give precision 4/6 = 66.7% and coverage 6/10; unknown is shown and excluded
+ok - AC41: unknown never moves precision, a later outcome replaces an earlier one, not-contacted is not resolved, and low-confidence alerts are reported apart
+ok - outcomes: every refused combination answers 422 with the rule that was broken and stores nothing; the server verifies capture and visits itself
+ok - outcomes: they are append-only, replay by command id, accept no free text, and belong to the gym of the alert
+ok - hardening: snooze, resolve and outcome find no alert of another gym; a command id of another actor or gym is refused; snooze takes 1 to 30 whole days
+ok - hardening: a precision window that ends before it starts, a coverage read of 0 or 91 days, and a sweep with no clock are refused
+ok - hardening: a member needs 14 days of history: a term that started 14 days ago is alerted, one that started 13 days ago is not
+ok - hardening: a counting visit that arrives late inside the evidence period closes the alert (visited_since); an alert keeps its evidence period against a direct edit
+ok - hardening: a gym with no members, no terms and no alerts answers every read with empty lists and no figure, not an error
+ok - hardening: the 14 days before the window count: a visit 14 days before its first day counts, one 15 days before does not, and the day before it counts
+ok - hardening: an overdue renewal is listed for 60 days after the last included date and not on the 61st
+ok - hardening: contactAllowed follows the member utility opt-out on every entry of the list (an opted-out member stays listed, but is not to be contacted)
+ok - hardening: a member with an older term and a current term that was cancelled is not alerted (only the cancelled current term excludes them), and a resolved alert is not raised again by the next window
+ok - hardening: an offboarded gym refuses every alert command with 423 and the sweeps skip it
+ok - Today's calls: owner and manager only, strict keys, an overdue renewal listed until it is renewed, never for a cancelled or archived term
+ok - the sweep is a service-role call: a signed-in owner, an anonymous caller and a stranger cannot run it
+
+gym retention alerts passed, 27 checks on http://127.0.0.1:65041
+ok - owner alerts expose no training, nutrition or body detail: a linked member with a workout, a meal, a goal and a weight, alerted for absence, shows none of it on any list, and every key is pinned
+ok - the lists read operational tables only: no new function names a table that holds a member's training, nutrition, body or goal data (derived from the export registry, not a hand list)
+ok - gym staff never read private health data through the new routes, whatever a request carries: a consent, sharing or assignment flag is refused before anything is read
+ok - a retired trainer role cannot be granted, and a trainer key on any command is refused, so no trainer reads or writes the lists
+ok - a linked member is refused on every route that reads or writes the lists, and their own card and visits carry nothing about an alert
+ok - H1: every new table is closed to every role and invisible to the API (no grant, row security on), a member reads none of them directly, and every function is granted as designed
+ok - H1: the new tables hold no staff-typed free text: every text column is held by a check constraint, a note on a command is refused, and audit rows carry ids and codes only
+ok - every new table is registered for export and erasure and kept with the gym record; no personal table has a trigger or policy that reaches them
+
+gym retention privacy passed, 8 checks on http://127.0.0.1:65041
 ok - a custom exercise is created as version 1, private to its owner
 ok - replaying a create returns the original outcome and a changed replay is refused
 ok - an edit creates the next version and leaves the older version untouched
@@ -1041,6 +1113,10 @@ ok - every staff role, a stranger and another gym's owner read none of the membe
 ok - no staff route, no gym audit row and no gym command row carries a sentinel, the copy id or any member performance
 ok - a catalog sweep: no gym table or offer table holds a sentinel or the copy id; only the member's own tables do
 ok - AC09: staff cannot record or change measurements, goals, photos or sessions for a member, and a measurement or trainer key is refused at the gym API
+ok - AC09: staff cannot write body_entries for a member by a direct table insert: a permission refusal of a row the service role can insert
+ok - AC09: staff cannot write goals for a member by a direct table insert: a permission refusal of a row the service role can insert
+ok - AC09: staff cannot write progress_photos for a member by a direct table insert: a permission refusal of a row the service role can insert
+ok - AC09: staff cannot write workout_sessions for a member by a direct table insert: a permission refusal of a row the service role can insert
 ok - AC09: the trainer role is invalid everywhere: the staff API, the table constraint, the invite table, and no trainer, coaching or assignment function or column exists
 ok - H1: the member reads no staff-only or staff-typed text through any offer route: no staff note, no later version, no unoffered template, no actor
 ok - H1: the offer tables are closed to every role: row security on, no grants, no policy, and the private schema is not reachable over the API
@@ -1049,7 +1125,7 @@ ok - a person who is staff and also a linked member gets the member view on the 
 ok - template text typed by staff reaches a member only inside an offer to that member: another member's offer and an unoffered template give nothing
 ok - the offered content is validated like a member programme: a prescription the member could not store cannot be offered, and the copy passes the same record check
 
-gym offer privacy passed, 13 checks on http://127.0.0.1:65041
+gym offer privacy passed, 17 checks on http://127.0.0.1:65041
 Connecting to local database...
 Linting schema: public
 Linting schema: private
@@ -1059,7 +1135,7 @@ A new version of Supabase CLI is available: v3.7.0 (currently installed v2.121.0
 We recommend updating regularly for new features and bug fixes: https://supabase.com/docs/guides/cli/getting-started#updating-the-supabase-cli
 {"results":[],"message":"db lint"}
 supabase db lint found no warning or error in public, private, in supabase_db_fitlog_g21_replay at http://127.0.0.1:65041
-private.contracts matches the persisted section of contract 0.18.0 (packages/domain/contracts/0.18.0.json, sha256 e4f0d4822d6e28fd190025eadc70c50581b965fa571ec2012318e837a4660016, as manifest.json records): 8 schemas (days, exercise, food, goal, instances, measurements, nutrients, set) in supabase_db_fitlog_g21_replay at http://127.0.0.1:65041
+private.contracts matches the persisted section of contract 0.18.0 (packages/domain/contracts/0.18.0.json, sha256 1421c5a40a3ec536196c5f0c76e5e0e87ff740041f7b2ead5b9112ad26e19828, as manifest.json records): 8 schemas (days, exercise, food, goal, instances, measurements, nutrients, set) in supabase_db_fitlog_g21_replay at http://127.0.0.1:65041
 
-G21.api replay: all 36 suites passed on a fresh fitlog_g21_replay (http://127.0.0.1:65041); the replay was stopped
+G21.api replay: all 39 suites passed on a fresh fitlog_g21_replay (http://127.0.0.1:65041); the replay was stopped
 exit 0

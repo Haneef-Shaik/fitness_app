@@ -716,3 +716,40 @@ test('no deployed function names a model: the pin is the only one the app can us
     .filter((path) => /createAiGateway\(/.test(readFileSync(join(root, path), 'utf8')));
   assert.deepEqual(callers, []);
 });
+
+/** A real run of a text and photo meal, with every answer then marked by the owner. */
+async function marked() {
+  const made = weighed();
+  await run(made.args, { env: made.env, fetchImpl: answers().fetchImpl });
+  const sheet = join(made.dir, 'review.txt');
+  writeFileSync(sheet, readFileSync(sheet, 'utf8').replaceAll('(yes/no):', '(yes/no): yes'));
+  return {
+    ...made,
+    sheet,
+    marks: () => readFileSync(sheet, 'utf8').split('(yes/no): yes').length - 1,
+  };
+}
+
+test('comparing fewer models later keeps the marks made on the others', async () => {
+  const { args, marks } = await marked();
+  assert.equal(marks(), 6);
+  const two = [...args, '--models', `${AI_MODEL.id},claude-sonnet-5-6`];
+  assert.equal((await run(two, { fetchImpl: noFetch })).code, 0);
+  assert.equal(marks(), 6);
+  await run(args, { fetchImpl: noFetch });
+  assert.equal(marks(), 6);
+});
+
+test('editing a meal text keeps the mark on its unchanged photo answer', async () => {
+  const { dir, args, env, sheet } = await marked();
+  writeFileSync(
+    join(dir, 'meals.json'),
+    JSON.stringify(withMeal({ text: '3 rotis', photo: 'plate.jpg' })),
+  );
+  await run(args, { env, fetchImpl: answers().fetchImpl });
+  const photo = readFileSync(sheet, 'utf8')
+    .split('\n\n')
+    .find((block) => block.startsWith(`m1 · ${AI_MODEL.id} · photo`));
+  assert.match(photo, /Meal: 3 rotis/);
+  assert.match(photo, /\(yes\/no\): yes/);
+});

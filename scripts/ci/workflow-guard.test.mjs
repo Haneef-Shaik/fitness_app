@@ -29,6 +29,8 @@ const CHECKOUT = 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1';
 const BASE_LINE = `      FITLOG_BASE_REF: ${EVENT_BASE}`;
 const CONTRACT_LINE = `      FITLOG_CONTRACT_BASELINE: ${EVENT_BASE}`;
 const START = 'run: pnpm exec supabase start > /dev/null';
+const RESERVE_RUN = 'sudo sysctl -w net.ipv4.ip_local_reserved_ports=55320-55329';
+const RESERVE = `      - name: Keep the local stack's ports out of the kernel's ephemeral range\n        run: ${RESERVE_RUN}\n`;
 const DIFF = 'run: node scripts/ci/backend-ci.mjs diff';
 const PUSH_GROUP =
   "  group: backend-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}\n";
@@ -61,6 +63,7 @@ test('the steps run every backend-ci command once, and pnpm backend:test once, i
     'node scripts/ci/backend-ci.mjs base',
     'node --test scripts/ci/*.test.mjs',
     'node scripts/ci/backend-ci.mjs local-main',
+    RESERVE_RUN,
     'pnpm install --frozen-lockfile --strict-peer-dependencies',
     'pnpm exec supabase start > /dev/null',
     'node scripts/ci/backend-ci.mjs replay',
@@ -135,7 +138,7 @@ test('each way to skip a step, ignore a failure, move the base or unpin an actio
     [
       'an if on the tests',
       mutate(workflow, TESTS, `${TESTS}        if: false\n`),
-      /step 14 is \{"run":"pnpm backend:test","if":"false"\}, not the reviewed \{"run":"pnpm backend:test"\}/,
+      /step 15 is \{"run":"pnpm backend:test","if":"false"\}, not the reviewed \{"run":"pnpm backend:test"\}/,
     ],
     [
       'an if on the workflow guard step',
@@ -149,13 +152,28 @@ test('each way to skip a step, ignore a failure, move the base or unpin an actio
         `      - name: The three required workflows are as reviewed (checked here and in the ci-guard job)\n${GUARD}`,
         '',
       ),
-      /has 14 steps, not the 15 reviewed/,
+      /has 15 steps, not the 16 reviewed/,
     ],
-    ['the tests removed', mutate(workflow, TESTS, ''), /has 14 steps, not the 15 reviewed/],
+    [
+      'the port reservation removed',
+      mutate(workflow, RESERVE, ''),
+      /has 15 steps, not the 16 reviewed/,
+    ],
+    [
+      'a port reservation that misses part of the range',
+      mutate(workflow, '=55320-55329', '=55320-55322'),
+      /step 8 is \{"run":"sudo sysctl -w net\.ipv4\.ip_local_reserved_ports=55320-55322"\}, not the reviewed/,
+    ],
+    [
+      'the ports reserved only after the stack has started',
+      mutate(mutate(workflow, RESERVE, ''), `${START}\n`, `${START}\n${RESERVE}`),
+      /step 10 is \{"run":"pnpm exec supabase start > \/dev\/null"\}, not the reviewed/,
+    ],
+    ['the tests removed', mutate(workflow, TESTS, ''), /has 15 steps, not the 16 reviewed/],
     [
       'the diff before the stack starts',
       swapped,
-      /step 10 is \{"run":"node scripts\/ci\/backend-ci\.mjs diff"\}/,
+      /step 11 is \{"run":"node scripts\/ci\/backend-ci\.mjs diff"\}/,
     ],
     [
       'the base from the head commit',
@@ -207,7 +225,7 @@ test('each way to skip a step, ignore a failure, move the base or unpin an actio
     [
       'a step shell that exits 0',
       mutate(workflow, TESTS, `${TESTS}        shell: true {0}\n`),
-      /step 14 sets shell; only name, uses, with, run, if are allowed/,
+      /step 15 sets shell; only name, uses, with, run, if are allowed/,
     ],
     [
       'GITHUB_ENV',
@@ -277,7 +295,7 @@ test('each way to skip a step, ignore a failure, move the base or unpin an actio
     [
       'a block scalar',
       mutate(workflow, TESTS, '      - run: |\n          pnpm backend:test\n'),
-      /step 14 is \{"run":"\|"\}/,
+      /step 15 is \{"run":"\|"\}/,
     ],
     [
       'a second job',
@@ -318,6 +336,22 @@ test('each way to skip a step, ignore a failure, move the base or unpin an actio
     const found = problems(text);
     assert.match(found, expected, `${label}:\n${found}`);
   }
+});
+
+test('every local stack port in the Linux ephemeral range is reserved before the stack starts', () => {
+  const [, from, to] = /ip_local_reserved_ports=(\d+)-(\d+)$/.exec(RESERVE_RUN);
+  const config = readFileSync(join(repoRoot, 'supabase/config.toml'), 'utf8');
+  const ephemeral = [...config.matchAll(/^\s*\w*port\s*=\s*(\d+)/gm)]
+    .map((match) => Number(match[1]))
+    .filter((port) => port >= 32768 && port <= 60999);
+  assert.ok(ephemeral.length > 0, 'the config still puts ports in the ephemeral range');
+  for (const port of ephemeral) {
+    assert.ok(port >= Number(from) && port <= Number(to), `port ${port} is reserved`);
+  }
+  assert.ok(
+    STEPS.some(({ run }) => run === RESERVE_RUN),
+    'the guard holds the reservation',
+  );
 });
 
 test("the backend base agrees with mobile-ci.yml's, and its triggers are the one reviewed set", () => {
@@ -379,11 +413,7 @@ test('the guard reads lines as YAML does: a bare CR, a character outside printab
       mutate(workflow, '# PL-1. The required', '# PL-1 — The required'),
       [/has U\+2014 at column 8, outside printable ASCII/],
     ],
-    [
-      'a tab inside a value',
-      mutate(workflow, "CI: '1'", "CI:\t'1'"),
-      [/has U\+0009 at column 10/],
-    ],
+    ['a tab inside a value', mutate(workflow, "CI: '1'", "CI:\t'1'"), [/has U\+0009 at column 10/]],
     [
       'a non-ASCII character in a value a message quotes',
       mutate(workflow, 'runs-on: ubuntu-latest', 'runs-on: ubuntu-latest—x'),

@@ -95,6 +95,9 @@ export const STEPS = [
   { run: TEST_COMMAND },
   { run: 'node scripts/ci/backend-ci.mjs vendored' },
   { run: 'node scripts/ci/backend-ci.mjs local-main' },
+  // supabase/config.toml's 5532x ports sit in the Linux ephemeral range, where any outgoing connection can be
+  // handed one and stop `supabase start` or `db diff` from binding it. Reserved before the install's downloads.
+  { run: 'sudo sysctl -w net.ipv4.ip_local_reserved_ports=55320-55329' },
   PNPM_SETUP,
   INSTALL,
   { run: 'pnpm exec supabase start > /dev/null' },

@@ -49,6 +49,10 @@ jobs:
         run: node scripts/ci/backend-ci.mjs vendored
       - name: Give the repository-wide SQL-source test a local main at the trusted base
         run: node scripts/ci/backend-ci.mjs local-main
+      # The stack's ports (supabase/config.toml, 5532x) sit in the Linux ephemeral range, so an outgoing connection
+      # could hold one when Docker binds it. Reserved ports are never handed out, and can still be bound by name.
+      - name: Keep the local stack's ports out of the kernel's ephemeral range
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=55320-55329
       - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
       - run: pnpm install --frozen-lockfile --strict-peer-dependencies
       - name: Start the local stack, replaying every migration and seed from empty (its key table is not printed)

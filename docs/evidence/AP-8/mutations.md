@@ -45,7 +45,7 @@ failed with `Received: NaN` before the fix).
 "The signed-out screens clear the widget" was caught by `account-watch.test.tsx`; the first run of that break only ran the auth
 folder, which has no test for it, so it was rerun against the widget tests.
 
-## Attempt 2: iOS type sizes (`ios.test.ts`, against `0da2aeef`)
+## Attempt 2: iOS type sizes (`ios.test.ts`, against `47d32be1` and its parent)
 
 | Break | Failing test |
 |-------|--------------|
@@ -53,4 +53,7 @@ folder, which has no test for it, so it was rerun against the widget tests.
 | date stamp written as `size: 10` | `sets every line on systemSmall…`, `…systemMedium…`, `sets the lock screen’s lines…` |
 | lock protein figure written as `15` | `sets the lock screen’s lines in the sizes it was given` |
 | protein note written as `size: 10` | `sets every line on systemSmall…`, `…systemMedium…` |
-| timeline `title` written as `17` | `takes every type size from the theme’s scale` |
+| timeline `title` written as `17` | `takes every type size from the theme’s scale` (since replaced by the row-six test) |
+| timeline `body` written as `12`, today's token value | `takes each type size from its own role in the theme’s scale` |
+| timeline `body` taken from `labelMedium`, also 12 | the same |
+| a line drawn with `font({})`, no size | `sets every line on systemSmall…`, `…systemMedium…`, `sets the lock screen’s lines…` |

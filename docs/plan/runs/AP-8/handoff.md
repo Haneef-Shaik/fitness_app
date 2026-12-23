@@ -1,4 +1,4 @@
-# Handoff — AP-8 · Home-screen widgets        attempt 2 · plan/ap-8-home-widgets · code at 0da2aeef
+# Handoff — AP-8 · Home-screen widgets        attempt 2 · plan/ap-8-home-widgets · code at 47d32be1
 
 **Outcome claimed.** Android home screen shows today's workout and protein, redraws after a committed set or meal and
 never presents an earlier day as today; the lock-screen choice and the widget's deep links work; the iOS widget is
@@ -17,6 +17,10 @@ the phone was not used, so the device evidence is attempt 1's.
 | protein note, date stamp | 10 | 11 `labelSmall` (the scale has nothing smaller) |
 | workout name, home / lock | 19 / 15 | 16 `titleMedium` / 14 `titleSmall` |
 | protein figure, home / lock | 24 / 15 | 22 `numberSmall` / 16 `numberXS` |
+
+Why these roles: the protein figure takes `numberSmall` (22), a figures role as on Android, not `headlineSmall` (24),
+which is a words role. 19 and 15 each sat halfway between two title roles; the workout name takes the smaller one at
+home (16) and on the lock screen (14) so that a one-line name is cut less. How it fits is unproven until OW-17.
 
 ## Done when
 
@@ -45,8 +49,8 @@ finding below and [device.md](../../../evidence/AP-8/device.md).
 
 | Gate | Command | Result |
 |------|---------|--------|
-| Standard | `pnpm check` at `0da2aeef` | exit 0; 386 suites, 6866 tests; statements 91.4%, branches 87.57%, functions 86.59%, lines 92.85%; `plan.json and board.html match GOALS.md` |
-| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` at `0da2aeef` | exit 0, `Exported: .expo/export-native` |
+| Standard | `pnpm check` at `47d32be1` | exit 0; 386 suites, 6866 tests; statements 91.4%, branches 87.57%, functions 86.59%, lines 92.85%; `plan.json and board.html match GOALS.md` |
+| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` at `47d32be1` | exit 0, `Exported: .expo/export-native` |
 | Android release build | `node scripts/journeys/build-apk.mjs` at `c3ba4dce` | `BUILD SUCCESSFUL`; installed and driven on the phone |
 | iOS project | `expo prebuild --platform ios --no-install --clean` at `f98ae3ec` | `ExpoWidgetsTarget` with `FitLogWidget.swift` (small, medium, accessory rectangular), app group `group.com.fitlog.app`. Not compiled: no Xcode here |
 | Backend | not run | nothing under `supabase/`, `packages/domain/`, `scripts/backend/` or `src/data/` changed; no SQL, so no contract or migration |
@@ -61,13 +65,22 @@ finding below and [device.md](../../../evidence/AP-8/device.md).
 
 ## Mutation checks
 
-39 guards broken and caught (five of them added in attempt 2, for the type sizes); the table with each break and failing test is in
-[mutations.md](../../../evidence/AP-8/mutations.md) (33 rows), plus the lock row: restoring `space-between` in
+42 guards broken and caught (eight of them added in attempt 2, for the type sizes); the table with each break and failing test is in
+[mutations.md](../../../evidence/AP-8/mutations.md) (41 rows), plus the lock row: restoring `space-between` in
 `LockWidget.tsx` failed `lets only the name give way to a long name, never the figure`.
 
 ## Review findings left open
 
-`code-reviewer` (twice), `security-reviewer` and `tdd-guide` ran on Sonnet. Every critical and high finding is fixed.
+`code-reviewer` (twice), `security-reviewer` and `tdd-guide` ran on Sonnet in attempt 1. On attempt 2's diff
+`code-reviewer` and `tdd-guide` ran: no critical or high finding. `security-reviewer` was not rerun, because the diff
+adds only constant numbers to the widget's props. Every critical and high finding is fixed.
+
+- low · `ios/FitLogWidget.tsx` · `weight: 'bold'` and `design: 'rounded'` are still written in the layout, and it draws in
+  the system face rather than the theme's fonts. Only the sizes come from the theme.
+- low · `eslint.config.js` · the design guard matches `fontSize` keys, not the `size` that SwiftUI's `font()` takes. The
+  widget's tests cover this file; lint was not changed (not this goal's to change).
+- low · `ios.test.ts` · a fallback written around a size (`props.sizes.label ?? 10`) and reading `props.sizes` above the
+  nothing-published guard would not fail a test.
 
 - medium · `react-native-android-widget` `RNWidgetProvider.onReceive` · the first tap after the widget is added is
   dropped on a launcher that reports the wrong size (seen on the OnePlus), and can be again after a configuration

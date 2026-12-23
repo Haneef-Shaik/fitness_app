@@ -69,8 +69,9 @@ function ProductCard({
   busy: boolean;
   onChoose: () => void;
 }) {
+  // A plain card, so that the one lime thing on it is the button that buys.
   return (
-    <Card tone="accent" radius="hero">
+    <Card tone="high" radius="hero">
       <AppText variant="titleMedium">{product.title}</AppText>
       {!!product.description && <AppText>{product.description}</AppText>}
       <AppText variant="headline">{priceLine(product)}</AppText>
@@ -78,7 +79,6 @@ function ProductCard({
       <AppText variant="caption">{t('proRenewal')}</AppText>
       <AppButton
         label={t(product.trial ? 'proStartTrial' : 'proSubscribe')}
-        variant="secondary"
         size="logger"
         loading={busy}
         onPress={onChoose}

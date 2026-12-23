@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { create, g15Config } from '../../../../scripts/backend/replay-g15.mjs';
-import { REPO_ROOT } from '../../../../scripts/backend/local-stack.mjs';
+import { invokedDirectly, REPO_ROOT } from '../../../../scripts/backend/local-stack.mjs';
 import { EXCLUDED } from '../../../../scripts/backend/replay-account.mjs';
 
 // G15.app's own disposable replay: the G15 replay under another project id and on 653xx ports, so it never meets the shared
@@ -21,28 +21,30 @@ export function appConfig(text) {
   return out;
 }
 
-const [command, dir, flag] = process.argv.slice(2);
-if (!command || !dir) throw new Error('usage: create|start|stop <dir> [--stand-in]');
-const target = resolve(dir);
-const config = join(target, 'supabase', 'config.toml');
-if (command === 'create') {
-  create(target);
-  writeFileSync(
-    config,
-    appConfig(readFileSync(join(REPO_ROOT, 'supabase', 'config.toml'), 'utf8')),
-  );
-  if (flag === '--stand-in')
+if (invokedDirectly(import.meta.url)) {
+  const [command, dir, flag] = process.argv.slice(2);
+  if (!command || !dir) throw new Error('usage: create|start|stop <dir> [--stand-in]');
+  const target = resolve(dir);
+  const config = join(target, 'supabase', 'config.toml');
+  if (command === 'create') {
+    create(target);
     writeFileSync(
-      join(target, 'supabase', 'functions', '_shared', 'store', 'adapter.ts'),
-      readFileSync(new URL('./stand-in-server.ts', import.meta.url), 'utf8'),
+      config,
+      appConfig(readFileSync(join(REPO_ROOT, 'supabase', 'config.toml'), 'utf8')),
     );
-} else {
-  if (!readFileSync(config, 'utf8').includes(`project_id = "${APP_PROJECT_ID}"`))
-    throw new Error('Not the G15.app replay; refusing');
-  const args = command === 'start' ? ['start', '-x', EXCLUDED] : ['stop', '--no-backup'];
-  const out = spawnSync('pnpm', ['exec', 'supabase', ...args, '--workdir', target], {
-    cwd: REPO_ROOT,
-    stdio: 'inherit',
-  });
-  process.exitCode = out.status ?? 1;
+    if (flag === '--stand-in')
+      writeFileSync(
+        join(target, 'supabase', 'functions', '_shared', 'store', 'adapter.ts'),
+        readFileSync(new URL('./stand-in-server.ts', import.meta.url), 'utf8'),
+      );
+  } else {
+    if (!readFileSync(config, 'utf8').includes(`project_id = "${APP_PROJECT_ID}"`))
+      throw new Error('Not the G15.app replay; refusing');
+    const args = command === 'start' ? ['start', '-x', EXCLUDED] : ['stop', '--no-backup'];
+    const out = spawnSync('pnpm', ['exec', 'supabase', ...args, '--workdir', target], {
+      cwd: REPO_ROOT,
+      stdio: 'inherit',
+    });
+    process.exitCode = out.status ?? 1;
+  }
 }

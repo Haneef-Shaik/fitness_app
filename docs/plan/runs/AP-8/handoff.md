@@ -1,8 +1,22 @@
-# Handoff — AP-8 · Home-screen widgets        attempt 1 · plan/ap-8-home-widgets · code at 5a47c20a
+# Handoff — AP-8 · Home-screen widgets        attempt 2 · plan/ap-8-home-widgets · code at 0da2aeef
 
 **Outcome claimed.** Android home screen shows today's workout and protein, redraws after a committed set or meal and
 never presents an earlier day as today; the lock-screen choice and the widget's deep links work; the iOS widget is
 written and tested on the Mac but has never run.
+
+**Attempt 2.** Attempt 1 passed both boxes and failed `docs/23` §9 rule 4: the iOS layout had literal font sizes. The
+layout now takes every size from `props.sizes`, filled from `typeScale` in `ios/timeline.ts` (the extension cannot
+import the theme). Only `ios/FitLogWidget.tsx`, `ios/timeline.ts` and `ios.test.ts` changed in code; no Android code, and
+the phone was not used, so the device evidence is attempt 1's.
+
+| iOS line | Was | Now (role) |
+|----------|-----|------------|
+| notice title | 17 | 16 `titleMedium` |
+| notice hint, workout detail | 12 | 12 `bodySmall` |
+| stale time, status and protein labels | 11 | 11 `labelSmall` |
+| protein note, date stamp | 10 | 11 `labelSmall` (the scale has nothing smaller) |
+| workout name, home / lock | 19 / 15 | 16 `titleMedium` / 14 `titleSmall` |
+| protein figure, home / lock | 24 / 15 | 22 `numberSmall` / 16 `numberXS` |
 
 ## Done when
 
@@ -31,8 +45,8 @@ finding below and [device.md](../../../evidence/AP-8/device.md).
 
 | Gate | Command | Result |
 |------|---------|--------|
-| Standard | `pnpm check` at `5a47c20a` | exit 0; 386 suites, 6861 tests; statements 91.4%, branches 87.57%, functions 86.59%, lines 92.85%; `plan.json and board.html match GOALS.md` |
-| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` at `5a47c20a` | exit 0, `Exported: .expo/export-native` |
+| Standard | `pnpm check` at `0da2aeef` | exit 0; 386 suites, 6866 tests; statements 91.4%, branches 87.57%, functions 86.59%, lines 92.85%; `plan.json and board.html match GOALS.md` |
+| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` at `0da2aeef` | exit 0, `Exported: .expo/export-native` |
 | Android release build | `node scripts/journeys/build-apk.mjs` at `c3ba4dce` | `BUILD SUCCESSFUL`; installed and driven on the phone |
 | iOS project | `expo prebuild --platform ios --no-install --clean` at `f98ae3ec` | `ExpoWidgetsTarget` with `FitLogWidget.swift` (small, medium, accessory rectangular), app group `group.com.fitlog.app`. Not compiled: no Xcode here |
 | Backend | not run | nothing under `supabase/`, `packages/domain/`, `scripts/backend/` or `src/data/` changed; no SQL, so no contract or migration |
@@ -47,7 +61,7 @@ finding below and [device.md](../../../evidence/AP-8/device.md).
 
 ## Mutation checks
 
-34 guards broken and caught; the table with each break and failing test is in
+39 guards broken and caught (five of them added in attempt 2, for the type sizes); the table with each break and failing test is in
 [mutations.md](../../../evidence/AP-8/mutations.md) (33 rows), plus the lock row: restoring `space-between` in
 `LockWidget.tsx` failed `lets only the name give way to a long name, never the figure`.
 
@@ -80,7 +94,7 @@ finding below and [device.md](../../../evidence/AP-8/device.md).
 ## Left undone, and why
 
 - **iOS on a device:** OW-17. Check there that small and medium sizes redact in Today View and StandBy with the
-  choice off, and that the layout fits.
+  choice off, and that the layout fits, including the lock rectangle with the sizes above.
 - **Lock-screen widget on a device:** the phone is Android 14, which has none.
 - **Dark theme, Hindi, account deletion and account switching on the launcher:** tests only.
 - **Widget picker preview image:** none provided; the picker shows the app icon.

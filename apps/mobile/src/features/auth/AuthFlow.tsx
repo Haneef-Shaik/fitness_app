@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { widgetPublisher } from '@/features/widgets/publish';
 import { useLocale } from '@/lib/i18n';
 import type { CodeTarget } from './auth-requests';
 import { CodeEntry } from './CodeEntry';
@@ -19,6 +20,10 @@ export { RESEND_SECONDS };
  */
 export function AuthFlow() {
   useLocale();
+  // Signed out, however it happened (a lost session included): no figure stays on the home-screen widgets (AP-8).
+  useEffect(() => {
+    void widgetPublisher.clear();
+  }, []);
   const [mode, setMode] = useState<Mode>('welcome');
   const [email, setEmail] = useState('');
   const [method, setMethod] = useState<Method>(DEFAULT_METHOD);

@@ -24,6 +24,7 @@ import { barcodeHi } from './barcode-copy';
 import { sessionEditHi } from './session-edit-copy';
 import { substitutionHi } from './substitution-copy';
 import { importHi } from './import-copy';
+import { widgetHi } from './widget-copy';
 
 export const hi = {
   ...appHi,
@@ -48,6 +49,7 @@ export const hi = {
   ...sessionEditHi,
   ...substitutionHi,
   ...importHi,
+  ...widgetHi,
   ...relinkHi,
   ...bodyMapHi,
   ...barcodeHi,

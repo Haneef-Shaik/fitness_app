@@ -1,5 +1,6 @@
 import { eligibilityDrafts, firstRun } from '@/features/auth/session-actions';
 import { deviceNotifier } from './device-notifier';
+import { widgetPublisher } from '@/features/widgets/publish';
 import { clearExportFiles } from './export-bundle';
 
 export interface ForgetDeps {
@@ -7,6 +8,7 @@ export interface ForgetDeps {
   readonly clearFirstRun: (userId: string) => Promise<void>;
   readonly cancelReminders: () => Promise<void>;
   readonly clearExportFiles: () => Promise<void>;
+  readonly clearWidgets: () => Promise<void>;
 }
 
 /** Cancels every workout reminder this app scheduled on the phone (only those: the notifier lists nothing else). */
@@ -20,11 +22,13 @@ const deviceDeps: ForgetDeps = {
   clearFirstRun: (userId) => firstRun.clear(userId),
   cancelReminders: () => cancelWorkoutReminders(),
   clearExportFiles,
+  clearWidgets: () => widgetPublisher.clear(),
 };
 
 /**
  * After a deletion request (or before a sign-out), this phone forgets the account: the unfinished eligibility draft (it
- * holds a date of birth), the first-run position, the scheduled workout reminders and any export zip left in the cache.
+ * holds a date of birth), the first-run position, the scheduled workout reminders, any export zip left in the cache and
+ * the figures on the home-screen widgets.
  * The member cache is cleared by the store itself. Each part is attempted even if another fails, and a failure is
  * reported to the caller.
  */
@@ -37,6 +41,7 @@ export async function forgetAccountOnDevice(
     deps.clearFirstRun(userId),
     deps.cancelReminders(),
     deps.clearExportFiles(),
+    deps.clearWidgets(),
   ]);
   const failed = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');
   if (failed) throw failed.reason;

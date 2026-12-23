@@ -70,6 +70,63 @@ const config: ExpoConfig = {
         dark: { image: './assets/splash-mark.png', backgroundColor: momentum.colors.dark.surface },
       },
     ],
+    // AP-8, Android: react-native-android-widget. The home widget is kept off the lock screen (not_keyguard), so the only
+    // lock-screen figures come from the second one, which follows the member's choice. Both name home_screen because the
+    // library finds its widgets through getInstalledProviders(). Fonts are copied for drawing with the app closed.
+    [
+      'react-native-android-widget',
+      {
+        fonts: [
+          '../../node_modules/@expo-google-fonts/google-sans-flex/400Regular/GoogleSansFlex_400Regular.ttf',
+          '../../node_modules/@expo-google-fonts/google-sans-flex/700Bold/GoogleSansFlex_700Bold.ttf',
+          '../../node_modules/@expo-google-fonts/roboto-condensed/700Bold/RobotoCondensed_700Bold.ttf',
+          '../../node_modules/@expo-google-fonts/noto-sans-devanagari/400Regular/NotoSansDevanagari_400Regular.ttf',
+          '../../node_modules/@expo-google-fonts/noto-sans-devanagari/700Bold/NotoSansDevanagari_700Bold.ttf',
+        ],
+        widgets: [
+          {
+            name: 'FitLogToday',
+            label: 'FitLog today',
+            description: 'Today’s workout and protein',
+            minWidth: '250dp',
+            minHeight: '110dp',
+            targetCellWidth: 4,
+            targetCellHeight: 2,
+            resizeMode: 'horizontal|vertical',
+            widgetCategory: 'home_screen|not_keyguard',
+            updatePeriodMillis: 30 * 60 * 1000,
+          },
+          {
+            name: 'FitLogLock',
+            label: 'FitLog lock screen',
+            description: 'Compact. Shows details only if you allow it in FitLog',
+            minWidth: '180dp',
+            minHeight: '50dp',
+            targetCellWidth: 4,
+            targetCellHeight: 1,
+            resizeMode: 'horizontal',
+            widgetCategory: 'home_screen|keyguard',
+            updatePeriodMillis: 30 * 60 * 1000,
+          },
+        ],
+      },
+    ],
+    // AP-8, iOS: expo-widgets (WidgetKit). Android uses the library above, so enableAndroid stays off and the package is
+    // left out of Android autolinking (package.json). The device proof is OW-17.
+    [
+      'expo-widgets',
+      {
+        widgets: [
+          {
+            name: 'FitLogWidget',
+            displayName: 'FitLog today',
+            description: 'Today’s workout and protein',
+            ios: { supportedFamilies: ['systemSmall', 'systemMedium', 'accessoryRectangular'] },
+            android: null,
+          },
+        ],
+      },
+    ],
     // The small status-bar icon is white with alpha only; Android tints it with the accent.
     [
       'expo-notifications',

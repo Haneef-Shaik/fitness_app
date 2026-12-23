@@ -9,18 +9,21 @@ function deps(over: Partial<ForgetDeps> = {}): ForgetDeps {
     clearFirstRun: jest.fn(async () => {}),
     cancelReminders: jest.fn(async () => {}),
     clearExportFiles: jest.fn(async () => {}),
+    clearWidgets: jest.fn(async () => {}),
     ...over,
   };
 }
 
 describe('forgetAccountOnDevice', () => {
-  it('clears the eligibility draft (it holds a date of birth), the first-run position, the reminders and any export zip', async () => {
+  it('clears the eligibility draft (it holds a date of birth), the first-run position, the reminders, any export zip and the widgets', async () => {
     const d = deps();
     await forgetAccountOnDevice(USER, d);
     expect(d.clearEligibilityDraft).toHaveBeenCalledWith(USER);
     expect(d.clearFirstRun).toHaveBeenCalledWith(USER);
     expect(d.cancelReminders).toHaveBeenCalledTimes(1);
     expect(d.clearExportFiles).toHaveBeenCalledTimes(1);
+    // AP-8: the home-screen widgets hold the day's figures.
+    expect(d.clearWidgets).toHaveBeenCalledTimes(1);
   });
 
   it('tries every part when one fails, then reports the failure', async () => {
@@ -33,5 +36,6 @@ describe('forgetAccountOnDevice', () => {
     expect(d.clearEligibilityDraft).toHaveBeenCalledWith(USER);
     expect(d.cancelReminders).toHaveBeenCalledTimes(1);
     expect(d.clearExportFiles).toHaveBeenCalledTimes(1);
+    expect(d.clearWidgets).toHaveBeenCalledTimes(1);
   });
 });

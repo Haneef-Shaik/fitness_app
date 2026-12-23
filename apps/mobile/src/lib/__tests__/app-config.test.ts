@@ -2,6 +2,8 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import config from '../../../app.config';
 import momentum from '../../theme/themes/momentum.json';
+import { widgetFonts } from '../../features/widgets/android/palette';
+import { HOME_WIDGET, IOS_WIDGET, LOCK_WIDGET } from '../../features/widgets/links';
 
 /**
  * `expo prebuild` and a release build need an app identity and a splash image (DS-1, 2 Dec 2026). Without
@@ -104,5 +106,41 @@ describe('app.config native identity and splash', () => {
     const names = (config.plugins ?? []).map((entry) => (Array.isArray(entry) ? entry[0] : entry));
     expect(names).not.toContain('expo-location');
     expect(JSON.stringify(config)).not.toMatch(/ACCESS_(FINE|COARSE)_LOCATION|NSLocation/);
+  });
+
+  it('declares the Android widgets: the home one stays off the lock screen, the lock one is the member’s choice (AP-8)', () => {
+    const plugin = config.plugins?.find(
+      (entry): entry is [string, { fonts: string[]; widgets: Record<string, unknown>[] }] =>
+        Array.isArray(entry) && entry[0] === 'react-native-android-widget',
+    );
+    const [home, lock] = plugin?.[1].widgets ?? [];
+    expect(home).toMatchObject({ name: HOME_WIDGET, widgetCategory: 'home_screen|not_keyguard' });
+    // Both name home_screen: the library looks its widgets up with getInstalledProviders(), which lists only those.
+    expect(lock).toMatchObject({ name: LOCK_WIDGET, widgetCategory: 'home_screen|keyguard' });
+    // Half an hour is the shortest Android allows: what redraws a widget after midnight with the app closed.
+    for (const widget of [home, lock]) expect(widget?.updatePeriodMillis).toBe(30 * 60 * 1000);
+    for (const font of plugin?.[1].fonts ?? ['missing']) expect(existsSync(join(appRoot, font))).toBe(true);
+    const bundled = (plugin?.[1].fonts ?? []).map((font) => font.split('/').pop()?.replace('.ttf', ''));
+    for (const locale of ['en', 'hi'] as const)
+      for (const font of Object.values(widgetFonts(locale))) expect(bundled).toContain(font);
+  });
+
+  it('declares the iOS widget for the home and lock screens, and leaves expo-widgets out of Android (AP-8)', () => {
+    const plugin = config.plugins?.find(
+      (entry): entry is [string, { enableAndroid?: boolean; widgets: Record<string, unknown>[] }] =>
+        Array.isArray(entry) && entry[0] === 'expo-widgets',
+    );
+    expect(plugin?.[1].enableAndroid).toBeUndefined();
+    expect(plugin?.[1].widgets).toEqual([
+      expect.objectContaining({
+        name: IOS_WIDGET,
+        ios: { supportedFamilies: ['systemSmall', 'systemMedium', 'accessoryRectangular'] },
+        android: null,
+      }),
+    ]);
+    const manifest = require('../../../package.json') as {
+      expo?: { autolinking?: { android?: { exclude?: string[] } } };
+    };
+    expect(manifest.expo?.autolinking?.android?.exclude).toContain('expo-widgets');
   });
 });

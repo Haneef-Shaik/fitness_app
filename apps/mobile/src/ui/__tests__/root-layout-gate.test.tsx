@@ -40,6 +40,9 @@ jest.mock('expo/metro-config', () => ({
 }));
 // SC-6's reminder upkeep reads the member workspace, which this test replaces; it is tested on its own.
 jest.mock('@/features/settings/ReminderUpkeep', () => ({ ReminderUpkeep: () => null }));
+// AP-8's widget upkeep and account watch, the same way (features/widgets/__tests__).
+jest.mock('@/features/widgets/WidgetUpkeep', () => ({ WidgetUpkeep: () => null }));
+jest.mock('@/features/widgets/WidgetAccountWatch', () => ({ WidgetAccountWatch: () => null }));
 // PL-6's push upkeep is mounted beside it; a stub shows it is there.
 const mockPushUpkeep = jest.fn(() => null);
 jest.mock('@/features/settings/PushUpkeep', () => ({ PushUpkeep: () => mockPushUpkeep() }));

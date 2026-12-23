@@ -1,0 +1,206 @@
+/**
+ * The Android widgets through the library's own tree builder, so a prop it cannot convert fails here and not on a phone.
+ * Only the native module is faked.
+ */
+import { buildWidgetTree, type WidgetTree } from 'react-native-android-widget/src/api/build-widget-tree';
+import { renderWidget } from '../android/render';
+import { ringSvg } from '../android/ring';
+import { HOME_WIDGET, LOCK_WIDGET } from '../links';
+import { widgetTaskHandler } from '../task-handler';
+import type { WidgetSnapshot } from '../snapshot';
+import { readSnapshot } from '../store';
+import { NOW, TODAY, USER, ZONE } from './fixtures';
+
+jest.mock('react-native-android-widget', () => ({
+  FlexWidget: jest.requireActual('react-native-android-widget/src/widgets/FlexWidget').FlexWidget,
+  TextWidget: jest.requireActual('react-native-android-widget/src/widgets/TextWidget').TextWidget,
+  SvgWidget: jest.requireActual('react-native-android-widget/src/widgets/SvgWidget').SvgWidget,
+  OverlapWidget: jest.requireActual('react-native-android-widget/src/widgets/OverlapWidget')
+    .OverlapWidget,
+}));
+jest.mock('../store', () => ({ readSnapshot: jest.fn() }));
+
+const snapshot: WidgetSnapshot = {
+  version: 1,
+  userId: USER,
+  date: TODAY,
+  timezone: ZONE,
+  locale: 'en',
+  asOf: NOW.toISOString(),
+  workout: { state: 'planned', name: 'Leg day', exercises: 3 },
+  protein: { grams: 86, target: 140, incomplete: false },
+  lockDetails: false,
+};
+const size = { width: 320, height: 150 };
+
+interface Props {
+  text?: string;
+  clickAction?: string;
+  clickActionData?: { uri?: string };
+  accessibilityLabel?: string;
+  fontFamily?: string;
+  svgString?: string;
+  backgroundColor?: string;
+}
+const nodes = (tree: WidgetTree): WidgetTree[] => [tree, ...(tree.children ?? []).flatMap(nodes)];
+const props = (tree: WidgetTree) => nodes(tree).map((node) => node.props as Props);
+const texts = (tree: WidgetTree) => props(tree).flatMap((p) => (p.text ? [p.text] : []));
+const links = (tree: WidgetTree) =>
+  props(tree).flatMap((p) => (p.clickAction === 'OPEN_URI' ? [p.clickActionData?.uri] : []));
+/** Everything a person or a screen reader could get from the widget. */
+const exposed = (tree: WidgetTree) =>
+  JSON.stringify(props(tree).map((p) => [p.text, p.accessibilityLabel, p.svgString]));
+
+const draw = (
+  name: string,
+  over: Partial<WidgetSnapshot> | null = {},
+  now = NOW,
+  dimensions = size,
+) => {
+  const both = renderWidget(
+    name,
+    over === null ? null : { ...snapshot, ...over },
+    now,
+    dimensions,
+    'en',
+  );
+  return { light: buildWidgetTree(both.light), dark: buildWidgetTree(both.dark) };
+};
+
+describe('home widget', () => {
+  it('draws the workout, the protein and the time of both', () => {
+    const { light } = draw(HOME_WIDGET);
+    expect(texts(light)).toEqual(
+      expect.arrayContaining([
+        'Planned',
+        'Leg day',
+        '3 exercises',
+        '86 g',
+        'Protein of 140 g',
+        'Thu 24 Dec',
+        'As of 9:40 pm',
+      ]),
+    );
+  });
+
+  it('opens Train from the workout, Food from protein and Today from the rest', () => {
+    expect(links(draw(HOME_WIDGET).light)).toEqual([
+      'fitlog://today',
+      'fitlog://train',
+      'fitlog://food',
+    ]);
+  });
+
+  it('carries the whole widget as one spoken sentence', () => {
+    const root = draw(HOME_WIDGET).light.props as Props;
+    expect(root.accessibilityLabel).toContain('Leg day');
+    expect(root.accessibilityLabel).toContain('As of 9:40 pm');
+  });
+
+  it('draws a dark tree with the dark theme colours', () => {
+    const { light, dark } = draw(HOME_WIDGET);
+    expect(texts(dark)).toEqual(texts(light));
+    expect((dark.props as Props).backgroundColor).not.toBe((light.props as Props).backgroundColor);
+  });
+
+  it('draws one panel when the other could not be read', () => {
+    expect(texts(draw(HOME_WIDGET, { protein: null }).light)).not.toContain('86 g');
+    expect(texts(draw(HOME_WIDGET, { workout: null }).light)).not.toContain('Leg day');
+  });
+
+  it('keeps one line per panel when it is short', () => {
+    const { light } = draw(
+      HOME_WIDGET,
+      { protein: { grams: null, target: null, incomplete: false } },
+      NOW,
+      { width: 320, height: 110 },
+    );
+    expect(texts(light)).not.toContain('Nothing logged');
+  });
+
+  it('uses the Devanagari fonts for a Hindi member', () => {
+    const fonts = props(draw(HOME_WIDGET, { locale: 'hi' }).light).flatMap((p) =>
+      p.fontFamily ? [p.fontFamily] : [],
+    );
+    expect(fonts.length).toBeGreaterThan(0);
+    expect(fonts.every((font) => font.startsWith('NotoSansDevanagari'))).toBe(true);
+  });
+
+  it('shows no figure from the day before', () => {
+    const { light, dark } = draw(HOME_WIDGET, {}, new Date('2026-12-25T06:00:00+05:30'));
+    for (const tree of [light, dark]) {
+      expect(exposed(tree)).not.toMatch(/Leg day|86 g|140 g/);
+      expect(texts(tree)).toContain('A new day');
+      expect(texts(tree)).toContain('Last updated Thu 24 Dec, 9:40 pm');
+      expect(links(tree)).toEqual(['fitlog://today']);
+    }
+  });
+
+  it('asks to be opened when nothing is saved', () => {
+    expect(texts(draw(HOME_WIDGET, null).light)).toContain('Open FitLog to set up');
+  });
+});
+
+describe('lock widget', () => {
+  it('by default gives away nothing, in either scheme or to a screen reader', () => {
+    const { light, dark } = draw(LOCK_WIDGET);
+    for (const tree of [light, dark]) {
+      expect(exposed(tree)).not.toMatch(/Leg day|86|140|9:40|Dec/);
+      expect(texts(tree)).toContain('Tap to see today');
+      expect(links(tree)).toEqual(['fitlog://today']);
+    }
+  });
+
+  it('shows the figures and their time once chosen', () => {
+    const { light } = draw(LOCK_WIDGET, { lockDetails: true });
+    expect(texts(light)).toEqual(
+      expect.arrayContaining(['Leg day', '86 g', 'Thu 24 Dec · As of 9:40 pm']),
+    );
+  });
+});
+
+describe('ringSvg', () => {
+  it('draws no arc when the share is unknown or nothing', () => {
+    for (const ratio of [null, 0]) expect(ringSvg(80, ratio, '#111', '#222')).not.toContain('#222');
+  });
+
+  it('draws the arc for the share, never past a full turn', () => {
+    const half = ringSvg(80, 0.5, '#111', '#222');
+    expect(half).toContain('#222');
+    const dash = (svg: string) => Number(/stroke-dasharray="([\d.]+)/.exec(svg)?.[1]);
+    expect(dash(ringSvg(80, 2, '#111', '#222'))).toBeCloseTo(dash(half) * 2);
+  });
+});
+
+describe('widgetTaskHandler (drawn with the app closed)', () => {
+  const info = { widgetName: HOME_WIDGET, widgetId: 1, width: 320, height: 150 };
+  const run = async (action: string, now = NOW) => {
+    const render = jest.fn();
+    await widgetTaskHandler(
+      { widgetAction: action, widgetInfo: info, renderWidget: render } as never,
+      () => now,
+    );
+    return render;
+  };
+
+  beforeEach(() => jest.mocked(readSnapshot).mockResolvedValue(snapshot));
+
+  it.each(['WIDGET_ADDED', 'WIDGET_UPDATE', 'WIDGET_RESIZED'])(
+    'draws the saved snapshot on %s',
+    async (action) => {
+      const render = await run(action);
+      expect(texts(buildWidgetTree(render.mock.calls[0]![0].light))).toContain('Leg day');
+    },
+  );
+
+  it('drops yesterday’s figures when Android redraws after midnight', async () => {
+    const render = await run('WIDGET_UPDATE', new Date('2026-12-25T00:10:00+05:30'));
+    const tree = buildWidgetTree(render.mock.calls[0]![0].light);
+    expect(texts(tree)).toContain('A new day');
+    expect(exposed(tree)).not.toContain('Leg day');
+  });
+
+  it('draws nothing for a removed widget', async () => {
+    expect(await run('WIDGET_DELETED')).not.toHaveBeenCalled();
+  });
+});

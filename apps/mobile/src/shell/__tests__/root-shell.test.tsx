@@ -46,6 +46,9 @@ jest.mock('expo-router', () => {
 jest.mock('@/features/settings/ReminderUpkeep', () => ({ ReminderUpkeep: () => null }));
 // AP-6's sweep of the gym copies reads it too; `roster-sweeper-shell.test.tsx` covers it.
 jest.mock('@/features/gym/roster/RosterSweeper', () => ({ RosterSweeper: () => null }));
+// AP-8's widget upkeep and account watch, the same way (features/widgets/__tests__).
+jest.mock('@/features/widgets/WidgetUpkeep', () => ({ WidgetUpkeep: () => null }));
+jest.mock('@/features/widgets/WidgetAccountWatch', () => ({ WidgetAccountWatch: () => null }));
 jest.mock('@/data/MemberProvider', () => ({
   MemberProvider: ({ children }: { children: ReactNode }) => (
     <MockView testID="member">{children}</MockView>

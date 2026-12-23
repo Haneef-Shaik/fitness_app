@@ -15,6 +15,8 @@ import { ShellProvider } from '@/shell/ShellProvider';
 import { RosterSweeper } from '@/features/gym/roster/RosterSweeper';
 import { PushUpkeep } from '@/features/settings/PushUpkeep';
 import { ReminderUpkeep } from '@/features/settings/ReminderUpkeep';
+import { WidgetAccountWatch } from '@/features/widgets/WidgetAccountWatch';
+import { WidgetUpkeep } from '@/features/widgets/WidgetUpkeep';
 import { WorkspaceReady } from '@/shell/WorkspaceReady';
 import type * as TypeSpecimenModule from '@/ui/TypeSpecimen';
 import type * as KitGalleryModule from '@/ui/KitGallery';
@@ -130,6 +132,8 @@ function AppLayout() {
         tapBenchmark
       ) : ready ? (
         <LanguageProvider fallback={loading}>
+          {/* Outside the member workspace: a sign-out clears the home-screen widgets after it unmounts (AP-8). */}
+          <WidgetAccountWatch />
           {/* Around MemberProvider, so the device copy subscribes before the profile applies its language (D-G14-5). */}
           <MemberProvider>
             {/* The shell resolves each route (identity, tenant, consent, entitlement) before its screen mounts (DS-5). */}
@@ -140,6 +144,8 @@ function AppLayout() {
               <PushUpkeep />
               {/* Takes the copies of a gym where the staff role is gone, whichever screen is open (PRD 20.1.1). */}
               <RosterSweeper />
+              {/* Keeps the home-screen widgets on the committed records (AP-8). */}
+              <WidgetUpkeep />
               {/* The roles load before the navigator mounts, so a cold-start link keeps its nested route (G16.app). */}
               <WorkspaceReady>
                 <Stack

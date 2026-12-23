@@ -286,6 +286,24 @@ describe('N-03: what the answer says, and no more', () => {
     expect(screen.queryByText(/words from the server/)).toBeNull();
   });
 
+  it('a refusal with no named reason can be sent again, and the screen follows it', async () => {
+    await scanAndAnswer(refusal('42501', ''));
+    jest.mocked(gymCheckin).mockResolvedValue(answer() as never);
+    await act(async () => {
+      fireEvent.press(screen.getByText(t('visitSendAgain')));
+    });
+    await waitFor(() =>
+      expect(screen.getByText(tf('checkinSentTitle', { gym: 'Iron Works' }))).toBeOnTheScreen(),
+    );
+    expect(checkinEntries(mockStore, GYM)).toHaveLength(1);
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+
+  it('a refusal with a named reason offers no Send again', async () => {
+    await scanAndAnswer(refusal('PT422', 'poster_revoked'));
+    expect(screen.queryByText(t('visitSendAgain'))).toBeNull();
+  });
+
   it('removing a refused check-in takes it off the phone and goes back', async () => {
     await scanAndAnswer(refusal('PT422', 'poster_revoked'));
     fireEvent.press(screen.getByText(t('checkinRemove')));

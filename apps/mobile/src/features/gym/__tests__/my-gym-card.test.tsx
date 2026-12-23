@@ -6,6 +6,8 @@ import { GymCardScreen } from '../GymCardScreen';
 
 // N-01, N-04 and N-10 for a linked member (G18.app): the card reads my_gym_card_v1 only; money, receipts, freezes and visits are
 // the member's own; the check-in starts here (G19.app), there is no trainer, body-sharing or diet control, and no staff-only text.
+import { dismissCheckin, resendCheckin } from '@/data/gym-checkin-outbox';
+import { useMember } from '@/data/MemberProvider';
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
 );
@@ -23,6 +25,11 @@ jest.mock(
 );
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'fixed-reference-id' }));
 
+jest.mock('@/data/gym-checkin-outbox', () => ({
+  ...jest.requireActual('@/data/gym-checkin-outbox'),
+  resendCheckin: jest.fn(async () => undefined),
+  dismissCheckin: jest.fn(async () => undefined),
+}));
 // G19.app: the card keeps its copy and lists check-ins in the member's own store.
 jest.mock('@/data/MemberProvider', () => {
   const store = {
@@ -293,5 +300,64 @@ describe('the card’s way to challenges and referrals (G22.app)', () => {
     fireEvent.press(screen.getByText(t(key)));
     expect(mockPush).toHaveBeenCalledWith({ pathname, params: { gymId: GYM } });
     expect(mockRpc.mock.calls.map(([name]) => name)).toEqual(['my_gym_card_v1']);
+  });
+});
+
+describe('a check-in refused earlier, found again on the card', () => {
+  const ENTRY = '44444444-4444-4444-8444-444444444444';
+  const stored = (over: Record<string, unknown> = {}) => ({
+    id: ENTRY,
+    visitId: '55555555-5555-4555-8555-555555555555',
+    gymId: GYM,
+    ownerId: '00000000-0000-4000-8000-0000000000aa',
+    occurredAt: '2026-12-20T05:00:00.000Z',
+    locationBand: 'unknown',
+    createdAt: '2026-12-20T05:00:00.000Z',
+    status: 'needs_attention',
+    hint: 'other',
+    result: null,
+    ...over,
+  });
+  const keep = (entry: Record<string, unknown>) => {
+    const { store } = useMember() as unknown as {
+      store: { snapshot: { drafts: Record<string, unknown> } };
+    };
+    store.snapshot = { drafts: { 'gym-checkin:v1': [entry] } };
+  };
+  afterEach(() => {
+    const { store } = useMember() as unknown as { store: { snapshot: { drafts: object } } };
+    store.snapshot = { drafts: {} };
+  });
+
+  it('can be sent again or removed, with its reason in words', async () => {
+    keep(stored());
+    await show();
+    expect(screen.getByText(t('checkinHintOther'))).toBeOnTheScreen();
+    await act(async () => {
+      fireEvent.press(screen.getByText(t('visitSendAgain')));
+    });
+    expect(resendCheckin).toHaveBeenCalledWith(expect.anything(), ENTRY);
+    await act(async () => {
+      fireEvent.press(screen.getByText(t('checkinRemove')));
+    });
+    expect(dismissCheckin).toHaveBeenCalledWith(expect.anything(), ENTRY);
+  });
+
+  it.each([
+    ['a named reason', { hint: 'link_revoked' }],
+    ['another account’s entry', { ownerId: MEMBER }],
+  ])('offers only Remove for %s', async (_name, over) => {
+    keep(stored(over));
+    await show();
+    expect(screen.getByText(t('checkinRemove'))).toBeOnTheScreen();
+    expect(screen.queryByText(t('visitSendAgain'))).toBeNull();
+  });
+
+  it('a check-in still waiting has neither control', async () => {
+    keep(stored({ status: 'pending', hint: undefined }));
+    await show();
+    expect(screen.getByText(t('cardWaitingTitle'))).toBeOnTheScreen();
+    expect(screen.queryByText(t('checkinRemove'))).toBeNull();
+    expect(screen.queryByText(t('visitSendAgain'))).toBeNull();
   });
 });

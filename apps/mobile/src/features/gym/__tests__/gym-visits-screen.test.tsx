@@ -3,7 +3,7 @@ import { renderKit, schemes } from '@/ui/__tests__/kit-harness';
 import { setCurrentLocale, t, tf } from '@/lib/i18n';
 import { canDo as mockCanDo, type StaffAction } from '@/shell/staff-actions';
 import { gymCommand } from '@/data/gym-api';
-import { discardOperation, gymOperations, type GymOperation } from '@/data/gym-outbox';
+import { discardOperation, gymOperations, resendVisit, type GymOperation } from '@/data/gym-outbox';
 import type { GymRole } from '../roles';
 import { GymVisitsScreen } from '../GymVisitsScreen';
 
@@ -68,6 +68,8 @@ jest.mock('@/data/MemberProvider', () => {
 });
 jest.mock('@/data/gym-api', () => ({ gymCommand: jest.fn() }));
 jest.mock('@/data/gym-outbox', () => ({
+  canResendVisit: jest.requireActual('@/data/gym-outbox').canResendVisit,
+  resendVisit: jest.fn(async () => undefined),
   gymOperations: jest.fn(() => []),
   discardOperation: jest.fn(async () => undefined),
   syncGymOutbox: jest.fn(async () => undefined),
@@ -426,5 +428,28 @@ describe('both themes, 200% text, Hindi', () => {
     await show();
     expect(screen.getByText(t('visitDetailOpen'))).toBeOnTheScreen();
     expect(t('visitDetailOpen')).toMatch(/[\u0900-\u097F]/);
+  });
+});
+
+describe('a refused mark this account can send again', () => {
+  it('offers Send again beside Remove when the refusal named no reason', async () => {
+    jest.mocked(gymOperations).mockReturnValue([op({ status: 'rejected', error: 'x' })]);
+    await show();
+    expect(screen.getByText(t('visitRemoveRefused'))).toBeOnTheScreen();
+    await act(async () => {
+      fireEvent.press(screen.getByText(t('visitSendAgain')));
+    });
+    expect(resendVisit).toHaveBeenCalledWith(expect.anything(), op({}).id);
+  });
+
+  it.each([
+    ['a named reason', { status: 'rejected', reason: 'role_revoked' }],
+    ['a conflict', { status: 'conflict' }],
+    ['another account’s mark', { status: 'rejected', ownerId: MEMBER }],
+  ] as const)('offers only Remove for %s', async (_name, over) => {
+    jest.mocked(gymOperations).mockReturnValue([op(over)]);
+    await show();
+    expect(screen.getByText(t('visitRemoveRefused'))).toBeOnTheScreen();
+    expect(screen.queryByText(t('visitSendAgain'))).toBeNull();
   });
 });

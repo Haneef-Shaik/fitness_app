@@ -134,6 +134,20 @@ describe('createWidgetPublisher', () => {
     expect(redraw).toHaveBeenCalledWith(null);
   });
 
+  it('drops the saved copy when the new one cannot be saved', async () => {
+    const save = jest.fn(async (s: WidgetSnapshot | null) => {
+      if (s) throw new Error('keystore full');
+    });
+    const redraw = jest.fn(async () => {});
+    const publisher = createWidgetPublisher({ save, redraw });
+    publisher.open(USER);
+    const next = snapshot();
+    await publisher.publish(next);
+    // The older copy may show details the member has since hidden, and a redraw with the app closed would use it.
+    expect(save.mock.calls).toEqual([[next], [null]]);
+    expect(redraw).toHaveBeenCalledWith(next);
+  });
+
   it('keeps working after a failed publish', async () => {
     let fail = true;
     const redraw = jest.fn(async () => {

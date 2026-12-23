@@ -20,8 +20,12 @@ export function createWidgetPublisher(ports: WidgetPorts) {
     return queue;
   };
   const write = async (snapshot: WidgetSnapshot | null) => {
-    // Drawn even when the store refuses: a sign-out must not leave figures on the screen.
-    await ports.save(snapshot).catch(() => undefined);
+    // A refused write must not leave the older copy behind for a redraw with the app closed, so it is removed. The
+    // widget is drawn whatever the store says: a sign-out must not leave figures on the screen.
+    await ports
+      .save(snapshot)
+      .catch(() => ports.save(null))
+      .catch(() => undefined);
     await ports.redraw(snapshot);
   };
   const clear = () => {

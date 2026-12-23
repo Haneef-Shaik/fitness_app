@@ -13,8 +13,12 @@ export async function readSnapshot(): Promise<WidgetSnapshot | null> {
   }
 }
 
-export function saveSnapshot(snapshot: WidgetSnapshot | null): Promise<void> {
-  return snapshot === null
-    ? deviceStore.removeItem(SNAPSHOT_KEY)
-    : deviceStore.setItem(SNAPSHOT_KEY, JSON.stringify(snapshot));
+export async function saveSnapshot(snapshot: WidgetSnapshot | null): Promise<void> {
+  if (snapshot) return deviceStore.setItem(SNAPSHOT_KEY, JSON.stringify(snapshot));
+  try {
+    await deviceStore.removeItem(SNAPSHOT_KEY);
+  } catch {
+    // A copy that stays behind would be drawn again with the app closed: overwrite it with nothing instead.
+    await deviceStore.setItem(SNAPSHOT_KEY, '');
+  }
 }

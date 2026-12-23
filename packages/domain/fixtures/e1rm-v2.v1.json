@@ -1,0 +1,169 @@
+{
+  "about": "AP-5: e1RM formula versions (PRD 8.2, 24). v1 estimates 1-30 reps, v2 estimates 1-12. A set with no formula is v1 history. Checked by packages/domain/src/e1rm.test.ts and scripts/backend/verify-parity.mjs.",
+  "vectors": [
+    {
+      "id": "v2-single",
+      "formula": "epley.v2",
+      "loggingType": "resistance",
+      "loadBasis": "total",
+      "setType": "working",
+      "reps": 1,
+      "loadKg": 100,
+      "deleted": false,
+      "expected": "103.333333"
+    },
+    {
+      "id": "v2-eight",
+      "formula": "epley.v2",
+      "loggingType": "resistance",
+      "loadBasis": "total",
+      "setType": "working",
+      "reps": 8,
+      "loadKg": 80,
+      "deleted": false,
+      "expected": "101.333333"
+    },
+    {
+      "id": "v2-twelve-is-estimated",
+      "formula": "epley.v2",
+      "loggingType": "resistance",
+      "loadBasis": "total",
+      "setType": "working",
+      "reps": 12,
+      "loadKg": 100,
+      "deleted": false,
+      "expected": "140"
+    },
+    {
+      "id": "v2-thirteen-is-not",
+      "formula": "epley.v2",
+      "loggingType": "resistance",
+      "loadBasis": "total",
+      "setType": "working",
+      "reps": 13,
+      "loadKg": 100,
+      "deleted": false,
+      "expected": null
+    },
+    {
+      "id": "v2-thirty-is-not",
+      "formula": "epley.v2",
+      "loggingType": "resistance",
+      "loadBasis": "total",
+      "setType": "working",
+      "reps": 30,
+      "loadKg": 100,
+      "deleted": false,
+      "expected": null
+    },
+    {
+      "id": "v1-thirteen-keeps-its-estimate",
+      "formula": "epley.v1",
+      "loggingType": "resistance",
+      "loadBasis": "total",
+      "setType": "working",
+      "reps": 13,
+      "loadKg": 90,
+      "deleted": false,
+      "expected": "129"
+    },
+    {
+      "id": "v1-thirty-keeps-its-estimate",
+      "formula": "epley.v1",
+      "loggingType": "resistance",
+      "loadBasis": "total",
+      "setType": "working",
+      "reps": 30,
+      "loadKg": 100,
+      "deleted": false,
+      "expected": "200"
+    },
+    {
+      "id": "v1-thirty-one-never",
+      "formula": "epley.v1",
+      "loggingType": "resistance",
+      "loadBasis": "total",
+      "setType": "working",
+      "reps": 31,
+      "loadKg": 100,
+      "deleted": false,
+      "expected": null
+    },
+    {
+      "id": "unversioned-set-is-v1",
+      "loggingType": "resistance",
+      "loadBasis": "total",
+      "setType": "working",
+      "reps": 20,
+      "loadKg": 60,
+      "deleted": false,
+      "expected": "100"
+    },
+    {
+      "id": "v2-warmup",
+      "formula": "epley.v2",
+      "loggingType": "resistance",
+      "loadBasis": "total",
+      "setType": "warmup",
+      "reps": 8,
+      "loadKg": 80,
+      "deleted": false,
+      "expected": null
+    },
+    {
+      "id": "v2-assistance",
+      "formula": "epley.v2",
+      "loggingType": "resistance",
+      "loadBasis": "assistance",
+      "setType": "working",
+      "reps": 8,
+      "loadKg": 30,
+      "deleted": false,
+      "expected": null
+    },
+    {
+      "id": "v2-bodyweight",
+      "formula": "epley.v2",
+      "loggingType": "bodyweight",
+      "loadBasis": "total",
+      "setType": "working",
+      "reps": 8,
+      "loadKg": 30,
+      "deleted": false,
+      "expected": null
+    },
+    {
+      "id": "v2-zero-load",
+      "formula": "epley.v2",
+      "loggingType": "resistance",
+      "loadBasis": "total",
+      "setType": "working",
+      "reps": 8,
+      "loadKg": 0,
+      "deleted": false,
+      "expected": null
+    },
+    {
+      "id": "v2-deleted",
+      "formula": "epley.v2",
+      "loggingType": "resistance",
+      "loadBasis": "total",
+      "setType": "working",
+      "reps": 8,
+      "loadKg": 80,
+      "deleted": true,
+      "expected": null
+    },
+    {
+      "id": "v2-per-hand-takes-no-multiplier",
+      "formula": "epley.v2",
+      "loggingType": "resistance",
+      "loadBasis": "per_hand",
+      "setType": "working",
+      "reps": 12,
+      "loadKg": 20,
+      "deleted": false,
+      "expected": "28"
+    }
+  ]
+}

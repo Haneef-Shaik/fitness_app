@@ -1,4 +1,5 @@
 import {
+  E1RM_FORMULA,
   performedSetSchema,
   validateSetForExercise,
   type PerformedSet,
@@ -25,7 +26,7 @@ export interface SetDraft {
 
 export type SetInput = Omit<
   PerformedSet,
-  'id' | 'mutationId' | 'performedAt' | 'revision' | 'deletedAt'
+  'id' | 'mutationId' | 'performedAt' | 'revision' | 'deletedAt' | 'e1rmFormula'
 >;
 
 export type StepField = 'load' | 'reps' | 'duration' | 'distance';
@@ -131,6 +132,7 @@ export function draftPreview(
         performedAt: new Date(0).toISOString(),
         revision: 1,
         deletedAt: null,
+        e1rmFormula: E1RM_FORMULA,
       }
     : null;
 }

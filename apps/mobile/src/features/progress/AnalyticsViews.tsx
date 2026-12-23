@@ -225,13 +225,14 @@ export function AdherenceView({
   );
 }
 
-/** G-07: the formula, its rule and the AC03 example (PRD 8.2: Epley v1, 1 to 30 reps). */
+/** G-07: the formula, its rule, what stays on v1 and the AC03 example (PRD 8.2 and 24: Epley v2, 1 to 12 reps). */
 export function FormulaView() {
   return (
     <Card>
       <AppText variant="title">{t('formulaTitle')}</AppText>
       <AppText variant="titleMedium">{t('formulaExpr')}</AppText>
       <AppText>{t('formulaRule')}</AppText>
+      <AppText tone="muted">{t('formulaHistory')}</AppText>
       <AppText>{tf('formulaExample', { value: kg(80 * (1 + 8 / 30)) })}</AppText>
       <AppText tone="muted">{t('formulaBasis')}</AppText>
     </Card>

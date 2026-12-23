@@ -323,6 +323,10 @@ test('the record and summary wire schemas take decimal strings and refuse number
   assert.equal(exerciseRecordsWireSchema.safeParse(record).success, true);
   assert.equal(
     exerciseRecordsWireSchema.safeParse({ ...record, e1rmFormula: 'epley.v2' }).success,
+    true,
+  );
+  assert.equal(
+    exerciseRecordsWireSchema.safeParse({ ...record, e1rmFormula: 'epley.v3' }).success,
     false,
   );
   assert.equal(

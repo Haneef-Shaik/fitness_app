@@ -84,6 +84,8 @@ describe('durable member operations', () => {
       store.logSet(id, input, 90, mutation),
     ]);
     expect(store.getSnapshot().data.sessions[0]?.sets).toHaveLength(1);
+    // AP-5: a set is stamped with the e1RM formula it was logged under, and keeps it.
+    expect(store.getSnapshot().data.sessions[0]?.sets[0]?.e1rmFormula).toBe('epley.v2');
     expect(store.getSnapshot().operations.map((o) => o.kind)).toEqual([
       'session.create',
       'session.update',

@@ -21,7 +21,7 @@ export const formatCopyEn = {
   unitKgReps: 'kg·reps',
   timeAm: 'am',
   timePm: 'pm',
-  e1rmFormula: 'Epley e1RM v1',
+  e1rmFormula: 'Epley e1RM v2',
   weekProgress: 'This week · {done} of {goal}',
 } as const;
 
@@ -42,6 +42,6 @@ export const formatCopyHi = {
   unitKgReps: 'किग्रा·रेप्स',
   timeAm: 'am',
   timePm: 'pm',
-  e1rmFormula: 'एप्ली e1RM v1',
+  e1rmFormula: 'एप्ली e1RM v2',
   weekProgress: 'इस हफ़्ते · {goal} में से {done}',
 } as const satisfies Record<keyof typeof formatCopyEn, string>;

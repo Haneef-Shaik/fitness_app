@@ -96,6 +96,14 @@ describe('progressionSeries (G-03, G-07)', () => {
     expect(series.sets[0]!.e1rm).toBeCloseTo(101.3333, 3);
   });
 
+  it('estimates a v2 set up to 12 reps only, while an older set keeps its v1 estimate', () => {
+    const old = session(TODAY, [[13, 20]]);
+    const [option] = strengthOptions([old]);
+    expect(progressionSeries([old], option!, RANGE).days.at(-1)!.e1rm).toBeCloseTo(28.6667, 3);
+    const fresh = { ...old, sets: old.sets.map((s) => ({ ...s, e1rmFormula: 'epley.v2' as const })) };
+    expect(progressionSeries([fresh], option!, RANGE).days.at(-1)!.e1rm).toBeNull();
+  });
+
   it('has no e1RM above 30 reps (the formula is for 1 to 30)', () => {
     const s = [session(TODAY, [[31, 20]])];
     const [option] = strengthOptions(s);

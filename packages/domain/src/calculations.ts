@@ -1,5 +1,6 @@
 import type {
   BodyEntry,
+  E1rmFormula,
   Exercise,
   Food,
   Goal,
@@ -48,6 +49,11 @@ export function setVolume(set: PerformedSet, exercise: Exercise): number | null 
     return null;
   return set.reps * set.loadKg * exercise.multiplier;
 }
+/** The most reps each formula version estimates from. The load arithmetic is the same in both. */
+export const E1RM_MAX_REPS: Readonly<Record<E1rmFormula, number>> = {
+  'epley.v1': 30,
+  'epley.v2': 12,
+};
 export function epley(set: PerformedSet, exercise: Exercise): number | null {
   if (
     set.deletedAt ||
@@ -56,7 +62,8 @@ export function epley(set: PerformedSet, exercise: Exercise): number | null {
     exercise.loadBasis === 'assistance'
   )
     return null;
-  if (set.reps === null || set.reps < 1 || set.reps > 30 || set.loadKg === null || set.loadKg <= 0)
+  const maxReps = E1RM_MAX_REPS[set.e1rmFormula ?? 'epley.v1'];
+  if (set.reps === null || set.reps < 1 || set.reps > maxReps || set.loadKg === null || set.loadKg <= 0)
     return null;
   return set.loadKg * (1 + set.reps / 30);
 }

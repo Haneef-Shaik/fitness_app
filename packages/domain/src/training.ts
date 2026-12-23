@@ -1,15 +1,21 @@
 import { z } from 'zod';
 import { epley, setVolume } from './calculations.ts';
 import { CANONICAL_DECIMAL } from './encoding.ts';
-import type { Exercise, PerformedSet, WorkoutSession } from './models.ts';
+import {
+  e1rmFormulaSchema,
+  type E1rmFormula,
+  type Exercise,
+  type PerformedSet,
+  type WorkoutSession,
+} from './models.ts';
 
 // Training history and analytics (PRD 8.1 and 8.2, MB-4). Everything here is derived on read from the sessions the member holds,
 // so a deleted or edited set changes records and summaries the next time they are read: nothing is cached that could go stale
 // (PRD 8.1, AC17). The SQL twins in supabase/migrations/20261213090000_mb4_training_history.sql follow the same rules, and the
 // shared fixture packages/domain/fixtures/ac03-training.v1.json checks both (003 §4.13).
 
-/** The e1RM formula every record and chart names (PRD 8.2: a later formula is a new version; v1 history keeps v1). */
-export const E1RM_FORMULA = 'epley.v1' as const;
+/** The e1RM formula given to every new set (PRD 8.2 and 24: a later formula is a new version; v1 history keeps v1). */
+export const E1RM_FORMULA = 'epley.v2' as const;
 /** Set types that count toward volume, records and frequency; warm-ups do not (PRD 8.2). */
 const COUNTED_SET_TYPES: ReadonlySet<PerformedSet['type']> = new Set([
   'working',
@@ -36,10 +42,11 @@ export interface ExerciseRecords {
   exerciseVersion: number;
   loadBasis: Exercise['loadBasis'];
   name: string;
-  e1rmFormula: typeof E1RM_FORMULA;
+  /** The formula version of the set that holds the e1RM record; with no estimate, the newest among the sets. */
+  e1rmFormula: E1rmFormula;
   /** Highest eligible external load; an equal load later is not a new record. */
   maxLoad: (RecordSet & { loadKg: number }) | null;
-  /** Highest Epley v1 e1RM at this exercise version and load basis. */
+  /** Highest Epley e1RM at this exercise version and load basis. */
   e1rm: (RecordSet & { e1rmKg: number }) | null;
   /** Highest external-load volume of this exercise version in one completed session. */
   volume: { volumeKgReps: number; sessionId: string; startedAt: string } | null;
@@ -146,7 +153,11 @@ function exerciseRecords(list: Fact[]): ExerciseRecords | null {
     exerciseVersion: exercise.version,
     loadBasis: exercise.loadBasis,
     name: exercise.name,
-    e1rmFormula: E1RM_FORMULA,
+    e1rmFormula: e1rm
+      ? (e1rm.set.e1rmFormula ?? 'epley.v1')
+      : list.some((f) => f.set.e1rmFormula === 'epley.v2')
+        ? 'epley.v2'
+        : 'epley.v1',
     maxLoad: maxLoad && { ...holder(maxLoad), loadKg: maxLoad.set.loadKg! },
     e1rm: e1rm && { ...holder(e1rm), e1rmKg: epley(e1rm.set, e1rm.exercise)! },
     volume: volume && {
@@ -342,7 +353,7 @@ export const exerciseRecordsWireSchema = z.strictObject({
   exerciseVersion: z.number().int().positive(),
   loadBasis: z.enum(['total', 'per_hand', 'assistance', 'none']),
   name: z.string().min(1),
-  e1rmFormula: z.literal(E1RM_FORMULA),
+  e1rmFormula: e1rmFormulaSchema,
   maxLoad: z.strictObject({ ...wireSet, loadKg: wireDecimal }).nullable(),
   e1rm: z.strictObject({ ...wireSet, e1rmKg: wireDecimal }).nullable(),
   volume: z

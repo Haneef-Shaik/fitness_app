@@ -15,6 +15,7 @@ import {
   retryDelaySeconds,
   timeCorrectionProblem,
   validateSetForExercise,
+  E1RM_FORMULA,
   type Occurrence,
   type Operation,
   type PerformedSet,
@@ -471,7 +472,10 @@ export function createMemberStore(
     },
     logSet(
       sessionId: string,
-      input: Omit<PerformedSet, 'id' | 'mutationId' | 'performedAt' | 'revision' | 'deletedAt'>,
+      input: Omit<
+        PerformedSet,
+        'id' | 'mutationId' | 'performedAt' | 'revision' | 'deletedAt' | 'e1rmFormula'
+      >,
       restSeconds: number,
       mutationId = uuid(),
     ) {
@@ -492,6 +496,7 @@ export function createMemberStore(
           performedAt: new Date(at).toISOString(),
           revision: 1,
           deletedAt: null,
+          e1rmFormula: E1RM_FORMULA,
         });
         validateSetForExercise(set, instance.exercise);
         const sets = [...current.sets, set];

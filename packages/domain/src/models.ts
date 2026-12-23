@@ -76,6 +76,12 @@ export const programmeSchema = z.object({
 });
 export type Programme = z.infer<typeof programmeSchema>;
 
+/**
+ * PRD 8.2 and 24: v1 estimates a one-rep maximum from 1-30 reps, v2 from 1-12. A set keeps the version it was logged under, so
+ * history keeps the estimate it had. A set with none is v1 (logged before v2).
+ */
+export const e1rmFormulaSchema = z.enum(['epley.v1', 'epley.v2']);
+export type E1rmFormula = z.infer<typeof e1rmFormulaSchema>;
 export const performedSetSchema = z.object({
   id,
   mutationId: id,
@@ -91,6 +97,8 @@ export const performedSetSchema = z.object({
   performedAt: timestamp,
   revision: z.number().int().positive(),
   deletedAt: timestamp.nullable(),
+  /** The e1RM formula this set is estimated with. Set once when the set is logged; absent means v1. */
+  e1rmFormula: e1rmFormulaSchema.optional(),
 });
 export type PerformedSet = z.infer<typeof performedSetSchema>;
 export const sessionInstanceSchema = z.object({

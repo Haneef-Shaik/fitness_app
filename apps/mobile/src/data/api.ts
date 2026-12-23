@@ -161,6 +161,7 @@ export async function loadMemberData(): Promise<MemberData> {
             performedAt: set.performed_at,
             revision: set.revision,
             deletedAt: set.deleted_at,
+            e1rmFormula: set.e1rm_formula,
           })),
       }),
     ),

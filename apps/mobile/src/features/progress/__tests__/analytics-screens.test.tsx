@@ -151,12 +151,13 @@ describe('AnalyticsViewScreen (G-02…G-07)', () => {
     expect(screen.getByText('33%')).toBeOnTheScreen();
   });
 
-  it('G-07 explains Epley v1 with the AC03 example', async () => {
+  it('G-07 explains Epley v2, what stays on v1, and the AC03 example', async () => {
     mockParams = { view: 'formula' };
     await renderKit(<AnalyticsViewScreen />);
     expect(screen.getByText('load × (1 + reps ÷ 30)')).toBeOnTheScreen();
     expect(screen.getByText(/80 kg × 8 reps → 101.33 kg/)).toBeOnTheScreen();
-    expect(screen.getByText(/1 to 30 reps/)).toBeOnTheScreen();
+    expect(screen.getByText(/1 to 12 reps/)).toBeOnTheScreen();
+    expect(screen.getByText(/keep their v1 estimate/)).toBeOnTheScreen();
   });
 
   it('shows not found for an unknown view', async () => {

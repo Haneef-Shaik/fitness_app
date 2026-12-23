@@ -1117,6 +1117,7 @@ ok - AC09: staff cannot write body_entries for a member by a direct table insert
 ok - AC09: staff cannot write goals for a member by a direct table insert: a permission refusal of a row the service role can insert
 ok - AC09: staff cannot write progress_photos for a member by a direct table insert: a permission refusal of a row the service role can insert
 ok - AC09: staff cannot write workout_sessions for a member by a direct table insert: a permission refusal of a row the service role can insert
+ok - AC09: no signed-in or anonymous caller holds a direct write privilege on the personal measurement, goal, photo or session tables
 ok - AC09: the trainer role is invalid everywhere: the staff API, the table constraint, the invite table, and no trainer, coaching or assignment function or column exists
 ok - H1: the member reads no staff-only or staff-typed text through any offer route: no staff note, no later version, no unoffered template, no actor
 ok - H1: the offer tables are closed to every role: row security on, no grants, no policy, and the private schema is not reachable over the API
@@ -1125,7 +1126,7 @@ ok - a person who is staff and also a linked member gets the member view on the 
 ok - template text typed by staff reaches a member only inside an offer to that member: another member's offer and an unoffered template give nothing
 ok - the offered content is validated like a member programme: a prescription the member could not store cannot be offered, and the copy passes the same record check
 
-gym offer privacy passed, 17 checks on http://127.0.0.1:65041
+gym offer privacy passed, 18 checks on http://127.0.0.1:65041
 Connecting to local database...
 Linting schema: public
 Linting schema: private

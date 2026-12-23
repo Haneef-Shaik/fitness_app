@@ -157,13 +157,31 @@ CAUGHT staff-peek-policy-on-programmes (privacy): staff cannot read a member's p
     not ok - every staff role, a stranger and another gym's owner read none of the member's rows, filtered or not
 CAUGHT staff-peek-policy-on-sessions (privacy): staff cannot read a member's workouts
     not ok - every staff role, a stranger and another gym's owner read none of the member's rows, filtered or not
-CAUGHT staff-insert-policy-on-body-entries (privacy): staff cannot record a member's measurement
-    not ok - AC09: staff cannot record or change measurements, goals, photos or sessions for a member, and a measurement or trainer key is refused at the gym API
+CAUGHT staff-insert-policy-on-body-entries (privacy): staff cannot write body_entries for a member
+    not ok - AC09: staff cannot write body_entries for a member by a direct table insert: a permission refusal of a row the service role can insert
+    not ok - AC09: no signed-in or anonymous caller holds a direct write privilege on the personal measurement, goal, photo or session tables
+CAUGHT staff-insert-policy-on-goals (privacy): staff cannot write goals for a member
+    not ok - AC09: staff cannot write goals for a member by a direct table insert: a permission refusal of a row the service role can insert
+    not ok - AC09: no signed-in or anonymous caller holds a direct write privilege on the personal measurement, goal, photo or session tables
+CAUGHT staff-insert-policy-on-progress-photos (privacy): staff cannot write progress_photos for a member
+    not ok - AC09: staff cannot write progress_photos for a member by a direct table insert: a permission refusal of a row the service role can insert
+    not ok - AC09: no signed-in or anonymous caller holds a direct write privilege on the personal measurement, goal, photo or session tables
+CAUGHT staff-insert-policy-on-workout-sessions (privacy): staff cannot write workout_sessions for a member
+    not ok - AC09: staff cannot write workout_sessions for a member by a direct table insert: a permission refusal of a row the service role can insert
+    not ok - AC09: no signed-in or anonymous caller holds a direct write privilege on the personal measurement, goal, photo or session tables
+CAUGHT update-grant-to-authenticated-on-body-entries (privacy): no caller may update body_entries directly
+    not ok - AC09: no signed-in or anonymous caller holds a direct write privilege on the personal measurement, goal, photo or session tables
+CAUGHT delete-grant-to-authenticated-on-workout-sessions (privacy): no caller may delete workout_sessions directly
+    not ok - AC09: no signed-in or anonymous caller holds a direct write privilege on the personal measurement, goal, photo or session tables
+CAUGHT update-grant-to-authenticated-on-progress-photos (privacy): no caller may update progress_photos directly
+    not ok - AC09: no signed-in or anonymous caller holds a direct write privilege on the personal measurement, goal, photo or session tables
+CAUGHT insert-grant-to-anon-on-goals (privacy): no caller may insert goals directly
+    not ok - AC09: no signed-in or anonymous caller holds a direct write privilege on the personal measurement, goal, photo or session tables
 CAUGHT trainer-role-allowed (privacy): the trainer role value is invalid in the table
     not ok - AC09: the trainer role is invalid everywhere: the staff API, the table constraint, the invite table, and no trainer, coaching or assignment function or column exists
     not ok - sweep: every new route answers each persona as intended (owner and manager yes; front desk and a linked member 403; a stranger and another gym 404; no session 401), and the member routes give others nothing
 CAUGHT registry-row-removed (offers): every new table is registered for export and erasure
     not ok - MB-7 registry: every new table is registered, the completeness check reports no gap, and a copy is exported and erased with its owner
 
-70 of 70 mutations caught; every guard was restored (fingerprint equal)
+77 of 77 mutations caught; every guard was restored (fingerprint equal)
 exit 0

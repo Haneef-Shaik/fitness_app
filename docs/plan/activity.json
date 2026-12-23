@@ -3785,5 +3785,17 @@
     "by": "session:integrator",
     "at": "2026-12-23T19:19:22.243Z",
     "id": "a-1798053562243-rvgu1p"
+  },
+  {
+    "kind": "update",
+    "goal": "AP-12",
+    "from": "claimed",
+    "to": "done",
+    "who": "integrator",
+    "ref": "12eaa221",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-23T19:28:47.827Z",
+    "id": "a-1798054127827-j86366"
   }
 ]

@@ -288,7 +288,9 @@ keep what their authors saw. This addendum supersedes them.
       **Retention rule: the signal lasts exactly as long as that tombstone.** No job removes it today.
       A later retention bound on the bare actor UUID (R-4, DEC-04) ends the signal with it, after
       which the answer is `unknown` and a phone that has not asked keeps its unsent sets parked. The
-      signal does not read the external register, whose entries have their own expiry (above).
+      signal does not read the external register, whose entries have their own expiry (above). A
+      phone keeps the ids of refused accounts that have no confirmed answer and asks again, once, at
+      each later start, until the answer is `erased` or the account is admitted again.
     - **Status of the arrangement.** The decision is about the properties above. The store, its account,
       vendor and region are not chosen. Opening an account is R-2, adopting the vendor is R-3, and
       keeping the bare UUID in the register is R-4. MB-7 configures the register and PL-5 proves it.
@@ -873,7 +875,9 @@ PostgREST's `response.status` setting (check in AI-3). Today there is no asynchr
   enumerable); the only output is `{status: erased | unknown}`, the same shape for every id. It is
   limited per caller address (30 a minute, stored as a hash) and over all callers (600 a minute),
   checked before the id is read, so a refusal says nothing about it (§4.12). No other function is
-  executable by `anon`, and the standing SQL guards name this one signature.
+  executable by `anon`, and the standing SQL guards name this one signature. Accepted residual: an
+  account id is not secret from gym staff, who can read `gym_members.linked_user_id` of their own
+  gym, so a staff member who kept one can learn that the account was erased.
 - Out-of-order events are resolved by the provider's event time or by fetching the verified state.
 - Today there are none (G15.api, G18.api, G20.api; PL-9 for health).
 

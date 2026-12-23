@@ -236,7 +236,7 @@ with guard mutations in `scripts/backend/mutate-pl11.mjs`.
 | `account_erasure_status_v1(uuid)` | live, revoked, never-existing, null and non-member ids are `unknown`; requested but unconfirmed is `unknown`; register-confirmed, purged and restore-imported ids are `erased`; POST only; per-address and overall rate limits with one refusal for every id; counters unreadable and pruned |
 
 **Gaps that cut across every RPC:**
-- no suite calls any RPC without a session, so none of the `anon` revocations is tested;
+- at the phase 1 head no suite called any RPC without a session, so none of the `anon` revocations was tested (later suites do call without one, for example §1.11);
 - no suite uses the `manager` role.
 
 ## 2. Private functions that `authenticated` may execute (not exposed)

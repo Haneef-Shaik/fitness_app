@@ -1,3 +1,7 @@
+
+> fitlog@ backend:test:replay-pl11 /Users/Adya/personals/fitness_app/.claude/worktrees/agent-ab38143414c561ea1
+> node scripts/backend/replay-pl11.mjs verify
+
 ok - a live account is unknown, asked with no session and with its own token
 ok - a revoked token is unknown: its account was not erased
 ok - an id that never existed and a null id are unknown, with the same reply
@@ -844,4 +848,3 @@ supabase db lint found no warning or error in public, private, in supabase_db_fi
 private.contracts matches the persisted section of contract 0.21.0 (packages/domain/contracts/0.21.0.json, sha256 17bd67c2f780e795f116ad4f8bfc70d6683e8520e80ef5b1ac355ca619b4e232, as manifest.json records): 8 schemas (days, exercise, food, goal, instances, measurements, nutrients, set) in supabase_db_fitlog_pl11_replay at http://127.0.0.1:65001
 
 PL-11 replay: all 29 suites, the SQL lint and the contract check passed on a fresh fitlog_pl11_replay (http://127.0.0.1:65001); the replay was stopped
-exit 0

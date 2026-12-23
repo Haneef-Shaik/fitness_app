@@ -241,7 +241,9 @@ function nextLoad(input: ProgressionInput, reads: Read[]): ProgressionOutcome {
   });
   if (loads.some((l) => l === null)) return out('hold', 'no_load', null, repsMin, null);
   const lifted = loads as number[];
-  const lowest = rounded(min(lifted), 6);
+  const least = rounded(min(lifted), 6);
+  // A load within rounding of the target is the target, so the next step is taken from the target's own figure.
+  const lowest = asked !== null && Math.abs(least - asked) <= SAME_LOAD_KG ? asked : least;
   if (asked !== null && lowest < asked - SAME_LOAD_KG)
     return out('hold', 'load_short', asked, repsMin, asked);
   if (asked === null && Math.max(...lifted) - lowest > SAME_LOAD_KG)
@@ -354,14 +356,10 @@ export function nextTarget(input: ProgressionInput): ProgressionOutcome {
 const byTime = (a: { at: string; id: string }, b: { at: string; id: string }) =>
   Date.parse(a.at) - Date.parse(b.at) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
-/**
- * Whether an earlier instance speaks to this prescription. One with no rule does (its sets are the history PRD 24.1 asks
- * for); one with a rule does only while the plan has not been edited since, so an edit starts a new baseline.
- */
-function samePlan(earlier: Prescription | null, now: Prescription): boolean {
-  if (!earlier?.progression) return true;
+/** Whether an earlier ruled instance was on the plan as it stands: an edit to it starts a new baseline. */
+function samePlan(earlier: Prescription, now: Prescription): boolean {
   return (
-    earlier.progression.kind === now.progression!.kind &&
+    earlier.progression!.kind === now.progression!.kind &&
     earlier.sets === now.sets &&
     earlier.repsMin === now.repsMin &&
     earlier.repsMax === now.repsMax &&
@@ -370,9 +368,38 @@ function samePlan(earlier: Prescription | null, now: Prescription): boolean {
   );
 }
 
+/** Every instance of the exercise version that has sets, in completed workouts before `before`, oldest first. */
+function performedBefore(sessions: readonly WorkoutSession[], exercise: Exercise, before: string) {
+  return sessions
+    .filter(
+      (s) =>
+        s.status === 'completed' && !s.deletedAt && Date.parse(s.startedAt) < Date.parse(before),
+    )
+    .sort((a, b) => byTime({ at: a.startedAt, id: a.id }, { at: b.startedAt, id: b.id }))
+    .flatMap((s) =>
+      s.instances
+        .filter(
+          (i) =>
+            !i.skipped &&
+            i.exercise.id === exercise.id &&
+            i.exercise.version === exercise.version &&
+            i.exercise.loadBasis === exercise.loadBasis,
+        )
+        .flatMap((instance) => {
+          const sets = s.sets
+            .filter((set) => set.instanceId === instance.id && !set.deletedAt)
+            .sort((a, b) => byTime({ at: a.performedAt, id: a.id }, { at: b.performedAt, id: b.id }));
+          return sets.length ? [{ sessionId: s.id, instance, sets }] : [];
+        }),
+    );
+}
+
 /**
  * The proposal for one exercise of a workout starting at `before`, from the completed workouts before it: null when the
  * prescription has no rule. It reads the history and writes nothing.
+ *
+ * Once the exercise has been done under a rule, only work under this plan as it stands counts, so ad hoc sets and another
+ * day's rule are not mistaken for it. Before that, any earlier work of the exercise is the history (PRD 24.1).
  */
 export function proposeProgression(
   sessions: readonly WorkoutSession[],
@@ -382,27 +409,13 @@ export function proposeProgression(
 ): ProgressionState | null {
   const rule = prescription.progression;
   if (!rule) return null;
-  const history = sessions
-    .filter(
-      (s) =>
-        s.status === 'completed' && !s.deletedAt && Date.parse(s.startedAt) < Date.parse(before),
-    )
-    .sort((a, b) => byTime({ at: a.startedAt, id: a.id }, { at: b.startedAt, id: b.id }))
-    .flatMap((s) => {
-      const instance = s.instances.find(
-        (i) =>
-          !i.skipped &&
-          i.exercise.id === exercise.id &&
-          i.exercise.version === exercise.version &&
-          i.exercise.loadBasis === exercise.loadBasis &&
-          samePlan(i.prescription, prescription),
-      );
-      if (!instance) return [];
-      const sets = s.sets
-        .filter((set) => set.instanceId === instance.id && !set.deletedAt)
-        .sort((a, b) => byTime({ at: a.performedAt, id: a.id }, { at: b.performedAt, id: b.id }));
-      return sets.length ? [{ sessionId: s.id, instance, sets }] : [];
-    });
+  const performed = performedBefore(sessions, exercise, before);
+  const ruled = performed.filter((h) => h.instance.prescription?.progression);
+  const eligible = ruled.length
+    ? ruled.filter((h) => samePlan(h.instance.prescription!, prescription))
+    : performed;
+  // One attempt per workout.
+  const history = eligible.filter((h, i) => h.sessionId !== eligible[i - 1]?.sessionId);
   const attempts: ProgressionAttempt[] = history.map(({ sessionId, instance, sets }) => {
     const state = instance.progression;
     const accepted = state?.decision === 'accepted' ? state.proposed : null;
@@ -417,7 +430,7 @@ export function proposeProgression(
   });
   // A step the member confirmed in an earlier workout stays confirmed, unless the plan states its own. It travels with
   // its unit and increment, so pounds are never read as kilograms.
-  const carried = history
+  const carried = ruled
     .map((h) => h.instance.prescription?.progression)
     .filter((r) => r?.step != null)
     .at(-1);
@@ -427,7 +440,11 @@ export function proposeProgression(
           ...rule,
           step: carried.step,
           incrementUnit: carried.incrementUnit,
-          increment: carried.increment,
+          // The plan's own increment stands when it was written in the unit the step was confirmed in.
+          increment:
+            rule.incrementUnit === carried.incrementUnit
+              ? (rule.increment ?? carried.increment)
+              : carried.increment,
         }
       : rule;
   const next = nextTarget({ rule: effective, exercise, prescription, attempts });

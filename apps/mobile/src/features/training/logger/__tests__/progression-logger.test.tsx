@@ -198,6 +198,13 @@ describe('the answer', () => {
     expect(prefillFor({ ...i, progression: { ...state, decision: 'overridden' } }, [], null).loadKg).toBe(60);
     const taken = prefillFor({ ...i, progression: { ...state, decision: 'accepted' } }, [], null);
     expect([taken.loadKg, taken.reps]).toEqual([62.5, 9]);
+    const timed = {
+      ...state,
+      decision: 'accepted' as const,
+      proposed: { loadKg: null, reps: null, durationSeconds: 35 },
+    };
+    const hold = instance(ex, prescription(ex, { durationSeconds: 30 }));
+    expect(prefillFor({ ...hold, progression: timed }, [], null).durationSeconds).toBe(35);
   });
 
   it('a confirmed step is written to the exercise and the target worked out again', async () => {

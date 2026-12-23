@@ -117,6 +117,21 @@ it('refuses a step that is not a positive number', async () => {
   expect(screen.getByText(t('trainRxRule'))).toBeTruthy();
 });
 
+it('refuses a longest hold shorter than the planned one', async () => {
+  const onSave = await show(
+    prescription(exercise({ type: 'timed', loadBasis: 'none' }), {
+      durationSeconds: 60,
+      repsMin: 1,
+      repsMax: 1,
+    }),
+  );
+  choose(t('progressionRuleTimed'));
+  fireEvent.changeText(screen.getByLabelText(t('progressionFieldLongest')), '30');
+  save();
+  expect(onSave).not.toHaveBeenCalled();
+  expect(screen.getByText(t('trainRxRule'))).toBeTruthy();
+});
+
 it('names the rule problem only for a broken rule', () => {
   expect(prescriptionProblem(bar())).toBeNull();
   expect(prescriptionProblem({ ...bar(), progression: { kind: 'linear' } as never })).toBe('trainRxRule');

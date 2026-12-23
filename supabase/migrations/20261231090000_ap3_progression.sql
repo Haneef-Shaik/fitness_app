@@ -147,6 +147,8 @@ begin
       round(min((value ->> 'loadKg')::numeric), 6), max((value ->> 'loadKg')::numeric)
     into reps, loads_missing, lowest, highest from jsonb_array_elements(last -> 'sets');
   asked := (last #>> '{accepted,loadKg}')::numeric;
+  -- A load within rounding of the target is the target, so the next step is taken from the target's own figure.
+  if asked is not null and abs(lowest - asked) <= 0.005 then lowest := asked; end if;
   if loads_missing then
     return private.progression_out('hold', 'no_load', private.progression_target(null, reps_min, null),
       private.progression_target(null, greatest(reps, 1), null), used);

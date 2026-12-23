@@ -152,7 +152,13 @@ export function prescriptionProblem(e: Prescription): CopyKey | null {
     !(Number.isFinite(e.distanceMetres) && e.distanceMetres > 0 && e.distanceMetres <= 1_000_000)
   )
     return 'trainRxDistance';
-  if (e.progression && !progressionRuleSchema.safeParse(e.progression).success) return 'trainRxRule';
+  if (e.progression) {
+    const rule = progressionRuleSchema.safeParse(e.progression);
+    // A longest hold under the planned one would tell the member to hold for less than the plan asks.
+    const cap = e.progression.maxSeconds;
+    if (!rule.success || (cap !== null && e.durationSeconds !== null && cap < e.durationSeconds))
+      return 'trainRxRule';
+  }
   return null;
 }
 

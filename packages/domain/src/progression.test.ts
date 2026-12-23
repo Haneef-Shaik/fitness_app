@@ -7,6 +7,7 @@ import {
   progressionRuleSchema,
   proposeProgression,
   type ProgressionInput,
+  type ProgressionState,
 } from './progression.ts';
 import type { Exercise, Prescription, WorkoutSession } from './models.ts';
 
@@ -40,7 +41,7 @@ test('missed reps never raise the load, whatever the rule, the reps or the histo
     if (!working.length) continue;
     const missed =
       working.length < c.input.prescription.sets ||
-      working.some((s) => s.reps !== null && s.reps < c.input.prescription.repsMin);
+      working.slice(0, c.input.prescription.sets).some((s) => s.reps !== null && s.reps < c.input.prescription.repsMin);
     if (missed) assert.ok(out.target.loadKg <= Math.max(...working.map((s) => s.loadKg ?? 0), last.accepted?.loadKg ?? 0), c.name);
   }
 });
@@ -231,4 +232,106 @@ test('the kinds offered for an exercise are those the rules accept', () => {
   assert.deepEqual(kinds('bodyweight', 'assistance'), []);
   assert.deepEqual(kinds('timed', 'none'), ['timed']);
   assert.deepEqual(kinds('distance', 'none'), []);
+});
+
+const state = (over: Partial<ProgressionState>): ProgressionState => ({
+  ruleVersion: 1,
+  action: 'hold',
+  reason: 'below_minimum',
+  proposed: { loadKg: 60, reps: 5, durationSeconds: null },
+  base: null,
+  decision: 'pending',
+  evidenceSessionIds: [],
+  evidenceSetIds: [],
+  amrapSetId: null,
+  ...over,
+});
+const amrap = { ...prescription, repsMax: 8, progression: { ...rule, kind: 'amrap' as const } };
+
+test('the marked all-out set of an earlier workout reaches the rule, in the order it was performed', () => {
+  const s = session(1, 60, [5, 8], {
+    prescription: amrap,
+    progression: state({ amrapSetId: uid(102) }),
+  });
+  const shuffled = { ...s, sets: [s.sets[1]!, s.sets[0]!] };
+  assert.equal(propose([shuffled], amrap)!.action, 'increase');
+});
+
+for (const [name, last] of [
+  ['an override', { decision: 'overridden' }],
+  ['an accepted deload', { decision: 'accepted', action: 'deload' }],
+] as const)
+  test(`${name} in the history restarts the stall count`, () => {
+    const failing = (n: number, progression?: ProgressionState) =>
+      session(n, 60, [5, 4], progression ? { progression } : {});
+    assert.equal(propose([failing(1), failing(2), failing(3)])!.action, 'deload');
+    assert.equal(propose([failing(1), failing(2, state(last)), failing(3)])!.action, 'hold');
+  });
+
+test('an exercise done twice in a workout is read from the instance the rule was on', () => {
+  const ruled = session(1, 100, [5, 5]);
+  const extra = uid(777);
+  const both: WorkoutSession = {
+    ...ruled,
+    instances: [
+      { id: extra, exercise, prescription: null, skipped: false },
+      ...ruled.instances,
+    ],
+    sets: [...ruled.sets, { ...ruled.sets[0]!, id: uid(778), instanceId: extra, loadKg: 120 }],
+  };
+  assert.equal(propose([both])!.proposed.loadKg, 102.5);
+  // And an instance with nothing logged does not hide the one that has sets.
+  const empty: WorkoutSession = {
+    ...ruled,
+    instances: [{ ...ruled.instances[0]!, id: extra }, ...ruled.instances],
+  };
+  assert.equal(propose([empty])!.proposed.loadKg, 102.5);
+});
+
+test('an ad hoc set after ruled work does not become the baseline', () => {
+  const light = session(2, 20, [5], { prescription: null });
+  assert.equal(propose([session(1, 100, [5, 5]), light])!.proposed.loadKg, 102.5);
+});
+
+test('once a rule has been edited, work from before the rule is not brought back', () => {
+  const unruled = session(1, 90, [5, 5], { prescription: null });
+  const edited = session(2, 60, [3, 3], {
+    prescription: { ...prescription, repsMin: 3, repsMax: 3 },
+  });
+  assert.equal(propose([unruled, edited])!.action, 'start');
+});
+
+for (const [name, change] of [
+  ['the set count', { sets: 3 }],
+  ['the upper bound', { repsMax: 6 }],
+  ['the planned time', { durationSeconds: 20 }],
+] as const)
+  test(`changing ${name} of the plan starts a new baseline`, () => {
+    const history = session(1, 60, [5, 5], { prescription: { ...prescription, ...change } });
+    assert.equal(propose([history])!.action, 'start');
+  });
+
+test('the newest confirmed step wins, and the plan keeps its own step and increment', () => {
+  const confirmed = (n: number, step: number) =>
+    session(n, 60, [5, 5], {
+      prescription: { ...prescription, progression: { ...rule, step, increment: null } },
+    });
+  const history = [confirmed(1, 5), confirmed(2, 1)];
+  const open = { ...rule, step: null, increment: null };
+  assert.equal(propose(history, { ...prescription, progression: open })!.proposed.loadKg, 61);
+  assert.equal(
+    propose(history, { ...prescription, progression: { ...open, step: 2 } })!.proposed.loadKg,
+    62,
+  );
+  assert.equal(
+    propose(history, { ...prescription, progression: { ...open, increment: 5 } })!.proposed.loadKg,
+    65,
+  );
+});
+
+test('a step confirmed before the plan was edited is still confirmed', () => {
+  const edited = { ...prescription, repsMin: 3, repsMax: 3, progression: { ...rule, step: null } };
+  assert.equal(propose([session(1, 60, [5, 5])], edited)!.reason, 'no_history');
+  const lifted = session(2, 60, [3, 3], { prescription: edited });
+  assert.equal(propose([session(1, 60, [5, 5]), lifted], edited)!.proposed.loadKg, 62.5);
 });

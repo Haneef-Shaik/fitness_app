@@ -8,7 +8,7 @@ the server confirms behind it, so the linked member's gym card is drawn at p95 2
 | Box | Met | Evidence |
 |-----|-----|----------|
 | Gym cold start to a cached, actionable gym card has p95 under 3.5 s over at least 30 cold starts on the reference device with the fixed 3G profile, on the phone's own clock (`docs/evidence/G19.cold/`) | yes | `docs/evidence/G19.cold/README.md`, `phone/reference/g19-cold-card-timing.json`: build `fa06c8ad`, CPH2381, 30 starts, phone clock p50 2288, **p95 2415**, max 2422 ms; all 30 first frames are the kept card with Check in; host load at most 2.81 during the starts, lock held throughout. With an expired access token (measured separately, 30 starts, load at most 3.52): p95 3406 ms phone clock, inside the budget by only 94 ms; the harness marks that run FAIL on its host-screenshot clock (4374 ms) |
-| Whatever opens from the phone's copy never shows another account's data, is dropped on sign-out, erasure or an auth refusal, and never opens a staff write (tests, security review) | yes | Tests below (all in `apps/mobile/src`, part of `pnpm check`); mutation checks in `docs/evidence/G19.cold/mutation-checks.txt`; two security reviews of the first diff and one of the merged code, findings below |
+| Whatever opens from the phone's copy never shows another account's data, is dropped on sign-out, erasure or an auth refusal, and never opens a staff write (tests, security review) | yes | Tests below (all in `apps/mobile/src`, part of `pnpm check`); mutation checks in `docs/evidence/G19.cold/mutation-checks.txt`; two security reviews of the first diff and one of the merged code at `6366d9f6`, findings below. The fixes for that last review's two lows (`909d2a87`) came after it: they are covered by tests and four mutants, not by another review |
 
 Tests for the second box:
 
@@ -32,11 +32,12 @@ No ledger row written: this goal is not the last prover of any row it touches (G
 
 | Gate | Command | Result |
 |------|---------|--------|
-| Check | `pnpm check` | exit 0: mobile 353 suites, 6346 tests passed |
+| Check | `pnpm check` | exit 0 on `844988d7` (app code of `fa06c8ad`): mobile 353 suites, 6346 tests passed |
 | Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | pass on `fa06c8ad` |
 | Journey unit tests | `pnpm journeys:test` | 315 pass, 0 fail |
-| CI script tests | `node --test scripts/ci/*.test.mjs` | 131 pass, 0 fail |
-| Backend | `pnpm backend:test` | **not run**: the diff changes `apps/mobile/src/data/` only on the client; no migration, RPC, `packages/domain` or `scripts/backend` change. The integrator runs it |
+| CI script tests | `node --test scripts/ci/*.test.mjs` | 131 pass, 0 fail, on `fa06c8ad` and again on the final docs |
+| Plan board | `pnpm plan:build --check` | pass on the final docs |
+| Backend | `pnpm backend:test` | **not run**. `src/data/` changed, but no step of `backend:test` reads app code this goal changed: in `scripts/backend/` only `verify-identity-providers.mjs` imports an app module (`identity-providers.ts`, unchanged, and not one of the 38 steps), and the `mutate-*` tools are not steps either. No migration, RPC, `packages/domain` or `scripts/backend` change. The integrator runs it |
 | Phone, reference | G19T, `tools/phone-run.sh` | PASS |
 | Phone, offline | G19O | PASS on the second attempt (the first lost Maestro's device connection) |
 | Phone, expired token | G19T with 93 s tokens | phone clock within budget (p95 3406); harness FAIL on the host-screenshot clock (4374) |
@@ -57,14 +58,18 @@ and `MemberProvider.tsx` auto-merged. Old → new commits: `cefacb7a`→`44c6be4
 `f33142a2`→`ec14710d`, `8d42c9a0`→`e8aff03a`, `14a62da8`→`7a3f5b41`, `f938062a`→`9d05ee3d`, `7fcbf5e2`→`3f87ff6b`.
 `tools/replay.mjs` no longer adds test phone numbers. `scripts/journeys/*` are `main`'s (this goal does not change them).
 
+**The base.** The branch is on `main` 5e0d1403. `main` moved on during the measurements (AI-1); a trial merge is clean and
+it changes nothing under `apps/` or `packages/` that this goal times, so the branch was not moved again.
+
 **The timing build and the new sign-in screens.** The first build (`8d42c9a0`, `phone/pre-merge/`) predates them. The evidence
 build (`fa06c8ad`) includes them. Sign-in screens are not on a signed-in cold start. What on `main` could affect it is PL-11's
 two reads of the erasure record at start; the merged build was measured with them and is not slower (p95 2415 against 2454 ms).
 
 ## Phone lock and host load
 
-`tools/phone-run.sh` takes the lock before it touches the phone, and from the merged-build runs on records the lock's owner and the
-1-minute load every 5 s (`lock.txt` beside each result). No kept timing run has a lost sample or a start at a load of 8 or more.
+`tools/phone-run.sh` takes the lock before it touches the phone, and from the pre-merge run kept as a comparison onwards records
+the lock's owner and the 1-minute load every 5 s (`lock.txt` beside each result). No kept timing run has a lost sample or a start
+at a load of 8 or more.
 
 - Another session held the lock from 14:11:48 (install for the owner). This goal's smoke run had released it before that; the next
   script had never held it and was stopped. The lock was not removed.

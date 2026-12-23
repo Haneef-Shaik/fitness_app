@@ -101,6 +101,7 @@ Record a decision in this format:
 | 2026-12-23 | OD23-G15 | G15.api and G15.app are built now against a stand-in store verifier; the store setup is only needed to prove them. New owner goal OW-23 holds the real sandbox purchase, restore, webhooks and the DEC-06 pass; MS-4 needs it. Decided by the orchestrator under the owner's 19 Dec instruction; revisitable | OW-7 waits on store accounts (OW-4, on hold); the entitlement, quota and paywall logic does not depend on them | G15.api; G15.app; OW-23; MS-4 |
 | 2026-12-23 | OD23-QA14 | QA-12's security review runs now on main instead of after MS-4, which waits on the owner. New goal QA-14 reviews what M4 adds later. Same authority; revisitable | The exposed tables and RPCs that exist today should be reviewed before more is built on them | QA-12; QA-14 |
 | 2026-12-24 | OD23-AI2 | AI-2 cannot run real models (there is no AI provider key; the owner deferred it), so it is split. AI-2 keeps the re-runnable script and the weighed-meal protocol, proven with stand-in providers. The measured table from real models, the launch model, its measured cost, the spend cap and the DEC-08 pass move to the new owner card OW-22 (needs AI-2 and OW-3.later). MS-4, OW-10 and G30 need OW-22 as well as AI-2. Decided by the orchestrator under the owner's 19 Dec instruction not to ask; revisitable. |
+| 2026-12-24 | OD23-RESEND | A payment refused in the window between a ban and the app learning of it stays remove-only on the Reconcile screen; staff enter it again. Visit marks and check-ins refused with no named reason can be sent again | It is money, and PRD 20.1.1 keeps staff from pushing a refused payment through. A project decision made without asking the owner, who can revisit it | AP-6 follow-up; `ReconcileScreen` |
 
 **AI-3 follow-ups (23 December 2026, AI-3 not yet merged).** On a build that contains AI-3, rerun the Maestro flows `ms-f-1-diary` and `perm-2-log-food`, because the add-food sheet gains two rows above Quick add. S1's `supabase/config.toml` `verify_jwt` blocks: AI-3's branch adds `[functions.worker-v1]` (a shared S1 file, listed in its handoff), and AI-1's request for `[functions.ai-check-v1]` with `verify_jwt = true` is still not on `main`.
 
@@ -10282,7 +10283,7 @@ row in `private.contracts` updated in this migration to match.
 
 _24 December 2026: copied from `docs/plan/runs/AP-6/handoff.md`; one link re-based (the attempt 1 verdict); commit hashes in it predate the integration rebase. Merged 77ea4ecb: a conflict-free rebase of abea0f8b onto main; `pnpm check`, `pnpm backend:test` and the iOS and Android export passed on the rebased branch. This closes the earlier "AP-6 not merged" note._
 
-**Integrator notes.** Carried to the G23 card from this handoff: a visit mark or check-in refused between a ban and the app learning of it has no resend or owner-reconciliation action (the high row under review findings, S5).
+**Integrator notes.** Carried to the G23 card from this handoff: a visit mark or check-in refused between a ban and the app learning of it has no resend or owner-reconciliation action (the high row under review findings, S5). _24 December 2026: the resend half is closed (merged b5afcfdc); see the note "AP-6 follow-up: a refused visit mark or check-in" below._
 
 # Handoff — AP-6 · Offline reads        attempt 2 · plan/ap-6 · app code at 8dfc516b (later commits are docs and evidence only)
 
@@ -10429,7 +10430,7 @@ first version and its airplane step have no separate red capture.
 ## Review findings left open
 | Severity | Where | Finding | Why left |
 |----------|-------|---------|----------|
-| high (reviewer's rating; predates this goal) | `data/gym-checkin-outbox.ts`, `data/gym-outbox.ts` | A send that runs after the account is banned but before the app learns of it is refused, so the entry is filed as needing attention. It is kept, parked and restored, but a visit mark or check-in in that state can only be removed, not sent again (a payment can, from Reconcile). | Nothing is deleted. A set sent in the same window is also marked `rejected`, and PRD §20.1.1 keeps refused staff visits and payments as "Needs attention" that staff cannot push through. Telling "account inactive" apart needs a server hint (a contract change) and a resend action (S5). |
+| high (reviewer's rating; predates this goal) | `data/gym-checkin-outbox.ts`, `data/gym-outbox.ts` | A send that runs after the account is banned but before the app learns of it is refused, so the entry is filed as needing attention. It is kept, parked and restored, but a visit mark or check-in in that state can only be removed, not sent again (a payment can, from Reconcile). **Correction, 24 December 2026:** a payment cannot be sent again either: Reconcile offers a refused payment only removal (OD23-RESEND). Visit marks and check-ins refused with no named reason can now be sent again (merged b5afcfdc). | Nothing is deleted. A set sent in the same window is also marked `rejected`, and PRD §20.1.1 keeps refused staff visits and payments as "Needs attention" that staff cannot push through. Telling "account inactive" apart needs a server hint (a contract change) and a resend action (S5). |
 | low | `features/gym/roster/roster-store.ts` (`dropLostGymCopies`) | It decides whether there is anything to take from the store as it is before queued writes land, so a form or a confirmation being saved at that instant is missed. | The next role read or foreground takes it. |
 | low | `features/gym/roster/roster-store.ts` (`refreshRoster`) | A register download already on its way when the role goes can still be saved after the sweep. | The next role read or foreground takes it; the server refuses later reads. |
 | low | `features/gym/workspaces.ts` (`parseWorkspaces`) | A gym whose row does not parse (say a timezone the phone does not know) is skipped by a successful read, so it counts as a lost role. The sweep removed its roster this way before this change; it now takes member forms and sent commands too. | Needs a server row the app cannot read; unsent work stays. |
@@ -10451,6 +10452,7 @@ Nothing on the card.
 ## Found for other goals
 - S5: a refused visit mark or check-in has no resend or owner-reconciliation action (the high row above; PRD §20.1.1
   describes an owner or manager reconciliation).
+  _Closed for the resend, 24 December 2026 (merged b5afcfdc). No separate owner or manager reconciliation action was added. Payments: see the correction in the high row._
 - S6: food analytics says "1 logged days" (no singular form).
 - AI: `send()` on the two AI input screens navigates after the screen has gone; nothing sweeps the photo cache folders after
   a killed app (both in the table above).
@@ -10766,3 +10768,17 @@ None. `scripts/food/ai-eval/photo.mjs` imports `apps/mobile/src/data/jpeg-orient
 
 - Integration gates on the rebased branch: `pnpm install --frozen-lockfile`, `pnpm check` and the native expo export (ios and android) exit 0. After a `pg_dump` backup (deleted afterwards), `supabase migration up --local` applied exactly the two migrations to the shared 55321 stack; full `pnpm backend:test` exit 0 (parity 51 checks, micronutrients 10, ops 2), with the functions served temporarily with `AI_PROVIDER=test`.
 - Verdict [attempt 3](plan/runs/AP-5/verdict-attempt3.md): pass. Non-blocking: the 4,000 ms budgets alone would not catch the old defect on a fast Mac; the 1,000-row and long-diary checks do.
+
+**CI port collisions and seed check (24 December 2026; no goal, no status change, no verifier verdict: the integrator read the diff).** Merged f38834ca.
+
+- The backend job reserves 55320-55329 before the stack starts, and the nightly journeys job reserves 58620-58632. This addresses the port collision noted under "Closed, hosted Backend replay (AP-5)". The workflow guard gained that one exact step and lost none.
+- `pnpm content:seed-check` scenario 3 (the open defect found by AP-3, noted after PL-11) has a fixture the version guard allows: the member holds version 1 and the seed carries version 2. The seed is unchanged and its member check still matches on id alone.
+- Gates on the branch: `pnpm check` and `node --test scripts/ci/*.test.mjs` (169 tests) exit 0.
+- Not proven: scenario 3 was not run against a real database in this integration (no workflow runs the seed check); the journeys reservation runs only nightly or on demand; one green replay cannot show that an intermittent collision is gone.
+- **Open:** a catalogue exercise at version 2 would fail to seed an empty database, because `private.guard_exercise_version` requires version 1 first (read from the code, not run).
+
+**AP-6 follow-up: a refused visit mark or check-in can be sent again (24 December 2026).** AP-6 stays Done; no status changed. Merged b5afcfdc. Note: [fix-refused-visit-resend](plan/runs/AP-6/fix-refused-visit-resend.md); its commit hashes predate the rebase.
+
+- Closes the high finding "a refused visit mark or check-in cannot be sent again". Only the account that queued the entry can send it, with the same command and visit ids.
+- Gates on the rebased branch: `pnpm check` (385 suites, 6883 tests) and the iOS and Android export exit 0. `pnpm backend:test` not run (no server change). No phone run.
+- The note's "Left open" table stands. The G23 card in `plan/GOALS.md` still says such a mark can only be removed; that line is now out of date.

@@ -143,7 +143,7 @@ first version and its airplane step have no separate red capture.
 ## Review findings left open
 | Severity | Where | Finding | Why left |
 |----------|-------|---------|----------|
-| high (reviewer's rating; predates this goal) | `data/gym-checkin-outbox.ts`, `data/gym-outbox.ts` | A send that runs after the account is banned but before the app learns of it is refused, so the entry is filed as needing attention. It is kept, parked and restored, but a visit mark or check-in in that state can only be removed, not sent again (a payment can, from Reconcile). | Nothing is deleted. A set sent in the same window is also marked `rejected`, and PRD §20.1.1 keeps refused staff visits and payments as "Needs attention" that staff cannot push through. Telling "account inactive" apart needs a server hint (a contract change) and a resend action (S5). |
+| high (reviewer's rating; predates this goal) | `data/gym-checkin-outbox.ts`, `data/gym-outbox.ts` | A send that runs after the account is banned but before the app learns of it is refused, so the entry is filed as needing attention. It is kept, parked and restored, but a visit mark or check-in in that state can only be removed, not sent again (a payment can, from Reconcile). **Correction, 24 December 2026:** a payment cannot be sent again either: Reconcile offers a refused payment only removal (OD23-RESEND). Visit marks and check-ins refused with no named reason can now be sent again (merged b5afcfdc). | Nothing is deleted. A set sent in the same window is also marked `rejected`, and PRD §20.1.1 keeps refused staff visits and payments as "Needs attention" that staff cannot push through. Telling "account inactive" apart needs a server hint (a contract change) and a resend action (S5). |
 | low | `features/gym/roster/roster-store.ts` (`dropLostGymCopies`) | It decides whether there is anything to take from the store as it is before queued writes land, so a form or a confirmation being saved at that instant is missed. | The next role read or foreground takes it. |
 | low | `features/gym/roster/roster-store.ts` (`refreshRoster`) | A register download already on its way when the role goes can still be saved after the sweep. | The next role read or foreground takes it; the server refuses later reads. |
 | low | `features/gym/workspaces.ts` (`parseWorkspaces`) | A gym whose row does not parse (say a timezone the phone does not know) is skipped by a successful read, so it counts as a lost role. The sweep removed its roster this way before this change; it now takes member forms and sent commands too. | Needs a server row the app cannot read; unsent work stays. |
@@ -165,6 +165,7 @@ Nothing on the card.
 ## Found for other goals
 - S5: a refused visit mark or check-in has no resend or owner-reconciliation action (the high row above; PRD §20.1.1
   describes an owner or manager reconciliation).
+  _Closed for the resend, 24 December 2026 (merged b5afcfdc). No separate owner or manager reconciliation action was added. Payments: see the correction in the high row._
 - S6: food analytics says "1 logged days" (no singular form).
 - AI: `send()` on the two AI input screens navigates after the screen has gone; nothing sweeps the photo cache folders after
   a killed app (both in the table above).

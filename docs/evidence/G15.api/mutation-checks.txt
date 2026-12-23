@@ -1,0 +1,44 @@
+node scripts/backend/mutate-g15.mjs <G15 replay>  (2026-12-24, disposable replay fitlog_g15_replay)
+baseline green: unit
+baseline green: scripts/backend/verify-pro.mjs
+baseline green: scripts/backend/verify-pro-allowance.mjs
+CAUGHT  anyone-is-entitled: not ok - AC12: a free member is refused PRO_REQUIRED on every AI route and the provider is called zero times
+CAUGHT  grace-never-ends: not ok - AC27: pending, success, renewal cancel, grace, expiry and a cancelled purchase follow the verified store state
+CAUGHT  pending-counts-as-paid: not ok - AC27: pending, success, renewal cancel, grace, expiry and a cancelled purchase follow the verified store state
+CAUGHT  a-paid-period-never-ends: not ok - AC27: pending, success, renewal cancel, grace, expiry and a cancelled purchase follow the verified store state
+CAUGHT  an-older-answer-wins: not ok - AC27: store answers read at different moments and applied in any order leave the newest one
+CAUGHT  a-tie-keeps-the-purchase: not ok - AC27: store answers read at different moments and applied in any order leave the newest one
+CAUGHT  a-tie-keeps-pending: not ok - AC27: a paid answer stamped like the pending one wins, and asking again adds no record
+CAUGHT  a-later-read-is-a-change: not ok - AC27: a paid answer stamped like the pending one wins, and asking again adds no record
+CAUGHT  every-conflict-is-recorded: not ok - AC27: a paid answer stamped like the pending one wins, and asking again adds no record
+CAUGHT  an-inactive-owner-loses-it: not ok - an inactive or banned account takes no purchase; one the store names stays with it
+CAUGHT  a-refund-leaves-the-queue: not ok - AC27: a refund notification ends a queued analysis and releases it
+CAUGHT  used-on-any-day: not ok - yesterday's used allowance does not count today
+CAUGHT  a-time-ahead-is-taken: not ok - AC27: store answers read at different moments and applied in any order leave the newest one
+CAUGHT  a-replay-is-applied-again: not ok - AC27: replayed and out-of-order webhooks in every order end at the verified store state
+CAUGHT  a-second-account-takes-it: not ok - AC27: a refund revokes at once; a restore is idempotent and can never attach a purchase to a second account
+CAUGHT  the-conflict-is-silent: not ok - AC27: a refund revokes at once; a restore is idempotent and can never attach a purchase to a second account
+CAUGHT  the-caller-beats-the-store: not ok - AC27: a webhook binds by the account the store names, or waits for that member to verify
+CAUGHT  every-delivery-is-a-purchase: not ok - purchase_verified is emitted once for each verified purchase, never for pending, restore, renewal or a grant
+CAUGHT  pending-is-a-verified-purchase: not ok - purchase_verified is emitted once for each verified purchase, never for pending, restore, renewal or a grant
+CAUGHT  a-grant-never-expires: not ok - an operator grant expires, states a reason, is audited and is closed to members
+CAUGHT  a-grant-has-no-limit: not ok - an operator grant expires, states a reason, is audited and is closed to members
+CAUGHT  a-grant-needs-no-reason: not ok - an operator grant expires, states a reason, is audited and is closed to members
+CAUGHT  a-member-grants-itself: not ok - an operator grant expires, states a reason, is audited and is closed to members
+CAUGHT  the-store-record-can-be-edited: not ok - an operator grant expires, states a reason, is audited and is closed to members
+CAUGHT  a-revocation-leaves-the-queue: not ok - AC12: after Pro ends, a retry is refused and a queued analysis ends without a call, its allowance given back
+CAUGHT  a-revocation-ends-a-sent-call: not ok - AC40: Pro revocation against dispatch ends once, whichever wins
+CAUGHT  the-allowance-is-unlimited: not ok - 20 text and 10 photo analyses a UTC day, counted apart; the next one is refused and costs nothing
+CAUGHT  one-more-than-the-limit: not ok - 20 text and 10 photo analyses a UTC day, counted apart; the next one is refused and costs nothing
+CAUGHT  a-release-lands-today: not ok - AC40: a reservation stays in the day it was made, and releasing it gives nothing back today
+CAUGHT  an-unbilled-cancel-keeps-the-place: not ok - AC40: a call cancelled after dispatch is given back only when nothing was billed
+CAUGHT  an-unknown-bill-gives-it-back: not ok - AC40: a call cancelled after dispatch is given back only when nothing was billed
+CAUGHT  a-billed-try-is-forgotten: not ok - AC40: a call cancelled after dispatch is given back only when nothing was billed
+CAUGHT  anyone-verifies: not ok - verify takes the account from the session alone
+CAUGHT  the-body-names-the-account: not ok - verify takes the account from the session alone
+CAUGHT  an-unsigned-notification-is-read: not ok - an unsigned or altered notification is refused before anything is read
+CAUGHT  any-size-is-read: not ok - a body that declares no length is cut off at the limit, not read to its end
+CAUGHT  a-notification-for-nothing-is-acknowledged: not ok - a notified purchase the store does not know yet is sent again; a member is told it is unknown
+CAUGHT  an-outage-is-a-sign-out: not ok - the session is checked with Auth and by the member gate every command uses
+CAUGHT  the-member-gate-is-skipped: not ok - the session is checked with Auth and by the member gate every command uses
+39 of 39 mutations caught; database guards restored

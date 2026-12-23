@@ -8,11 +8,11 @@ reserved. No billing provider is chosen and no price or SKU exists; the real sto
 
 | Box | Met | Evidence |
 |-----|-----|----------|
-| AC12: a free user calling an AI route gets `PRO_REQUIRED` and the provider is called zero times (the test counts calls) | yes | `verify-pro.mjs` "AC12: a free member gets PRO_REQUIRED on every AI route and the provider is called zero times" and "AC12: after Pro ends ..." |
-| AC27: pending, success, cancel, restore, replayed and out-of-order webhooks, and refunds all leave the entitlement equal to the verified store state (tests against a stand-in store verifier behind one adapter; the real store is proven in OW-23, OD23-G15) | yes | `verify-pro.mjs`, the `AC27:` checks; `pro-store.test.mjs` for the handler |
-| AC40: cancel, permission withdrawal and expiry races reserve, consume or release exactly once in the original bucket (concurrency tests) | yes | `verify-pro-allowance.mjs`, the `AC40:` checks. Cancel, withdrawal, revocation and store refund/expiry notifications against dispatch run in both orders, queued on a held row lock |
-| The contract is published (SP3), and no legacy 20-total AI quota remains | yes | `packages/domain/contracts/0.34.0.json`, `manifest.json`, `private.contracts` check on the replay. A search of `supabase`, `apps`, `packages`, `scripts` and `docs` found no 20-total quota; AI-3's 60-an-hour anti-abuse limit stays |
-| A verified purchase emits the `purchase_verified` analytics event once through `private.analytics_emit` (test through the command) | yes | `verify-pro.mjs` "purchase_verified is emitted once ..." |
+| AC12: a free user calling an AI route gets `PRO_REQUIRED` and the provider is called zero times (the test counts calls) | yes | `verify-pro.mjs` "AC12: a free member is refused PRO_REQUIRED on every AI route and the provider is called zero times" and "AC12: after Pro ends, a retry is refused and a queued analysis ends without a call, its allowance given back". Result: `verify-pro passed, 16 checks` |
+| AC27: pending, success, cancel, restore, replayed and out-of-order webhooks, and refunds all leave the entitlement equal to the verified store state (tests against a stand-in store verifier behind one adapter; the real store is proven in OW-23, OD23-G15) | yes | the `AC27:` checks of `verify-pro.mjs` (same run). Ordering of answers is proven by "store answers read at different moments and applied in any order leave the newest one". `node --test scripts/backend/pro-store.test.mjs` covers the handler |
+| AC40: cancel, permission withdrawal and expiry races reserve, consume or release exactly once in the original bucket (concurrency tests) | yes | the `AC40:` checks of `verify-pro-allowance.mjs`: `verify-pro-allowance passed, 12 checks`. Cancel, withdrawal, operator revocation and store refund and expiry notifications each run against dispatch in both orders, queued on a held row lock. Expiry by the clock alone takes no lock, so it is checked in both sequences |
+| The contract is published (SP3), and no legacy 20-total AI quota remains | yes | `packages/domain/contracts/0.34.0.json` and `manifest.json`; replay line `private.contracts matches the persisted section of contract 0.34.0 (... sha256 990319997b6f5c5f095b2952f6a9828039d69eef8c8cf5c77e8c020a3ef1468f ...)`. A search of `supabase`, `apps`, `packages`, `scripts` and `docs` found no 20-total quota; AI-3's 60-an-hour anti-abuse limit stays |
+| A verified purchase emits the `purchase_verified` analytics event once through `private.analytics_emit` (test through the command) | yes | `verify-pro.mjs` "purchase_verified is emitted once for each verified purchase, never for pending, restore, renewal or a grant" |
 
 ## Acceptance evidence
 
@@ -22,9 +22,18 @@ written. What this goal proves toward them is in the boxes above; AC44's Pro par
 
 ## Gates
 
+All on 24 Dec 2026, on a disposable Supabase project (`fitlog_g15_replay`, API 65201) built from this branch's migrations,
+never the shared stack. Every replay was stopped afterwards and no G15 container or volume is left.
+
 | Gate | Command | Result |
 |------|---------|--------|
-| GATES-TO-FILL | | |
+| G15 replay, fresh | `node scripts/backend/replay-g15.mjs verify` (`pnpm backend:test:replay-g15`) | `G15 replay: all 11 suites, the SQL lint and the contract check passed on a fresh fitlog_g15_replay` (verify-pro 16, pro-allowance 12, ai-jobs 20, ai-jobs-replay 7, ai 11, ai-function 3, ops 16, analytics 43, account 13, erasure 11, photos 14) |
+| The rest of the `backend:test` chain | each remaining `scripts/backend/verify*.mjs` with `<replay> http://127.0.0.1:65201`, on a second fresh replay | 33 suites, all `exit 0` (gym tenancy 370 checks, progression 101, identity 37 and so on), plus the `training.v1` and `body-goals.v1` SQL fixture checks with no problems |
+| Upgrade over AI-3 data | `bash docs/evidence/G15.api/tools/upgrade-check.sh <replay>` | `upgrade check passed` ([output](../../../evidence/G15.api/upgrade-check.txt)) |
+| Mutations | `node scripts/backend/mutate-g15.mjs <replay>` | `39 of 39 mutations caught; database guards restored` |
+| `pnpm check` | in a fresh clone of `d8efac4f` outside the main checkout (`pnpm install --frozen-lockfile`, then `pnpm check`) | exit 0; mobile `Test Suites: 384 passed, 384 total`, `Tests: 6840 passed, 6840 total`; coverage ratchet verified |
+| `pnpm check`, in the nested worktree | `pnpm check` | exit 1: 2 tests of `native-floors.test.ts`, because the package walk leaves the worktree (see "Found for other goals"). The same command passed there before the main checkout's `node_modules` gained `expo-widgets` |
+| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | `Exported: .expo/export-native` (run before the review fixes; `apps/mobile` has not changed since) |
 
 ## Inherited and used
 
@@ -35,10 +44,58 @@ written. What this goal proves toward them is in the boxes above; AC44's Pro par
 | AI-1 | the spend ledger's release marks a dispatch unbilled | yes |
 | PL-9 | flag checks wrap `ai_spend_reserve`, `ai_dispatch`, `ai_finish`, `ai_claim`, `message_claim`, `push_claim` | yes; none is redefined; `verify-ops` passes |
 | PL-10 | `purchase_verified` is in the catalog, server only | yes |
+| G18 | `private.webhook_events` deduplicates provider callbacks | yes; store notifications use it too |
 
 ## Mutation checks
 
-MUTATIONS-TO-FILL
+Each guard was broken on purpose and put back; the named check failed. Also in
+[mutation-checks.txt](../../../evidence/G15.api/mutation-checks.txt).
+
+```text
+baseline green: unit
+baseline green: scripts/backend/verify-pro.mjs
+baseline green: scripts/backend/verify-pro-allowance.mjs
+CAUGHT  anyone-is-entitled: not ok - AC12: a free member is refused PRO_REQUIRED on every AI route and the provider is called zero times
+CAUGHT  grace-never-ends: not ok - AC27: pending, success, renewal cancel, grace, expiry and a cancelled purchase follow the verified store state
+CAUGHT  pending-counts-as-paid: not ok - AC27: pending, success, renewal cancel, grace, expiry and a cancelled purchase follow the verified store state
+CAUGHT  a-paid-period-never-ends: not ok - AC27: pending, success, renewal cancel, grace, expiry and a cancelled purchase follow the verified store state
+CAUGHT  an-older-answer-wins: not ok - AC27: store answers read at different moments and applied in any order leave the newest one
+CAUGHT  a-tie-keeps-the-purchase: not ok - AC27: store answers read at different moments and applied in any order leave the newest one
+CAUGHT  a-tie-keeps-pending: not ok - AC27: a paid answer stamped like the pending one wins, and asking again adds no record
+CAUGHT  a-later-read-is-a-change: not ok - AC27: a paid answer stamped like the pending one wins, and asking again adds no record
+CAUGHT  every-conflict-is-recorded: not ok - AC27: a paid answer stamped like the pending one wins, and asking again adds no record
+CAUGHT  an-inactive-owner-loses-it: not ok - an inactive or banned account takes no purchase; one the store names stays with it
+CAUGHT  a-refund-leaves-the-queue: not ok - AC27: a refund notification ends a queued analysis and releases it
+CAUGHT  used-on-any-day: not ok - yesterday's used allowance does not count today
+CAUGHT  a-time-ahead-is-taken: not ok - AC27: store answers read at different moments and applied in any order leave the newest one
+CAUGHT  a-replay-is-applied-again: not ok - AC27: replayed and out-of-order webhooks in every order end at the verified store state
+CAUGHT  a-second-account-takes-it: not ok - AC27: a refund revokes at once; a restore is idempotent and can never attach a purchase to a second account
+CAUGHT  the-conflict-is-silent: not ok - AC27: a refund revokes at once; a restore is idempotent and can never attach a purchase to a second account
+CAUGHT  the-caller-beats-the-store: not ok - AC27: a webhook binds by the account the store names, or waits for that member to verify
+CAUGHT  every-delivery-is-a-purchase: not ok - purchase_verified is emitted once for each verified purchase, never for pending, restore, renewal or a grant
+CAUGHT  pending-is-a-verified-purchase: not ok - purchase_verified is emitted once for each verified purchase, never for pending, restore, renewal or a grant
+CAUGHT  a-grant-never-expires: not ok - an operator grant expires, states a reason, is audited and is closed to members
+CAUGHT  a-grant-has-no-limit: not ok - an operator grant expires, states a reason, is audited and is closed to members
+CAUGHT  a-grant-needs-no-reason: not ok - an operator grant expires, states a reason, is audited and is closed to members
+CAUGHT  a-member-grants-itself: not ok - an operator grant expires, states a reason, is audited and is closed to members
+CAUGHT  the-store-record-can-be-edited: not ok - an operator grant expires, states a reason, is audited and is closed to members
+CAUGHT  a-revocation-leaves-the-queue: not ok - AC12: after Pro ends, a retry is refused and a queued analysis ends without a call, its allowance given back
+CAUGHT  a-revocation-ends-a-sent-call: not ok - AC40: Pro revocation against dispatch ends once, whichever wins
+CAUGHT  the-allowance-is-unlimited: not ok - 20 text and 10 photo analyses a UTC day, counted apart; the next one is refused and costs nothing
+CAUGHT  one-more-than-the-limit: not ok - 20 text and 10 photo analyses a UTC day, counted apart; the next one is refused and costs nothing
+CAUGHT  a-release-lands-today: not ok - AC40: a reservation stays in the day it was made, and releasing it gives nothing back today
+CAUGHT  an-unbilled-cancel-keeps-the-place: not ok - AC40: a call cancelled after dispatch is given back only when nothing was billed
+CAUGHT  an-unknown-bill-gives-it-back: not ok - AC40: a call cancelled after dispatch is given back only when nothing was billed
+CAUGHT  a-billed-try-is-forgotten: not ok - AC40: a call cancelled after dispatch is given back only when nothing was billed
+CAUGHT  anyone-verifies: not ok - verify takes the account from the session alone
+CAUGHT  the-body-names-the-account: not ok - verify takes the account from the session alone
+CAUGHT  an-unsigned-notification-is-read: not ok - an unsigned or altered notification is refused before anything is read
+CAUGHT  any-size-is-read: not ok - a body that declares no length is cut off at the limit, not read to its end
+CAUGHT  a-notification-for-nothing-is-acknowledged: not ok - a notified purchase the store does not know yet is sent again; a member is told it is unknown
+CAUGHT  an-outage-is-a-sign-out: not ok - the session is checked with Auth and by the member gate every command uses
+CAUGHT  the-member-gate-is-skipped: not ok - the session is checked with Auth and by the member gate every command uses
+39 of 39 mutations caught; database guards restored
+```
 
 ## Review findings left open
 
@@ -58,14 +115,21 @@ weaker member check than `member_active`, the body limit applied after buffering
 - low · migration · no scheduled reconciliation; a restore reconciles, and a missed refund holds until the paid period ends.
   A period ended by the clock writes no event row.
 - low · test audit · not covered: two members verifying one unowned purchase at the same instant (the purchase lock and
-  "owner set once" cover it), a provider failure's effect on `used` (the ledger's `release` is covered).
+  "owner set once" cover it); a provider failure's effect on `used` (the ledger's `release` is covered); revoking a grant
+  while a store purchase is active; a deleted analysis keeping its place used.
+- low · `verify-pro.mjs`, "replayed and out-of-order webhooks" · the store is already in its final state before any
+  delivery, so this check proves deduplication and re-reading, not ordering. Ordering is proven by the direct
+  `store_apply_v1` check.
+- low · `verify-pro-allowance.mjs` · `inOrder` counts every lock waiter in the database, not only its own two; the
+  last-place race relies on `Promise.all` overlapping; a run that crosses UTC midnight can fail a day comparison.
+- low · `pro-harness.mjs` · `claim()` does not check that the job it got is the one under test.
 - residual, not a defect · PRD 10.3 gives the place back for a failed call even if the provider billed it, so 20/10 does not
   bound billed calls; the hourly limit and the spend cap do.
 
 ## Left undone, and why
 
-- `pnpm backend:test` was not run: it uses the shared 55321 stack, which this run may not touch. The same suites ran on the
-  disposable G15 replay. One command, `node scripts/backend/verify-contracts.mjs` with no arguments, defaulted to 55321 and
+- `pnpm backend:test` itself was not run: it uses the shared 55321 stack, which this run may not touch. Its `verify*`
+  suites ran on the disposable replay instead (see Gates); the integrator should run it. One command, `node scripts/backend/verify-contracts.mjs` with no arguments, defaulted to 55321 and
   ran one read-only `SELECT` there; nothing was written.
 - `mutate-ai3.mjs` was updated for the new entitlement text but not run (it needs the AI-3 replay). Its
   `anyone-is-entitled` break was applied by hand on the G15 replay and `verify-ai-jobs` failed as expected.
@@ -76,7 +140,13 @@ weaker member check than `member_active`, the body limit applied after buffering
   sender and freshness; accept in `verifyToken` only proof of possession; check app, product and environment (the database
   cannot: the answer carries none); keep `purchaseId` stable across upgrades and resubscribes; set `asOf` to the store's
   ordering time or the time the read was sent; report auto-renew off as `active` with `willRenew:false`; return `accountId`
-  as a UUID or null. Add the rate limit above. Point the store's notifications at `billing-webhook-v1`.
+  as a UUID or null. Add the rate limit above. Point the store's notifications at `billing-webhook-v1`. A signed
+  notification about no purchase (a store's test ping) must be acknowledged by the adapter or handler: today every signed
+  notification whose purchase is unknown answers 503, so the store would keep sending it.
+- **Mobile tooling** (DS-5's `apps/mobile/scripts/native-versions.cjs`): its package walk leaves the repository. In a
+  worktree nested in the main checkout it picks up the main checkout's `node_modules` (through `babel-preset-expo`'s
+  optional peer `expo-widgets`), lists 22 packages twice and fails `native-floors.test.ts`. It should stop at the
+  workspace root.
 - **G15.app**: read `pro_status_v1` (`proStatusSchema`); buy and restore with `POST /functions/v1/store-v1/verify`
   `{provider, token}`; 503 `STORE_NOT_CONFIGURED` means purchases are not available, 409 `PURCHASE_IN_USE`, 503 `TRY_AGAIN`.
   Account deletion should remind a subscriber to cancel in the store.
@@ -103,6 +173,8 @@ weaker member check than `member_active`, the body limit applied after buffering
 
 - The entitlement is derived when read, from the verified purchases and the newest operator grant; there is no stored
   "current entitlement" row and no expiry sweep (003 3.8 names a table; 3.6 a sweep).
+- The store webhook is its own function, `billing-webhook-v1` (003 4.11); purchase and restore are `store-v1/verify` with
+  the gateway's token check on.
 - A store notification is processed in the request, not by a job (003 4.11 says a job): it only re-reads the store's state,
   and any failure answers 5xx so the store delivers it again.
 - A purchase is bound once: to the account the store names while that account exists, else to the member who verifies it.
@@ -114,5 +186,7 @@ weaker member check than `member_active`, the body limit applied after buffering
 ## Traps hit
 
 - A replay port above 65535 fails late; the G15 replay uses 652xx.
+- The store's notification test must send no header at all: the harness's own calls add the API key.
+- `pnpm check` in a nested worktree can fail `native-floors.test.ts` for the reason under "Found for other goals".
 - `private.store_events` is append-only and survives between suite runs, so test event IDs must be unique per run.
 - A guard that a table `CHECK` also enforces makes its mutation look missed; break it so the constraint still passes.

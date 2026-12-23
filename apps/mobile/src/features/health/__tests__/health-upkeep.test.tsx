@@ -11,7 +11,11 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 jest.mock('expo-crypto', () => ({ randomUUID: () => '00000000-0000-4000-8000-000000000042' }));
-jest.mock('@/data/api', () => ({ saveBody: jest.fn(async () => undefined) }));
+let mockHolder: string | null = '00000000-0000-4000-8000-000000000001';
+jest.mock('@/data/api', () => ({
+  saveBody: jest.fn(async () => undefined),
+  currentUserId: async () => mockHolder,
+}));
 let mockBody = [typed(1)];
 let mockOffline = false;
 let mockLoadedAt: string | null = '2027-01-11T00:00:00.000Z';
@@ -23,7 +27,8 @@ jest.mock('@/data/MemberProvider', () => ({
     lastLoadedAt: mockLoadedAt,
     store: {
       onlineWrite: async (work: () => Promise<void>) => work(),
-      assertSignedIn: async () => {},
+      // As a workspace opened before the server answered: the store's own check does not answer. A sync must not ask it.
+      assertSignedIn: () => new Promise<never>(() => {}),
     },
   }),
 }));
@@ -43,6 +48,7 @@ beforeEach(async () => {
   resetHealthOutcomes();
   mockBody = [typed(1)];
   mockOffline = false;
+  mockHolder = OWNER;
   mockLoadedAt = '2027-01-11T00:00:00.000Z';
   listeners.length = 0;
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
@@ -141,6 +147,17 @@ it('copies an edit and takes back a deletion as they happen', async () => {
   await flush();
   await flush();
   expect(health.records()).toEqual([]);
+});
+
+it('writes nothing once the phone holds another account’s session', async () => {
+  await turnOn();
+  mockHolder = '00000000-0000-4000-8000-0000000000ff';
+  const health = fakeHealthStore();
+  render(<HealthUpkeep health={health} />);
+  await flush();
+  await flush();
+  expect(health.granted).toHaveBeenCalled();
+  expect(health.write).not.toHaveBeenCalled();
 });
 
 it('does nothing on a device with no health store', async () => {

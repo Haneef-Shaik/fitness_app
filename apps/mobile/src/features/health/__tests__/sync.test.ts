@@ -39,7 +39,7 @@ function deps(
     entries: () => server.entries(),
     commit: (work) => work(),
     importEntry: server.importEntry,
-    assertSignedIn: async () => {},
+    signedInId: async () => OWNER,
     ...over,
   };
 }
@@ -245,23 +245,54 @@ describe('syncWeight', () => {
     expect(out).toMatchObject({ state: 'done', imported: 1, written: 0 });
   });
 
-  it('does nothing more once the member has signed out', async () => {
+  it.each([
+    ['signed out', null],
+    ['switched account', '00000000-0000-4000-8000-0000000000ff'],
+  ])('does nothing more once the member has %s', async (_name, after) => {
     const health = two();
     const server = fakeServer([typed(1)]);
     await turnOn();
-    let signedIn = true;
+    let holder: string | null = OWNER;
     server.importEntry.mockImplementationOnce(async () => {
-      signedIn = false;
+      holder = after;
     });
-    await syncWeight(
-      deps(health, server, {
-        assertSignedIn: async () => {
-          if (!signedIn) throw new Error('Account changed');
+    await syncWeight(deps(health, server, { signedInId: async () => holder }));
+    expect(server.importEntry).toHaveBeenCalledTimes(1);
+    expect(health.write).not.toHaveBeenCalled();
+  });
+
+  // An expired session that cannot be renewed without a network is still this member's: sign-out needs no network.
+  it('writes without a connection though the session cannot be checked', async () => {
+    const health = fakeHealthStore();
+    await turnOn();
+    const out = await syncWeight(
+      deps(health, fakeServer([typed(1)]), {
+        online: false,
+        signedInId: async () => {
+          throw new Error('Network request failed');
         },
       }),
     );
-    expect(server.importEntry).toHaveBeenCalledTimes(1);
-    expect(health.write).not.toHaveBeenCalled();
+    expect(out).toMatchObject({ state: 'done', written: 1 });
+    expect(health.records()).toHaveLength(1);
+  });
+
+  it('does not wait long for a session check that never answers', async () => {
+    const health = fakeHealthStore();
+    await turnOn();
+    jest.useFakeTimers();
+    try {
+      let out: unknown;
+      void syncWeight(
+        deps(health, fakeServer([typed(1)]), { signedInId: () => new Promise<never>(() => {}) }),
+      ).then((result) => {
+        out = result;
+      });
+      await jest.advanceTimersByTimeAsync(5000);
+      expect(out).toMatchObject({ state: 'done', written: 1 });
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('remembers a skipped copy, so correcting the entry does not bring it back', async () => {

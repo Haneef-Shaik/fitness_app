@@ -32,6 +32,8 @@ jest.mock('expo-crypto', () => ({ randomUUID: () => '00000000-0000-4000-8000-000
 const mockSaveBody = jest.fn(async () => undefined);
 jest.mock('@/data/api', () => ({
   saveBody: (...args: unknown[]) => mockSaveBody(...(args as [])),
+  currentUserId: async () =>
+    jest.requireActual('@/features/settings/__tests__/settings-fixtures').OWNER,
 }));
 let mockMember: ReturnType<typeof member>;
 jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
@@ -43,7 +45,6 @@ const member = (over: { offline?: boolean; body?: ReturnType<typeof typed>[] } =
     ...base,
     lastLoadedAt: '2027-01-11T00:00:00.000Z',
     data: { ...base.data, body: over.body ?? [] },
-    store: { ...base.store, assertSignedIn: jest.fn(async () => {}) },
   };
 };
 const flush = () => act(async () => {});

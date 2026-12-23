@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import * as Crypto from 'expo-crypto';
-import { saveBody } from '@/data/api';
+import { currentUserId, saveBody } from '@/data/api';
 import { useMember } from '@/data/MemberProvider';
 import { syncWeight, type SyncOutcome } from './sync';
 import type { HealthStore } from './types';
@@ -57,8 +57,8 @@ export function useHealthSync(health: HealthStore | null) {
         newId: () => Crypto.randomUUID(),
         online: !offline,
         entries: () => latest.current.data.body,
-        // The member's own store refuses once another account, or none, is signed in.
-        assertSignedIn: () => latest.current.store.assertSignedIn(),
+        // The phone's own session, not the store's check: that one waits for the server, or refuses, on a cold start.
+        signedInId: currentUserId,
         commit: (work) => latest.current.store.onlineWrite(work),
         importEntry: (entry) =>
           saveBody(entry, { baseRevision: 0, operationId: Crypto.randomUUID() }),

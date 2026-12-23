@@ -1,0 +1,16 @@
+== an unverifiable session stops the run: CAUGHT Tests:       1 failed, 99 passed, 100 total
+    ● syncWeight › writes without a connection though the session cannot be checked
+== no limit on the session check: CAUGHT Tests:       6 failed, 94 passed, 100 total
+    ● syncWeight › does not wait long for a session check that never answers
+    ● syncWeight › forgets a skipped copy once the health store no longer holds it
+    ● syncWeight › keeps a removal that failed, and tries it again
+    ● syncWeight › keeps each account its own choice on a shared phone
+== sign-out and account switch ignored: CAUGHT Tests:       3 failed, 97 passed, 100 total
+    ● syncWeight › does nothing more once the member has signed out
+    ● syncWeight › does nothing more once the member has switched account
+    ● writes nothing once the phone holds another account’s session
+== the store's gated check is asked: CAUGHT Tests:       5 failed, 95 passed, 100 total
+    ● copies an edit and takes back a deletion as they happen
+    ● copies on start, again after a new entry, and again on return without copying twice
+    ● reads again as soon as the connection is back
+    ● waits for the first load, so nothing is compared with an empty history

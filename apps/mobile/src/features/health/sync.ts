@@ -21,8 +21,11 @@ export interface SyncDeps {
   readonly commit: (work: () => Promise<void>) => Promise<void>;
   /** body.save from base 0; the server keeps one entry per source and external id. */
   readonly importEntry: (entry: BodyEntry) => Promise<void>;
-  /** Rejects once this member is no longer the one signed in. */
-  readonly assertSignedIn: () => Promise<void>;
+  /**
+   * Who holds the phone's session now: null when nobody is signed in. It must not wait for the server; it may reject when an
+   * expired session cannot be renewed without a network.
+   */
+  readonly signedInId: () => Promise<string | null>;
 }
 
 /** Which chosen directions the system no longer allows. */
@@ -43,13 +46,30 @@ export type SyncOutcome =
       readonly revoked: Revoked;
     };
 
-/** Whether this run may still act in `direction`: its member is signed in and has not turned it off since it began. */
-async function stillOn(deps: SyncDeps, direction: 'read' | 'write'): Promise<boolean> {
+/** How long a run waits to hear who is signed in before it goes on as it began. */
+const SESSION_WAIT_MS = 2000;
+
+/**
+ * Whether the phone now definitely holds another account's session, or none. A session that cannot be checked (expired, with
+ * no network) is still this member's: signing out or switching accounts needs no network and is seen at once.
+ */
+async function accountLeft(deps: SyncDeps): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const unsure = new Promise<string>((resolve) => {
+    timer = setTimeout(() => resolve(deps.ownerId), SESSION_WAIT_MS);
+  });
   try {
-    await deps.assertSignedIn();
+    return (await Promise.race([deps.signedInId(), unsure])) !== deps.ownerId;
   } catch {
     return false;
+  } finally {
+    clearTimeout(timer);
   }
+}
+
+/** Whether this run may still act in `direction`: its member is here and has not turned it off since it began. */
+async function stillOn(deps: SyncDeps, direction: 'read' | 'write'): Promise<boolean> {
+  if (await accountLeft(deps)) return false;
   return (await loadHealthSettings(deps.ownerId))[direction];
 }
 

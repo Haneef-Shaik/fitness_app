@@ -86,6 +86,9 @@ const KEEPS: Record<string, string> = {
   'features/training/history/SessionEditScreen.tsx': 'typed workout edit',
   'features/training/history/session-edit-apply.ts': 'typed workout edit',
   'features/training/library/ExerciseLibraryScreen.tsx': 'the chosen exercise',
+  // AP-8: what a home-screen widget draws with the app closed. No gym record.
+  'features/widgets/store.ts':
+    'one day’s summary of the member’s own workout and protein, removed at sign-out',
   'lib/auth-storage.native.ts': 'the sign-in session',
   'lib/auth-storage.web.ts': 'the sign-in session on the web build',
   'lib/i18n/language-store.ts': 'language choice',

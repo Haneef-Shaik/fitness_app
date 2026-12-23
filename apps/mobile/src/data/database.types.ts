@@ -2708,6 +2708,26 @@ export type Database = {
       };
       account_lifecycle_overdue_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       account_status_v1: { Args: Record<PropertyKey, never>; Returns: string };
+      ai_spend_cap_set_v1: {
+        Args: { p_daily_micros: number; p_monthly_micros: number };
+        Returns: Json;
+      };
+      ai_spend_release_v1: { Args: { p_dispatch: string }; Returns: Json };
+      ai_spend_reserve_v1: {
+        Args: { p_dispatch: string; p_kind: string; p_micros: number; p_model: string };
+        Returns: Json;
+      };
+      ai_spend_settle_v1: {
+        Args: {
+          p_dispatch: string;
+          p_input_tokens: number;
+          p_micros: number;
+          p_output_tokens: number;
+          p_request: string;
+        };
+        Returns: Json;
+      };
+      ai_spend_summary_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       apply_operation_v1: { Args: { p_operation: Json }; Returns: Json };
       asset_purge_target_v1: { Args: { p_asset_id: string }; Returns: Json };
       asset_purged_v1: { Args: { p_asset_id: string }; Returns: Json };

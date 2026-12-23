@@ -3,7 +3,7 @@
 // function at another server; nothing is retried here, because a retry is a second billable call the reservation does not cover;
 // and SDK logging is off, because a request holds a member's food text or photo.
 
-import type Anthropic from '@anthropic-ai/sdk';
+import type Anthropic from 'npm:@anthropic-ai/sdk@1.24.0';
 import {
   ProviderError,
   type AiProvider,

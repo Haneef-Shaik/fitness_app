@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import Anthropic from '@anthropic-ai/sdk';
 import {
@@ -21,6 +23,7 @@ import {
 import { ProviderError } from '../../supabase/functions/_shared/ai/provider.ts';
 import { samplePhoto, sampleRequest } from '../../supabase/functions/_shared/ai/sample.ts';
 import { testProvider } from '../../supabase/functions/_shared/ai/test-provider.ts';
+import { REPO_ROOT } from './local-stack.mjs';
 
 // AI-1 (PRD 10.3, 23.2; DEC-08): the AI gateway's configuration guard, model pin, spend reservation and provider adapter, run
 // under Node with every outside port faked: no request leaves this process and no key exists. verify-ai.mjs proves the spend
@@ -489,6 +492,18 @@ test('the ledger port calls the service RPCs and passes on only the status', asy
 });
 
 // ---- the Anthropic adapter, over the real SDK with a fake fetch ----
+
+test('the deployed function loads the same SDK version these tests run', () => {
+  const pinned = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8')).devDependencies[
+    '@anthropic-ai/sdk'
+  ];
+  assert.match(pinned, /^\d+\.\d+\.\d+$/);
+  for (const file of ['ai-check-v1/index.ts', '_shared/ai/anthropic.ts']) {
+    const source = readFileSync(join(REPO_ROOT, 'supabase/functions', file), 'utf8');
+    const versions = [...source.matchAll(/npm:@anthropic-ai\/sdk@([^'"]+)/g)].map((m) => m[1]);
+    assert.deepEqual(versions, [pinned], file);
+  }
+});
 
 /** A fetch that records each request and answers from `reply(url, body)`. */
 function fakeFetch(reply) {

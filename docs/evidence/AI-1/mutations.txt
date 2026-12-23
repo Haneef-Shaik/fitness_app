@@ -1,0 +1,33 @@
+baseline green: scripts/backend/ai-gateway.test.mjs
+baseline green: scripts/backend/verify-ai.mjs
+CAUGHT  deployed-may-run-the-test-provider: not ok - a deployed configuration with the test provider refuses to start, before anything is reserved or fetched
+CAUGHT  any-host-is-local: not ok - anything that is not a local stack address counts as deployed
+CAUGHT  https-is-local: not ok - anything that is not a local stack address counts as deployed
+CAUGHT  test-provider-by-default: not ok - there is no default and no fallback provider, locally or deployed
+CAUGHT  no-key-is-accepted: not ok - there is no default and no fallback provider, locally or deployed
+CAUGHT  a-refused-reservation-calls-anyway: not ok - no refused reservation reaches the provider
+CAUGHT  an-unclear-failure-is-released: not ok - a request the provider refused unbilled is released; one that may have been billed keeps its reservation
+CAUGHT  the-model-check-is-ignored: not ok - the model is checked against the provider list once, and an unlisted model is never called or reserved for
+CAUGHT  long-text-is-sent: not ok - input outside the limits is refused before anything is checked, reserved or sent
+CAUGHT  the-sdk-retries: not ok - a provider error is classified as billed or not, is not retried and never carries the answer or the input
+CAUGHT  the-address-follows-the-environment: not ok - the adapter asks for the pinned model with a schema, once, at the fixed address, whatever the environment says
+CAUGHT  any-caller-may-check: not ok - the check answers only an operator POST naming a sample, and sends only the built-in sample
+CAUGHT  no-daily-cap: not ok - the daily cap and the monthly cap each bind on their own
+CAUGHT  no-monthly-cap: not ok - the daily cap and the monthly cap each bind on their own
+CAUGHT  no-ledger-lock: not ok - a second reservation made while the first is uncommitted waits for it and is refused
+CAUGHT  no-cap-means-unlimited: not ok - with no cap configured every reservation is refused
+CAUGHT  a-dispatch-id-is-reused: not ok - a dispatch ID permits one call only, whatever became of it
+CAUGHT  settling-does-not-replace: not ok - settling replaces the reservation with the cost, a release frees it, and the first of either is final
+CAUGHT  a-settlement-is-overwritten: not ok - settling replaces the reservation with the cost, a release frees it, and the first of either is final
+CAUGHT  a-settlement-moves-to-today: not ok - a settlement is charged to the day of its reservation, and an earlier day or month does not count today
+MISSED  the-ledger-can-be-edited: exit 0; failed: nothing
+CAUGHT  a-member-may-reserve: not ok - no member or visitor can reach the ledger or change a cap
+
+21 of 22 mutations caught; database guards restored
+
+# rerun after the mutation was changed to drop the trigger (the suite re-enables a disabled one)
+baseline green: scripts/backend/ai-gateway.test.mjs
+baseline green: scripts/backend/verify-ai.mjs
+CAUGHT  the-ledger-can-be-edited: not ok - the ledger and the caps are append-only
+
+1 of 1 mutations caught; database guards restored

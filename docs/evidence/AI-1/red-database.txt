@@ -1,0 +1,31 @@
+not ok - with no cap configured every reservation is refused
+  ERROR:  relation "private.ai_spend_caps" does not exist
+(node:48195) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a68d2ca46c21bf258/supabase/functions/_shared/ai/gateway.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/Adya/personals/fitness_app/.claude/worktrees/agent-a68d2ca46c21bf258/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+not ok - a tiny cap stops the gateway before the provider is called
+  ai_spend_summary_v1: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.ai_spend_summary_v1 without parameters in the schema cache"}
+not ok - with room for one call the first runs and is settled at its cost and the second is refused
+  ai_spend_summary_v1: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.ai_spend_summary_v1 without parameters in the schema cache"}
+not ok - the daily cap and the monthly cap each bind on their own
+  ai_spend_summary_v1: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.ai_spend_summary_v1 without parameters in the schema cache"}
+not ok - a second reservation made while the first is uncommitted waits for it and is refused
+  ai_spend_summary_v1: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.ai_spend_summary_v1 without parameters in the schema cache"}
+not ok - many reservations at once never pass the cap
+  ai_spend_summary_v1: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.ai_spend_summary_v1 without parameters in the schema cache"}
+not ok - a dispatch ID permits one call only, whatever became of it
+  ai_spend_summary_v1: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.ai_spend_summary_v1 without parameters in the schema cache"}
+not ok - settling replaces the reservation with the cost, a release frees it, and the first of either is final
+  ai_spend_summary_v1: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.ai_spend_summary_v1 without parameters in the schema cache"}
+not ok - a settlement is charged to the day of its reservation, and an earlier day or month does not count today
+  ai_spend_summary_v1: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.ai_spend_summary_v1 without parameters in the schema cache"}
+not ok - the ledger and the caps are append-only
+  ai_spend_summary_v1: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.ai_spend_summary_v1 without parameters in the schema cache"}
+not ok - amounts that are not positive whole numbers are refused
+  ai_spend_summary_v1: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.ai_spend_summary_v1 without parameters in the schema cache"}
+not ok - no member or visitor can reach the ledger or change a cap
+  ai_spend_reserve_v1: 404
+ok - the ledger holds no account column, so erasure and export have nothing to miss
+
+12 of 13 ai checks failed: with no cap configured every reservation is refused; a tiny cap stops the gateway before the provider is called; with room for one call the first runs and is settled at its cost and the second is refused; the daily cap and the monthly cap each bind on their own; a second reservation made while the first is uncommitted waits for it and is refused; many reservations at once never pass the cap; a dispatch ID permits one call only, whatever became of it; settling replaces the reservation with the cost, a release frees it, and the first of either is final; a settlement is charged to the day of its reservation, and an earlier day or month does not count today; the ledger and the caps are append-only; amounts that are not positive whole numbers are refused; no member or visitor can reach the ledger or change a cap

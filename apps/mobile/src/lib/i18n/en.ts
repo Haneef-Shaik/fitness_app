@@ -16,6 +16,7 @@ import { gymVisitEn } from './gym-visit-copy';
 import { settingsEn } from './settings-copy';
 import { manageEn } from './manage-copy';
 import { relinkEn } from './relink-copy';
+import { bodyMapEn } from './body-map-copy';
 import { sessionEditEn } from './session-edit-copy';
 export const en = {
   ...appEn,
@@ -37,6 +38,7 @@ export const en = {
   ...manageEn,
   ...sessionEditEn,
   ...relinkEn,
+  ...bodyMapEn,
   appearance: 'Appearance',
   appearanceIntro: 'Find your focus. Choose how FitLog looks on your device.',
   colorScheme: 'Color theme',

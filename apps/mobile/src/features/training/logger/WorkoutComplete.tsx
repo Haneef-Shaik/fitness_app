@@ -15,6 +15,9 @@ import { Pop } from '@/motion';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Icon, ShapeBadge } from '@/ui';
 import type { IconName } from '@/ui/icon-glyphs';
+import { workoutMuscles } from '../body-map/body-map-model';
+import { mainText, secondaryText } from '../body-map/body-map-text';
+import { RoleBodyMap } from '../body-map/MuscleBodyMaps';
 import { completedRecords } from './live-record';
 import { clockText, liveSetsOf, setValueText, type WeightUnit } from './logger-model';
 import { IconButton, LoggerFrame } from './LoggerFrame';
@@ -101,6 +104,8 @@ export function WorkoutComplete({
   const records = useMemo(() => completedRecords(sessions, workout), [sessions, workout]);
   const minutes = withUnit(formatNumber(Math.round(summary.durationSeconds / 60)), 'min');
   const synced = workout.syncState === 'synced';
+  const muscles = workoutMuscles(workout);
+  const worked = muscles.primary.length > 0 || muscles.secondary.length > 0;
   return (
     <LoggerFrame
       header={
@@ -164,6 +169,18 @@ export function WorkoutComplete({
       >
         {t(synced ? 'completeSynced' : 'completeProvisional')}
       </AppText>
+      {worked && (
+        <View style={{ gap: theme.spacing.sm }}>
+          <AppText variant="titleMedium">{t('bodyMapTitle')}</AppText>
+          <Pop from={0.9}>
+            <RoleBodyMap {...muscles} />
+          </Pop>
+          {muscles.primary.length > 0 && <AppText>{mainText(muscles.primary)}</AppText>}
+          {muscles.secondary.length > 0 && (
+            <AppText tone="muted">{secondaryText(muscles.secondary)}</AppText>
+          )}
+        </View>
+      )}
       <AppText variant="titleMedium">{t('completeSetList')}</AppText>
       {workout.instances.map((item) => (
         <View key={item.id} style={{ gap: theme.spacing.xs }}>

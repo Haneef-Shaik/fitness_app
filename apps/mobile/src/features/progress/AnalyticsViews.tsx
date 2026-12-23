@@ -7,6 +7,7 @@ import {
   type Occurrence,
   type WorkoutSession,
 } from '@fitlog/domain';
+import { VolumeBodyMap } from '@/features/training/body-map/MuscleBodyMaps';
 import { formatCount, formatDate, formatMeasure, formatNumber, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppText, Card, Choice, ListRow } from '@/ui';
@@ -184,6 +185,7 @@ export function BalanceView({
   return (
     <View style={{ gap: theme.spacing.md }}>
       <AppText tone="muted">{t('balanceNote')}</AppText>
+      <VolumeBodyMap muscles={summary.muscles} />
       {summary.muscles.map((m) => (
         <ListRow
           key={m.muscle}

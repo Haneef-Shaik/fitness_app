@@ -8,6 +8,7 @@ import { appRoot, fs, path } from '@/theme/__tests__/node';
 import { t } from '@/lib/i18n';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { licenceTexts } from '../licence-texts';
+import { artworkLicences } from '../artwork-licences';
 import { LicencesScreen } from '../LicencesScreen';
 import { seedSources } from '../seed-sources';
 
@@ -153,6 +154,32 @@ describe('LicencesScreen (K-10)', () => {
     await act(async () => fireEvent.press(show));
     expect(screen.getByText(licenceTexts[first.noticeFile]!)).toBeOnTheScreen();
     expect(show.props.accessibilityState).toMatchObject({ expanded: true });
+  });
+
+  it('carries both body diagram notices byte for byte, copyright lines included (AP-4)', () => {
+    expect(artworkLicences.map((entry) => entry.noticeFile)).toEqual([
+      'assets/licenses/musclemap-MIT.txt',
+      'assets/licenses/react-native-body-highlighter-MIT.txt',
+    ]);
+    for (const entry of artworkLicences) expect(entry.text).toBe(read(entry.noticeFile));
+    const [musclemap, highlighter] = artworkLicences;
+    expect(musclemap!.text).toContain('Copyright (c) 2026 Melih Colpan');
+    expect(highlighter!.text).toContain('Copyright (c) 2022 ELABBASSI Hicham');
+    for (const entry of artworkLicences)
+      expect(entry.text).toContain('Permission is hereby granted');
+  });
+
+  it('shows each body diagram source, its copyright and its licence text on request (AP-4)', async () => {
+    await renderKit(<LicencesScreen />);
+    for (const entry of artworkLicences) {
+      expect(screen.getByText(entry.name)).toBeOnTheScreen();
+      expect(screen.getByText(entry.copyright)).toBeOnTheScreen();
+      expect(entry.text).toContain(entry.copyright);
+      await act(async () =>
+        fireEvent.press(screen.getByRole('button', { name: `Show licence text, ${entry.name}` })),
+      );
+      expect(screen.getByText(entry.text)).toBeOnTheScreen();
+    }
   });
 
   it('a font notice without a copyright line says so', async () => {

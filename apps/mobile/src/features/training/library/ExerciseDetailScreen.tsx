@@ -8,6 +8,7 @@ import { AppText, Banner, Card, Chip } from '@/ui';
 import { Ink } from '../parts/Ink';
 import { NotAvailable, TrainFrame } from '../parts/TrainFrame';
 import { ExerciseManage } from '@/features/manage/ExerciseManage';
+import { RoleBodyMap } from '../body-map/MuscleBodyMaps';
 import { latestVersions } from './library-model';
 
 export const basisNoteKey = {
@@ -65,6 +66,7 @@ export function ExerciseDetailScreen() {
         <Chip label={exercise.equipment} tone="neutral" />
         <Chip label={t(typeKey[exercise.type])} tone="neutral" />
       </View>
+      <RoleBodyMap primary={exercise.primaryMuscles} secondary={exercise.secondaryMuscles} />
       <Muscles label={t('trainDetailPrimary')} list={exercise.primaryMuscles} />
       <Muscles label={t('trainDetailSecondary')} list={exercise.secondaryMuscles} />
       <Card>

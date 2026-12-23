@@ -1,0 +1,104 @@
+/** AP-4 evidence only (not committed): writes SVG captures from the props the real BodyMap component passes. */
+import { render } from '@testing-library/react-native';
+import { appRoot, fs, path } from '@/theme/__tests__/node';
+import momentum from '@/theme/themes/momentum.json';
+import { BodyMap } from '../BodyMap';
+import { roleMap, volumeMap } from '../body-map-model';
+import { bodyOutlines } from '../outlines.generated';
+
+let mockScheme: 'light' | 'dark' = 'dark';
+jest.mock('@/theme', () => {
+  const tokens = jest.requireActual('@/theme/tokens');
+  const palette = jest.requireActual('@/theme/themes/momentum.json');
+  return {
+    useTheme: () => ({
+      theme: {
+        colors: palette.colors[mockScheme],
+        spacing: tokens.spacing,
+        radius: tokens.radius,
+        dimensions: tokens.dimensions,
+      },
+    }),
+  };
+});
+jest.mock('@/ui', () => ({
+  AppText: () => null,
+  Card: ({ children }: { children: unknown }) => children,
+}));
+
+const taxonomy = JSON.parse(
+  fs.readFileSync(path.join(appRoot, '../../content/exercises/muscles.json'), 'utf8'),
+) as { muscles: { name: string }[] };
+
+function paths(data: ReturnType<typeof roleMap>, view: 'front' | 'back'): string {
+  const tree = render(<BodyMap data={data} label="x" legend={[]} />);
+  const found = tree.UNSAFE_root.findAll(
+    (n) =>
+      typeof n.type !== 'string' &&
+      typeof n.props.testID === 'string' &&
+      n.props.testID.startsWith(`body-map-${view}:`) &&
+      typeof n.props.d === 'string' &&
+      typeof n.props.fill === 'string',
+  );
+  const out = found
+    .map((n) => {
+      const p = n.props;
+      return `<path d="${p.d}" fill="${p.fill}" fill-opacity="${p.fillOpacity}" stroke="${p.stroke}" stroke-width="${p.strokeWidth}"/>`;
+    })
+    .join('');
+  tree.unmount();
+  return out;
+}
+
+function sheet(cells: [string, ReturnType<typeof roleMap>][], cols: number) {
+  const colors = momentum.colors[mockScheme];
+  const rows = Math.ceil(cells.length / cols);
+  const [w, h] = [1454, 1420];
+  const body = cells
+    .map(([name, data], i) => {
+      const x = (i % cols) * w;
+      const y = Math.floor(i / cols) * h;
+      const fig = (view: 'front' | 'back', dx: number) =>
+        `<svg x="${x + dx}" y="${y}" width="727" height="1280" viewBox="${bodyOutlines[view].viewBox}">${paths(data, view)}</svg>`;
+      return `${fig('front', 0)}${fig('back', 727)}<text x="${x + w / 2}" y="${y + 1380}" font-size="90" text-anchor="middle" fill="${colors.onSurface}" font-family="Helvetica">${name}</text>`;
+    })
+    .join('');
+  const side = Math.max(cols * w, rows * h);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}"><rect width="100%" height="100%" fill="${colors.surfaceContainer}"/>${body}</svg>`;
+}
+
+it('writes the captures', () => {
+  const out = '/private/tmp/claude-502/s/966233228089/scratchpad/ap4';
+  const write = (fsAny: unknown, name: string, text: string) =>
+    (fsAny as { writeFileSync(f: string, t: string): void }).writeFileSync(`${out}/${name}`, text);
+  for (const scheme of ['dark', 'light'] as const) {
+    mockScheme = scheme;
+    write(
+      fs,
+      `muscles-${scheme}.svg`,
+      sheet(taxonomy.muscles.map((m) => [m.name, roleMap([m.name], [])]), 5),
+    );
+    write(
+      fs,
+      `examples-${scheme}.svg`,
+      sheet(
+        [
+          ['D-02 bench', roleMap(['Chest'], ['Triceps', 'Front delts'])],
+          ['D-02 row', roleMap(['Upper back', 'Lats'], ['Biceps', 'Rear delts'])],
+          [
+            'G-05 period',
+            volumeMap([
+              { muscle: 'Quadriceps', workingSets: 12 },
+              { muscle: 'Glutes', workingSets: 7 },
+              { muscle: 'Hamstrings', workingSets: 3 },
+              { muscle: 'Chest', workingSets: 9 },
+              { muscle: 'Abs', workingSets: 2 },
+            ]),
+          ],
+          ['Full body', roleMap(['Full body'], [])],
+        ],
+        2,
+      ),
+    );
+  }
+});

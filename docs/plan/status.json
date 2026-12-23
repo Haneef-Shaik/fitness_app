@@ -570,12 +570,12 @@
       "at": "2026-12-23T05:27:29.247Z"
     },
     "G22.api": {
-      "status": "in review",
-      "who": "implementer",
-      "ref": "plan/g22-api@a3882bdf",
+      "status": "done",
+      "who": "integrator",
+      "ref": "6ecf6bfb",
       "note": "attempt 1 handed back, 2/2 boxes, ready for verification",
-      "by": "session:implementer",
-      "at": "2026-12-23T04:06:00.646Z"
+      "by": "session:integrator",
+      "at": "2026-12-23T06:00:56.093Z"
     },
     "G20.app": {
       "status": "done",

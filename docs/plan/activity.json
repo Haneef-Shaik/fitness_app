@@ -3269,5 +3269,17 @@
     "by": "session:implementer",
     "at": "2026-12-23T05:57:34.492Z",
     "id": "a-1798005454492-jzgvcg"
+  },
+  {
+    "kind": "update",
+    "goal": "G22.api",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "6ecf6bfb",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-23T06:00:56.093Z",
+    "id": "a-1798005656093-zjoicj"
   }
 ]

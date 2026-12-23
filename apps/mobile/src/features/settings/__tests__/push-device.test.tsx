@@ -6,6 +6,7 @@ import { renderKit } from '@/ui/__tests__/kit-harness';
 import { type InboxClient } from '@/data/notifications';
 import { NotificationsScreen } from '@/features/today/NotificationsScreen';
 import { memberFixture, type MemberFixture } from '../../progress/__tests__/member-fixtures';
+import { signOutAndForget } from '@/features/auth/session-actions';
 import { pushDeps, releasePushDevice, syncPushDevice, type PushDeps } from '../push-device';
 import { PushUpkeep } from '../PushUpkeep';
 
@@ -40,6 +41,7 @@ const mockPermissions = jest.fn(async () => ({ status: 'denied', canAskAgain: fa
 const mockExpoToken = jest.fn(async () => ({ data: 'ExponentPushToken[device-000001]' }));
 const mockRequest = jest.fn();
 const mockDeviceUnregister = jest.fn(async () => {});
+jest.mock('@/data/cache', () => ({ openCache: jest.fn() }));
 jest.mock('expo-notifications', () => ({
   getPermissionsAsync: () => mockPermissions(),
   requestPermissionsAsync: () => mockRequest(),
@@ -134,6 +136,15 @@ describe('signing out', () => {
     const failing = fake('granted');
     failing.calls.deviceUnregister.mockRejectedValueOnce(new Error('offline'));
     await expect(releasePushDevice(failing.deps)).resolves.toBeUndefined();
+  });
+
+  it('the app’s sign-out releases the phone', async () => {
+    process.env.EXPO_PUBLIC_PUSH_ENABLED = '1';
+    await signOutAndForget('70000000-0000-4000-8000-000000000009');
+    expect(mockDeviceUnregister).toHaveBeenCalledTimes(1);
+    expect(mockRpc).toHaveBeenCalledWith('push_device_unregister_v1');
+    delete process.env.EXPO_PUBLIC_PUSH_ENABLED;
+    mockRpc.mockClear();
   });
 });
 

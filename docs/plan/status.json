@@ -744,6 +744,14 @@
       "note": "claimed 24 Dec, attempt 1",
       "by": "session:implementer",
       "at": "2026-12-23T19:46:21.685Z"
+    },
+    "AP-10": {
+      "status": "claimed",
+      "who": "implementer",
+      "ref": "plan/ap-10",
+      "note": "claimed 24 Dec, attempt 1",
+      "by": "session:implementer",
+      "at": "2026-12-23T20:53:16.512Z"
     }
   }
 }

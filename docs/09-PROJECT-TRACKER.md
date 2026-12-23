@@ -10965,3 +10965,5 @@ Inside S3: `app/_layout.tsx`, `shell/routes.ts`, `features/auth/AuthFlow.tsx`, t
 - `am kill` does nothing while the process is not yet cached; check `pidof` before calling a tap "cold".
 - Jest resolves `platform.ts` imports to `platform.ios.ts`; test the Android file by name.
 - With a hoisted linker, config plugin font paths are `../../node_modules/...`.
+
+**Skipped midnight (24 December 2026; no goal, no status change).** Merged b2a0371d: `useLocalToday` no longer throws on the day before a midnight the clocks jump over (the defect AP-8 recorded under "Found for other goals"). `pnpm check` (397 suites, 7051 mobile tests) and the iOS and Android export passed; `pnpm backend:test` not run (app code only).

@@ -201,17 +201,15 @@ An empty filtered result differs from an account with no data.
 
 ### 5.1 Identity
 
-Phone OTP, email/password, Google and Apple must be supported where the platform/provider permits.
-Amended 16 Dec 2026 (owner decision D24): the member chooses email or phone, then a password or a
-one-time code, so email OTP and phone/password are supported too. Until SMS delivery is approved,
-phone codes work only for fixed test numbers, which never reach production.
-Phone is required to claim a phone-addressed invite, not for personal email signup. Email may be null.
-Store phone as E.164; default country India, with only enabled delivery countries selectable at launch. Never automatically merge accounts
-because names/emails match. Linking identity methods requires authentication of the existing account
+Email/password, email one-time code, Google and Apple must be supported where the platform/provider
+permits. Amended 21 Dec 2026 (owner decision OD23-PH): there is no sign-in or sign-up by mobile
+number, and no SMS code; this replaces the earlier phone OTP and D24. A gym invite is linked after
+the gym confirms the person (G18.join). Phone numbers the gym keeps on its register are stored as
+E.164. Never automatically merge accounts because names/emails match. Linking identity methods requires authentication of the existing account
 and verification of the new identity.
 
 Specified auth defaults: six-digit OTP, five-minute expiry, 60-second resend delay, five verification
-attempts per challenge and five sends per phone/hour, plus IP/device limits. Resend invalidates old
+attempts per challenge and five sends per address/hour, plus IP/device limits. Resend invalidates old
 code. Show wrong/expired/delivery-failed/rate-limited states; never log codes. Provider contract must
 meet or explicitly replace these defaults. Email signup verifies email before cloud writes; passwords
 require 12 characters minimum with password-manager/paste support. Reset/change links are single-use,
@@ -219,8 +217,7 @@ expire after 30 minutes and have generic responses that do not reveal account ex
 
 Account states: pending verification → active → disabled or deletion pending → deleted. Expired
 sessions prompt login while retaining encrypted pending work. Security settings allow changing verified
-email/phone/password, linking providers, listing sessions and revoking other sessions. A phone change
-does not claim unrelated gym records. Disabled users cannot read/write protected cloud data.
+email and password, linking providers, listing sessions and revoking other sessions. Disabled users cannot read/write protected cloud data.
 
 ### 5.2 Age, notices and onboarding
 

@@ -1245,6 +1245,8 @@ service, so G15 can be wired end to end. Old indicative prices are not approved 
 - **Lane:** S2 Backend · **Size:** L · **Milestone:** M4 · **Label:** password or code
 - **Needs:** MB-1, SC-5
 
+**Since 23 Dec 2026:** the phone half is removed (OD23-PH): no sign-in by mobile number and no test numbers. The boxes below record what was built on 18 Dec.
+
 **Outcome.** On the sign-in screen a member chooses email or phone, then a password or a one-time
 code (D24, 16 Dec 2026). Until SMS is approved (OW-5, deferred) no SMS is sent: phone codes work
 only for fixed test numbers whose code never changes, so the owner can always sign in. Email codes

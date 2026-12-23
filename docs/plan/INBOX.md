@@ -35,7 +35,7 @@ Built and tried on the phone. The Google button shows, the Google account picker
 
 Taken under your standing instruction. To reverse one, reply with its id.
 
-- **No mobile-number sign-in (D26, your words on 21 Dec): done on branch `ui/auth-redesign`.** This replaces the phone half of D24. Sign-in is Google, email and password, or an email code. One consequence is still open, and that branch is not merged until it is fixed: joining a gym checks a verified phone on the account, and the G18 phone journeys sign in by phone. The recommended fix is to verify a phone inside the gym-join flow, not at sign-in.
+- **No mobile-number sign-in (D26, your words on 21 and 23 Dec): done, on `main`.** Sign-in is Google, email and password, or an email code. Phone sign-up is off on the server too, not only hidden. Joining a gym without a verified phone goes through the staff confirmation (G18.join). This replaces the phone half of D24.
 - **TalkBack (OD19-TB): closed.** You said on 20 Dec to skip TalkBack. No agent switches it on. The TalkBack checks are recorded as accepted findings. The other accessibility checks still run.
 - **Product name (D10): FitLog.** Decided 19 Dec, risk accepted. Counsel's India trademark register search is still pending in OW-9 (parked), so the name is not fully cleared yet.
 - **Cold start (OD20-CS):** the Today screen missed its 3.5 s speed budget. The budget is restated: drawn p95 4.5 s on the reference phone profile (4.1 s measured directly). On the phone clock, 3.5 s is committed. QA-3.cold is Done on that basis.

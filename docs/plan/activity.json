@@ -3149,5 +3149,17 @@
     "by": "session:integrator",
     "at": "2026-12-22T20:43:55.387Z",
     "id": "a-1797972235387-pudfki"
+  },
+  {
+    "kind": "update",
+    "goal": "G21.api",
+    "from": "claimed",
+    "to": "in review",
+    "who": "implementer",
+    "ref": "plan/g21-api@59abae94",
+    "note": "attempt 2 handed back, 3/3 boxes, ready for verification",
+    "by": "session:implementer",
+    "at": "2026-12-23T03:13:13.110Z",
+    "id": "a-1797995593110-347mm0"
   }
 ]

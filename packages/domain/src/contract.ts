@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import * as account from './account.ts';
+import * as analytics from './analytics.ts';
 import * as calculations from './calculations.ts';
 import * as dates from './dates.ts';
 import * as diary from './diary.ts';
@@ -25,7 +26,7 @@ import * as training from './training.ts';
 import * as units from './units.ts';
 
 /** Semver of the published contract (docs/architecture/003 §8). Changing any schema below needs a bump and a new snapshot. */
-export const CONTRACT_VERSION = '0.28.0';
+export const CONTRACT_VERSION = '0.30.0';
 
 export type ContractJson =
   | null
@@ -58,6 +59,7 @@ function exportedSchemas(modules: readonly object[]): Schemas {
 }
 export const contractSchemas = exportedSchemas([
   account,
+  analytics,
   models,
   calculations,
   dates,

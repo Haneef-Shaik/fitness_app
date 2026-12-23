@@ -2,7 +2,6 @@
  * The iOS widget on the Mac: the timeline it is given, and the layout the extension runs. No iPhone and no Xcode here,
  * so how WidgetKit draws it is OW-17.
  */
-import { typeScale } from '@/theme/tokens';
 import { iosTimeline, type IosWidgetProps } from '../ios/timeline';
 import type { WidgetSnapshot } from '../snapshot';
 import { NOW, TODAY, USER, ZONE } from './fixtures';
@@ -50,19 +49,37 @@ describe('iosTimeline', () => {
     expect(end?.props.home.kind).toBe('stale');
   });
 
-  // The extension cannot import the theme, so the sizes travel with the words.
-  it('takes every type size from the theme’s scale', () => {
-    const entries = iosTimeline(snapshot, NOW, 'en');
+  // The extension cannot import the theme, so the sizes travel with the words. Each role gets a size of its own
+  // here: a number typed into the timeline, or another role of the same size, cannot pass for the right one.
+  it('takes each type size from its own role in the theme’s scale', () => {
+    const tokens = jest.requireActual<typeof import('@/theme/tokens')>('@/theme/tokens');
+    const roles = Object.keys(tokens.typeScale);
+    const marked = (role: keyof typeof tokens.typeScale) => 200 + roles.indexOf(role);
+    let isolated: typeof iosTimeline = iosTimeline;
+    jest.isolateModules(() => {
+      jest.doMock('@/theme/tokens', () => ({
+        ...tokens,
+        typeScale: Object.fromEntries(
+          Object.entries(tokens.typeScale).map(([role, token], index) => [
+            role,
+            { ...token, fontSize: 200 + index },
+          ]),
+        ),
+      }));
+      isolated =
+        jest.requireActual<typeof import('../ios/timeline')>('../ios/timeline').iosTimeline;
+      jest.dontMock('@/theme/tokens');
+    });
     const sizes = {
-      title: typeScale.titleMedium.fontSize,
-      body: typeScale.bodySmall.fontSize,
-      label: typeScale.labelSmall.fontSize,
-      workout: typeScale.titleMedium.fontSize,
-      lockWorkout: typeScale.titleSmall.fontSize,
-      amount: typeScale.numberSmall.fontSize,
-      lockAmount: typeScale.numberXS.fontSize,
+      title: marked('titleMedium'),
+      body: marked('bodySmall'),
+      label: marked('labelSmall'),
+      workout: marked('titleMedium'),
+      lockWorkout: marked('titleSmall'),
+      amount: marked('numberSmall'),
+      lockAmount: marked('numberXS'),
     };
-    expect(entries.map((entry) => entry.props.sizes)).toEqual([sizes, sizes]);
+    expect(isolated(snapshot, NOW, 'en').map((entry) => entry.props.sizes)).toEqual([sizes, sizes]);
   });
 
   it('has one entry when there is nothing saved or it is already old', () => {
@@ -164,7 +181,7 @@ describe('the iOS layout', () => {
     (family) => {
       const protein = { grams: 42, target: 150, incomplete: true };
       const drawn = sizesDrawn(family, { protein });
-      expect(drawn).toEqual({
+      expect(drawn).toStrictEqual({
         Planned: marked.label,
         'Leg day': marked.workout,
         '3 exercises': marked.body,
@@ -177,7 +194,7 @@ describe('the iOS layout', () => {
   );
 
   it('sets the lock screen’s lines in the sizes it was given', () => {
-    expect(sizesDrawn('accessoryRectangular', { lockDetails: true })).toEqual({
+    expect(sizesDrawn('accessoryRectangular', { lockDetails: true })).toStrictEqual({
       Planned: marked.label,
       'Leg day': marked.lockWorkout,
       '86 g': marked.lockAmount,

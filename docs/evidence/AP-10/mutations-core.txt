@@ -1,0 +1,19 @@
+== read own marked records: CAUGHT Tests:       1 failed, 95 passed, 96 total
+    ● planImport › never reads back a record FitLog wrote, whichever account or install wrote it
+== write imported entries: CAUGHT Tests:       2 failed, 94 passed, 96 total
+    ● planExport › never writes an imported weight back to a health store
+    ● syncWeight › copies both ways once, and a second run does nothing: no loop
+== ignore known external id: CAUGHT Tests:       1 failed, 95 passed, 96 total
+    ● planImport › skips an external id already imported from that source, deleted entries included
+== ignore revoked read: CAUGHT Tests:       2 failed, 94 passed, 96 total
+    ● syncWeight › keeps the other direction going when one is removed
+    ● syncWeight › stops when access is removed, and leaves every entry as it was
+== ignore revoked write: CAUGHT Tests:       1 failed, 95 passed, 96 total
+    ● syncWeight › stops when access is removed, and leaves every entry as it was
+== rewrite same revision: CAUGHT Tests:       4 failed, 92 passed, 96 total
+    ● copies on start, again after a new entry, and again on return without copying twice
+    ● planExport › writes again only after an edit
+    ● syncWeight › copies both ways once, and a second run does nothing: no loop
+    ● syncWeight › runs one sync at a time, so two cannot write the same weight
+== no single flight: CAUGHT Tests:       1 failed, 95 passed, 96 total
+    ● syncWeight › runs one sync at a time, so two cannot write the same weight

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import type { Preferences } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
+import { useKeepAwakePreference } from '@/features/training/logger/use-keep-awake';
 import { formatMeasure, t } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Choice, Header, Screen } from '@/ui';
@@ -56,10 +57,30 @@ export function LoggingPreferencesScreen() {
   return (
     <Screen>
       <Header title={t('setLoggingTitle')} back />
+      <KeepAwakeSetting />
       <RemoteView remote={remote} timeZone={profile.timezone} loadingLabel={t('setLoggingTitle')}>
         {(prefs) => <LoggingForm prefs={prefs} onSaved={remote.replace} />}
       </RemoteView>
     </Screen>
+  );
+}
+
+/** AP-5: a setting of this phone, so it applies at once and works offline, apart from the saved account preferences. */
+function KeepAwakeSetting() {
+  const keepAwake = useKeepAwakePreference();
+  return (
+    <>
+      <SettingsGroup>
+        <SwitchRow
+          icon="bolt"
+          title={t('setKeepAwake')}
+          supporting={t('setKeepAwakeSub')}
+          value={keepAwake.value}
+          onChange={(on) => void keepAwake.save(on)}
+        />
+      </SettingsGroup>
+      {keepAwake.saveFailed && <StatusLine text={t('setKeepAwakeNotSaved')} tone="error" />}
+    </>
   );
 }
 

@@ -1,5 +1,6 @@
 /** K-04 logging preferences: loaded from the server with the 19.3 states, edited as a draft, saved once. */
 import { AccessibilityInfo } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { SettingsFailure } from '../account-api';
@@ -149,7 +150,20 @@ describe('LoggingPreferencesScreen (K-04)', () => {
     mockLoad.mockResolvedValueOnce({});
     await renderKit(<LoggingPreferencesScreen />, { fontScale: 2 });
     await flush();
-    expect(screen.getAllByRole('switch')).toHaveLength(4);
+    expect(screen.getAllByRole('switch')).toHaveLength(5);
     expect(screen.getAllByRole('radio').length).toBeGreaterThanOrEqual(6);
+  });
+});
+
+describe('keep screen awake (AP-5)', () => {
+  it('is off by default, applies at once on this phone, and does not wait for the account preferences', async () => {
+    mockLoad.mockReturnValueOnce(new Promise(() => {}));
+    await renderKit(<LoggingPreferencesScreen />);
+    const row = () => screen.getByRole('switch', { name: /^Keep screen awake/ });
+    expect(row()).not.toBeChecked();
+    await act(async () => fireEvent.press(row()));
+    expect(row()).toBeChecked();
+    expect(jest.mocked(AsyncStorage.setItem)).toHaveBeenCalledWith('fitlog.keepAwake.v1', 'true');
+    expect(mockSave).not.toHaveBeenCalled();
   });
 });

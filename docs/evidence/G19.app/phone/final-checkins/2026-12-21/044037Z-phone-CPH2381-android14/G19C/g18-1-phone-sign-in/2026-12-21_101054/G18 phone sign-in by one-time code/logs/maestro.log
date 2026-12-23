@@ -1,0 +1,853 @@
+10:11:00.362 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Define variables RUNNING
+10:11:00.363 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Define variables COMPLETED
+10:11:00.364 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+10:11:00.762 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+10:11:00.762 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Launch app "${APP_ID}" RUNNING
+10:11:02.613 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission android.permission.CAMERA for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:02.678 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission android.permission.INTERNET for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:02.739 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission android.permission.READ_EXTERNAL_STORAGE for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:02.798 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission android.permission.SYSTEM_ALERT_WINDOW for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:02.858 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission android.permission.VIBRATE for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:02.918 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission android.permission.WRITE_EXTERNAL_STORAGE for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:02.978 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission android.permission.ACCESS_NETWORK_STATE for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:03.038 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission android.permission.RECEIVE_BOOT_COMPLETED for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:03.097 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission android.permission.POST_NOTIFICATIONS for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:03.158 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission android.permission.USE_BIOMETRIC for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:03.213 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission android.permission.USE_FINGERPRINT for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:03.274 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission android.permission.WAKE_LOCK for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:03.352 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.google.android.c2dm.permission.RECEIVE for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:03.415 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.fitlog.app.journeys.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:03.492 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:03.543 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.sec.android.provider.badge.permission.READ for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:03.601 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.sec.android.provider.badge.permission.WRITE for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:03.675 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.htc.launcher.permission.READ_SETTINGS for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:03.740 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.htc.launcher.permission.UPDATE_SHORTCUT for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:03.799 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.sonyericsson.home.permission.BROADCAST_BADGE for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:03.858 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.sonymobile.home.permission.PROVIDER_INSERT_BADGE for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:03.931 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.anddoes.launcher.permission.UPDATE_COUNT for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:03.990 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.majeur.launcher.permission.UPDATE_BADGE for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:04.060 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.huawei.android.launcher.permission.CHANGE_BADGE for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:04.140 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.huawei.android.launcher.permission.READ_SETTINGS for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:04.220 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.huawei.android.launcher.permission.WRITE_SETTINGS for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:04.296 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission android.permission.READ_APP_BADGE for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:04.383 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.oppo.launcher.permission.READ_SETTINGS for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:04.440 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.oppo.launcher.permission.WRITE_SETTINGS for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:04.517 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission me.everything.badger.permission.BADGE_COUNT_READ for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:04.556 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission me.everything.badger.permission.BADGE_COUNT_WRITE for app com.fitlog.app.journeys: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.SecurityException: grantRuntimePermission: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2384)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2412)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermissionInternal(PermissionManagerServiceImpl.java:1383)
+	at com.android.server.pm.permission.PermissionManagerServiceImpl.grantRuntimePermission(PermissionManagerServiceImpl.java:1365)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:573)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:610)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2717)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:301)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6859)
+	at android.os.Binder.shellCommand(Binder.java:1092)
+	at android.os.Binder.onTransact(Binder.java:912)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4357)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6843)
+	at android.os.Binder.execTransactInternal(Binder.java:1392)
+	at android.os.Binder.execTransact(Binder.java:1299)
+
+10:11:04.559 [ INFO] maestro.Maestro.launchApp$lambda$5: Launching app com.fitlog.app.journeys
+10:11:04.560 [ INFO] maestro.Maestro.launchApp$lambda$5: Stopping com.fitlog.app.journeys app during launch
+10:11:04.767 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Launch app "${APP_ID}" COMPLETED
+10:11:04.768 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Wait for animation to end within 3000 ms RUNNING
+10:11:04.770 [ INFO] maestro.Maestro.waitForAnimationToEnd$lambda$53: Waiting for animation to end with timeout 3000
+10:11:04.773 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+10:11:04.773 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+10:11:06.464 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+10:11:06.464 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+10:11:07.630 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+10:11:07.630 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+10:11:07.990 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+10:11:07.990 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+10:11:08.489 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Wait for animation to end within 3000 ms COMPLETED
+10:11:08.489 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run common/dismiss-system-dialog.yaml RUNNING
+10:11:08.493 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+10:11:08.495 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+10:11:08.495 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run flow when "(Pixel Launcher|System UI|Google) isn.t responding" is visible RUNNING
+10:11:15.803 [ INFO] maestro.orchestra.Orchestra.executeSubflowCommands: [Command execution subflow] CommandSkipped: null
+10:11:15.804 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run flow when "(Pixel Launcher|System UI|Google) isn.t responding" is visible SKIPPED
+10:11:15.804 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run flow when "(Pixel Launcher|System UI|Google) isn.t responding" is visible RUNNING
+10:11:16.346 [ INFO] maestro.orchestra.Orchestra.executeSubflowCommands: [Command execution subflow] CommandSkipped: null
+10:11:16.346 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run flow when "(Pixel Launcher|System UI|Google) isn.t responding" is visible SKIPPED
+10:11:16.346 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run flow when ".*Save password.*" is visible RUNNING
+10:11:16.847 [ INFO] maestro.orchestra.Orchestra.executeSubflowCommands: [Command execution subflow] CommandSkipped: null
+10:11:16.847 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run flow when ".*Save password.*" is visible SKIPPED
+10:11:16.847 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run common/dismiss-system-dialog.yaml COMPLETED
+10:11:16.848 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run flow when ${CHOOSE_HINDI} is true RUNNING
+10:11:16.854 [ INFO] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandSkipped: null
+10:11:16.854 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run flow when ${CHOOSE_HINDI} is true SKIPPED
+10:11:16.855 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Scrolling DOWN until "${T_GET_STARTED}" is visible with speed 40, visibility percentage 50%, timeout 60000 ms, with centering disabled RUNNING
+10:11:17.131 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Scrolling try count: 0, DeviceWidth: 1080, DeviceWidth: 2412
+10:11:17.134 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Element bounds: Bounds(x=424, y=1352, width=231, height=60)
+10:11:17.134 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Visibility Percent: 1.0
+10:11:17.144 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Command centerElement: ScrollUntilVisibleCommand(selector=ElementSelector(textRegex=Get started, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), direction=DOWN, scrollDuration=601, visibilityPercentage=50, timeout=60000, waitToSettleTimeoutMs=null, centerElement=false, originalSpeedValue=40, label=null, optional=false).centerElement
+10:11:17.144 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: visibilityPercentageNormalized: 0.0
+10:11:17.145 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Scrolling DOWN until "${T_GET_STARTED}" is visible with speed 40, visibility percentage 50%, timeout 60000 ms, with centering disabled COMPLETED
+10:11:17.145 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot g18-welcome RUNNING
+10:11:17.147 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+10:11:17.147 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+10:11:17.564 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot g18-welcome COMPLETED
+10:11:17.565 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "${T_GET_STARTED}" RUNNING
+10:11:17.804 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=Get started, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[424,1352][655,1412], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.TextView, important-for-accessibility=true, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=424, y=1352, width=231, height=60))
+10:11:18.910 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+10:11:18.913 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (539, 1382) using hierarchy based logic for wait
+10:11:20.222 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+10:11:20.222 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "${T_GET_STARTED}" COMPLETED
+10:11:20.223 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "${T_CREATE_TITLE}" is visible RUNNING
+10:11:20.533 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "${T_CREATE_TITLE}" is visible COMPLETED
+10:11:20.534 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Scrolling DOWN until "${T_METHOD_MOBILE}" is visible with speed 40, visibility percentage 50%, timeout 60000 ms, with centering disabled RUNNING
+10:11:20.817 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Scrolling try count: 0, DeviceWidth: 1080, DeviceWidth: 2412
+10:11:20.817 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Element bounds: Bounds(x=487, y=992, width=211, height=60)
+10:11:20.818 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Visibility Percent: 1.0
+10:11:20.818 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Command centerElement: ScrollUntilVisibleCommand(selector=ElementSelector(textRegex=Use phone, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), direction=DOWN, scrollDuration=601, visibilityPercentage=50, timeout=60000, waitToSettleTimeoutMs=null, centerElement=false, originalSpeedValue=40, label=null, optional=false).centerElement
+10:11:20.818 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: visibilityPercentageNormalized: 0.0
+10:11:20.818 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Scrolling DOWN until "${T_METHOD_MOBILE}" is visible with speed 40, visibility percentage 50%, timeout 60000 ms, with centering disabled COMPLETED
+10:11:20.818 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "${T_METHOD_MOBILE}" RUNNING
+10:11:21.466 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=Use phone, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[487,992][698,1052], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.TextView, important-for-accessibility=true, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=487, y=992, width=211, height=60))
+10:11:22.599 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+10:11:22.600 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (592, 1022) using hierarchy based logic for wait
+10:11:23.960 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+10:11:23.960 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "${T_METHOD_MOBILE}" COMPLETED
+10:11:23.960 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Scrolling DOWN until "${T_METHOD_ONETIME}" is visible with speed 40, visibility percentage 50%, timeout 60000 ms, with centering disabled RUNNING
+10:11:24.288 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Scrolling try count: 0, DeviceWidth: 1080, DeviceWidth: 2412
+10:11:24.288 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Element bounds: Bounds(x=96, y=1436, width=408, height=60)
+10:11:24.288 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Visibility Percent: 1.0
+10:11:24.288 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Command centerElement: ScrollUntilVisibleCommand(selector=ElementSelector(textRegex=Use a one-time code, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), direction=DOWN, scrollDuration=601, visibilityPercentage=50, timeout=60000, waitToSettleTimeoutMs=null, centerElement=false, originalSpeedValue=40, label=null, optional=false).centerElement
+10:11:24.289 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: visibilityPercentageNormalized: 0.0
+10:11:24.289 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Scrolling DOWN until "${T_METHOD_ONETIME}" is visible with speed 40, visibility percentage 50%, timeout 60000 ms, with centering disabled COMPLETED
+10:11:24.289 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "${T_METHOD_ONETIME}" RUNNING
+10:11:25.135 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=Use a one-time code, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[96,1436][504,1496], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.TextView, important-for-accessibility=true, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=96, y=1436, width=408, height=60))
+10:11:26.268 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+10:11:26.269 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (300, 1466) using hierarchy based logic for wait
+10:11:30.152 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+10:11:30.152 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "${T_METHOD_ONETIME}" COMPLETED
+10:11:30.153 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Scrolling DOWN until "${T_MOBILE_LABEL}" is visible with speed 40, visibility percentage 50%, timeout 60000 ms, with centering disabled RUNNING
+10:11:30.419 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Scrolling try count: 0, DeviceWidth: 1080, DeviceWidth: 2412
+10:11:30.419 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Element bounds: Bounds(x=48, y=1766, width=984, height=174)
+10:11:30.419 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Visibility Percent: 1.0
+10:11:30.419 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Command centerElement: ScrollUntilVisibleCommand(selector=ElementSelector(textRegex=Phone number, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), direction=DOWN, scrollDuration=601, visibilityPercentage=50, timeout=60000, waitToSettleTimeoutMs=null, centerElement=false, originalSpeedValue=40, label=null, optional=false).centerElement
+10:11:30.419 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: visibilityPercentageNormalized: 0.0
+10:11:30.419 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Scrolling DOWN until "${T_MOBILE_LABEL}" is visible with speed 40, visibility percentage 50%, timeout 60000 ms, with centering disabled COMPLETED
+10:11:30.420 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "${T_MOBILE_LABEL}" RUNNING
+10:11:30.587 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=, accessibilityText=Phone number, hintText=+91, ignoreBoundsFiltering=false, resource-id=, clickable=true, bounds=[48,1766][1032,1940], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.EditText, important-for-accessibility=true, error=}, children=[], clickable=true, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=48, y=1766, width=984, height=174))
+10:11:31.706 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+10:11:31.707 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (540, 1853) using hierarchy based logic for wait
+10:11:36.360 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+10:11:36.360 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "${T_MOBILE_LABEL}" COMPLETED
+10:11:36.360 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Wait for animation to end within 1500 ms RUNNING
+10:11:36.361 [ INFO] maestro.Maestro.waitForAnimationToEnd$lambda$53: Waiting for animation to end with timeout 1500
+10:11:36.361 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+10:11:36.361 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+10:11:36.616 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+10:11:36.616 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+10:11:37.029 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Wait for animation to end within 1500 ms COMPLETED
+10:11:37.029 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Erase text RUNNING
+10:11:37.030 [ INFO] maestro.Maestro.eraseText$lambda$52: Erasing 50 characters
+10:11:39.698 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Erase text COMPLETED
+10:11:39.698 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Input text ${TEST_PHONE} RUNNING
+10:11:39.704 [ INFO] maestro.Maestro.inputText: Inputting text: <test_phone>
+10:11:48.796 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Input text ${TEST_PHONE} COMPLETED
+10:11:48.796 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Wait for animation to end within 1000 ms RUNNING
+10:11:48.797 [ INFO] maestro.Maestro.waitForAnimationToEnd$lambda$53: Waiting for animation to end with timeout 1000
+10:11:48.797 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+10:11:48.797 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+10:11:49.143 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+10:11:49.143 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+10:11:49.749 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Wait for animation to end within 1000 ms COMPLETED
+10:11:49.750 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run flow when "${TEST_PHONE}|${TEST_PHONE_GROUPED}.*" is not visible RUNNING
+10:11:57.146 [ INFO] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandSkipped: null
+10:11:57.147 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run flow when "${TEST_PHONE}|${TEST_PHONE_GROUPED}.*" is not visible SKIPPED
+10:11:57.147 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Hide Keyboard RUNNING
+10:11:57.149 [ INFO] maestro.Maestro.hideKeyboard$lambda$12: Hiding Keyboard
+10:11:59.027 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Hide Keyboard COMPLETED
+10:11:59.028 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Scrolling DOWN until "${T_SEND_ONETIME}" is visible with speed 40, visibility percentage 50%, timeout 60000 ms, with centering disabled RUNNING
+10:11:59.280 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Scrolling try count: 0, DeviceWidth: 1080, DeviceWidth: 2412
+10:11:59.281 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Element bounds: Bounds(x=381, y=1698, width=317, height=60)
+10:11:59.281 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Visibility Percent: 1.0
+10:11:59.281 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Command centerElement: ScrollUntilVisibleCommand(selector=ElementSelector(textRegex=Send me a code, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), direction=DOWN, scrollDuration=601, visibilityPercentage=50, timeout=60000, waitToSettleTimeoutMs=null, centerElement=false, originalSpeedValue=40, label=null, optional=false).centerElement
+10:11:59.281 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: visibilityPercentageNormalized: 0.0
+10:11:59.281 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Scrolling DOWN until "${T_SEND_ONETIME}" is visible with speed 40, visibility percentage 50%, timeout 60000 ms, with centering disabled COMPLETED
+10:11:59.281 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "${T_SEND_ONETIME}" RUNNING
+10:11:59.572 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=Send me a code, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[381,1698][698,1758], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.TextView, important-for-accessibility=true, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=381, y=1698, width=317, height=60))
+10:12:00.664 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+10:12:00.665 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (539, 1728) using hierarchy based logic for wait
+10:12:02.079 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+10:12:02.080 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "${T_SEND_ONETIME}" COMPLETED
+10:12:02.080 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "${T_ENTER_ONETIME}" is visible RUNNING
+10:12:02.271 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "${T_ENTER_ONETIME}" is visible COMPLETED
+10:12:02.272 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Scrolling DOWN until "${T_ONETIME_LABEL}" is visible with speed 40, visibility percentage 50%, timeout 60000 ms, with centering disabled RUNNING
+10:12:02.477 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Scrolling try count: 0, DeviceWidth: 1080, DeviceWidth: 2412
+10:12:02.477 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Element bounds: Bounds(x=48, y=1010, width=984, height=171)
+10:12:02.477 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Visibility Percent: 1.0
+10:12:02.477 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Command centerElement: ScrollUntilVisibleCommand(selector=ElementSelector(textRegex=Code, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), direction=DOWN, scrollDuration=601, visibilityPercentage=50, timeout=60000, waitToSettleTimeoutMs=null, centerElement=false, originalSpeedValue=40, label=null, optional=false).centerElement
+10:12:02.477 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: visibilityPercentageNormalized: 0.0
+10:12:02.477 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Scrolling DOWN until "${T_ONETIME_LABEL}" is visible with speed 40, visibility percentage 50%, timeout 60000 ms, with centering disabled COMPLETED
+10:12:02.477 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "${T_ONETIME_LABEL}" RUNNING
+10:12:03.502 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=, accessibilityText=Code, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=true, bounds=[48,1010][1032,1181], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.EditText, important-for-accessibility=true, error=}, children=[], clickable=true, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=48, y=1010, width=984, height=171))
+10:12:04.423 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+10:12:04.424 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (540, 1095) using hierarchy based logic for wait
+10:12:15.838 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+10:12:15.838 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "${T_ONETIME_LABEL}" COMPLETED
+10:12:15.838 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Wait for animation to end within 1500 ms RUNNING
+10:12:15.839 [ INFO] maestro.Maestro.waitForAnimationToEnd$lambda$53: Waiting for animation to end with timeout 1500
+10:12:15.839 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+10:12:15.839 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+10:12:16.178 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+10:12:16.178 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+10:12:16.635 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Wait for animation to end within 1500 ms COMPLETED
+10:12:16.635 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Erase text RUNNING
+10:12:16.635 [ INFO] maestro.Maestro.eraseText$lambda$52: Erasing 50 characters
+10:12:20.515 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Erase text COMPLETED
+10:12:20.515 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Input text ${OTP_CODE} RUNNING
+10:12:20.519 [ INFO] maestro.Maestro.inputText: Inputting text: <otp_code>
+10:12:32.988 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Input text ${OTP_CODE} COMPLETED
+10:12:32.988 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Wait for animation to end within 1000 ms RUNNING
+10:12:32.989 [ INFO] maestro.Maestro.waitForAnimationToEnd$lambda$53: Waiting for animation to end with timeout 1000
+10:12:32.989 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+10:12:32.989 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+10:12:33.380 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+10:12:33.380 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+10:12:33.842 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Wait for animation to end within 1000 ms COMPLETED
+10:12:33.842 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Hide Keyboard RUNNING
+10:12:33.842 [ INFO] maestro.Maestro.hideKeyboard$lambda$12: Hiding Keyboard
+10:12:36.791 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Hide Keyboard COMPLETED
+10:12:36.791 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Scrolling DOWN until "${T_VERIFY}" is visible with speed 40, visibility percentage 50%, timeout 60000 ms, with centering disabled RUNNING
+10:12:38.075 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Scrolling try count: 0, DeviceWidth: 1080, DeviceWidth: 2412
+10:12:38.076 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Element bounds: Bounds(x=481, y=1310, width=118, height=60)
+10:12:38.076 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Visibility Percent: 1.0
+10:12:38.076 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Command centerElement: ScrollUntilVisibleCommand(selector=ElementSelector(textRegex=Verify, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), direction=DOWN, scrollDuration=601, visibilityPercentage=50, timeout=60000, waitToSettleTimeoutMs=null, centerElement=false, originalSpeedValue=40, label=null, optional=false).centerElement
+10:12:38.076 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: visibilityPercentageNormalized: 0.0
+10:12:38.076 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Scrolling DOWN until "${T_VERIFY}" is visible with speed 40, visibility percentage 50%, timeout 60000 ms, with centering disabled COMPLETED
+10:12:38.076 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "${T_VERIFY}" RUNNING
+10:12:38.663 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=Verify, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[481,1310][599,1370], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.TextView, important-for-accessibility=true, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=481, y=1310, width=118, height=60))
+10:12:42.768 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+10:12:42.769 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (540, 1340) using hierarchy based logic for wait
+10:12:45.294 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+10:12:45.295 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "${T_VERIFY}" COMPLETED
+10:12:45.295 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "${T_HAVE_INVITE}" is visible RUNNING
+10:12:45.504 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "${T_HAVE_INVITE}" is visible COMPLETED
+10:12:45.504 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run common/dismiss-system-dialog.yaml RUNNING
+10:12:45.507 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+10:12:45.508 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+10:12:45.509 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run flow when "(Pixel Launcher|System UI|Google) isn.t responding" is visible RUNNING
+10:12:52.663 [ INFO] maestro.orchestra.Orchestra.executeSubflowCommands: [Command execution subflow] CommandSkipped: null
+10:12:52.663 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run flow when "(Pixel Launcher|System UI|Google) isn.t responding" is visible SKIPPED
+10:12:52.663 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run flow when "(Pixel Launcher|System UI|Google) isn.t responding" is visible RUNNING
+10:12:53.062 [ INFO] maestro.orchestra.Orchestra.executeSubflowCommands: [Command execution subflow] CommandSkipped: null
+10:12:53.062 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run flow when "(Pixel Launcher|System UI|Google) isn.t responding" is visible SKIPPED
+10:12:53.063 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run flow when ".*Save password.*" is visible RUNNING
+10:12:53.526 [ INFO] maestro.orchestra.Orchestra.executeSubflowCommands: [Command execution subflow] CommandSkipped: null
+10:12:53.527 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run flow when ".*Save password.*" is visible SKIPPED
+10:12:53.527 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run common/dismiss-system-dialog.yaml COMPLETED
+10:12:53.527 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot g18-setup-step-offers-invite RUNNING
+10:12:53.528 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+10:12:53.528 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+10:12:53.802 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot g18-setup-step-offers-invite COMPLETED

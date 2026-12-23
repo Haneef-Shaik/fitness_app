@@ -1,0 +1,69 @@
+{
+  "startedAt": "2026-12-21T04:08:52.883Z",
+  "finishedAt": "2026-12-21T04:26:28.659Z",
+  "device": {
+    "kind": "phone",
+    "model": "CPH2381",
+    "brand": "OnePlus",
+    "android": "14",
+    "sdk": 34,
+    "abi": "arm64-v8a",
+    "ramGb": 5.3
+  },
+  "build": {
+    "bytes": 67913117,
+    "sha256": "3713442ea46f566ff534add851fc9b8cf8cf3bb3c9b09aead0abb4e0ac28e726",
+    "commit": "7e227dc30d5a9cae0cd24181f03149e617b5e08d",
+    "dirty": false,
+    "abi": "arm64-v8a",
+    "applicationId": "com.fitlog.app.journeys",
+    "variant": "release",
+    "apiUrl": "http://127.0.0.1:65131",
+    "fontScale": null,
+    "startupTrace": true,
+    "gymPilot": true,
+    "checkinProbe": true
+  },
+  "network": {
+    "name": "reference",
+    "downKbps": 1024,
+    "upKbps": 256,
+    "rttMs": 300
+  },
+  "broken": null,
+  "exitCode": 1,
+  "journeys": [
+    {
+      "id": "G19T",
+      "title": "NF-03 and NF-04: scan to durable result and the cold start to the cached gym card, on the phone",
+      "flows": [
+        {
+          "flow": "g18-1-phone-sign-in.yaml",
+          "status": 0,
+          "ms": 160521
+        },
+        {
+          "flow": "g18-2-join.yaml",
+          "status": 0,
+          "ms": 62792
+        },
+        {
+          "flow": "g19-1-card.yaml",
+          "status": 0,
+          "ms": 9945
+        }
+      ],
+      "ms": 1048010,
+      "problems": [
+        "g19-timing: cold start to the card p95 is 8067 ms, the budget is under 3500 ms",
+        "g19-timing: 5 check-in run(s) gave no timing",
+        "g19-timing: only 5 sample(s): at least 30 are evidence"
+      ],
+      "passed": false
+    }
+  ],
+  "passed": [],
+  "failed": [
+    "G19T"
+  ]
+}

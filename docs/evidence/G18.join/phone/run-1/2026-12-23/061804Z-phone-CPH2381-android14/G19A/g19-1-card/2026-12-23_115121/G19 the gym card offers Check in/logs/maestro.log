@@ -1,0 +1,19 @@
+11:51:28.300 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Define variables RUNNING
+11:51:28.301 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Define variables COMPLETED
+11:51:28.302 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+11:51:28.563 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+11:51:28.564 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "${GYM_NAME}" is visible RUNNING
+11:51:29.190 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "${GYM_NAME}" is visible COMPLETED
+11:51:29.190 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "${T_CARD_CHECKIN}" is visible RUNNING
+11:51:29.572 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "${T_CARD_CHECKIN}" is visible COMPLETED
+11:51:29.573 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Wait for animation to end within 3000 ms RUNNING
+11:51:29.574 [ INFO] maestro.Maestro.waitForAnimationToEnd$lambda$53: Waiting for animation to end with timeout 3000
+11:51:29.574 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+11:51:29.574 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+11:51:30.033 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+11:51:30.033 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+11:51:30.522 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Wait for animation to end within 3000 ms COMPLETED
+11:51:30.522 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot g19-n01-card-check-in RUNNING
+11:51:30.523 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+11:51:30.523 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+11:51:30.853 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot g19-n01-card-check-in COMPLETED

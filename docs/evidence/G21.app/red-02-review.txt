@@ -1,0 +1,26 @@
+  ● AC26 end to end: v1 offered, the template moves to v2, accepted twice, one v1 copy, the gym sees Accepted only
+  ● O-23 templates › archives only after confirming, says accepted copies stay, and can restore
+  ● O-23 templates › lists each template with its version and size, and opens create, edit, offer and offers
+  ● O-23 templates › moves a template by its position
+  ● O-23 templates › says so when there is no template yet
+  ● O-23 templates › shows a failed read as an error with a retry, never an empty list
+  ● O-24a a new offer › asks which template when none was given
+  ● O-24a a new offer › keeps the choice when the send gets no answer, and a retry is the same offer and command
+  ● O-24a a new offer › previews the programme, the gym and the member, then sends exactly the chosen version
+  ● O-24a a new offer › says why Sunil Rao cannot be offered, with no send button
+  ● O-24a a new offer › says why Young Member cannot be offered, with no send button
+  ● O-24a a new offer › searches the register, and front desk reads nothing
+  ● O-24a a new offer › sends nothing when the signed-in account has changed
+  ● review fixes: what a lost answer, a conflict or a back press must not lose › a new template that was saved but edited after a lost answer offers the saved version
+  ● review fixes: what a lost answer, a conflict or a back press must not lose › a send whose answer was lost is replayed as the same single offer
+  ● review fixes: what a lost answer, a conflict or a back press must not lose › an archive whose answer was lost does not swallow a later archive
+  ● review fixes: what a lost answer, a conflict or a back press must not lose › archives from the editor, and changes a prescription in a day
+  ● review fixes: what a lost answer, a conflict or a back press must not lose › back from a day closes the day and keeps the edit
+  ● review fixes: what a lost answer, a conflict or a back press must not lose › drops a list already on screen when the next read is refused
+  ● review fixes: what a lost answer, a conflict or a back press must not lose › keeps what is typed while a save is still going
+  ● review fixes: what a lost answer, a conflict or a back press must not lose › leaving with unsaved edits asks first; keeping them stays, discarding leaves
+  ● review fixes: what a lost answer, a conflict or a back press must not lose › moves past an archived template to the shown neighbour
+  ● review fixes: what a lost answer, a conflict or a back press must not lose › shows the day notes the member will get
+  ● staff reads are parsed against the contract › templates
+  ● what a refusal or a new capture gap takes away (G20.app follow-ups) › drops the loaded lists after a refusal PT404, so a retry never redraws old names or contact buttons
+Tests:       25 failed, 1079 passed, 1104 total

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="7" failures="0">
+  <testcase name="AC08 A member checks in with the poster and the gym holds one unverified self check-in" classname="journeys" time="249.5" />
+  <testcase name="AC07 An invited adult asks by email, is confirmed and reaches the right gym card (English)" classname="journeys" time="239.7" />
+  <testcase name="AC07 An invited adult asks by email, is confirmed and reaches the right gym card (Hindi)" classname="journeys" time="204.2" />
+  <testcase name="AC07 An adult with a verified phone joins directly and reaches the right gym card" classname="journeys" time="193.0" />
+  <testcase name="AC07 A declined invite leaves a working personal app and no link" classname="journeys" time="168.2" />
+  <testcase name="AC07 A minor who asks is refused and nothing is linked" classname="journeys" time="166.6" />
+  <testcase name="AC07 AC23 The owner signs in by email and confirms a join request with the member’s code" classname="journeys" time="223.8" />
+</testsuite>

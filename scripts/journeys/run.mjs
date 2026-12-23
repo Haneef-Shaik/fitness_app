@@ -52,7 +52,7 @@ import { readServer } from './verify-server.mjs';
 // Exit 0 only when every requested journey passed; 1 when any failed; 2 for a usage or setup error.
 
 const USAGE = `usage: pnpm journeys --serial <serial> (--build | --apk <path>) [--abi arm64-v8a|x86_64]
-  [--only AC01,AC14] [--network reference|none|direct (CS only)] [--results <dir>] [--stack-dir <running replay dir>]
+  [--only AC01,AC14] [--network reference|none|direct (CS and G19T only)] [--results <dir>] [--stack-dir <running replay dir>]
   [--keep-stack] [--keep-app] [--break ui|server] [--font-scale 1..3 (a build with this text size, with --build)]
   [--gym-pilot (a build with the gym pilot on, with --build)]`;
 const FLOWS = join(REPO_ROOT, 'journeys/flows');
@@ -102,8 +102,10 @@ export function parseOptions(argv) {
       `--network must be one of ${[...Object.keys(NETWORK_PROFILES), DIRECT].join(', ')}`,
     );
   const journeys = selectJourneys(values.only);
-  if (values.network === DIRECT && !(journeys.length === 1 && journeys[0] === 'CS'))
-    throw new Error('--network direct has no proxy to inject faults, so only --only CS may use it');
+  if (values.network === DIRECT && !(journeys.length === 1 && ['CS', 'G19T'].includes(journeys[0])))
+    throw new Error(
+      '--network direct has no proxy to inject faults, so only --only CS or --only G19T (timing runs) may use it',
+    );
   if (values['font-scale'] && !values.build)
     throw new Error('--font-scale is baked into a build, so it needs --build');
   if (values['gym-pilot'] && !values.build)
@@ -314,11 +316,19 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
       process.stdout.write(`    server: ${problem}\n`);
       return result({ problems: [problem] });
     }
+    // The check-in timing journey (G19.app) types a poster text into the probe field only a --checkin-probe build has.
+    if (journey.needsCheckinProbe && apk?.checkinProbe !== true) {
+      const problem = `${id} needs a journey build made with --checkin-probe (this one has ${apk?.checkinProbe === false ? 'none' : 'no record of it'})`;
+      process.stdout.write(`    server: ${problem}\n`);
+      return result({ problems: [problem] });
+    }
     const account = await deps.seed(keys, id);
     // What `prepare` returns as `flowEnv` (the dates and ids it seeded) reaches the flows as Maestro `-e NAME=value`.
     const prepared = journey.prepare
       ? await (deps.prepare ?? journey.prepare)({ keys, account })
       : null;
+    // A step module reads what the journey seeded (G19.app: the gym id its timing runs open the card of).
+    moduleState.prepared = prepared;
     const configText = deps.readConfig ? deps.readConfig() : '';
     // The test phone reaches the flows as TEST_PHONE (from the config, never from a file in the repository).
     const flowEnv = { ...testPhoneEnv(configText), ...prepared?.flowEnv };
@@ -404,6 +414,7 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
           const { problems: found = [], ...rest } = await mod.run({
             ...{ serial: options.serial, dir, account, keys, state: moduleState },
             ...{ args: step.args ?? {}, stackDir: options['stack-dir'] },
+            ...{ proxy, network: options.network },
           });
           modules.push({ name: step.module, ...rest });
           stepProblems.push(...found.map((p) => `${step.module}: ${p}`));

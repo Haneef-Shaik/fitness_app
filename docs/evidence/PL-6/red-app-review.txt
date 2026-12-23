@@ -1,0 +1,3 @@
+    ✕ unregisters the phone itself as well as the account’s record, even when the server cannot be reached (1 ms)
+    ✕ the app’s sign-out releases the phone
+Tests:       2 failed, 26 passed, 28 total

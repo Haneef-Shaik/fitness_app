@@ -1,0 +1,36 @@
+11:59:10.153 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Define variables RUNNING
+11:59:10.154 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Define variables COMPLETED
+11:59:10.155 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+11:59:10.426 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+11:59:10.426 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Scrolling DOWN until "${T_WAIT_CHECK}" is visible with speed 40, visibility percentage 50%, timeout 60000 ms, with centering disabled RUNNING
+11:59:10.836 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Scrolling try count: 0, DeviceWidth: 1080, DeviceWidth: 2412
+11:59:10.931 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Element bounds: Bounds(x=451, y=1640, width=177, height=72)
+11:59:10.932 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Visibility Percent: 1.0
+11:59:10.941 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Command centerElement: ScrollUntilVisibleCommand(selector=ElementSelector(textRegex=दोबारा देखें, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), direction=DOWN, scrollDuration=601, visibilityPercentage=50, timeout=60000, waitToSettleTimeoutMs=null, centerElement=false, originalSpeedValue=40, label=null, optional=false).centerElement
+11:59:10.941 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: visibilityPercentageNormalized: 0.0
+11:59:10.946 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Scrolling DOWN until "${T_WAIT_CHECK}" is visible with speed 40, visibility percentage 50%, timeout 60000 ms, with centering disabled COMPLETED
+11:59:10.947 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "${T_WAIT_CHECK}" RUNNING
+11:59:11.222 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=दोबारा देखें, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[451,1640][628,1712], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.TextView, important-for-accessibility=true, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=451, y=1640, width=177, height=72))
+11:59:12.265 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+11:59:12.269 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (539, 1676) using hierarchy based logic for wait
+11:59:13.938 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+11:59:13.938 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "${T_WAIT_CHECK}" COMPLETED
+11:59:13.939 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "${T_DONE_TITLE}" is visible RUNNING
+11:59:14.189 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "${T_DONE_TITLE}" is visible COMPLETED
+11:59:14.189 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot g18j-confirmed RUNNING
+11:59:14.190 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+11:59:14.190 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+11:59:14.575 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot g18j-confirmed COMPLETED
+11:59:14.575 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Scrolling DOWN until "${T_OPEN_CARD}" is visible with speed 40, visibility percentage 50%, timeout 60000 ms, with centering disabled RUNNING
+11:59:14.814 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Scrolling try count: 0, DeviceWidth: 1080, DeviceWidth: 2412
+11:59:14.814 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Element bounds: Bounds(x=382, y=1232, width=316, height=72)
+11:59:14.814 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Visibility Percent: 1.0
+11:59:14.814 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Command centerElement: ScrollUntilVisibleCommand(selector=ElementSelector(textRegex=मेरा जिम कार्ड खोलें, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), direction=DOWN, scrollDuration=601, visibilityPercentage=50, timeout=60000, waitToSettleTimeoutMs=null, centerElement=false, originalSpeedValue=40, label=null, optional=false).centerElement
+11:59:14.814 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: visibilityPercentageNormalized: 0.0
+11:59:14.814 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Scrolling DOWN until "${T_OPEN_CARD}" is visible with speed 40, visibility percentage 50%, timeout 60000 ms, with centering disabled COMPLETED
+11:59:14.814 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "${T_OPEN_CARD}" RUNNING
+11:59:15.020 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=मेरा जिम कार्ड खोलें, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[382,1232][698,1304], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.TextView, important-for-accessibility=true, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=382, y=1232, width=316, height=72))
+11:59:16.039 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+11:59:16.040 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (540, 1268) using hierarchy based logic for wait
+11:59:17.185 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+11:59:17.185 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "${T_OPEN_CARD}" COMPLETED

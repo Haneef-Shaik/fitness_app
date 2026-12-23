@@ -1,0 +1,14 @@
+{
+  "actions": [],
+  "keyboard": [],
+  "coldStarts": [],
+  "screens": [],
+  "contrasts": [],
+  "steady": [],
+  "modules": [
+    {
+      "name": "pause",
+      "waitedMs": 15000
+    }
+  ]
+}

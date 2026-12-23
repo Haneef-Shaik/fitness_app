@@ -141,6 +141,9 @@ export const ROUTES: readonly RouteRule[] = [
   staff('/gym/[gymId]/members', 'member.edit'),
   staff('/gym/[gymId]/money', 'receipt.view'),
   staff('/gym/[gymId]/visits', 'visit.view'),
+  // G19.app: marking a visit from the downloaded list, and O-13, the device-file import.
+  staff('/gym/[gymId]/mark-visit', 'visit.mark'),
+  staff('/gym/[gymId]/device-visits', 'visit.import'),
   staff('/gym/[gymId]/more'),
   staff('/gym/[gymId]/plans', 'plan.manage'),
   {
@@ -160,14 +163,31 @@ export const ROUTES: readonly RouteRule[] = [
   staff('/gym/[gymId]/export', 'export.all'),
   staff('/gym/[gymId]/coverage', 'gym.settings'),
   staff('/gym/[gymId]/requests', 'membership.approve'),
+  // G18.join: owner and manager confirm accounts that have no verified phone (the same pair that approves requests).
+  staff('/gym/[gymId]/join-requests', 'membership.approve'),
   // Front desk prepares a renewal request here; it never issues one (PRD 9, AC43).
   staff('/gym/[gymId]/request', 'membership.request'),
   staff('/gym/[gymId]/renew', 'membership.renew'),
   staff('/gym/[gymId]/correction', 'charge.reverse'),
   staff('/gym/[gymId]/reconcile', 'payment.record'),
+  // G20.app: O-14, today's calls and follow-up outcomes.
+  staff('/gym/[gymId]/calls', 'retention.follow_up'),
+  // G21.app: O-23 and O-24, gym programme templates and offers (owner and manager), and N-06, the linked member's own offer.
+  staff('/gym/[gymId]/programmes', 'programme.offer'),
+  staff('/gym/[gymId]/programme-template', 'programme.offer'),
+  staff('/gym/[gymId]/programme-offers', 'programme.offer'),
+  staff('/gym/[gymId]/programme-offer', 'programme.offer'),
+  { pattern: '/gym/[gymId]/offer', scope: 'gym-linked' },
   { pattern: '/gym/[gymId]/card', scope: 'gym-linked' },
   // G18.app: N-05, a linked member's own gym permissions. Never a staff route, and it names no staff action.
   { pattern: '/gym/[gymId]/permissions', scope: 'gym-linked' },
+  // G19.app: N-02 and N-03, a linked member's own check-in. It names no staff action.
+  { pattern: '/gym/[gymId]/checkin', scope: 'gym-linked' },
+  // G22.app: N-07 and N-08, a linked member's own challenge, streak and referral code; O-18 and referrals for staff.
+  { pattern: '/gym/[gymId]/challenge', scope: 'gym-linked' },
+  { pattern: '/gym/[gymId]/refer', scope: 'gym-linked' },
+  staff('/gym/[gymId]/challenges', 'challenge.setup'),
+  staff('/gym/[gymId]/referrals', 'member.edit'),
   either('/gym/[gymId]/member'),
   either('/gym/[gymId]/receipt'),
   either('/gym/[gymId]/freezes'),

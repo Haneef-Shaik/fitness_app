@@ -1,0 +1,40 @@
+{
+  "fallback": "Member",
+  "cases": [
+    { "name": "Priya Sharma", "alias": null, "expected": "Priya S." },
+    { "name": "  Priya   Kumari   Sharma ", "alias": null, "expected": "Priya S." },
+    { "name": "Priya", "alias": null, "expected": "Priya" },
+    { "name": "प्रिया शर्मा", "alias": null, "expected": "प्रिया श." },
+    { "name": "Priya Sharma", "alias": "Night Owl", "expected": "Night Owl" },
+    { "name": "Priya Sharma", "alias": "  Night   Owl ", "expected": "Night Owl" },
+    { "name": "9876543210", "alias": null, "expected": "Member" },
+    { "name": "Priya 9876543210", "alias": null, "expected": "Member" },
+    { "name": "priya@example.invalid", "alias": null, "expected": "Member" },
+    { "name": "www.spam.invalid Offer", "alias": null, "expected": "Member" },
+    { "name": "प्रिया ९८७६", "alias": null, "expected": "Member" },
+    { "name": "Priya Sharma", "alias": "call 9876543210", "expected": "Priya S." },
+    { "name": "Priya Sharma", "alias": "a@b", "expected": "Priya S." },
+    { "name": "A. K. Sharma", "alias": null, "expected": "A. S." },
+    { "name": "spam.invalid offers", "alias": null, "expected": "Member" },
+    { "name": "Priya\u00a0Sharma", "alias": null, "expected": "Member" },
+    { "name": "\u09ef\u09ee\u09ed\u09ec Das", "alias": null, "expected": "Member" },
+    { "name": "Priya \u09ef\u09ee", "alias": null, "expected": "Member" },
+    { "name": "Priya\u061c Sharma", "alias": null, "expected": "Member" },
+    { "name": "Priya\u202e Sharma", "alias": null, "expected": "Member" },
+    { "name": "Priya\nSharma", "alias": null, "expected": "Member" }
+  ],
+  "aliases": [
+    { "alias": "Night Owl", "valid": true },
+    { "alias": "O'Neil-K", "valid": true },
+    { "alias": "प्रिया", "valid": true },
+    { "alias": "Jo", "valid": true },
+    { "alias": "A", "valid": false },
+    { "alias": "abcdefghijklmnopqrstuvwxy", "valid": false },
+    { "alias": "Owl7", "valid": false },
+    { "alias": "Owl ७", "valid": false },
+    { "alias": "a@b", "valid": false },
+    { "alias": "see.this", "valid": false },
+    { "alias": "Owl\n two", "valid": false },
+    { "alias": "-Owl", "valid": false }
+  ]
+}

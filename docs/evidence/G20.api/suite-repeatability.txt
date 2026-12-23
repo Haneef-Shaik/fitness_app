@@ -1,0 +1,6 @@
+pass 1 renewals exit 0 ok=31 notok=0
+pass 1 retention exit 0 ok=27 notok=0
+pass 1 retention-privacy exit 0 ok=8 notok=0
+pass 2 renewals exit 0 ok=31 notok=0
+pass 2 retention exit 0 ok=27 notok=0
+pass 2 retention-privacy exit 0 ok=8 notok=0

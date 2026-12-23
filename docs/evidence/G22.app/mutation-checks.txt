@@ -1,0 +1,97 @@
+CAUGHT: gym-name switch ignored (src/features/gym/challenges/ShareCardSheet.tsx)
+  Tests:       6 failed, 20 passed, 26 total
+  ● share card › drops the gym’s colour with its name (dark)
+CAUGHT: member-name switch ignored (src/features/gym/challenges/ShareCardSheet.tsx)
+  Tests:       2 failed, 24 passed, 26 total
+  ● share card › carries no member name unless the member chooses it, and only the masked one
+CAUGHT: member name on by default (src/features/gym/challenges/ShareCardSheet.tsx)
+  Tests:       3 failed, 23 passed, 26 total
+  ● share card › carries no member name unless the member chooses it, and only the masked one
+CAUGHT: gym name kept in the drawing when omitted (src/features/gym/challenges/ShareCardArt.tsx)
+  Tests:       3 failed, 23 passed, 26 total
+  ● share card › leaves the gym name off a streak card too
+CAUGHT: picture left on the phone (src/features/gym/challenges/share-card.ts)
+  Tests:       3 failed, 23 passed, 26 total
+  ● share card › carries the gym name by default (en)
+CAUGHT: leaving keeps the last answer on screen (src/features/gym/challenges/MemberChallengeScreen.tsx)
+  Tests:       2 failed, 41 passed, 43 total
+  ● N-07 after the challenge closed under me › reads again and takes Join away
+CAUGHT: board shown without opting in (src/features/gym/challenges/ChallengePanel.tsx)
+  Tests:       12 failed, 31 passed, 43 total
+  ● N-07 after the challenge closed under me › reads again and takes Join away
+CAUGHT: leave without confirming (src/features/gym/challenges/ChallengePanel.tsx)
+  Tests:       2 failed, 41 passed, 43 total
+  ● N-07 edges › stays in when leaving is cancelled
+CAUGHT: command id not reused after no answer (src/features/gym/challenges/use-command.ts)
+  Tests:       1 failed, 42 passed, 43 total
+  ● N-07 opting in and out › repeats a command with the same id after no answer, and a new id after a refusal
+CAUGHT: nickname not validated (src/features/gym/challenges/JoinSheet.tsx)
+  Tests:       1 failed, 42 passed, 43 total
+  ● N-07 opting in and out › refuses a nickname that is a number or an address before sending anything
+CAUGHT: every step in the accent (src/features/gym/challenges/Podium.tsx)
+  Tests:       2 failed, 41 passed, 43 total
+  ● N-07 podium › draws only You in the accent (dark)
+CAUGHT: end date shown inclusive (src/features/gym/challenges/challenge-view.ts)
+  Tests:       1 failed, 42 passed, 43 total
+  ● N-07 dates › shows the last day of an end-exclusive challenge
+CAUGHT: end date sent inclusive (src/features/gym/challenges/NewChallengeForm.tsx)
+  Tests:       2 failed, 19 passed, 21 total
+  ● O-18 edges › accepts exactly 92 days
+CAUGHT: target not bounded by the days (src/features/gym/challenges/NewChallengeForm.tsx)
+  Tests:       2 failed, 19 passed, 21 total
+  ● O-18 edges › takes this month from the gym’s date, past its midnight
+CAUGHT: front desk asks for the referral list (src/features/gym/referrals/StaffReferralsScreen.tsx)
+  Tests:       1 failed, 25 passed, 26 total
+  ● staff referrals › gives the front desk the record form and never asks for the list
+CAUGHT: any text accepted as a code (src/features/gym/referrals/referral-code.ts)
+  Tests:       2 failed, 24 passed, 26 total
+  ● referral recording and failures › refuses a badly shaped code when moving a referral
+CAUGHT: set-up route open to front desk (src/shell/routes.ts)
+  Tests:       3 failed, 110 passed, 113 total
+  ● G22 routes › /challenges opens for the roles the matrix names
+CAUGHT: referrals route closed to front desk (src/shell/routes.ts)
+  Tests:       3 failed, 110 passed, 113 total
+  ● G22 routes › /referrals opens for the roles the matrix names
+CAUGHT: member screen open to any account (src/shell/routes.ts)
+  Tests:       1 failed, 112 passed, 113 total
+  ● G22 routes › /refer is a linked member’s own screen only
+CAUGHT: card rows drawn without gym access (src/features/gym/GymCardScreen.tsx)
+  Tests:       1 failed, 29 passed, 30 total
+  ● what needs a connection, on the kept card › says receipts and freezes need a connection, and a receipt row opens nothing
+CAUGHT: a stale screen is not read again (src/features/gym/challenges/use-command.ts)
+  Tests:       2 failed, 41 passed, 43 total
+  ● N-07 after the challenge closed under me › reads again and takes Join away
+CAUGHT: a new referral id on every try (src/features/gym/referrals/RecordReferral.tsx)
+  Tests:       1 failed, 25 passed, 26 total
+  ● referral recording and failures › keeps one referral id for one ask, and takes another for the next code
+CAUGHT: one referral id for every ask (src/features/gym/referrals/RecordReferral.tsx)
+  Tests:       1 failed, 25 passed, 26 total
+  ● referral recording and failures › keeps one referral id for one ask, and takes another for the next code
+CAUGHT: void without the second press (src/features/gym/referrals/CorrectReferralSheet.tsx)
+  Tests:       2 failed, 24 passed, 26 total
+  ● referral recording and failures › reads the list again when a referral turns out to be voided already
+CAUGHT: stepped podium kept at large text (src/features/gym/challenges/Podium.tsx)
+  Tests:       1 failed, 42 passed, 43 total
+  ● N-07 edges › lists every place as a row at large text, with no stepped podium
+CAUGHT: upcoming challenge opened first (src/features/gym/challenges/challenge-view.ts)
+  Tests:       1 failed, 42 passed, 43 total
+  ● N-07 edges › opens the challenge running now, not the next one
+CAUGHT: UTC date instead of the gym date (src/features/gym/challenges/MemberChallengeScreen.tsx)
+  Tests:       1 failed, 42 passed, 43 total
+  ● N-07 edges › counts the days left from the gym’s date, past its midnight
+CAUGHT: gym colour kept after opting out (src/features/gym/challenges/ShareCardArt.tsx)
+  Tests:       2 failed, 24 passed, 26 total
+  ● share card › drops the gym’s colour with its name (dark)
+CAUGHT: cut between a letter and its sign (src/features/gym/challenges/share-card.ts)
+  Tests:       1 failed, 25 passed, 26 total
+  ● cutting a Hindi name › never separates a letter from its vowel sign or splits a conjunct
+CAUGHT: picture removed before the sheet returns (src/features/gym/challenges/share-card.ts)
+  Tests:       1 failed, 25 passed, 26 total
+  ● share card › removes the picture only after the share sheet returns, also when it fails
+CAUGHT: plural words used for one (src/features/gym/challenges/challenge-view.ts)
+  Tests:       3 failed, 23 passed, 26 total
+  ● the exported card at a count of one (en) › says one visit day, not days
+CAUGHT: closed challenge left joinable (src/features/gym/challenges/challenge-view.ts)
+  Tests:       1 failed, 42 passed, 43 total
+  ● N-07 after the challenge closed under me › reads again and takes Join away
+ALL CAUGHT

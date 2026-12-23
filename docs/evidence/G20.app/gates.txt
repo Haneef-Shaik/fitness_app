@@ -1,0 +1,19 @@
+G20.app gate results (result lines only)
+
+pnpm check, at c7c6bcbd: exit 0
+  Coverage ratchet verified (mobile floors 88/84/82/89, domain 95/92/95; unchanged)
+  Formatting verified: the 29 touched JavaScript and TypeScript files match Prettier 3.6.2 (base main@ae7fc9c7507e)
+  Domain tests: 326 pass, 0 fail
+  Mobile Jest: 308 suites passed, 5529 tests passed
+  Mobile coverage: statements 89.97, branches 86.35, functions 84.55, lines 91.32
+    features/gym/calls: statements 100, branches 95.09, functions 100, lines 100
+    features/gym/screens/CallsScreen.tsx: statements 98.85, branches 97.46, functions 97.29, lines 98.63
+  plan.json and board.html match GOALS.md
+  Two earlier runs on this branch stopped at the format check (one test file, then the copy index); both files were formatted.
+
+pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native: exit 0
+  Run at 71cdb977, before the format-only change to lib/i18n/gym-owner-copy.ts.
+
+pnpm backend:test: not run. Nothing under supabase/, packages/domain/, scripts/backend/ or apps/mobile/src/data/ changed.
+
+Mutation runner smoke test after it was committed: 2 of 2 named mutations caught, tree clean after.

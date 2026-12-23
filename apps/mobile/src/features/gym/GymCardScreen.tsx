@@ -1,8 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { View } from 'react-native';
 import { localDateAt } from '@fitlog/domain';
+import { useMember } from '@/data/MemberProvider';
 import type { CardFreeze, CardVisit, MyGymCard } from '@/data/gym-link-api';
-import { formatDate, formatMoney, t, tf, type CopyKey } from '@/lib/i18n';
+import { markStartup } from '@/lib/startup-trace';
+import { formatDate, formatDateTime, formatMoney, t, tf, type CopyKey } from '@/lib/i18n';
+import { linkedMemberId } from '@/shell/linked-member';
 import { useShell } from '@/shell/ShellProvider';
 import { ErrorState } from '@/states/ErrorState';
 import { NotFoundState } from '@/states/NotFoundState';
@@ -19,6 +23,9 @@ import {
   StatePanel,
 } from '@/ui';
 import { membershipStanding, type Standing } from './card-standing';
+import { CommunityRows } from './CommunityRows';
+import { useCheckinEntries } from './checkin/use-checkin-entries';
+import { standingKey, standingOfEntry, standingOfVerification } from './visits/visit-standing';
 import { useMyGymCard } from './use-my-gym-card';
 
 const FREEZE_STATUS: Readonly<Record<string, CopyKey>> = {
@@ -52,22 +59,36 @@ const freezeLine = (f: CardFreeze) =>
     status: FREEZE_STATUS[f.status] ? t(FREEZE_STATUS[f.status]!) : '',
   }).replace(/ · $/, '');
 const visitLine = (v: CardVisit) =>
-  `${formatDate(v.localDate)} · ${t(v.verification === 'staff_verified' ? 'staffVerified' : 'needsAttention')}`;
+  `${formatDate(v.localDate)} · ${t(standingKey(standingOfVerification(v.verification)))}`;
 
 /**
  * N-01, N-04 and N-10 for a linked member: their own gym card. It reads `my_gym_card_v1` and nothing else, so it holds no
- * staff-only note, tag or external ID and no staff-typed ledger text (H1); every figure below comes from named fields. The
- * check-in button belongs to G19, and there is no trainer, body-sharing or diet control anywhere (PRD 16.1).
+ * staff-only note, tag or external ID and no staff-typed ledger text (H1); every figure below comes from named fields. Check in
+ * (G19.app) starts here and is there whether or not the card could be read; there is no trainer, body-sharing or diet control
+ * anywhere (PRD 16.1). The card is drawn from the copy kept on the phone before the network answers (NF-04).
  */
 export function GymCardScreen() {
   const { gymId } = useLocalSearchParams<{ gymId: string }>();
-  const { gyms } = useShell();
+  const shell = useShell();
+  const { gyms } = shell;
   const router = useRouter();
   const id = gymId.toLowerCase();
-  const memberId = gyms.status === 'ready' ? (gyms.value.linked.get(id) ?? null) : null;
-  const { card, failure, reload } = useMyGymCard(memberId === null ? null : id);
+  const memberId = linkedMemberId(shell, id);
+  const { store } = useMember();
+  const { card, failure, reload, fromCache, cachedAt } = useMyGymCard(
+    memberId === null ? null : id,
+    store,
+  );
 
-  if (gyms.status === 'loading') {
+  // The card answers but the gym access could not be read (an offline start since reconnected): ask for it again.
+  const answered = card !== null && !fromCache;
+  const unread = gyms.status === 'unavailable';
+  const { refresh } = shell;
+  useEffect(() => {
+    if (answered && unread) refresh();
+  }, [answered, unread, refresh]);
+
+  if (gyms.status === 'loading' && memberId === null) {
     return (
       <Screen>
         <Header title={t('gym')} back />
@@ -92,6 +113,9 @@ export function GymCardScreen() {
         ) : (
           <StatePanel kind="loading" title={t('loadingData')} />
         )}
+        <CheckInAction
+          open={() => router.push({ pathname: '/gym/[gymId]/checkin', params: { gymId: id } })}
+        />
       </Screen>
     );
   }
@@ -99,7 +123,9 @@ export function GymCardScreen() {
     <CardBody
       card={card}
       stale={failure !== null}
+      cachedAt={fromCache ? cachedAt : null}
       retry={reload}
+      offline={unread}
       open={(pathname, params) => router.push({ pathname, params } as never)}
       memberId={memberId}
       gymId={id}
@@ -107,30 +133,44 @@ export function GymCardScreen() {
   );
 }
 
+/** The way in to a check-in: large, and on the card whether or not the card could be read. */
+function CheckInAction({ open }: { readonly open: () => void }) {
+  const { theme } = useTheme();
+  // NF-04: the card is actionable once its Check in button is on the screen (a start-up trace build logs it; no other build does).
+  useEffect(() => markStartup('gym-card-committed'), []);
+  return (
+    <View style={{ gap: theme.spacing.sm }}>
+      <AppButton label={t('cardCheckIn')} icon="photo_camera" size="logger" onPress={open} />
+      <AppText tone="muted">{t('cardCheckInHint')}</AppText>
+    </View>
+  );
+}
+
 function CardBody(props: {
   card: MyGymCard;
   stale: boolean;
+  cachedAt: string | null;
   retry: () => void;
+  /** The gym access could not be read: what opens a screen that needs it says so and opens nothing. */
+  offline: boolean;
   memberId: string;
   gymId: string;
   open: (pathname: string, params: Record<string, string>) => void;
 }) {
-  const { card, memberId, gymId, open, stale, retry } = props;
+  const { card, memberId, gymId, open, stale, retry, cachedAt, offline } = props;
+  const kept = cachedAt !== null;
+  // NF-04: the start measured is the one that draws the kept copy, so a trace build names it apart from the server's card.
+  useEffect(() => {
+    if (kept) markStartup('gym-card-cached');
+  }, [kept]);
   const { theme } = useTheme();
   const today = localDateAt(new Date(), card.gym.timezone);
   const standing = membershipStanding(card.memberships, today);
   const due = card.balance.duePaise;
+  const waiting = useCheckinEntries(gymId).filter((e) => e.status !== 'synced');
   return (
     <Screen>
       <Header title={card.gym.name} back />
-      {stale && (
-        <Banner
-          kind="warning"
-          message={t('loadFailed')}
-          actionLabel={t('tryAgain')}
-          onAction={retry}
-        />
-      )}
       <Card tone="accent" radius="hero">
         <ShapeBadge icon="fitness_center" shape="cookie12" tone="tonal" />
         <AppText variant="headline" accessibilityRole="header">
@@ -142,6 +182,33 @@ function CardBody(props: {
           <AppText tone="muted">{standing.planName}</AppText>
         )}
       </Card>
+
+      {cachedAt !== null && (
+        <AppText tone="muted">
+          {tf('cardSavedOn', { time: formatDateTime(cachedAt, card.gym.timezone) })}
+        </AppText>
+      )}
+      <CheckInAction open={() => open('/gym/[gymId]/checkin', { gymId })} />
+      {/* Below the button: a failed read never pushes Check in off the first screen. */}
+      {stale && (
+        <Banner
+          kind="warning"
+          message={t('loadFailed')}
+          actionLabel={t('tryAgain')}
+          onAction={retry}
+        />
+      )}
+      {waiting.length > 0 && (
+        <View style={{ gap: theme.spacing.sm }}>
+          <AppText variant="title">{t('cardWaitingTitle')}</AppText>
+          {waiting.map((entry) => (
+            <AppText key={entry.id}>
+              {formatDateTime(entry.occurredAt, card.gym.timezone)} ·{' '}
+              {t(standingKey(standingOfEntry(entry)))}
+            </AppText>
+          ))}
+        </View>
+      )}
 
       <Card>
         <AppText variant="label">{t('dues')}</AppText>
@@ -155,8 +222,11 @@ function CardBody(props: {
         )}
       </Card>
 
+      {!offline && <CommunityRows gymId={gymId} open={open} />}
+
       <View style={{ gap: theme.spacing.sm }}>
         <AppText variant="title">{t('receipts')}</AppText>
+        {offline && <AppText tone="muted">{t('cardNeedsNetwork')}</AppText>}
         {card.receipts.length === 0 && <AppText tone="muted">{t('cardNoReceipts')}</AppText>}
         {card.receipts.map((receipt) => (
           <ListRow
@@ -166,7 +236,10 @@ function CardBody(props: {
               amount: receipt.amountPaise === null ? '' : inr(receipt.amountPaise),
             }).replace(/ · $/, '')}
             supporting={formatDate(localDateAt(new Date(receipt.issuedAt), card.gym.timezone))}
-            onPress={() => open('/gym/[gymId]/receipt', { gymId, memberId, receiptId: receipt.id })}
+            {...(!offline && {
+              onPress: () =>
+                open('/gym/[gymId]/receipt', { gymId, memberId, receiptId: receipt.id }),
+            })}
           />
         ))}
       </View>
@@ -176,20 +249,28 @@ function CardBody(props: {
         {card.freezes.map((freeze) => (
           <AppText key={freeze.id}>{freezeLine(freeze)}</AppText>
         ))}
-        <AppButton
-          label={t('requestFreeze')}
-          variant="secondary"
-          onPress={() => open('/gym/[gymId]/freezes', { gymId, memberId })}
-        />
+        {!offline && (
+          <AppButton
+            label={t('requestFreeze')}
+            variant="secondary"
+            onPress={() => open('/gym/[gymId]/freezes', { gymId, memberId })}
+          />
+        )}
       </View>
 
       <View style={{ gap: theme.spacing.sm }}>
-        <AppText variant="title">{t('visits')}</AppText>
+        <AppText variant="title">{t('cardRecentVisits')}</AppText>
         {card.visits.length === 0 && <AppText tone="muted">{t('noVisitsYet')}</AppText>}
         {card.visits.slice(0, VISITS_SHOWN).map((visit) => (
           <AppText key={visit.id}>{visitLine(visit)}</AppText>
         ))}
       </View>
+
+      <ListRow
+        title={t('moCardTitle')}
+        supporting={tf('moCardHint', { gym: card.gym.name })}
+        onPress={() => open('/gym/[gymId]/offer', { gymId })}
+      />
 
       <ListRow
         title={t('cardPermissions')}

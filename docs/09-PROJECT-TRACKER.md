@@ -86,6 +86,14 @@ Record a decision in this format:
 | 2026-12-21 | PL-2-H2 | **Accepted risk H2.** The operator's personal Supabase access token sees every project of that account, production included. The only lock between the staging scripts and production is the project-name check (`fitness_log_staging`) plus the ref check. Accepted for now; a Supabase account or organisation that holds only staging, and a token from it, is the owner's later step | Free plans and one account were the owner's scope for PL-2; a new account is outside it | PL-2 |
 | 2026-12-21 | PL-2-BYPASS | **Accepted item `can_admins_bypass`.** The GitHub `staging` environment has `can_admins_bypass` true (verdict attempt 1, small items). Accepted: the owner is the only admin and the only developer; revisit if anyone else is added | Solo owner-developer; no second approver exists to separate duties from | PL-2 |
 | 2026-12-21 | G18-D19 | D19 reversal for linked-only members (G18.app). A member who is linked to a gym and holds no staff role now skips personal setup and starts on the gym card (matches PRD AC07 'without full fitness setup'). A person who is both staff and linked still gets setup; a declined invite leaves the normal personal setup. The skip is not tied to the gym pilot flag; consider tying it later. Hindi copy is the implementer's own, unreviewed (OW-13, G14.hi on hold). | AC07 needs an invited adult to reach the gym card without the full fitness setup; D19 (OD18-D19) had staff skip setup, and the same rule is now applied to linked-only members. Server `setup_step` is untouched, so the next online start still asks for setup after a member leaves the gym. | G18.app; AC07; OD18-D19; G23 |
+| 2026-12-23 | OD23-PH | Phone sign-in is removed (the owner, 21 Dec: "mobile number login is not required, remove it"; work on branch ui/auth-redesign, not yet on main). G13 (real SMS for sign-in) is put on hold as superseded and MS-4 no longer needs it; its "+91 OTP" exit check becomes an email-code sign-in. The DEC-05 (MS-4) ledger row stays open for the gate to settle. Gym join gets a new route, G18.join, which G23 needs. | The owner's decision removes what G13 proves; gym linking still needs a way to confirm the person. | G13; MS-4; G18.join; G23 |
+| 2026-12-23 | OD23-PL6 | PL-6's proof that a push arrives on a real device moves to the owner goal OW-16; PL-6 keeps the server adapter, the payload privacy test and in-app notices. MS-1's needs now include OW-16, so the gate is not weakened. | Push credentials need a Google/Firebase account, which is deferred to the owner. | PL-6; OW-16; MS-1 |
+| 2026-12-23 | OD23-SPLIT | Work that only an owner account, iPhone or production project can prove is split into owner goals so the rest can be built: AP-3..AP-12 (except AP-9) now need MS-3, not MS-5; iOS widget and Apple Health proof is OW-17; the erasure signal is PL-11 (from PL-5); PL-9 and PL-10 need PL-2 and prove live alerting/dashboard in OW-19; AI-1 and AI-3 are built against a fake provider, with real-provider proof in OW-18 and OW-20. Every split proof is still needed by its milestone. Phase 2 (G24..G31) stays behind the pilot decision (OW-12). | The owner asked (23 Dec) to finish all tasks and work around owner blockers. | PL-5; PL-9; PL-10; PL-11; AI-1; AI-3; AP-3..AP-12; OW-17..OW-20; MS-1; MS-4; MS-8 |
+| 2026-12-23 | OD23-FR | Frames drawn by an agent in the owner's Figma file count as the designer's frames for G21.app box 3 (there is no separate designer; the Momentum file was drawn the same way). The owner can redraw them. | Solo project. | G21.app |
+| 2026-12-23 | OD23-G19CS | G19.app's cold-start box moves to a new goal G19.cold with the 3.5 s budget unchanged (now stated on the reference 3G profile); G23 needs it. Measured after G19.app attempt 2: p95 3.98 s reference, 2.87 s direct, phone clock, n=30. | The remaining cost is in the auth and data lanes and needs a security decision; the budget is not relaxed. | G19.app; G19.cold; NF-03; G23 |
+| 2026-12-23 | OD23-JOIN | The invite-code join with staff typing the account's 6-digit code (G18.join) is accepted as the join route after phone sign-in was removed (OD23-PH), knowing it **does not prove control of the register phone number**. Staff confirm only a person they have identified, in person or by calling the register number. Decided by the orchestrator under the owner's 19 Dec instruction "decide for the project, never ask"; revisitable by the owner | It is the only route that works with no phone sign-in and no SMS provider | G18.join; OD23-PH; G23 |
+| 2026-12-23 | OD23-DEC17 | AP-3's box "The DEC-17 (MS-8) row has a pass result" becomes "AP-3's DEC-17 fixtures and results are recorded for the MS-8 row; AP-5, the last prover, closes it". AP-5 gains the pass-result box and needs AP-3 as well as MS-3. The MS-8 gate still requires the row. Decided by the orchestrator under the owner's 19 Dec instruction "decide for the project, never ask"; revisitable by the owner | Member P2 has two provers, so only the last one can close the row | AP-3; AP-5; MS-8; DEC-17 |
+| 2026-12-23 | OD23-G21FR | The four O-24 state frames (112:1267, 112:1284, 112:1301, 112:1318) move from G21.app box 3 to a new goal, G21.frames, on hold, with the O23-6 archive confirmation. G23 needs G21.frames. Decided by the orchestrator under the same instruction; revisitable by the owner | The Figma Starter plan's monthly tool-call quota refuses every read and `use_figma` call (tried 23 Dec); upgrading costs money, so it waits for the quota to reset or the owner to export them | G21.app; G21.frames; G23 |
 
 The product owner selected trainer removal and explicitly delegated remaining product decisions.
 PROD records do not assert counsel/vendor/licensing approval or completed implementation. Actual
@@ -7568,3 +7576,1161 @@ Edits I made outside S5 because the card or the journey needs them, minimal diff
 - zsh treats `"$A:run-1"` as a modifier; use `${A}`.
 
 </details>
+
+<!-- handoff:G20.api:d1626130 -->
+<details>
+<summary>G20.api handoff (Attendance-based retention and renewal dispatch) — 23 December 2026 (merged d1626130)</summary>
+
+_23 December 2026: copied from `docs/plan/runs/G20.api/handoff.md`; it has no relative links, so none were re-based; the body is otherwise unchanged. Integration: rebased onto main a2d2bf9d with no conflicts (6 commits, HEAD d1626130; main had gained only app, journey and docs files since the branch point, nothing under `supabase/`, `packages/` or `scripts/backend/`); after a `pg_dump` backup, `supabase migration up --local` applied `20261224090000` and `20261224090100` to the shared 55321 stack (no `--include-all`, no reset); `pnpm install --frozen-lockfile`, `pnpm check`, full `pnpm backend:test` (exit 0, `personal-image-url-v1` served temporarily with `supabase functions serve` and stopped by pid; photos 14 and inbox 6 checks passed) and the native expo export (ios and android) exit 0. The G20 suites are replay-only (`backend:test:replay-g20`) and were run by the verifier. Contract is 0.17.0. The verdict is `docs/plan/runs/G20.api/verdict-attempt1.md`, pass. Hosted CI on main 17c5593b (pushed 23 December, fast-forward): CI guard (51155532674), Mobile foundation (51155532771), Backend replay (51155532517) and Staging deploy (51155532742) all completed success on the first attempt, no rerun needed. Staging had 55 of 57 migrations before the run and reports migration version `20261224090100`, 57 of 57 applied; production untouched._
+
+**Verifier follow-ups carried with this handoff (none fixed here).**
+
+1. Medium: `scripts/backend/verify-gym-retention-privacy.mjs:223` uses the Postgres word boundaries `\m` and `\M` in a JavaScript RegExp, so the "operational tables only" check can never fail (the claim was verified by grep instead). Fix with `\b` and add a positive control using the same expression.
+2. Medium: a freeze approved after a reminder is queued is order-dependent. If the claim runs before the next sweep, `renewal_gate` returns `FROZEN` before its stale-end-date `DEFER`, so D-7 stays suppressed although the end date moved; PRD 14.2 reschedules unsent offsets. `20261224090100`, lines 72 and 146-150: `DEFER` on a stale end date before judging `FROZEN`.
+3. Medium: a renewal sold by mistake, swept, then cancelled leaves the original term's four reminders void as `RENEWED` (under-sends only; same migration, lines 64-66).
+4. Medium: fleet sweeps hold gym locks and can hit the 8 s statement timeout (57014, not caught by `when others`), so a long fleet call rolls back whole. G23 must call the sweeps once per gym.
+5. Low: the `WORKER_LOST` update in `message_claim` has no `skip locked`, so the gate's `now()` can age by a lock wait.
+6. Phone verification: gym join, opt-out and reminder linking depend on a verified phone (an unlinked member cannot opt out; praise and streak alerts need a linked member). This conflicts with the owner's 21 December removal of phone sign-in (unmerged branch `ui/auth-redesign`), so the join's phone check needs another route before that lands.
+
+# Handoff — G20.api · Attendance-based retention and renewal dispatch        attempt 1 · plan/g20-api · HEAD is in the final block
+
+**Outcome claimed.** Owners and managers get operational absence and praise lists with a data-quality confidence, an evidence-based absence precision, and once-only renewal reminders sent only in gym local hours (09:00 to 20:00). The lists read operational tables only (visits, terms, freezes, the register row's age and archive flags); they carry no training, nutrition, body, goal, name, number or note. Contract 0.17.0 is published and parsed against real server answers.
+
+**Order of work (test-first).** Commit `f29a6ffd` holds the three server suites, the domain test, four fixture files (shared by the SQL suites and the TypeScript reference) and the replay runner BEFORE any migration or `gymRetention.ts`; on a replay of main all server checks of that commit fail and the domain test fails (`docs/evidence/G20.api/red.txt`, `red-domain.txt`). The migrations, the domain module and contract 0.17.0 came next (`8026ad96`), then the mutation runner, samples and tenancy catalog (`553d5718`), then the review fixes (`821bc4e1`) and a last hardening commit (this attempt's final commits).
+
+**Tests changed or added AFTER the red run, stated plainly** (a verifier running `git show 8026ad96 -- scripts/backend` will see them). For each: what proves the check can fail.
+1. `8026ad96` renewals, "each due date queues exactly its own offset": the expectation was first all four `queued`; it was changed to `PAST_DUE, PAST_DUE, PAST_DUE, queued`. My first expectation was wrong (the next day's sweep suppresses an unclaimed earlier reminder, by design, instead of sending it late). Proof it can fail: mutations `sweep-key-has-date`, `sweep-dispatch-link-dropped` and `sweep-past-due-not-skipped` each fail it or the check beside it.
+2. `8026ad96` retention, "absence: one alert per member and period": the visit that closes an alert moved from `day(0)` to `day(-1)` after the alert is raised as of yesterday (a visit "today at noon" can be in the future). Proof: mutation `sweep-visited-since-not-closed`.
+3. `8026ad96` privacy: the renewal sweep is pinned to 11:00 Asia/Kolkata and the reminder fixture term was shifted by a day so D-7 is due on that day (a real-clock sweep made the fixture time-dependent). Proof: the reminder rows exist only if the sweep ran; the privacy check scans them for sentinels (mutation `alert-json-carries-name` fails the same check).
+4. `8026ad96` privacy: the word `renewal` was removed from the member-card word list because the existing G17 key `renewalOf` legitimately holds it; a stricter test was added later (rejects `renewal` except `renewalOf`/`renewal_of`, and `dueDate`, `offsetDays`, `scheduleVersion`). Proof: no mutation (it is a negative scan of existing G17 output); it fails if a reminder key reaches the card.
+5. `553d5718` renewals: the claim-time `PAST_DUE` check was added with no red evidence of its own. Proof: mutation `gate-past-due-sent`.
+6. Several hardening checks were written after the run that produced `red-hardening.txt`, which therefore does not cover them: cross-gym snooze/resolve/outcome, the Sunday visitor on a closed day, `window_invalid`, and in this last pass the contactAllowed check, the cancelled-current-term and resolved-then-next-window check, the offboarded-gym check and the trainer check. Each of these now has a mutation that fails it (listed under Mutation checks), except the trainer check, which fails under `command-health-flag-ignored` (but that mutation's `expect` names another check) and the retired role itself is a G16 constraint.
+
+## Done when
+| Box | Met | Evidence |
+|-----|-----|----------|
+| AC10: one logical dispatch per due key, within 09:00–20:00 gym time; replays send nothing twice; invalidated reminders are suppressed (tests) | yes | `verify-gym-renewals.mjs` (31 checks): "one logical dispatch per due key: the same sweep twice, and the next day"; "each due date queues exactly its own offset" (key is `gym/member/membership/renewal/offset`, no date); "queued from 10:00 to just before 20:00 gym time (Asia/Kolkata)"; "the sending window is [09:00, 20:00)" at fixed instants in two zones; "the claim gate decides at fixed gym-time instants" (08:59:59, 09:00:00, 19:59:59, 20:00:00, next day, day before); America/New_York spring-forward and fall-back; "replays send nothing twice" (provider holds one message per key); not sent after 20:00 or before 09:00 (real claim, zone chosen by local hour); suppressed for RENEWED, CANCELLED, ARCHIVED, FROZEN, OPTED_OUT, NO_PHONE, PHONE_CHANGED, PAST_DUE; end date moved after queueing is held at the claim |
+| The Jan 31 → Feb 28 inclusive example and its reminder dates match finance, and the 4 verified / 2 false alarm / 4 unknown example gives 4/6 precision (tests) | yes | "the reminder dates follow the finance rule for every fixture term" and "a monthly term sold on 31 January 2027 is valid through 28 February (stored end 1 March); reminders 21 Feb, 25 Feb, 28 Feb, 3 Mar" (the SQL reads `private.membership_end`, the TypeScript reference is tested against the same `renewal-schedule.v1.json`, 8 cases incl. leap day and year end); "AC41: ten resolved contact outcomes (4 verified absence, 2 verified false alarm, 4 unknown) give precision 4/6 = 66.7% and coverage 6/10" through `gym_alert_precision_v1`, and `absence-precision.v1.json` for both implementations; none verified gives `null`, not 0% |
+| Owner alerts expose no training, nutrition or body detail (test), and the contract is published (SP3) | yes | `verify-gym-retention-privacy.mjs` (8 checks): "owner alerts expose no training, nutrition or body detail" plants sentinels in a linked member's workout, meal, goal and weight (plus notes, tags and external id on the register rows) and proves none appears on any list, coverage, precision or reminder answer, a stored G20 row, or a key name; "the lists read operational tables only" (derived from the export registry, not a hand list); "gym staff never read private health data ... a consent, sharing or assignment flag is refused" (403, also at the top of the command); a linked member is refused on every route; H1 tables closed and no staff-typed text column. Contract 0.17.0: `packages/domain/contracts/0.17.0.json` + `manifest.json`, `private.contracts` matches it on the fresh replay, 41 real server answers parse (`gym-retention-samples.v1.json`) |
+
+## Acceptance evidence
+G20.api is not the last prover of any ledger row it touches (AC10: G18.api, G20.api, G23; AC11: G17.api, G20.api, G20.app, G23; AC36: G17.api, G20.api, G23; AC41: G20.api, G23, OW-12). No row of `docs/plan/ACCEPTANCE.md` was written.
+
+| Ledger row | Run | Result | Evidence | Row written here? |
+|------------|-----|--------|----------|-------------------|
+| AC10 (API level: once-only, window, suppression) | fresh 649xx replay, 2026-12-21 | pass | verify-gym-renewals | no |
+| AC11 (API level: operational lists, coverage, confidence) | same | pass | verify-gym-retention, verify-gym-retention-privacy | no |
+| AC36 (API level: reminder dates, Jan 31 example) | same | pass | verify-gym-renewals | no |
+| AC41 (API level: 4/6 precision fixture) | same | pass | verify-gym-retention, absence-precision.v1.json | no |
+
+## Gates
+- `pnpm check`: exit 0 on the final tree (`docs/evidence/G20.api/gates.txt`). Domain 326 tests; lines 97.94, branches 94.83, functions 97.83 (floors 95, 92, 95); `gymRetention.ts` 100 / 98.89 / 100.
+- `node --test scripts/backend/*.test.mjs`: 272 pass (includes `replay-g20.test.mjs`: config and ports, suite list, every mutation has a mandatory `expect` that is part of a check TITLE (extracted from the `check(...)` calls; an assertion message or comment is refused, with a test), every function mutation's text is really in the migrations, the restore fingerprint covers every G20 table and function).
+- `node scripts/backend/check-sql-sources.mjs`: 57 migrations, 2 new, 55 unchanged.
+- Fresh replay, `pnpm backend:test:replay-g20` (`fresh-replay-run.txt`, run after the last code change): all 31 suites passed (896 ok lines, no `not ok`), `supabase db lint` no warning or error, `private.contracts` matches 0.17.0 (sha256 `a4c069ee...f11a7`), replay stopped and removed. This includes the G16 to G19 suites and `verify-gym-tenancy` (370 checks) with the 7 new RPC names added to its catalog lists.
+- Repeatability: after the full 106-mutation run on a clean replay, the three G20 suites were run twice more on it (`suite-repeatability.txt`: 31, 27 and 8 checks each time, all ok).
+- `database.types.ts` regenerated from the replay (+10 lines: the seven new public functions); mobile typecheck passes.
+- Not run: plain `pnpm backend:test` (it targets the shared 55321 stack, which I must not touch; the integrator applies the two migrations and runs it). No phone, no `expo export` (no app file changed). The G20 suites are deliberately NOT in `backend:test`: like G18 and G19 they need the replay-only fixed test numbers (`backend:test:replay-g20`).
+- Privacy checks before the security review: P1 exit 1, P2 exit 0, P3 exit 1, P3b exit 0 (in-worktree `git grep ... main --`), P4 `state Done`, P5 exit 0. The override text was in the brief.
+
+## Inherited and used
+| From | Claim | Held? |
+|------|-------|-------|
+| G18.api | `private.message_enqueue` (utility-only guard, unique `logical_key`, NO_PHONE / OPTED_OUT suppression), `message_claim`, `message_dispatch_test_v1`, the renewal template | yes. `message_claim` is replaced by `create or replace` that is byte-identical to the G18 body except `verdict text;` and one `if d.purpose='renewal'` block after the opt-out check (diffed by the security review); G18's mutation `from` strings are unaffected |
+| G19.api | `private.gym_visit_days` (one counting visit per member and day), latest `gym_visit_eligibility` version decides participation, `guard_g19_append_only` | yes |
+| G17.api | `gym_commands` replay table, `gym_audit`, gym advisory lock `hashtextextended(gid::text,1)`, MB-7 registry, `private.membership_end` | yes |
+| G16.api | `gym_scope`, `assert_no_health_scope`, PT404 / 42501 mapping | yes |
+
+## Mutation checks
+`node scripts/backend/mutate-g20.mjs <replay dir>`, output in `docs/evidence/G20.api/mutation-checks.txt`. Every mutation edits one guard on the replay (function text, trigger, index, grant, column), runs the suite that must notice, and is CAUGHT only if a failing check's name contains the mutation's mandatory `expect` text. A fingerprint of every G20 function (text and grants), trigger, constraint, column, index and table grant must equal the one before the first mutation after each one.
+**Result: 106 mutations, all 106 caught, on a replay built fresh from the final migrations on which no suite had run, using the committed runner and committed suites; fingerprint equal after every one** (`mutation-checks.txt` is that run's output, last line "106 of 106 mutations caught; every guard was restored (fingerprint equal)"). The three suites were then run twice more on the same replay: all green both times (`suite-repeatability.txt`: 31, 27 and 8 checks each time). Earlier history, for honesty: a first full run on the first version found 4 of 57 missed, a second (91) found 2 missed; each miss was fixed by a sharper test or a corrected `expect`, never by weakening anything, and the final run above is a complete re-run after the last code change.
+The 15 mutations added in the last pass: `absence-age-status-ignored`, `absence-cancelled-term-still-active`, `absence-resolved-period-reraised`, `calls-contact-always-allowed`, `alert-contact-always-allowed`, `command-offboarded-gym-writes`, `alert-fleet-sweep-offboarded-gym`, five `route-*-granted-to-anon` and three `*-table-granted`. Every `expect` is part of a check TITLE (validator and its test), and a targeted run shows the trainer check also fails under `command-health-flag-ignored`.
+Examples (guard, break, check that failed): reminder date counted from the exclusive end, "the reminder dates follow the finance rule"; window closes at 21:00, "the sending window is [09:00, 20:00)"; claim gate not called, "a reminder queued earlier is not sent after 20:00 gym time"; key carries the due date, "each due date queues exactly its own offset"; renewed term ignored, "a renewal before the claim suppresses"; sent offset moved by a freeze, "a freeze that moves the end date reschedules"; precision counts unknown, "AC41: ten resolved contact outcomes"; outcome contradiction allowed, "outcomes: every refused combination answers 422"; health flag ignored, "gym staff never read private health data"; alert JSON carries a name, "owner alerts expose no training, nutrition or body detail"; alert table granted to authenticated, "H1: every new table is closed to every role".
+Not mutated, and why: the `gym_id` term of the command-replay check (`previous.gym_id<>gid`), because the input hash covers the command's own `gymId`, so no observable answer changes; `alert_segment`'s window in the gym zone and the MB-7 registry rows (the registry is checked by "every new table is registered", not mutated); G18's `message_purpose_guard` (the "no marketing" check calls it directly, it tests G18 code and a control that reminders exist).
+
+## Review findings left open
+Three reviews ran on the diff before the last hardening pass (security-reviewer, code-reviewer, tdd-guide); the last pass (a 2-line migration change, tests, mutations, the validator) was verified by the suites and mutations instead of a fourth review. **No critical or high from security-reviewer or code-reviewer. tdd-guide reported one critical (C1: missing evidence files, now written) and four high (H1 to H4, test and mutation gaps).** All of them were fixed or are listed here.
+Fixed: a deferred reminder stayed at the head of the claim queue and could starve other messages (now `run_after` moves 15 minutes on; test + mutation); skipped or voided offsets never followed a moved end date (now planned again; test + mutation); an absence alert could be raised for a member who had visited since, and a late visit inside the evidence period did not close it (tests + mutations); any error voided a reminder for good as MESSAGE_REFUSED (now only the named refusals); one failing gym aborted the whole fleet sweep (now isolated, `failedGyms`; test + mutation); a phone changed after queueing was still sent to the old number (`PHONE_CHANGED`; test + mutation); the health tripwire scanned only the payload (now the whole command; tested); the reminder list answered `[]` for a member id of another gym (now 404; tested); `weekStart` collided with `calculations.ts` in the package index. From the tdd-guide high findings, in the last pass: mutations for the `age_status='adult'` clause, the active-term and `cancelled_on` clause (with a fixture where ONLY the cancellation excludes the member: an older uncancelled term plus a cancelled current term), the dedupe term `a.period_end>=ws` (resolved alert, next day's window), the five routes granted to anon, the three remaining table grants (`gym_coverage_days`, `gym_alert_outcomes`, `renewal_reminders`), PT423 on an offboarded gym (all four commands, plus the fleet sweep skipping it), the trainer role and key (privacy check), and the opt-out flag. From the code review: the route hints are now published as `ALERT_ROUTE_HINTS` (includes `invalid_input`), tested against the hints in the two migrations. The mutation runner's `expect` check was tightened: it now matches check TITLES only (`checkTitles`), with a test showing that an `expect` matching only an assertion message or a comment is refused (this is how `reminders-read-foreign-member` had slipped through).
+**Opt-out (was left open, now fixed inside 0.17.0).** PRD §14.2 says renewal reminders D0 and D+3 are suppressed "after opt-out" (already enforced by the claim gate and the enqueue guard); the PRD's calling rule ("opt-out cancels pending attempts", §23) belongs to AI calling (G26). `gym_calls_v1` is a list for a person to act on, so each overdue renewal and each alert now carries `contactAllowed` (the member's utility-message setting; the member stays listed, the app must not offer a contact action when it is false). 0.17.0 had not been merged, so the snapshot was regenerated, not versioned again (see Decisions).
+Left open:
+- medium · security #2: the fleet sweeps run in one transaction and each gym's advisory lock is held until the fleet transaction commits; there is no time budget per call. Failures are isolated, but a very large fleet call could hold gym locks for a while. Left because the scheduler (G23) should call the sweeps once per gym (`p_gym`), which holds one lock per transaction; revisit if G23 wants one fleet call.
+- low · security #8 and tdd: there is no `trainer` gym role any more (G16 retired it; `gym_roles` has a check constraint), so "no trainer role is accepted" is tested by the constraint refusing a grant and by the `trainerId`/`trainer` keys being refused with 403 on the command. No other trainer path exists to test.
+- low/medium · the four new tables are registered `exclude`/`keep` (same as G19); per-member alerts, `declined` / `wrong_number` outcomes and reminder state are therefore not in a member's own export. If PRD §22 needs them in the export, add rows through the MB-7 registry (G23).
+- low · `gym_calls_v1` and `gym_renewal_reminders_v1` return unbounded arrays for the caller's own gym; open praise alerts are never expired (they accumulate until resolved). Add a limit and an age cut-off when the list is built into the app.
+- low · a latest outcome with disposition `not_contacted` is excluded from precision even if it is `verified_absence` by `complete_capture` (the rule allows that combination, "does not count yet"). Intended reading: contact and verification are separate fields but precision counts a CONTACT attempt; confirm against PRD 15.2 when G20.app shows the figure.
+- low · "14 days of history" is measured from the earliest non-cancelled term start, so a member who lapsed long ago and re-joined 14+ days ago qualifies (they get low confidence if they have few prior visits).
+- low · the sweeps' own rules (14-day history, 14-day prior window, 3 days for praise, alert closing, DEFER and PAST_DUE) are SQL only; `RETENTION_RULES` in the TypeScript reference holds the same numbers but nothing reads them, so they can drift. The fixture-backed rules (confidence, precision, outcome rules, schedule) are shared.
+- low · the real-clock claim checks pick a zone by the current local hour (12 to 16, 21 to 22, 1 to 5) once per run; a run that crosses an hour boundary inside a check could flake. The fixed-instant gate table covers the edges deterministically. Domain `gym_open_dates` / `lastOpenDates` have no shared fixture (the suite compares with a helper written from the same rule).
+- low · after a refused message the reminder is void permanently (a configuration fault is not retried); a moved end date plans it again.
+
+## Left undone, and why
+Nothing in the three boxes. Not built: the PRD 15.2 exit-reason enum and the praise "streak-freeze token" (outside the three boxes; nothing here needs them). The scheduler that calls `gym_renewal_sweep_v1` and `gym_alert_sweep_v1` is not wired (see below): until it is, no reminder is queued in production.
+
+## Found for other goals
+- **G23 (or the scheduler goal).** Call `gym_renewal_sweep_v1` and `gym_alert_sweep_v1` as the service role, ideally once per gym (`p_gym`) every 10 to 15 minutes (the renewal sweep queues from 10:00 gym time up to 20:00; the claim runs by the existing dispatch worker). Without a call nothing is queued. The sweeps take `p_now` (default `now()`) so a test or a replay can pin the clock. A fleet call (`p_gym` null) isolates a failing gym and returns `failedGyms`.
+- **G20.app.** Show a contact action only where `contactAllowed` is true. Read `gym_calls_v1` (pinned keys in `gymRetention.ts`: `callsSchema`, `retentionAlertSchema`), `gym_coverage_v1`, `gym_alert_precision_v1`; send commands through `gym_alert_command_v1` (`alertCommandSchema`: `coverage.mark`, `alert.outcome`, `alert.snooze`, `alert.resolve`; no free text anywhere). Show "Low confidence - attendance may be incomplete" for `confidence: low` and list `coverageGaps` as the days to mark. Outcome refusals come back as 422 with a hint from `ALERT_REFUSALS` or `capture_not_complete`, `no_verified_visit`, `visit_in_period`, `outcome_not_for_praise`. Every route hint is in `ALERT_ROUTE_HINTS`.
+- **G21.api.** Contract is now 0.17.0 (this goal); your 0.18.0 and `20261225...` migrations follow. `private.message_claim` now has the renewal gate; copy the current function (not the G18 one) if you replace it again.
+- **MB-7 / G23.** The four tables are `exclude`/`keep`; see the open finding.
+
+## Requests for other lanes' files
+None needed. **Shared files this goal edited (G21.api's integrator rebases over these):**
+- `packages/domain/contracts/0.17.0.json` and `packages/domain/contracts/manifest.json` (my entry 0.17.0 is the last line; G21's 0.18.0 follows it; only the 0.17.0 `sha256` line is mine to conflict on).
+- `packages/domain/src/contract.ts` (`CONTRACT_VERSION` 0.17.0 and `gymRetention` in `exportedSchemas`), `packages/domain/src/index.ts` (`export * from './gymRetention.ts'` and an explicit `export { weekStart } from './calculations.ts'` to settle a name clash).
+- `apps/mobile/src/data/database.types.ts` (+10 lines: the seven new public functions; regenerate it after merging G21's migrations rather than merging by hand).
+- `package.json` (one script, `backend:test:replay-g20`).
+- `scripts/backend/gym-fixtures.mjs` (7 RPC names added to the catalog list) and `scripts/backend/verify-gym-tenancy.mjs` (the same 7 names in the anon list and `rpcArgs`).
+- `packages/domain/fixtures/` only adds files (`renewal-schedule`, `absence-confidence`, `absence-precision`, `alert-outcome-rules`, `gym-retention-samples`). No permission fixture, no `verify-account.mjs` and no actor-reference count was touched.
+- `private.message_claim` is replaced by `create or replace` in `20261224090100_g20_retention_engine.sql`: if G21's migration (`20261225...`) replaces it again, it must start from this body.
+
+## Decisions forced (for the tracker decision log)
+1. Reminder logical key is `<gym>/<member>/<membership>/renewal/<offset>`: no date, no version, so a moved end date can move an unsent offset but never create a second message for a sent one.
+2. The window is half-open [09:00, 20:00) gym time; reminders are queued from 10:00 on the due date until just before 20:00 and never sent on a later day (an unsent reminder becomes `PAST_DUE`).
+3. Sweeps take an injected `p_now` (service role only); the claim uses the real clock. A fleet sweep isolates a failing gym.
+4. Reminders for terms whose last included date is from 3 days ago to 7 days ahead are planned; an imported-late term gets only the offsets still ahead of it.
+5. Absence: adult, not archived, active non-frozen term today, 14 days of membership history, no counting visit from the first of the last 7 OPEN dates until today; confidence high only in a complete-capture gym with all 7 dates marked complete and 2 or more counting visits in the 14 days before the window; an app-only gym never infers absence for an unlinked member and is always low.
+6. Praise: 3 participation-eligible days in the current Monday to Sunday week; streak milestones 2, 4, 8, 12, 26 and 52 closed weeks.
+7. Outcomes carry no free text; contact and verification are separate fields; the server verifies `complete_capture` and `verified_visit` itself.
+8. Owner and manager only for every list and command (front desk 403, stranger 404, linked member 403); the names `gym_retention_*` are avoided (G17's ledger purge owns them).
+9. No ACCEPTANCE.md rows written (not the last prover).
+10. `gym_calls_v1` entries carry `contactAllowed` (the member's utility-message setting) rather than hiding opted-out members: absence and renewal are operational facts, contacting is the choice.
+11. Contract 0.17.0 was regenerated once after a first snapshot was committed on this branch. It had never been on `main`, and `snapshot-contract` refuses to rewrite a snapshot recorded at HEAD, so I removed my own 0.17.0 file and manifest line and ran it with `FITLOG_CONTRACT_BASELINE` set to `git merge-base HEAD main` (the trusted base, which has no 0.17.0). No other snapshot or manifest line changed (`git diff main...HEAD -- packages/domain/contracts/manifest.json` shows one added entry).
+
+## Traps hit
+- The scratchpad directory is shared by sibling sessions: a file named `mut1.txt` was overwritten by another run mid-way. Use unique names (`g20-...`).
+- The RTK hook turns `grep -c` and `grep -A` output into a summary; use `rtk proxy grep` for exact lines.
+- `supabase gen types --db-url` needs `?sslmode=disable` against the replay.
+- A test that claims with the real clock cannot send a reminder queued with a 2027 `run_after`; assert the sweep's own rule (an unclaimed earlier reminder is suppressed `PAST_DUE` on the next day's sweep), not "still queued".
+- A deferred queue row keeps its old `run_after` and is re-selected first on every claim: bump it, or one gym's deferred rows starve everything behind them.
+- A skipped or void reminder is final unless something re-plans it; test "first seen late, then the end date moves".
+- `pg_get_functiondef` text is what mutations replace; multi-line `from` strings must match the migration's own indentation.
+
+</details>
+
+<!-- handoff:G20.app:794d44f9 -->
+<details>
+<summary>G20.app handoff (Today's calls and follow-up outcomes) — 23 December 2026 (merged 794d44f9)</summary>
+
+_23 December 2026: copied from `docs/plan/runs/G20.app/handoff.md`; it has no relative links, so none were re-based; the body is otherwise unchanged. Integration: rebased onto main 49be6478 with no conflicts (7 commits, HEAD 794d44f9; main had gained only docs commits since the branch point); `pnpm install --frozen-lockfile`, `pnpm check` (mobile 308 suites, 5529 tests), `pnpm journeys:test` (273 of 273), the native expo export (ios and android) and full `pnpm backend:test` exit 0. The backend run was on the shared 55321 stack (migrations equal to main's; none applied, no reset, restart or config change; Edge functions served temporarily with `supabase functions serve` and stopped by pid). The verdict is `docs/plan/runs/G20.app/verdict-attempt1.md`, pass. Hosted CI on main 683e1e46 (pushed 23 December, fast-forward): CI guard (51165278592), Mobile foundation (51165278128), Backend replay (51165278207) and the scheduled Journeys run (51209935802) all completed success on the first attempt, no rerun needed. Staging deploy did not run: the push touched none of its paths._
+
+# Handoff — G20.app · Today's calls and follow-up outcomes        attempt 1 · plan/g20-app · HEAD is in the final block
+
+**Outcome claimed.** Owners and managers get O-14: overdue renewals, higher- and low-confidence absence and praise, each explained. The contact result and the absence check are chosen apart and start at Unknown, a member who turned gym messages off is listed with no contact action, and a dialler or WhatsApp opens only from a button press.
+
+**Where it is.** Screen `apps/mobile/src/features/gym/screens/CallsScreen.tsx`, parts in `features/gym/calls/`, route `/gym/[gymId]/calls`, entry card on the gym Today screen. The outcome (O-14a) is a sheet on the same screen. No server, contract or migration change.
+
+**Order of work.** `a7182bc6` holds only failing tests (8 suites: 7 failed, most on missing modules; 9 failed tests, 24 passed). `c4d223f5` is the implementation. After the three reviews, `76f38a50` holds the failing tests for their findings (13 failed, 156 passed on the `bd2e369c` code, measured before the two-presses test was added to that same commit) and `71cdb977` the fixes. One test came after its code: "a day nobody marked reads as not checked" (`bd2e369c`); mutation `unmarked-day-reads-captured` shows it can fail. A few later tests (two presses before a redraw, and the test-only fixes for the AppState and focus mocks) landed with or just before the fixes; each guard they cover has a mutation.
+
+## Done when
+| Box | Met | Evidence |
+|-----|-----|----------|
+| Unknown evidence never becomes a confirmed absence, and contact and verification outcomes are separate fields (tests) | yes | `calls/__tests__/outcome.test.ts` (every contact result x every evidence choice against the shared `alertOutcomeRefusal`; a contact result alone always sends `unknown`/`none`; contradicted evidence falls back to Unknown); `screens/__tests__/calls-screen.test.tsx` "unknown evidence never reads as a confirmed absence" (the sheet starts with no contact result and Unknown evidence; the two outcome lines are separate; capture evidence only for a fully captured period; closing an alert records no outcome) and "capture days" |
+| The calling or chat app opens only on a deliberate tap, and no automated AI call exists (test) | yes | calls-screen "the calling or chat app opens only on a deliberate tap" (nothing on load, tab change, sheet, reload, app return; one press = one `openURL`, no command) and "never opens a link through React Native either"; `calls/__tests__/no-automated-call.test.ts` (source scan of app, app config, Edge Functions, migrations, domain: only `calls/contact.ts` builds a call or chat link or hands a link to another app; no telephony vendor or dialling permission; planted strings are caught) |
+
+Guard also required by G20.api: `contactAllowed: false` = member listed, no contact control at all (renewals, both absence lists, praise).
+
+## Acceptance evidence
+No row written: AC11's last prover is G23, and AC13 does not list G20.app.
+
+| Ledger row | Run | Result | Evidence | Row written here? |
+|------------|-----|--------|----------|-------------------|
+| AC11 (app part: confidence and coverage reason explicit) | jest, this tree | pass | calls-screen "keeps higher and low confidence apart and explains each" | no |
+
+## Gates
+| Gate | Command | Result |
+|------|---------|--------|
+| Check | `pnpm check` (at `c7c6bcbd`) | exit 0: domain 326 pass; mobile 308 suites, 5529 tests; lines 91.32, branches 86.35; new code `features/gym/calls` lines 100, branches 95.09; floors unchanged |
+| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` (at `71cdb977`, before a format-only change) | exit 0 |
+| Backend | `pnpm backend:test` | not run: nothing under `supabase/`, `packages/domain/`, `scripts/backend/` or `apps/mobile/src/data/` changed |
+
+Result lines: `docs/evidence/G20.app/gates.txt`.
+
+## Inherited and used
+| From | Claim | Held? |
+|------|-------|-------|
+| G20.api | `gym_calls_v1`, `gym_alert_command_v1`, `callsSchema`, `alertOutcomeRefusal`, `ALERT_ROUTE_HINTS`, `contactAllowed` | yes (read from the migration and the contract; not run against a server here) |
+| G20.api | The lists leave out archived members | only for overdue renewals. Absence and praise alerts of an archived member still come back; the app now drops them (see Requests) |
+| G17.app | `useLoad`/`LoadGate`, `commandErrorKey`, shared screen harness | yes |
+
+## Mutation checks
+`python3 docs/evidence/G20.app/mutate.py apps/mobile`; output in `docs/evidence/G20.app/mutation-checks.txt`. **23 of 23 caught**, each with its named failing test. Guards: contactAllowed (model; screen), open on mount, tap records a command, default evidence verified, contact result sets verification, refused evidence kept, outcome lines merged, capture evidence always offered, unmarked day reads captured, new id on retry, only one lost id remembered, front desk allowed, call link elsewhere, second link opener, telephony vendor, archived member kept, no reload on focus, no reload on app return, stale lists dropped, no in-flight guard, stale full-capture claim, card error hidden.
+
+## Review findings left open
+security-reviewer, code-reviewer and tdd-guide (all sonnet) ran on `bd2e369c`. **No critical or high from any of them.** The privacy override text was in the security brief. P1 exit 1, P2 exit 0, P4 `state Done`, P5 exit 0; P3 and P3b were refused by the worktree isolation as written (they run git in the main checkout), so I ran the same `git grep ... main --` from my own worktree (exit 1 and exit 0).
+
+Fixed after review (not re-reviewed by a sub-agent; covered by tests and mutations): archived members' alerts offered contact (security, medium); a slow save could close another member's sheet (Log is disabled while a command runs); card errors drawn off screen; invisible Call button on the tonal praise card; a failed reload hid a success; only one retry id remembered; no reload after a refusal; the tab moved by itself; "fully captured" claimed beside a gap; stale opt-out until refocus (now also reloads when the app returns); scan gaps (React Native `Linking`, more vendors and link forms, imports).
+
+Left:
+- low · no reviewer or test has seen the screen on a device: the three tab segments at 200% text and the sheet's scroll are pinned only by jest (no fixed heights, no line clamps).
+- low · a failed first load while offline is not separately tested (a refused first load is).
+- low · the opt-out is as fresh as the last successful read: a member who opts out while the list is open keeps the buttons until a reload, and when a refresh fails offline the last-read list stays up with its contact buttons until a read succeeds.
+- low · `calls/PagedList.tsx` keeps its page count only while its list is mounted; changing tab returns to 20.
+
+## Left undone, and why
+- **No captures and no phone run.** The card has no device box; a phone run was optional, needed a release build and a replay backend, and the phone is shared. I did not touch the phone lock. Screen tests are the only rendering evidence.
+- **Precision figure (`gym_alert_precision_v1`) is not shown.** The card asks for calls, confidence and outcomes. For G23 if PRD 15.2 wants it in the app.
+- **Figma differences (PRD and API win):** no "Drafted" WhatsApp message (nothing supplies it and it is styled as AI; no text is prefilled); no "usually 4 a week" or "about 10 minutes" (no data); tabs in PRD order (renewals, drifting, praise), not drifting first; the outcome is a sheet, not a full page; buttons name the person ("Call Meera Das").
+- Overdue renewals have no outcome control (there is no alert to record against); praise has none (the server refuses it).
+
+## Found for other goals
+- **S2 / G23:** `private.gym_calls` should leave archived members out of `absenceHigh`, `absenceLow` and `praise` (or archiving should resolve their alerts). The app filters them now.
+- **G23:** show precision if wanted; the G20.api open question about `not_contacted` then applies. Turn the screen's flow into a release-build journey.
+
+## Requests for other lanes' files
+- **S8 (`packages/domain/src/gym.ts`):** add `gym_alert_command_v1` (`coverage.mark`, `alert.outcome`, `alert.snooze`, `alert.resolve`: owner, manager) to `gymPermissions`; then move `retention.follow_up` from `NO_SERVER_COUNTERPART` into `PAIRS` in `shell/__tests__/matrix-parity.test.ts`.
+
+**Shared or other-lane files edited (small):** `apps/mobile/src/shell/routes.ts` (one route), `shell/staff-actions.ts` (action `retention.follow_up`, owner and manager), `shell/tabs.ts` (the Today tab carries it), and their pins in `tabs.test.ts`, `route-permissions.test.ts`, `matrix-parity.test.ts` (rows added, none removed or loosened); `lib/i18n/gym-owner-copy.ts` (spreads the new `gym-calls-copy.ts`; Hindi unreviewed, OW-13). `apps/mobile/src/data/` is untouched.
+
+## Decisions forced (for the tracker decision log)
+1. Today's calls is owner and manager (`retention.follow_up`); the front desk has no entry and no route.
+2. Evidence is one choice of five (verification, basis) pairs, Unknown by default; a contact result never sets it.
+3. Call and WhatsApp open the dialler or chat with no prefilled text and record nothing.
+4. Archived members are left off every list.
+5. Last-read lists stay on screen only when the server cannot be reached; any refusal shows the error.
+
+## Traps hit
+- `jest.spyOn(AppState, 'addEventListener').mockRestore()` leaves the preset's mock returning nothing and breaks every later test in the file; swap the function and put it back.
+- A multi-edit script stops at the first text Prettier has reflowed, leaving the earlier edits applied; check what landed before re-running.
+- `pnpm check` stops at the format step before any test runs, and a command that ends in `tail` reports exit 0 for it; record the check's own exit code.
+
+**Verifier follow-ups carried with this handoff (none fixed here).**
+
+1. `screens/CallsScreen.tsx` keeps the loaded lists after a refusal (42501), so Try again redraws old names and contact buttons while loading, and they stay if that retry fails offline. Carried on the G21.app card.
+2. `calls/OutcomeSheet.tsx` keeps a hidden `absence_capture` choice in the draft when a capture gap appears while the sheet is open (the server refuses it with `capture_not_complete`). Carried on the G21.app card.
+3. `gym_calls_v1` still returns absence and praise alerts for archived members (the app filters them; fix on the server, S2). Carried on the G23 card.
+
+**Domain request (lane S8, open).** `gymPermissions` in `packages/domain/src/gym.ts` needs a `gym_alert_command_v1` entry (`coverage.mark`, `alert.outcome`, `alert.snooze`, `alert.resolve`: owner, manager); then `retention.follow_up` moves from `NO_SERVER_COUNTERPART` into `PAIRS` in `apps/mobile/src/shell/__tests__/matrix-parity.test.ts`.
+
+</details>
+
+<!-- handoff:G21.api:a983eb76 -->
+<details>
+<summary>G21.api handoff (Owner/manager programme offers and member-owned copies) — 23 December 2026 (merged a983eb76)</summary>
+
+_23 December 2026: copied from `docs/plan/runs/G21.api/handoff.md`; it has no relative links, so none were re-based; the body is otherwise unchanged, so its commit hashes predate the integration rebase. Integration: rebased onto main efbc56ef with no conflicts (17 commits, HEAD a983eb76; main had gained only docs/plan commits since the branch point, so contract 0.18.0 and database.types.ts were not regenerated); `pnpm install --frozen-lockfile`, `pnpm check` and the native expo export (ios and android) exit 0. After a `pg_dump` backup (deleted afterwards), `supabase migration up --local` applied exactly `20261225090000` and `20261225090100` to the shared 55321 stack (no `--include-all`, no reset, restart or config change); full `pnpm backend:test` exit 0, with the Edge functions served temporarily with `supabase functions serve` and stopped by pid. The verdict is `docs/plan/runs/G21.api/verdict-attempt2.md`, pass. **Open findings recorded at integration, not fixed (both MEDIUM):** (1) re-offering after a decline has no cap or cooldown (up to 100 pending offers per member, `my_gym_offers` unlimited); G21.app or a product decision. (2) A pending offer stays acceptable after its template is archived (deliberate and tested); it also stays "pending" to staff after the register row is archived. The other open lows are under "Review findings left open" below. Hosted CI on main 8d0af47a (pushed 23 December, fast-forward): CI guard (51238512187), Mobile foundation (51238512194), Backend replay (51238512220) and Staging deploy (51238512209) all completed success on the first attempt, no rerun needed. Staging had 57 of 59 migrations before the run and reports migration version `20261225090100`, 59 of 59 applied; production untouched._
+
+# Handoff — G21.api · Owner/manager programme offers and member-owned copies attempt 2 · plan/g21-api · HEAD is in the final block
+
+**Outcome claimed.** Owners and managers keep versioned programme templates and send an offer of one exact version to a linked adult; the member accepts (one private, member-owned programme copy) or declines; staff see only the offer state; the copy survives unlink, offboarding and template archive; and the contract (0.18.0) is published and parsed against real server answers.
+
+**Order of work (test-first, honestly).**
+
+- Commit `911d59e4` holds both server suites, fixtures and the replay runner BEFORE any migration. On a replay of main both suites fail (`docs/evidence/G21.api/red.txt`). They fail at SETUP on the first call (`gym_programme_command_v1` does not exist), so the red run shows a missing route, not each check failing for its own reason. Migrations came in `314f44f8`.
+- Three checks were added after the migrations existed, driven by the mutation pass: the state-machine table check, the "closed gym or archived row even if no sweep ran" check, and the "database guards" check.
+- The domain module `gymOffers.ts` was written BEFORE its test (`gymOffers.test.ts`); the domain side was not red-first. The test file now has 8 tests, including one that reads the routes migration and requires every raised `hint` to be in `OFFER_HINTS`.
+- Review fixes are in the commits after the contract commit.
+
+Commit hashes here are those on the rebased branch (the rebases onto G20.api and G20.app rewrote them; `red.txt` predates both).
+
+**Attempt 2 (verdict `verdict-attempt1.md`: box 2 failed because the direct-write checks could not catch a leaked grant).**
+
+- RED first: four grant-and-staff-policy mutations (`body_entries`, `goals`, `progress_photos`, `workout_sessions`) run against the unchanged suite of attempt 1 at 19:56 UTC: **0 of 4 caught** (`docs/evidence/G21.api/red-direct-write.txt`). Then the suite was fixed: **4 of 4 caught**, same file.
+- One check per table now. The row is complete and dated in its own time zone, the service role inserts it (positive control, then removed), and every staff role, a stranger and another gym's owner must get status 403, code `42501` and "permission denied for table X". A trigger or not-null refusal, a policy refusal or a success all fail the check.
+- The no-session loop sends each member route its own arguments and requires 401 (also in `verify-gym-offers.mjs`).
+- The tenancy exemption is pinned by full signature (`private.gym_template_rx(jsonb)`, `private.gym_offer_accept(uuid)`).
+- One more check asserts that `anon` and `authenticated` hold no insert, update, delete or truncate privilege on the four tables (an update or delete that matches nothing looks like a refusal over the API), with four bare-grant mutations. This came from the `tdd-guide` audit of the attempt-2 diff.
+- The mutation fingerprint now also covers the grants and policies of the four personal tables.
+- Rebased onto main with G20.api merged (`17c5593b`); contract 0.18.0 regenerated over 0.17.0; the replay runs G20's retention suites too.
+- Rebased again onto `683e1e46` (G20.app merged; no conflicts). That range changes nothing under `supabase/`, `packages/domain/`, `scripts/backend/`, `database.types.ts` or `package.json`, so the replay, mutation and repeat evidence above was not re-run; `pnpm check` (mobile 5529 tests), `node --test scripts/backend/*.test.mjs` (281) and `check-sql-sources` were re-run after it and pass.
+
+## Done when
+
+| Box                                                                                                                                                      | Met | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AC26: a v1 offer stays v1 after a v2 edit, accepting twice yields one owned copy, and the copy survives unlink, offboarding and template archive (tests) | yes | `verify-gym-offers.mjs` (25 checks): "AC26: a v1 offer stays v1 after a v2 edit, and acceptance copies exactly version 1 into a private programme that is not current"; "AC26: accepting twice yields one owned copy"; "AC26: six concurrent accepts of one offer make exactly one copy and one first answer"; "AC26: the database itself refuses a second copy for one offer"; "accept and withdraw race"; "AC26: the copy survives member edits, unlink and template archive; edits never change the template"; "AC26: the copy survives gym offboarding, and offboarding withdraws only the pending offers". Fresh replay: `docs/evidence/G21.api/fresh-replay-run.txt` (39 suites, 1037 ok, 0 not ok).                                                                                                                                                                            |
+| Staff cannot read the member's edits or performance on the copy, or record measurements, and trainer role values are invalid (tests)                     | yes | `verify-gym-offer-privacy.mjs` (18 checks): "the gym sees status only"; "staff, strangers and the other gym's owner read none of the member's rows" with positive controls; "no staff route, audit row or command row carries sentinels or the copy id"; "AC09: staff cannot record or change measurements, goals, photos or sessions" (operations route: the member's own `body.save` and `goal.save` with the same payloads succeed first, staff get 403); four checks "AC09: staff cannot write `<table>` for a member by a direct table insert" (permission refusal of a row the service role can insert); "AC09: no signed-in or anonymous caller holds a direct write privilege" (insert, update, delete and truncate on the same four tables, column grants included); "AC09: the trainer role is invalid everywhere"; H1 sweeps, the persona matrix and the dual-role person. |
+| The contract and permissions are published (SP3)                                                                                                         | yes | `CONTRACT_VERSION` 0.18.0; `packages/domain/contracts/0.18.0.json` and `manifest.json` (sha256 `1421c5a4...19828`, after 0.17.0); module `packages/domain/src/gymOffers.ts`; permissions in `packages/domain/fixtures/gym-offer-permissions.v1.json` and `gymOfferPermissions`; state table `offer-transitions.v1.json`; 32 real server answers parsed under the schemas (`gym-offer-samples.v1.json`). `private.contracts` on the fresh replay matches the persisted section of contract 0.18.0.                                                                                                                                                                                                                                                                                                                                                                                     |
+
+## Acceptance evidence
+
+G21.api is not the last prover of AC09 or AC26 (G21.app follows). No row of `docs/plan/ACCEPTANCE.md` was written.
+
+| Ledger row                                                                                       | Run                            | Result            | Evidence                                     | Row written here? |
+| ------------------------------------------------------------------------------------------------ | ------------------------------ | ----------------- | -------------------------------------------- | ----------------- |
+| AC09 (API level: staff read nothing of the member's data, no measurement write, trainer invalid) | fresh 650xx replay, 2026-12-23 | pass at API level | verify-gym-offer-privacy, verify-gym-tenancy | no                |
+| AC26 (API level: v1 stays v1, one copy per offer, copy survives unlink, offboarding and archive) | same                           | pass at API level | verify-gym-offers                            | no                |
+
+## Gates
+
+| Gate                         | Command                                                                                                                                                                          | Result                                                                                                                                                                                                                    |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Quality                      | `pnpm check`                                                                                                                                                                     | exit 0 (coverage ratchet, touched-format, typecheck, lint, tests, plan build check)                                                                                                                                       |
+| Fresh replay                 | `pnpm backend:test:replay-g21` (`docs/evidence/G21.api/fresh-replay-run.txt`)                                                                                                    | "all 39 suites passed on a fresh fitlog_g21_replay"; 1037 `ok`, 0 `not ok`; `supabase db lint` found no warning or error; `private.contracts` matches contract 0.18.0. The replay was stopped and its containers removed. |
+| Repeatability                | offers and privacy suites after the full mutation pass on the same replay (`repeat-runs.txt`)                                                                                    | 25 + 18 checks pass each time (two rounds)                                                                                                                                                                                |
+| Mutation checks              | `node scripts/backend/mutate-g21.mjs <fresh replay of the rebased branch>` (`mutation-checks.txt`)                                                                               | "77 of 77 mutations caught; every guard was restored (fingerprint equal)", exit 0, on a fresh replay of the final code                                                                                                    |
+| Backend unit tests           | `node --test scripts/backend/*.test.mjs`                                                                                                                                         | 281 pass, 0 fail                                                                                                                                                                                                          |
+| SQL sources                  | `node scripts/backend/check-sql-sources.mjs`                                                                                                                                     | 59 migrations (57 unchanged since main@683e1e46, 2 new)                                                                                                                                                                   |
+| Not run                      | `pnpm backend:test`                                                                                                                                                              | it targets the shared 55321 stack, which this goal must not touch. The replay runs the same suites on a disposable project.                                                                                               |
+| Security-reviewer pre-checks | P1 exit 1 (empty), P2 exit 0, P3 and P3b run in the worktree as `git grep ... main -- .claude/agents/security-reviewer.md` (exit 1, exit 0), P4 `QA-2 ... state Done`, P5 exit 0 | all as required; the privacy override was supplied at the top of the brief anyway                                                                                                                                         |
+
+## Inherited and used
+
+| From    | Claim                                                                                                                               | Held?                                                                                                      |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| G18.api | `private.gym_scope`, the gym command pattern (lock, replay, audit), `assert_no_health_scope`, the unlink hook and offboarding state | yes; I did NOT replace `private.gym_command`, offers have their own entry point `gym_programme_command_v1` |
+| MB-2    | `public.programmes` with its `validate_member_record` trigger and `assert_contract('days')`                                         | yes; a copy is a normal programme row (`current=false`, no schedule)                                       |
+| MB-7    | `private.personal_entities` registry and `personal_entity_gaps()`                                                                   | yes; five rows, the copy provenance is exported and purged at order 75                                     |
+| G19.api | contract 0.16.0, gym fixtures                                                                                                       | yes                                                                                                        |
+| G20.api | contract 0.17.0, `private.message_claim` renewal gate                                                                               | yes; G21 does not replace `message_claim`; its retention suites pass on the combined schema                |
+
+## Mutation checks
+
+77 mutations in `scripts/backend/mutate-g21.mjs`, each with a mandatory `expect` naming the intended failing check (a mutation counts as CAUGHT only if a check whose name contains `expect` fails) and a fingerprint of every G21 function (text and grants), trigger, constraint, index, relation ACL and RLS, policy (including those of the four personal tables) and registry row, compared after each restore. Examples (full list in `mutation-checks.txt`):
+
+- `accept-copies-latest-version` fails "AC26: a v1 offer stays v1 after a v2 edit".
+- `accept-not-bound-to-recipient` fails "the member reads offers addressed to them" and the privacy checks.
+- `accept-unlocked` fails "AC26: six concurrent accepts".
+- `staff-peek-policy-on-programmes` and `-on-sessions` fail the staff-read check.
+- `staff-insert-policy-on-body-entries`, `-goals`, `-progress-photos`, `-workout-sessions` each fail their own table's "AC09: staff cannot write" check.
+- `trainer-role-allowed` fails the trainer check.
+- `offer-version-reference-loses-gym` fails "database guards".
+- `versions-append-only-dropped`, `events-append-only-dropped`, `unlink-sweep-dropped`, `offboard-sweep-dropped`, `template-note-leaks-into-version` and others each fail their named check.
+
+Exempt, stated plainly:
+
+- `template-sets-range-unchecked` was removed: it is redundant with `assert_contract('days')`, which refuses the same input, so no test can tell it apart.
+- The `apply_operation_v1` owner check is pre-existing code and is not mutated here (the attempt-1 verifier mutated it and saw it caught).
+- Several mutations share one broad `expect` (sends, closed-gym, guards, member reads); each is caught because that large check fails somewhere, which does not prove later assertions inside it can fail.
+
+## Review findings left open
+
+Reviews were run with `code-reviewer`, `security-reviewer` and `tdd-guide` (model sonnet) in attempt 1. Attempt 2 changed tests only (no SQL or product code), so only `tdd-guide` was re-run on the attempt-2 diff: its medium (update/delete grants unproven) is fixed; its two lows are listed here. No critical finding. Fixed: the HIGH `contract.test.ts` failure (dropped refines now named and covered by vectors), the HIGH vacuous measurement test (controls added, REST write fixed), the cross-gym offer reference (composite foreign key plus mutation), `OFFER_HINTS` missing four hints (plus a test against the SQL), the tenancy exemption (now per table), `service_role` in the closed-table sweep, the stale actor-reference count in `verify-account.mjs`. Left open:
+
+- MEDIUM · `gym_offer_blockers` / `offer.send` · a gym can re-send after a decline with no cooldown, hold up to 100 pending offers per member, and `my_gym_offers` has no limit. In-app only, no message is sent. Left for G21.app / a product decision (a `recently_declined` blocker or a pending cap).
+- MEDIUM · accept · day, prescription and superset ids are copied verbatim from the version, so every acceptor of one version shares the ids. No collision found (keys are per programme), staff have no read route to them. Decision: not re-keyed (see Decisions).
+- MEDIUM · routes · a pending offer stays acceptable after the template is archived (deliberate, the offered version is immutable and tested) and stays pending after the register row is archived (a member then sees `available:false`; staff see `pending`, with no flag).
+- LOW · `template.save` base 0 and `offer.send` · two gyms racing the same new id both pass the "used elsewhere" check and the second gets a raw unique violation.
+- LOW · `offerTransition('pending','accept')` ignores availability (archived row, closed gym); the server refuses with a blocker hint.
+- LOW · not tested in the suites: unlink-vs-accept and offboard-vs-accept races and gym purge (the attempt-1 verifier exercised all three by hand with no inconsistency), `copy_missing`, exact boundary values accepted, re-offering after an accepted copy (allowed), a member who becomes a non-adult after the send.
+- LOW · the permissions fixture drives the domain test only; the privacy suite hardcodes its route lists.
+- LOW · `template.move` rewrites `updated_at` of the other templates; `private.gym_programme_command` is about 117 lines; `verify-gym-offers.mjs`, `verify-gym-offer-privacy.mjs` and `mutate-g21.mjs` are over 800 lines.
+- LOW · a declined offer's content stays readable to the member after an unlink (it was already shown to them).
+- LOW · `recipient` stays on an offer after the member's erasure (a pseudonymous actor key, consistent with MB-7).
+
+- LOW · an `anon`-only policy, or a column-level insert grant omitting a column of the test row, would not be exercised by the direct-insert checks; the privilege check covers both grants.
+- LOW · `verify-gym-tenancy.mjs` (pre-existing) still accepts `ok === false` or an empty list for direct writes; the new privacy checks cover the four tables.
+
+## Left undone, and why
+
+- Domain mutation check for `offerTransition` / `offerBlockers` (optional; the domain tests give 100 percent of lines, branches and functions of the module).
+- `pnpm backend:test` on the shared stack (forbidden here).
+
+## Found for other goals
+
+- G21.app: member routes `my_gym_offers_v1`, `my_gym_offer_v1`, `gym_offer_accept_v1`, `gym_offer_decline_v1`, `my_programme_sources_v1`; staff routes `gym_programme_command_v1` (kinds `template.save|archive|restore|move`, `offer.send|withdraw`), `gym_programme_templates_v1`, `gym_programme_template_v1`, `gym_offers_v1`, `gym_offer_preview_staff_v1`. "Select as current programme" is the existing separate member action (a copy arrives with `current=false`).
+- There is no cap on pending offers per member (see open findings).
+
+## Requests for other lanes' files
+
+Shared files I edited, all additive unless noted:
+
+- `packages/domain/contracts/manifest.json` (one entry, 0.18.0, after 0.17.0) and `packages/domain/contracts/0.18.0.json`, regenerated on the rebased branch with `FITLOG_CONTRACT_BASELINE=$(git merge-base HEAD main)`.
+- `packages/domain/src/contract.ts` (version, import, one list entry), `packages/domain/src/index.ts` (one export), `packages/domain/src/contract.test.ts` (two vectors, two expected dropped-rule names, test-local fixtures).
+- `apps/mobile/src/data/database.types.ts`: regenerated from a replay of the rebased branch; identical to the merged file.
+- `package.json`: script `backend:test:replay-g21`.
+- `scripts/backend/gym-fixtures.mjs`: four `rpcArgs` entries. `scripts/backend/verify-gym-tenancy.mjs`: the four reads in the read list and the anon-refusal list, three entries in the function allow-list, and the personal-table tripwire now exempts `private.gym_template_rx` (reads catalogue exercises) and `private.gym_offer_accept` (the member's own copy into `programmes`), each limited to its one table by a second query. This is the one place a guard was loosened, with a narrower replacement check; review it.
+- `scripts/backend/verify-account.mjs`: the actor-reference count was 27 on main, which is stale (G18.api and G19.api added 11, G20.api added 2; on main this suite runs only in the replay-only account runner); it is now 45 (40 on main plus my 5). A new `private.gym_programme_copies` provenance row is seeded for each member and listed in the PRD export list, and the table is on the excluded-from-profile-reference list.
+- `scripts/backend/replay-g21.mjs` now builds its suite list from G20's.
+- I did NOT edit `gym-permissions.v1.json` or `GYM_COMMAND_KINDS`; offers have their own fixture and entry point.
+- Migrations: `20261225090000_g21_offer_tables.sql` and `20261225090100_g21_offer_routes.sql`.
+
+## Decisions forced (for the tracker decision log)
+
+- Offers use their own entry point `gym_programme_command_v1`; `private.gym_command` is untouched.
+- Template name, description and day notes are staff-typed text that the addressed member is MEANT to read: they are the offer's content, served only through pinned-key definer routes for that member's own offers. `staff_note` is the only staff-only field and it never leaves the template head (tested for every member route).
+- Templates, versions, offers, copies and events live in `private`, closed to every role; all reads and writes go through definer routes with pinned keys.
+- Template exercises are catalogue-only (`owner_id is null`, not archived), so a staff member's private exercise can never reach a member.
+- Accept copies exactly the offered version into `public.programmes` (`current=false`, no schedule); provenance is in `private.gym_programme_copies` (primary key `offer_id`, no foreign key to the offer, template or gym). Day and prescription ids are not re-keyed.
+- A pending offer on an archived template stays acceptable. Unlink and offboarding withdraw pending offers only (reasons `unlinked`, `gym_offboarded`, system actor), never a copy.
+- Eligibility: linked, adult, non-archived register row, template not archived, gym open; a membership state is not required. No offer message field; the staff-only `staff_note` lives on the template head only.
+- Member answers (accept, decline) are not written to `gym_commands` or `gym_audit` (owners read those); the staff offer list has no copy id.
+- Front desk gets 403 on every offer route; an offboarded gym answers 423 on commands.
+- The offboarding test uses SQL `update gyms set offboarded_at`, as the G18.api suites do.
+- Contract 0.18.0 follows G20.api's 0.17.0; migrations `20261225...` follow G20's `20261224...`.
+
+## Traps hit
+
+- The shared scratchpad root is written by sibling agents (G20 overwrote my output file); use unique file names.
+- `tablesHolding` returns unprefixed names for public tables and `private.x` for private ones.
+- A REST insert without `Prefer: return=minimal` fails when only a write policy exists, because the row cannot be read back; a "staff cannot write" test must send it.
+- `ok === false` is not a refusal test: a not-null column, a trigger's date check (the UTC date is not the `Asia/Kolkata` date from 18:30 UTC) or a missing function all satisfy it. Assert the permission code and message, and prove the row valid with a role that may write it.
+- A direct insert test for a foreign key needs rows that satisfy every other key, or another constraint refuses it first.
+- The contract snapshot guard refuses a changed 0.18.0 against the branch's own HEAD; set `FITLOG_CONTRACT_BASELINE=main` while the version is still unpublished.
+- The replay must keep Storage and the Edge runtime on for the account and erasure suites (copied from the MB-7 replay).
+
+</details>
+
+<!-- handoff:PL-6:2d0d414a -->
+<details>
+<summary>PL-6 handoff (Push notifications switched on) — 23 December 2026 (merged 2d0d414a)</summary>
+
+_23 December 2026: copied from `docs/plan/runs/PL-6/handoff.md`; it has no relative links, so none were re-based; the body is otherwise unchanged, so its commit hashes predate the integration rebase. Integration (merged 2d0d414a): rebased onto main 45a04b94 (G21.api merged); the two expected conflicts, `package.json` and `scripts/backend/verify-account.mjs`, were resolved by the integrator as the verdict's merge notes direct (both replay scripts, `verify-push.mjs` in `backend:test`, all three private tables, G21's count of 45). `pnpm check` and the native export exit 0; `pnpm backend:test:replay-pl6` passed all 29 suites, verify-account included, so the handoff's stale-count note no longer applies. After a `pg_dump` backup (deleted afterwards), `supabase migration up --local` applied exactly `20261227090000` to the shared 55321 stack; plain `pnpm backend:test` exit 0 with the functions served temporarily and stopped by pid. Verdict `docs/plan/runs/PL-6/verdict-attempt1.md`: pass._
+
+_**Verifier's low findings, not fixed:** (1) the "with notifications denied" app test failed once in a baseline run under load and passed otherwise; (2) `verify-erasure` failed 5 of 11 on a heavily reused stack and passed 11/11 on fresh stacks, cause not established; (3) `NewPasswordScreen` and `signOutThisDevice` skip `releasePushDevice()` (the `auth.sessions` cascade covers it when the server is reached; only an offline sign-out is exposed)._
+
+_**Open for later:** delivery to a real device is OW-16. `push-dispatch-v1` sends nothing until it has push credentials (`PUSH_TRANSPORT=expo`, `EXPO_PUSH_ACCESS_TOKEN`, an FCM key in EAS), which belong to OW-16 and the hosted project only; none were created or set here, and nothing schedules the function yet._
+
+_Hosted CI on main d9f66eb4 (pushed 23 December, fast-forward): CI guard (51241500330), Mobile foundation (51241500382), Backend replay (51241500287) and Staging deploy (51241500481) all completed success on the first attempt, no rerun. Staging had 59 of 60 migrations before the run and reports migration version `20261227090000`, 60 of 60 applied; production untouched._
+
+# Handoff — PL-6 · Push notifications switched on        attempt 1 · plan/pl-6 · HEAD: the branch tip
+
+**Outcome claimed.** The server has a push adapter (device tokens, delivery queue, `push-dispatch-v1`) that builds and sends
+generic pushes to a test transport with retries and dead-token removal; no real push was sent and no external service was
+called. Delivery to a real phone is OW-16.
+
+## Done when
+| Box | Met | Evidence |
+|-----|-----|----------|
+| The server's push adapter builds and sends a push to a test transport, with retries and dead-token removal tested (delivery to a real device moved to OW-16 on 23 Dec 2026) | yes | `node --test scripts/backend/push-adapter.test.mjs` (18 of 18); `scripts/backend/verify-push.mjs` (13 of 13) on a fresh replay: checks "a dead token is removed, from the ticket or from the receipt…", "a failed send is retried after 1, 5 and 30 minutes and given up after four attempts…", "a receipt marks a push delivered or sends it again…", "a lost worker loses its claim…". Transport: `scripts/backend/push-test-transport.mjs`, injected by tests only |
+| A test shows push payloads carry no meal text, body values or names; with notifications denied, in-app notices still work | yes | verify-push "no push carries a name, meal text, body value or note…" (canaries stored in the profile name, a meal, a body entry and the notice's own params; the inbox read finds all four as the positive control; the captured message is compared whole and the claim's keys are exact). Adapter test "nothing else the claim carries reaches the message…". Denied: verify-push "one delivery per registered phone… none without a phone: the inbox still lists and marks it"; app test "with notifications denied › registers no phone, asks for nothing, and the in-app inbox still lists and marks the notice" (`apps/mobile/src/features/settings/__tests__/push-device.test.tsx`) |
+
+The push can be shown to fail: mutations `claim-returns-notice-params` and `message-spreads-claim` in `docs/evidence/PL-6/mutations.txt`.
+
+## What was built
+- `supabase/migrations/20261227090000_pl6_push.sql`: `private.push_tokens` (one per sign-in, FK to `auth.sessions` with
+  cascade, ten per account), `private.push_deliveries` (fan-out when MB-7 writes a `push_outbox` row), member RPCs
+  `push_device_register_v1` / `push_device_unregister_v1`, service-role RPCs `push_claim_v1`, `push_receipts_claim_v1`,
+  `push_report_v1`; both tables registered for erasure and excluded from export.
+- `supabase/functions/_shared/push/` (payload, Expo transport, dispatch, handler) and `supabase/functions/push-dispatch-v1/`.
+  Without `PUSH_TRANSPORT=expo` and `EXPO_PUSH_ACCESS_TOKEN` it answers 503 `PUSH_NOT_CONFIGURED` before claiming anything.
+- App: `push-device.ts` and `PushUpkeep.tsx`; off unless the build sets `EXPO_PUBLIC_PUSH_ENABLED=1`; never prompts;
+  registers only with permission granted; mounted in the root layout; sign-out releases the phone.
+- Reused from MB-7: the inbox, `private.notify`, `private.push_outbox` (unchanged) and the notification primer.
+
+**Contract:** no change. No Zod schema was added or changed, so this branch publishes no version and 0.20.0 is unused.
+`main` moved during the work (G20.app merged); `git merge-tree` against it is clean and it changed none of the shared files
+listed below.
+
+**Ports:** the task asked for a 657xx replay, which cannot exist (the highest TCP port is 65535). The replay is
+`fitlog_pl6_replay` on 642xx (`scripts/backend/replay-pl6.mjs`). The shared 55321 stack was not touched.
+
+## Acceptance evidence
+`status.mjs show PL-6` lists no ledger rows.
+
+## Gates
+| Gate | Command | Result |
+|------|---------|--------|
+| Standard | `pnpm check` | exit 0: mobile 302 suites, 5367 tests; domain 326 of 326; coverage floors unchanged |
+| Backend unit tests | `node --test scripts/backend/*.test.mjs` | 293 of 293, 0 skipped |
+| Backend on a replay (instead of `pnpm backend:test`, which targets the shared stack) | `pnpm backend:test:replay-pl6` (push suite, the 28 MB-7 replay suites, SQL lint, contracts) | **exit 1, one known check**: 28 of 29 suites pass (push 13 of 13), lint clean, contract 0.17.0 matches; `verify-account` 12 of 13 (the stale actor-reference count, see Found for other goals) |
+| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | exit 0, iOS and Android bundled |
+
+`verify-push.mjs` is now part of `pnpm backend:test` (and so of CI); that command itself was not run.
+
+## Inherited and used
+| From | Claim | Held? |
+|------|-------|-------|
+| MB-7 | Every notice writes one generic push to `private.push_outbox`; the inbox is owner-only | yes (verify-inbox 6 of 6) |
+| MB-7 | The account suite passes on its replay | **no**: one check expects 27 references to `private.actors`; there are 40 since the G18 to G20 migrations (none is PL-6's) |
+| PL-2 | Edge functions deploy from `supabase/functions/`, monitoring is shared | yes |
+
+## Mutation checks
+`node scripts/backend/mutate-pl6.mjs <replay dir>`: 36 of 36 caught, every guard restored. Full output, with a green baseline per suite:
+`docs/evidence/PL-6/mutations.txt`. All 36 are in the script and the output; the wiring the last two guard is unchanged since that run
+(its tests were seen to fail without it: `docs/evidence/PL-6/red-wiring.txt`). Red runs: `docs/evidence/PL-6/red-*.txt`.
+
+## Review findings
+`security-reviewer` (after P1 to P5 and P3b; P3 and P3b were run from the worktree against `main`, because the harness
+refuses git in the main checkout), `code-reviewer`, `tdd-guide`, all on sonnet. No critical. Fixed: the code reviewer's high
+(one bad token failing a whole batch), the security medium on batches, the other on a sign-out the server never hears of (both), and the
+reviewers' lows on fan-out locking, lock order, `ttl`, counting unapplied reports, silent provider refusals, env examples,
+and the test gaps. The fixes were not re-reviewed.
+
+## Review findings left open
+- low · `apps/mobile/src/features/settings/push-device.ts` · an Android sign-out while offline may not reach FCM either
+  (`unregisterForNotificationsAsync` deletes the FCM token over the network). The server row then stays until the token is
+  registered again, the sessions are ended from another device, or the provider reports it gone. Only generic copy could arrive.
+- low · `supabase/functions/push-dispatch-v1/index.ts` · the configured path of the deployed function is not exercised,
+  because it would call Expo. Its handler and RPC port are tested; the port also runs against the replay's API.
+- low · `private.push_deliveries` · final rows are kept until the token or account goes; no retention job.
+- low · delivery is at least once: a worker lost after sending can repeat one generic push.
+
+- medium · `scripts/backend/verify-push.mjs` · now in `backend:test`, where its claims take every account's queued pushes on
+  that stack; more than 100 older due rows would starve its own.
+- low · `supabase/migrations/20261227090000_pl6_push.sql` · the `for key share` and token-first lock changes have no test or
+  mutation (they need two concurrent transactions).
+- low · `push_receipts_claim` has no mutation; the canary meal's date has a midnight edge; the first app red run was not saved
+  (`red-app-review.txt` covers only the later one).
+
+## Left undone, and why
+- Nothing schedules `push-dispatch-v1` (the repo has no `pg_cron` or `worker-v1`). OW-16 calls it by hand.
+- A tapped push opens the app, not the notice's destination (PRD §19.3 "opens the exact analysis"): neither box asks for it.
+- A phone registers on the next app start or return after permission is granted, not at the moment of the grant.
+- Server copy is English only (Hindi waits for G14.hi).
+- The Expo API shapes were checked against its public docs page; the service was never called.
+
+## Found for other goals
+- `scripts/backend/verify-account.mjs`: the stale count of 27 actor references (above). None of the 40 is PL-6's, so
+  `backend:test:replay:account` should fail on `main` too (inferred, not run there). The assertions after the count in that
+  check do not run.
+- `verify-gym` and `verify-freezes` print "Fixture cleanup needs attention" lines on a replay while still passing.
+
+## For OW-16
+1. Create the Google/Firebase project and give EAS its FCM key; add `google-services.json` to the build.
+2. Build with `EXPO_PUBLIC_PUSH_ENABLED=1`; set the function secrets `PUSH_TRANSPORT=expo` and `EXPO_PUSH_ACCESS_TOKEN`
+   **on the hosted project only, never in the local `supabase/functions/.env`**: the last `verify-push` check calls the
+   deployed function, so a configured local stack would send to Expo.
+3. Allow notifications in the app, return to it once, cause a notice (a data export), then `POST
+   /functions/v1/push-dispatch-v1` with the service-role key.
+
+## For the integrator
+The shared stack needs `20261227090000_pl6_push.sql` applied, and probably a restart to serve `push-dispatch-v1`, before
+`pnpm backend:test` can pass there.
+
+## Requests for other lanes' files
+None outstanding.
+
+**Cross-lane edits (S3's files), approved by the orchestrator after the first hand-back** (first committed, then taken out as
+a request, then applied; record: `docs/evidence/PL-6/s3-request-APPLIED.patch`):
+- `apps/mobile/src/app/_layout.tsx`: mounts `<PushUpkeep />` beside `<ReminderUpkeep />`;
+- `apps/mobile/src/features/auth/session-actions.ts`: calls `releasePushDevice()` on sign-out;
+- `apps/mobile/src/ui/__tests__/root-layout-gate.test.tsx`: asserts the mount.
+
+Other edits outside this goal's own new files:
+- shared: `package.json` (`backend:test`, `backend:test:replay-pl6`), `apps/mobile/src/data/database.types.ts` (regenerated,
+  8 added lines);
+- S5's folder: only new files and tests under `apps/mobile/src/features/settings/`;
+- env examples: `apps/mobile/.env.example`, `supabase/functions/.env.example`;
+- S1's own: `supabase/config.toml` (`[functions.push-dispatch-v1] verify_jwt = true`), `scripts/backend/verify-account.mjs`
+  (the two new tables in the list of tables that may reference profiles).
+
+Migration name used: `20261227090000`.
+
+## Decisions forced (for the tracker decision log)
+- Push provider interface is the Expo push service (003 §3's candidate); adoption stays with OW-16.
+- A token is tied to its sign-in in the database, so sign-out and account deletion remove it without the phone.
+- Pushes expire after 24 hours, unsent or at the provider.
+- Push tokens are not part of the personal export (a technical address).
+
+## Traps hit
+- `member_active()` already refuses an ended session, so no separate "session ended" refusal exists.
+- `eslint` and `prettier` must be the repo's (`pnpm exec`); `npx prettier` formats differently.
+
+</details>
+
+<!-- handoff:G19.app:6988575f -->
+<details>
+<summary>G19.app handoff (Check-in, visits and offline operational review) — 23 December 2026 (merged 6988575f)</summary>
+
+_23 December 2026: copied from `docs/plan/runs/G19.app/handoff.md`; it has no relative links, so none were re-based; the body is otherwise unchanged, so its commit hashes predate the integration rebase, and its "2 of 3" box count predates the move of the cold-start box to G19.cold (OD23-G19CS). Integration (merged 6988575f): rebased onto main b607f27a with no conflicts (20 commits); `pnpm install --frozen-lockfile` exit 0; the first `pnpm check` failed one test on the 5 s timeout under load (`gym-visits-screen`, front desk review control), which passed alone, and a second full `pnpm check` exit 0 (mobile 324 suites, 5832 tests; coverage floors held); `pnpm journeys:test` 303 of 303; native expo export (ios and android) exit 0; full `pnpm backend:test` exit 0 on the shared 55321 stack (no migration, reset, restart or config change; Edge functions served temporarily with `supabase functions serve` and stopped by pid). The phone was not used. Verdict `docs/plan/runs/G19.app/verdict-attempt2.md`: pass._
+
+_**Verifier follow-ups (low, not blocking, not fixed):** (1) a Settings sign-out while an access read is in flight can save the gym link again; (2) some sign-out paths do not clear the kept links (onboarding, eligibility, NewPasswordScreen back to login, a session lost without a refusal): use a removal counter and one clear on every sign-out path; (3) `clearCachedCard` returns early on an empty snapshot; (4) offline delivery evidence is indirect (no `server.json` in G19O); (5) when G18.join merges, G19A, G19B, G19C, G19O and G19T still start with phone sign-in and need the email flow. Also from the verdict: the one surviving mutation is a forget issued while the very first save is queued (the code handles it; no test). Items 1-3 are on the G19.cold card and item 5 on the G18.join card in `plan/GOALS.md`._
+
+# Handoff: G19.app · Check-in, visits and offline operational review · attempt 2 · plan/g19-app-visits
+
+**Outcome claimed.** Member check-in, staff offline marking, the staff visits screen and the device-file import are built and tested (attempt 1). Attempt 2 removed the gym workspace load from the member's card, check-in and permissions routes and added an offline cold start to the card. **Two of three boxes are met. Box 2 is still missed on the reference profile** (p95 3.98 s against 3.5 s, down from 6.13 s); it is under budget on the direct profile by the phone's clock (2.87 s). The app code was built and measured at `30587079`; later commits are evidence and this handoff.
+
+## Done when
+
+| Box | Met | Evidence |
+| --- | --- | -------- |
+| AC08: scan to durable result p95 is under 3 s on the reference device with the fixed 3G profile (`docs/evidence/G19.app/`) | yes | 30 check-ins on the final build, reference profile: durable p95 95 ms, result on screen p95 115 ms, 0 failed (`docs/evidence/G19.app/phone/a2-reference/`). The clock starts at the decoded scan (probe-build text field), so camera decode is not included; the camera scan path has never been exercised on the phone. |
+| Gym cold start to a cached, actionable gym card has p95 under 3.5 s over at least 30 cold starts | **no** | 30 starts each, 0 failures. Reference: **p95 3980 ms** phone clock (launch to kept card committed with Check in), 4797 ms host screenshot. Direct: **2871 ms** phone clock, 4771 ms host (to the server's card). Per-start stages and log lines in `phone/a2-reference/`, `phone/a2-direct/`; breakdown in `docs/evidence/G19.app/README.md`. |
+| A stale cache cannot grant staff writes, and the original time and eligibility reasons can be inspected (tests) | yes | `data/__tests__/gym-outbox.test.ts` (roster authority refused with no roster), `features/gym/visits/__tests__/mark-visit.test.ts` ("a stale cache cannot grant a staff write": 24 h + 1 ms, exactly 24 h, no roster, other account, role revoked), `gym-checkin-outbox.test.ts` ("the original time is kept"), `features/gym/__tests__/gym-visits-screen.test.tsx` (original and received time, reasons, version history). Added this attempt: `deep-link.test.ts` "links kept on this phone" (every staff and either-role route stays closed), `shell-gate.test.tsx`, `gym-layout.test.tsx`. |
+
+BOXES: 2 of 3 met.
+
+## Cause (correcting attempt 1)
+
+Attempt 1 said the gym access answer was the wait. It was not (41 to 65 ms). `GymProvider`'s `loadGym` held "Loading your workspace" over every route under `/gym/<id>`; the rest is the account gate and the profile read before the gym screens exist.
+
+## What was done
+
+- `GymProvider` is split into `GymLoader` (holds state, loads only once a screen that needs the gym is open) and `GymScreenGate` per route. `card`, `checkin` and `permissions` open for a linked member without it.
+- **Outside this lane, by orchestrator decision:** a kept map of the member's gym links (`data/gym-linked-cache.ts`; `shell/ShellProvider.tsx`, `deep-link.ts`, `ShellGate.tsx`, `linked-member.ts`, `GymTabScreen.tsx`). It holds links only (no role), in the account's own encrypted store, checked against the account, at most 7 days old (5 minutes of clock slack). It is offered as `cachedLinked`, never as `gyms: ready`, only while the live answer is loading or unreadable, and read for `gym-linked` routes only. It is removed on leave, sign-out from Settings, a live answer without the link, an auth refusal, and a card read or check-in refusal saying the link is gone; a server refusal or erasure drops it with the other drafts (`park`/`clear`).
+- Offline card: Check in sits above the failed-read warning; receipts and freeze requests say they need a connection; the Gym tab offers the card and a retry; a card read that answers asks for the gym access again.
+- Offline on the phone (journey G19O, passed on the final build): proxy refusing everything, force-stop, card opened by its link, check-in saved, listed as "Saved on this phone", delivered after the network returned and counted once with the scan's time (`phone/a2-offline/`).
+
+## The decision box 2 needs
+
+PRD §23.1: "p95 <3.5 s process start→cached actionable own gym card, ≥30 cold starts; fresh-login network flow measured separately". It names no network profile; the reference profile misses (3.98 s), the direct one meets it by the phone clock (2.87 s). The box is left at "no".
+
+What is left is mostly two steps outside this goal's lane: the account gate (`OnboardingGate` reads the account from the server; p50 1.48 s reference, 0.92 s direct) and `openMemberStore` asking the server for the profile (p50 0.64 s, 0.32 s). Gym-screen work is about 0.14 s. About 0.9 s of those two steps changes with the network (the whole gap between the profiles); the rest is not broken down. With both steps removed entirely the reference starts would be p95 1.65 s: a floor by arithmetic, not a measurement.
+
+- **Recommended:** a follow-up goal for the auth and data lanes to open the workspace from the phone's copy for an activated account and confirm it behind the screen. It needs a security decision, and it would speed every cold start, not only the gym card.
+- **Otherwise restate the budget** (as OD20-CS did for Today): phone clock p95 at most 4.1 s on the reference profile and 3.0 s direct, on this build.
+
+## Acceptance evidence
+
+| Ledger row | Run | Result | Evidence | Row written here? |
+| ---------- | --- | ------ | -------- | ----------------- |
+| AC08, NF-03 | phone, release build 30587079, 2026-12-23 | durable p95 95 ms (< 3 s) | `docs/evidence/G19.app/phone/a2-reference/` | no (G23 last) |
+| AC13 offline | phone, same build | G19O passed | `phone/a2-offline/` | no |
+| NF-04 | phone, same build | reference p95 3.98 s: missed; direct 2.87 s | `phone/a2-reference/`, `a2-direct/` | no |
+| AC13 (Hindi), AC29, AC31, AC37 | jest | pass | tests named above and in attempt 1 | no. Hindi is unreviewed (OW-13); no TalkBack drive (owner decision). |
+
+## Gates (at `30587079`)
+
+| Gate | Command | Result |
+| ---- | ------- | ------ |
+| all | `pnpm check` | exit 0; 316 suites, 5641 tests; coverage 90.01 / 86.44 / 84.5 / 91.47 against floors 89 / 85 / 83 / 90 |
+| native bundle | `expo export --platform ios --platform android` | exit 0 |
+| journeys | `pnpm journeys:test` | 303 pass, 0 fail |
+| backend | `pnpm backend:test` | **not run.** `apps/mobile/src/data/` changed, which triggers the gate, but the standard suite targets the shared stack this goal may not touch, and `supabase/`, `packages/domain/` and `scripts/backend/` are unchanged. |
+
+## Inherited and used
+
+| From | Claim | Held? |
+| ---- | ----- | ----- |
+| G19.api | `gym_checkin_v1`, `gym_my_visits_v1`, `gym_visits_v1`, `gym_poster_v1`, import preview, `visit.*` commands, contract 0.16.0 | yes, except the two follow-ups above |
+| G18.app | gym card, join, shell routes, journey sign-in and join flows | yes (card and layout changed here) |
+| QA-3.cold | screen probe, cold-start loop, reference profile, start-up trace | yes; extended with named bands and marks |
+| Attempt 1 verifier | the card's added wait was `loadGym`, not the gym access answer | yes: removing it took the reference phone p95 from 6.13 s to 3.98 s |
+
+## Mutation checks
+
+`docs/evidence/G19.app/mutation-checks.txt`, attempt 2 sections: 27 more guards broken one at a time, each killed by a named test. RED output: `red-30`, `red-31`, `red-32`.
+
+## Reviews (code, security, test audit), attempt 2
+
+All three reviewed `23f129cd..ce388421`. No critical. Two high (no test for `ShellGate` passing the kept links or for the gym layout): tests added. Also fixed: offline rows throwing the member to Today, no retry on the Gym tab, upper-case gym ids, a not-linked answer on Permissions not removing the copies, a queued save surviving a clear or forget, expiry not rechecked while the app stays open. These fixes are commit `30587079`; a second security review of `ce388421..30587079` found nothing critical, high or medium, and four LOW items (the first four below). The code and test reviews did not see that commit.
+
+## Review findings left open
+
+- LOW, `data/gym-card-cache.ts` `clearCachedCard`: it still returns early when the snapshot is empty, so a card save still queued can outlive a `PT404` answer (the link is forgotten, so the card is not shown). Fix: always write through `mutateDraft`.
+- LOW, `shell/ShellProvider.tsx` success handler: an access read sent before Leave or sign-out can answer after the clear and keep the old link again (the server still refuses access). Fix: a removal counter that makes older reads skip the save.
+- LOW, `features/settings/DeleteAccountScreen.tsx` `signOutThisDevice`: does not clear the kept links itself.
+- LOW, `shell/ShellProvider.tsx`: the 7 days is checked at each new look (app return, retry, cache change), not on a timer.
+- LOW: sign-out from onboarding or eligibility does not clear the links. The kept card copy has no age limit of its own and stays on the phone (unreachable without a link) when only the link is dropped by sign-out, an auth refusal or a live answer.
+- From attempt 1: `data/gym-checkin-outbox.ts`: one stored entry that no longer matches the strict schema throws on read (kept strict for the privacy test); synced entries and their poster text are never pruned.
+- From attempt 1: `features/gym/visits/visit-file.ts`: separate Date and Time columns read as invalid; the coordinate-header guard also refuses names such as "Platform"; picker size is trusted before reading (10 MB cap applies after).
+- From attempt 1 (design note): the 24 h and 72 h roster limits rest on the device clock (the server checks the live role); staff marks send no `clientNow`.
+- From attempt 1: nothing in `app.config.ts` refuses `EXPO_PUBLIC_G19_PROBE=1` in a production EAS profile.
+- From attempt 1, tests missing: empty roster with `rows: []`, DST and other zones in `visit-file.test.ts`, `pick-visit-file.ts` branches, `invalid_input`/`other` hint copy. `visit-file.ts`, `gym-sync-loop` and the unlink-clear test have no RED capture.
+
+## Left undone, and why
+
+- Box 2 on the reference profile (above).
+- The host reading for the direct run is to the server's card (no proxy to hold the read).
+- Staff `GymMembersScreen.visit()` still queues with the server authority (optional cleanup).
+
+## Found for other goals
+
+- Auth and data lanes: the two cold-start server waits above.
+- UI lane: the card stays scrolled past Check in after a check-in (`ui/keyboard.ts`: the still-mounted card `Screen` hears the next screen's keyboard). The timing step recovers by restarting the app (9 of 30 runs).
+- The journeys sign in by phone code; the owner removed phone sign-in on `main` (21 Dec), so the integrator must expect these journeys to need another sign-in after rebase.
+- G19.api follow-ups from attempt 1 stand: no gym location in the backend (every app check-in is Unverified); `gym_checkin_v1` fingerprints `clientNow`.
+- A server refusal (`park`) drops pending check-ins with the other drafts.
+
+## Requests for other lanes' files
+
+Changed outside the gym-app lane, over both attempts:
+
+- The kept-links files above, and `features/settings/SettingsScreen.tsx` (clear on sign-out).
+- `data/gym-*.ts` (S8 lane: `gym-checkin-outbox`, `gym-card-cache`, `gym-visits-api`, `gym-sync-loop`, `gym-outbox`, `gym-linked-cache`), `data/MemberProvider.tsx` (sync loop).
+- `app/gym/[gymId]/_layout.tsx`, `lib/i18n/gym-visit-copy.ts`, `en.ts` and `hi.ts` (the new copy file spread in).
+- `apps/mobile/package.json` and `pnpm-lock.yaml` (expo-camera), `app.config.ts` (camera plugin, no microphone, no location), `docs/architecture/004-minimum-os-and-native-versions.md`.
+- `shell/routes.ts`, `shell/staff-actions.ts` (`visit.import` owner and manager only; new `visit.review`), `shell/tabs.ts` and their tests.
+- `scripts/journeys/*` and `journeys/flows/g19-*` (probe build flag, G19 journeys, proxy `hold` mode, per-start traces, device allowlist shapes), `apps/mobile/coverage-thresholds.json` (raised in attempt 1).
+
+## Decisions forced (for the tracker decision log)
+
+1. NF-04: follow-up goal or restated budget (above).
+2. The member's gym links are kept on the phone for up to 7 days (orchestrator decision, attempt 2).
+3. Check-in is "Self check-in"/"Unverified", never "verified".
+4. Probe builds only for measurement; the clock starts at the decoded scan.
+
+## Traps hit
+
+- Starting a command with `&` inside a background task left it running unseen; two chains then drove the phone at once. Both were stopped, their results deleted, and one clean chain run. No reported number comes from the overlapped runs.
+- `uptime` load from other agents' replays: each run waited for a load under 6.
+- P1-P5 and P3b passed before the security review. Phone lock released, journey app uninstalled, replay `fitlog_g19app_replay` removed.
+
+
+_**Hosted CI on main 4f886b9d (pushed 23 December, fast-forward): RED, fix pending.** Mobile foundation (51256448945) success. CI guard (51256448919) and Backend replay (51256448936) failed at "Test the CI helper and the workflow guard"; the replay's later steps were skipped, so the hosted replay has not run on this code. Cause, reproduced locally (`node --test scripts/ci/*.test.mjs`: 130 pass, 1 fail): the app reads `EXPO_PUBLIC_G19_PROBE` but `apps/mobile/.env.example` does not list it. The fix is the line `EXPO_PUBLIC_G19_PROBE=` in that file; the integrator may not edit it, so it was not made. The integration gates do not run `scripts/ci/*.test.mjs`, which is why they passed._
+</details>
+
+<!-- handoff:G22.api:6ecf6bfb -->
+<details>
+<summary>G22.api handoff (Optional challenges, independent streaks and referrals) — 23 December 2026 (merged 6ecf6bfb)</summary>
+
+_23 December 2026: copied from `docs/plan/runs/G22.api/handoff.md`; it has no relative links, so none were re-based. The body is unchanged, so its commit hashes predate the last integration rebase (onto `21ade29a`)._
+
+_**Open, not blocking (recorded at integration):** (1) challenge opt-in history (`gym_challenge_events`) is kept after unlink or account erasure; R-4 / DEC-04 decides. (2) The private weekly streak is counted over at most 104 weeks, so it is capped there. `verify-account.mjs` is not in `pnpm backend:test`; it was run at integration in the disposable `backend:test:replay:account` (13 checks, all 28 suites passed)._
+
+# Handoff — G22.api · Optional challenges, independent streaks and referrals        attempt 1 · plan/g22-api · rebased onto main `b607f27a`, code at `617882e0`
+
+**Outcome claimed.** Gym challenges are opt-in, the private weekly streak works without any challenge, referrals are attributed once and judged at the time they were made, and contract 0.19.0 publishes the routes.
+
+**Order of work.** `ee3069b3` holds the four server suites, the domain test, three fixture files and the replay runner before any migration; on a replay of main all 42 server checks fail and the domain test fails (`docs/evidence/G22.api/red.txt`, `red-domain.txt`). Then the migrations (`471833d7`) and the domain module (`9cd090bd`). Later assertions came after or with the code: the SQL name-rule check (`9cd090bd`), `8cc3f2ce` (six untested refusals) and the review fixes (`b00b3468`, `a3c99bbe`). Their red run is `red-review-fixes.txt`: the current suites against the pre-review migrations of `bb194606`.
+
+**Rebase (after the PASS verdict).** Hashes above are the rebased ones. The migrations are now `20261227100000` and `20261227100100` (the red-run and mutation files predate the rename; no SQL logic changed, only the registry reason text for `gym_member_commands`, so the mutation pass was not run again). `verify-account.mjs` expects 51 actor references. The 0.19.0 snapshot and `database.types.ts` were regenerated on top of 0.18.0.
+
+**One assertion of the first red run was reversed.** It read "a day whose counting visit came before the opt-in earns nothing even with a later scan" (count 1). It now reads "a date counts once however many visits it has" (count 2), so `red.txt` names a title that no longer exists. PRD §17 defines a challenge-counted visit as participation-eligible, inside the period and after the opt-in, one per date; the later scan is such a visit. The old rule also let a later staff mark remove credit that had been earned.
+
+## Done when
+
+| Box | Met | Evidence |
+|---|---|---|
+| AC25 and AC39 pass: streaks without a challenge, opt-out and rejoin, a later expiry, a backdated freeze and the fixed tie rule (tests) | yes (server) | `verify-gym-streaks`: "AC39: three eligible visits without joining any challenge give an ordinary streak, and no leaderboard row", "AC39: a later expiry and a renewal keep the streak; a backdated freeze ...". `verify-gym-challenges`: "AC25: only opted-in members are listed ...", "AC25 tie rule ...", "AC25: opting out removes the standing at once, and a rejoin ...", "AC39 and AC25 with the PRD dates ...". Run: `docs/evidence/G22.api/fresh-replay-run.txt` |
+| Minors, unverified visits and visits frozen at occurrence never rank, and no phone or health field is exposed (tests); the contract is published (SP3) | yes | `verify-gym-challenge-privacy`: "a minor never ranks ...", "an unknown age never ranks ...", "an unverified visit never ranks", "a visit frozen at occurrence never ranks", "every answer is pinned and holds no phone, email, health or staff-typed text ...". `packages/domain/contracts/0.19.0.json` and its manifest entry; `gymChallenges.test.ts` parses real answers of all eight routes (`fixtures/gym-challenge-samples.v1.json`) |
+
+## Acceptance evidence
+
+| Ledger row | Run | Result | Evidence | Row written here? |
+|---|---|---|---|---|
+| AC25 | `backend:test:replay-g22`, fresh local replay | server half passes | `fresh-replay-run.txt` | no (G23 is the last prover) |
+| AC39 | `backend:test:replay-g22`, fresh local replay | server half passes | `fresh-replay-run.txt` | no (G23 is the last prover) |
+
+## Gates
+
+| Gate | Command | Result |
+|---|---|---|
+| Full check | `pnpm check` | exit 0: domain 342 tests, mobile 309 suites / 5543 tests (`docs/evidence/G22.api/gates.txt`) |
+| Fresh replay, every G20 suite and the four G22 suites, lint and contract | `pnpm backend:test:replay-g22` | "all 35 suites passed on a fresh fitlog_g22_replay"; db lint clean; `private.contracts` matches 0.19.0; the replay was stopped (`fresh-replay-run.txt`) |
+| Script tests | `node --test scripts/backend/*.test.mjs` | 311 pass, 0 fail (`gates.txt`) |
+| `pnpm backend:test` | not run: it targets the shared 55321 stack, which this goal must not touch | integrator |
+| Native export | `expo export` for iOS and Android | exit 0 |
+
+## Inherited and used
+
+| From | Claim | Held? |
+|---|---|---|
+| G19.api | one eligibility history per visit, rebuilt by a backdated freeze with cause `backdated_freeze` | yes (PRD-date check) |
+| G19.api | `gym_visit_days` holds one counting visit per member and date | yes, but not used for challenges or the private streak (decision 3) |
+| G20.api | `gym_eligible_days` counts eligible dates | holds for its purpose (counting visit only); G22 uses its own `participation_days` |
+
+## Mutation checks
+
+`node scripts/backend/mutate-g22.mjs <replay>` on a fresh replay: **131 of 131 mutations caught; every guard was restored (fingerprint equal)**. Each names the check that must fail, and the output lines are in `docs/evidence/G22.api/mutation-checks.txt`.
+
+| Guard group | How it was broken | Failing suite |
+|---|---|---|
+| Counting: opt-in time, early close, start and end dates, eligibility, latest version, any visit of a date | the condition removed or widened | challenges, privacy, streaks |
+| Who ranks: adult by register and by date of birth, opt-out, gym-zone age | rule removed or changed | privacy, challenges |
+| Tie rule and board names | order reversed, character rules skipped | challenges |
+| Roles, cross-gym ids, command replay and actor binding, offboarded gym | role line or gym filter removed | challenges, referrals, privacy |
+| Streak week, freeze window, monthly token, hidden display | threshold or window changed, constraint dropped | streaks |
+| Referral code states, self-referral, earliest code, corrections, row guards | refusal removed, index or trigger dropped | referrals |
+| Unlink and archive, the waiting request, alias storage | trigger branch or recheck removed | privacy, referrals |
+| Table, route and function grants, row security, registry | grant added, RLS off, registry row moved | privacy |
+
+## Review findings left open
+
+Privacy checks P1, P2, P3, P3b, P4, P5 gave the corrected result (1 with no output, 0, 1 with no output, 0, Done, 0), so no override text was added. Reviewers: code-reviewer, security-reviewer, tdd-guide (sonnet).
+
+Fixed after review (commit `b00b3468`): a later same-day staff mark could remove challenge credit; a join or referral code could be written after an unlink (a waiting request); one account's unreadable time zone broke standings for the whole gym; the alias stayed in the member replay store; another gym's referral id answered `referral_exists`; an old member entered later counted as a referral; a non-ASCII space or other-script digits could show on a board; a close and an opt-in could be ordered against their times. Tests and mutations were added for replay and actor binding, cross-gym ids, totals after an opt-out and the referral row guards. The contract snapshot was missing and the alias refinement had no vector.
+
+Not changed:
+
+| Severity | Where | Finding | Why left |
+|---|---|---|---|
+| Medium | `..._g22_challenge_state.sql` `gym_challenge_events` | Opt-in consent history is kept after account erasure, keyed to the register row | R-4 / DEC-04 decides; G18's `gym_link_events` is kept the same way |
+| Low | `..._commands.sql` `referral_target_refusal` | A desk user can learn whether a guessed email or phone is the referrer's account address (`self_referral` answer) | refusing self-referral by account is required; the probe needs a code and a register row |
+| Low | `..._commands.sql` `challenge_board` | In a very small challenge the totals reveal when a participant visited | totals are the specified aggregate view |
+| Low | `..._commands.sql` `challenge.join` | `noticeVersion` accepts any 1 to 40 characters; opt-out records none | same rule as G18 invites |
+| Low | `..._commands.sql` member commands | No daily cap on join/leave or code/revoke | rows are small and account-bound |
+| Low | `..._commands.sql` `visit_adjustments` | A challenge can list an adjusted date from before the member's opt-in | informational only |
+| Low | `..._g22_challenge_state.sql` unlink trigger | Erasure or unlink (member row, then a gym key share) can deadlock with a staff command (gym row, then member) | the pattern exists since G18; Postgres aborts one side; no automatic retry was checked for a member's own unlink |
+| Low | `..._g22_challenge_state.sql` guards | No direct test of the truncate triggers, or of deleting and reopening a challenge | no mutation proves them |
+| Low | `..._commands.sql` `referral_target_refusal` | Self-referral by the referrer's register email and by the account phone is untested | the register-phone and account-email paths are tested |
+| Low | `..._commands.sql` `challenge_adult` | The exact 18th-birthday boundary is untested (16 years and unknown age are) | date arithmetic only |
+| Low | `gymChallenges.test.ts`, `gymChallenges.ts` | The standings schema test rejects only an extra `phone`; the row union accepts `memberId` (the staff shape), and `hidden: true` with a streak | the server answers are pinned key by key in the privacy suite |
+
+Not applicable: the tdd-guide asked for a test of a register row marked `minor`. `gym_members.age_status` allows only `adult` and `unknown`; unknown age and a 16-year-old account are tested.
+
+## Left undone, and why
+
+- G22.app (screens, share card composition, notices text). Not this goal.
+- No snapshot table of closed standings (decision 2).
+
+## Found for other goals
+
+- `verify-account.mjs` is in none of the G18 to G22 replay suite lists, so its actor-reference count drifts unseen.
+- G20's praise streak (`gym_streak_weeks`) counts counting visits only and ignores the G22 freeze token.
+- `profiles.timezone` can be written directly with any text (own-row update grant). G22 no longer reads it; other readers should be checked, or the column validated.
+- A member's opt-ins and alias are not in their own account export (registry `exclude`, as for G19 and G20 gym records).
+
+## Requests for other lanes' files
+
+None.
+
+## Shared files edited
+
+- `packages/domain/src/contract.ts` (import, list entry, version 0.19.0), `packages/domain/src/index.ts` (one export)
+- `packages/domain/src/contract.test.ts` (one import, two refinement vectors, one list entry)
+- `packages/domain/contracts/manifest.json` and new `contracts/0.19.0.json`
+- `scripts/backend/gym-fixtures.mjs` (eight route arguments), `scripts/backend/verify-gym-tenancy.mjs` (eight names in two lists)
+- `apps/mobile/src/data/database.types.ts` (eight generated functions)
+- `package.json` (`backend:test:replay-g22`)
+
+**For the integrator.** Already rebased past G21.api and PL-6; the contract snapshot and database types are regenerated. `verify-account.mjs` is also edited (the count and its message).
+
+## Decisions forced (for the tracker decision log)
+
+1. A challenge has a title code from a fixed list, not a typed name, so a linked member never reads staff-typed text.
+2. Standings are computed when read. A closed challenge's totals are those opted in at the close; a later opt-out removes only the row and name; corrections apply at once.
+3. A date counts for a challenge and for the private streak when any visit of that date is participation-eligible (for a challenge: after the opt-in and before an early close). A later scan or staff mark of the same date changes nothing.
+4. Only opt-out, unlink and being found not adult remove a standing on today's state. Expiry, a later freeze and archiving do not. Age is judged by the gym's date.
+5. Ties: count descending, time reached ascending, register id. A member never gets another member's id or visit time, and sees rows only when opted in.
+6. The board name is the member's alias, else first name and last initial of their own account name, letters only (Latin and Devanagari); anything else shows "Member".
+7. Front desk may record a referral but not read or correct referrals, set up challenges or read standings.
+8. A referral stores no phone and no name; it points at a register row. Stages lead, joined and linked are read live. Somebody with a membership recorded before the code, or starting before its day, is `already_member`.
+9. A streak freeze applies only to the week that just closed; its month is that of the closing Sunday. A membership freeze takes no token.
+10. No challenge edit command; 1 to 92 days; at most five open per gym.
+11. The referrer sees counts only; with one referral that count shows the person's stage.
+
+## Traps hit
+
+- A safety check in Claude Code denied one combined command that included `supabase db reset` on the disposable replay ("can't rule out a dangerous removal"). It was not resent. The changed function was applied with `create or replace`, and later verification used fresh replays made by the committed runner.
+- `purgeGyms` without `options` targets the shared stack. Every G22 suite passes it; a suite must never be run without its two arguments.
+- After the first red run one check was found failing for the wrong reason (a check-in payload without `visitId`); it was fixed and that suite's red run recorded again.
+- The run was interrupted twice by the usage limit. Mutation runs that were stopped part way were thrown away with their replay; the recorded run is complete and on a fresh replay.
+- The challenge suites close earlier challenges between checks (`closeOpen`) because a gym holds at most five open ones.
+- A visit is `gym_visit_days` material even when unverified; only its eligibility keeps it from ranking.
+
+</details>
+
+<!-- handoff:G22.app:00264200 -->
+<details>
+<summary>G22.app handoff (Challenge, leaderboard and referral screens) — 23 December 2026 (merged 00264200)</summary>
+
+_23 December 2026: copied from `docs/plan/runs/G22.app/handoff.md`; it has no relative links, so none were re-based; the body is otherwise unchanged. Integration (merged 00264200): main was still at 9be48a9f, so the rebase was a no-op; `pnpm install --frozen-lockfile`, `pnpm check` (mobile 329 suites, 5958 tests), `node --test scripts/ci/*.test.mjs` (131 pass), `node --test scripts/backend/*.test.mjs` (311 pass), the native expo export (ios and android) and full `pnpm backend:test` (exit 0) passed. The backend run was on the shared 55321 stack (62 migrations, equal to the repo's; none applied, no reset, restart or config change; Edge functions served temporarily with `supabase functions serve` and stopped by pid). This replaces the handoff's `pnpm backend:test` not-run row. Verdict `docs/plan/runs/G22.app/verdict-attempt1.md`: pass._
+
+_**Open notes, not fixed:** (1) if the answer to "leave challenge" is lost, Share stays offered until the member retries or reopens the screen (member name off by default); (2) no journey flow was run on a build and nothing was proven on a phone; (3) AC25 stays open for G23; (4) `plan/g21-app` is unmerged and will conflict in `more-entries.test.ts` and `route-permissions.test.ts` (keep both sides, as this handoff's *Shared files edited* section says)._
+
+# Handoff — G22.app · Challenge, leaderboard and referral screens        attempt 1 · plan/g22-app · code at `c95f2843` (from main `9be48a9f`)
+
+**Outcome claimed.** A linked member sees the gym's challenge, their standing and their private weekly streak, shares a card with or without the gym's name, and refers a friend; staff set up challenges and record and correct referrals. No contract or migration change.
+
+**Screens.** `/gym/[gymId]/challenge` (N-07), `/refer` (N-08), `/challenges` (O-18, owner and manager), `/referrals` (all staff record; owner and manager also list and correct). Reached from two rows on the gym card and two entries in More.
+
+## Done when
+
+All test paths are under `apps/mobile/src/`. `<T>` is `features/gym/challenges/__tests__`.
+
+| Box | Met | Evidence |
+|---|---|---|
+| Standings and referral screens work in English and Hindi and both themes, with masked names (tests) | yes (component tests; no device) | `<T>/member-challenge.test.tsx` "N-07 in en/hi ... dark/light theme ... shows my standing, the podium and the board with masked names only" (also asserts the account's full name is nowhere), "N-07 podium draws only You in the accent", "an owner who is also a member sees no ids or visit times". `<T>/staff-challenges.test.tsx` "O-18 in en/hi ... lists challenges and shows standings with masked names". `<T>/referrals.test.tsx` "N-08 in en/hi ... shows my code and counts, and no other person", "staff referrals in en/hi draws the record form, the list and the correction sheet (dark/light)". `npx jest src/features/gym src/shell src/lib/i18n`: 90 suites, 1965 tests pass |
+| Share cards show the gym name, and no name when the member opts out (test) | yes (component tests; no device) | `<T>/share-card.test.tsx`: "carries the gym name by default (en, hi)", "leaves the gym name out when the member opts out (dark, light)", "drops the gym's colour with its name", "carries no member name unless the member chooses it, and only the masked one", "leaves the gym name off a streak card too", "is gone once the member has left the challenge". The assertions decode what was written for sharing, not the switch state |
+
+"No name when the member opts out" can be read three ways; all three are covered: the gym-name switch (on by default), the member-name switch (off by default) and leaving the challenge.
+
+## Acceptance evidence
+
+| Ledger row | Run | Result | Evidence | Row written here? |
+|---|---|---|---|---|
+| AC25 | jest, 23 December 2026 | app half passes: only opted-in members see rows; names are the server's masked ones | tests above | no (G23 is the last prover) |
+
+## Gates
+
+| Gate | Command | Result |
+|---|---|---|
+| Full check | `pnpm check` | exit 0: 329 suites, 5958 tests; mobile coverage statements 90.51, branches 86.91, functions 85.26, lines 91.93; plan files match |
+| Native export | `expo export` for iOS and Android | exit 0 |
+| CI scripts | `node --test scripts/ci/*.test.mjs` | 131 pass, 0 fail |
+| `pnpm backend:test` | not run | It targets the shared 55321 stack. `apps/mobile/src/data/` gained one client file and no server code changed. For the integrator |
+
+## Inherited and used
+
+| From | Claim | Held? |
+|---|---|---|
+| G22.api | Eight routes in contract 0.19.0; answers carry masked names and no phone or health field | yes; answers are parsed with the domain schemas, which are strict. Checked against the SQL, not against a running server |
+| G22.api | Front desk may record a referral but not read or correct referrals or set up challenges | yes, in the SQL; the routes follow it |
+| G17.app | `useLoad`, `commandErrorKey`, `listMembers` | yes |
+
+## Test order
+
+`8c2cdb0b` holds the tests before any screen: 8 suites fail (`docs/evidence/G22.app/red-01-screens.txt`). The four screen suites failed only with "Cannot find module", so individual assertions rest on the mutation checks. Cases added for review findings arrived with their fixes (`1c11e61d`, `c95f2843`).
+
+## Mutation checks
+
+32 of 32 caught: `docs/evidence/G22.app/mutation-checks.txt` (`python3 docs/evidence/G22.app/mutate.py`, which restores each file). Each entry names the failing test. Guards: both share-card switches and their defaults, picture clean-up and timing, leave and opt-in gating, leave confirmation, command-id reuse, stale-screen reload, referral-id reuse, void confirmation, alias and code validation, end-exclusive dates both ways, gym timezone, target bound, front-desk list gate, four route scopes, card rows offline, large-text layout, podium accent, gym colour, Devanagari cut, singular wording, closed-challenge reload.
+
+## Review findings left open
+
+Reviewers: code-reviewer, security-reviewer, tdd-guide (sonnet). No critical or high. The mediums are fixed in `1c11e61d` and `c95f2843`, except the first row, which is partly fixed.
+
+| Severity | Where (`apps/mobile/src/features/gym/`) | Finding | Why left |
+|---|---|---|---|
+| Medium, partly fixed | `challenges/use-command.ts` | After a lost answer with no retry, the screen keeps the old state. Concretely: after a leave whose answer is lost, the board and Share stay until the member retries or reopens the screen | A retry sends the same id, and a refusal that shows the screen is behind (already in, not in, closed, frozen, voided, exists) reads it again. Reading again on every connection failure would fail too while offline |
+| Low | `challenges/StreakCard.tsx` | The streak card offers the account's first name and initial, not the challenge nickname | Off by default and the switch says which name will show; the streak has no nickname of its own |
+| Low | `challenges/share-card.ts` | The picture is deleted when `shareAsync` returns; on Android some apps may read it later (the account export does the same) | Needs a phone and a chat app to prove either way |
+| Low | `challenges/share-card.ts` | If the app is killed while sharing, the picture stays in the app cache until the next share | Holds only what the member chose to put on it |
+| Low | `challenges/Podium.tsx` | A screen reader meets second place before first | Each step is labelled with its rank |
+| Low | `challenges/JoinSheet.tsx` | The notice version is the placeholder `development-notice:v1` | Same as gym join until counsel approves wording |
+
+## Left undone, and why
+
+- No phone or emulator run, as instructed. Not proven on a device: the PNG export (the tests stand in for `toDataURL`), custom and Devanagari fonts inside the SVG, the share sheet, and layout at large text.
+- No Figma frame was read for N-07, N-08 or O-18 (no Figma tool in this session). Built from `docs/22-UI-MOMENTUM.md` §3.2: podium with only You in the accent, "to finish".
+- The gym card shows entry rows, not the streak or rank figures of docs/22 N-01: the card reads nothing extra (NF-04).
+- Hindi is unreviewed (OW-13).
+
+## Beyond the two boxes
+
+The private weekly streak (PRD §17, AC39: freeze, hide, share) is a card on N-07. The card's PRD line includes it, no other goal names a streak screen, and the G22.api routes would otherwise be unused.
+
+## Found for other goals
+
+- G23 or QA: share a card to WhatsApp on a release build of Android and iOS, in English and Hindi.
+
+## Requests for other lanes' files
+
+None.
+
+## Shared files edited, and the G21.app merge
+
+`GymCardScreen.tsx` (one component), `shell/routes.ts` (four rules), `more-entries.ts` (two entries), `lib/i18n/en.ts` and `hi.ts` (one import each), and four existing tests.
+
+A trial merge with `plan/g21-app` (`2488484c`) conflicts only in `more-entries.test.ts` and `route-permissions.test.ts`. Keep both sides: the More order is `plans, programmes, ..., reconcile, challenges, referrals`.
+
+## Decisions forced (for the tracker decision log)
+
+1. Recording a referral uses the route action `member.edit` (all staff roles); the list and corrections show only with `challenge.setup` (owner and manager). No new staff action.
+2. Share cards: gym name on by default, member name off by default, both switchable in the preview.
+3. The private streak lives on the member challenge screen.
+4. The join notice now says the gym can tell whose nickname it is.
+
+## Traps hit
+
+- The scratchpad is shared between concurrent agents: another run overwrote a `check.log` there. Use a goal-named subfolder.
+- In zsh a shell variable named `path` replaces `PATH`.
+
+Also fixed after the reviews (found in a last pass, not by the reviewers): at a count of one the share card and the streak card said "visit days" and "weeks"; `challenge_closed` left Join on screen.
+
+</details>
+
+<!-- handoff:G18.join:581a9a38 -->
+
+_23 December 2026: copied from `docs/plan/runs/G18.join/handoff.md`; it has no relative links, so none were re-based; the body is otherwise unchanged, so some commit hashes in it predate the rebase onto G22.app. Integration (merged 581a9a38): the branch first conflicted with main in `more-entries.test.ts` and went back to be resolved (all entries kept); on the resolved head the rebase was a no-op. `pnpm install --frozen-lockfile`, `pnpm check`, both `node --test` script sets, `pnpm journeys:test`, the native expo export (ios and android) and `pnpm backend:test:replay-g18join` (44 suites) exit 0. After a `pg_dump` backup (deleted afterwards), `supabase migration up --local` applied exactly `20261228090000` to the shared 55321 stack (no `--include-all`, no reset, restart or config change); full `pnpm backend:test` exit 0, with the Edge functions served temporarily with `supabase functions serve` and stopped by pid. Verdict `docs/plan/runs/G18.join/verdict-attempt1.md`: pass. The decision row the handoff proposes is recorded as OD23-JOIN._
+
+**Open notes carried to G23.**
+
+- If invite delivery fails after the ask, the member still sees "pending" while staff get `code_revoked`; a new invite clears it.
+- Visit history is keyed to the register row, so an account linked after an unlink would see earlier check-ins on that row.
+- G19B, C, O, T and G18W were not run on the phone.
+- The staff unlink button and the decline dialog were not driven on the phone.
+
+# Handoff — G18.join · Gym linking for accounts without a verified phone        attempt 1 · plan/g18-join · HEAD is in the final block
+
+**Outcome claimed.** An account with no verified phone asks to join with an invite code, shows a 6-digit code, and is linked only when an owner or manager types that code; owner and manager can unlink a wrong link; the verified-phone route is unchanged.
+
+## Done when
+| Box | Met | Evidence |
+|-----|-----|----------|
+| An account with no verified phone can ask to join with an invite code and is linked only after a staff confirmation (or an equally strong proof); the wrong person, a minor, a replayed or expired code, a duplicate identity and an already-linked claim are refused or routed idempotently (tests, mutation-checked), and nothing private is shown to staff | yes | `scripts/backend/verify-gym-join.mjs` (33 checks) on a disposable replay; mutation checks `docs/evidence/G18.join/mutation-checks.txt` (server) and `mutation-checks-app.txt` (18 app guards, 0 missed) |
+| The member and staff screens work on an Android release build signed in by email (journey), and the contract is published (SP3) | yes | Contract 0.20.0 (`packages/domain/contracts/0.20.0.json`, sha256 `432b36a9…`, regenerated on top of G22.api's 0.19.0; `private.contracts` matches). Journeys on a release APK (`com.fitlog.app.journeys`, gym pilot, commit `de23c2eb` before the rebase, now `5edf1efc`, sha256 `96af0d82…`), OnePlus CPH2381 Android 14, 23 Dec 2026, replay 648xx: 7 passed, 0 failed. G18E (English) and G18H (Hindi) member by email, G18O owner by email confirms on screen, G18D decline, G18M minor refused, G18P phone route, G19A check-in after the email join. `docs/evidence/G18.join/phone/run-1/2026-12-23/061804Z-phone-CPH2381-android14/summary.json` and its captures |
+
+## How this route compares to the phone check
+The phone route proves control of the number on the register (sign-in code) and possession of the invite code. This route proves possession of the invite code and of an email account, and that an owner or manager saw the requester's 6-digit code. It does **not** prove control of the register number. It binds the account to whoever read the code to the staff member, so its strength rests on staff identifying that person. Staff see name, member number, masked register phone, join date, request date, tries left, and the email only if the member switched sharing on.
+
+**Proposed decision row (owner's to accept):** "An account without a verified phone is linked after an owner or manager types the member's 6-digit code. Staff confirm only a person they have identified, in person or by calling the register number. This is accepted as weaker than the phone check for members who are not present."
+
+## Server rules worth checking
+- One pending request per invite, per register row and per account and gym; it expires with the invite.
+- Five wrong codes decline the request and revoke the invite; the count carries over to a later request on the same invite. One account can ask five times on one invite.
+- Refusals share the claim budget (10 in 15 minutes, 429 `claim_rate_limited`).
+- An account with a verified phone is answered `use_verified_phone`; a mismatching number never falls through to staff.
+- Staff cannot confirm their own request. Command IDs replay the stored answer.
+- Requests are voided when the invite is revoked, expired or claimed, or the row is archived. Rows are registered for account erasure. The email is not stored.
+
+## Gates
+| Gate | Command | Result |
+|------|---------|--------|
+| Standard | `pnpm check` | exit 0 on 23 Dec after the rebase onto main `0b570bcd` (G22.app) |
+| Backend | `node scripts/backend/replay-g18join.mjs verify` (fresh replay 648xx; never the shared stack) | all 44 suites passed on a fresh `fitlog_g18join_replay` (includes G22.api's four), join suite 33 checks, `private.contracts` matches 0.20.0; replay stopped |
+| Export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android` | exit 0 |
+| Journey unit tests | `pnpm journeys:test` | 304 pass, 0 fail |
+
+The rebase from main `9be48a9f` onto `0b570bcd` added G22.app under this branch, with one conflict in `more-entries.test.ts` (`joinRequests`, `challenges` and `referrals` all kept); only `pnpm check` and `node --test scripts/ci/*.test.mjs` (131 pass) were rerun, so the other results here predate it, as do the commit hashes cited above (`5edf1efc` is now `9f376ed8`).
+
+## Mutation checks
+Server: `scripts/backend/mutate-g18join.mjs <replay dir>`, 63 of 63 caught before the G22 rebase (`docs/evidence/G18.join/mutation-checks.txt`; the G18.join migration did not change in the rebase), and 3 of 3 selected rerun after it (`mutation-checks-rebased.txt`, includes a new read-policy mutation for the privacy check). Each line names the check that failed. Two checks were MISSED on the first run (counted refusals of a real code; the offboarded clause) and were strengthened. App: `docs/evidence/G18.join/tools/mutate-app.mjs`, 18 of 18 caught.
+
+Not caught on their own because an earlier guard answers first: the archived-row check inside confirm (the archive trigger closes the request), and the one-pending-per-invite index (the gym lock serialises asks). Both are defence in depth.
+
+Test order: the server suite was red against a naive skeleton (`red-backend.txt`), and the review fixes were red first (`red-review.txt`, `red-review-app.txt`). Several app tests landed in the same commit as their screens.
+
+## Review findings
+security-reviewer, code-reviewer and tdd-guide ran (sonnet). P1 to P5 and P3b passed (P3 and P3b run as in-worktree `git grep main`). Fixed: G18O seed expected the wrong status (high); cross-gym unlink untested (high); email sharing could not be turned off on a retry; unlimited ask and withdraw; wrong-code count reset by a new request; closed or banned accounts listed to staff; restored request hid a linked invite or an older pending one; withdraw after a staff decision; stale waiting note; unlink reported failure when only the refresh failed; the privacy check now seeds body, meal and workout records, asserts the link and reads them as their owner.
+
+## Review findings left open
+- low · migration `gym_join_command` · confirm does not re-check that the requester still has no verified phone (checked at request time).
+- low · migration `member.unlink` · `gym_member_prefs` (utility messages choice) stays on the register row for the next account; self-unlink already does this.
+- low · `gym-join-api.ts` · decline and unlink use a new command ID per press, so a retry after a lost answer gets a 409, not the stored answer.
+- low · `JoinRequestsScreen.tsx` · a `request_closed` or `request_expired` card stays until the screen is reloaded.
+- low · `JoinGymFlow.tsx` · `use_verified_phone` reuses the "different number" refusal text.
+- medium (tdd-guide) · no check confirms an archived row (`member_archived`); the archive trigger closes the request first, so the clause is not reachable in a test.
+- medium (tdd-guide) · the "revoked invite" confirm case only expires the invite; revocation is covered by the voiding check.
+- medium (tdd-guide) · the adult boundary is tested one day past 18 and three days short, not on the birthday in the profile's time zone.
+
+## Shared files edited (integrator)
+- `packages/domain`: `contract.ts`, `index.ts`, `contracts/manifest.json`, `fixtures/gym-permissions.v1.json`. Already rebased on G22.api's 0.19.0.
+- `apps/mobile/src/data/database.types.ts` (five RPCs only), `shell/routes.ts` and its pin test.
+- `scripts/backend`: `gym-fixtures.mjs`, `verify-gym-tenancy.mjs` (profiles readers and command list), `verify-account.mjs` (actor references 51 to 53).
+- `package.json` (`backend:test:replay-g18join`; its suite list is G21's, G22's own and `verify-gym-join`). `verify-gym-join` is not in plain `backend:test`, it needs the replay's test numbers.
+- `scripts/journeys/*` and `journeys/flows/g19-1-card.yaml` (comment only).
+
+## G19.app journeys
+G19A, B, C, O and T now start with email sign-in, ask, staff confirmation through the RPC (`steps/gym-join-confirm.mjs`), then the card. They need no phone sign-in; `seedGymLink` still takes a register phone from the replay's test block, so a journey replay keeps the phone block in its own config copy.
+
+## Acceptance evidence
+| Ledger row | Run | Result | Evidence | Row written here? |
+|------------|-----|--------|----------|-------------------|
+| AC07, AC23 | disposable replay, 23 Dec | partial, this route only | as above | no (G23 is the last prover) |
+
+## Inherited and used
+| From | Claim | Held? |
+|------|-------|-------|
+| G18.api | invite send, claim, rate gate, card | yes, its suite runs in the replay verify |
+| G18.app | join screens and journeys by phone | yes; phone route kept as G18P and G18W |
+
+## Left undone, and why
+G19B, C, O and T were moved to the email route and checked by the journey unit test and by hand, not run on the phone; they share their first five steps with G19A, which passed. From the APK commit to the last rebase the only app source changes were the regenerated types and the removal of one redundant line in `JoinGymFlow.tsx` (`git diff --stat de23c2eb 64ce49d1 -- apps/mobile`; the rest is `.env.example` from PL-6); HEAD now also has G22.app's app code, which the APK did not contain. Hindi strings are unreviewed. The review findings above.
+
+## Found for other goals
+- The app has no screen where staff send an invite (`gym_invite_command_v1` is unused), and no SMS provider exists, so how a member receives the code is still open.
+- When phone sign-in is removed (branch `ui/auth-redesign`), journeys G18P and G18W and `g18-1-phone-sign-in.yaml` stop working and should be dropped.
+
+## Requests for other lanes' files
+None beyond the shared files above.
+
+## Decisions forced
+The proposed decision row above.
+
+## Traps hit
+- A request made by someone else on the same invite is answered `contact_gym`, not "pending".
+- `gym_roles` rows cannot be deleted; revoke them.
+- The first ask answers `requested`; only a repeat answers `pending`.
+
+<!-- handoff:G21.app:ebae9aeb -->
+
+_23 December 2026: copied from `docs/plan/runs/G21.app/handoff.md`; it has no relative links, so none were re-based. The integrator corrected the box 3 line to the OD23-G21FR wording and added a dated note under Box 3; the body is otherwise unchanged, so its commit hashes predate the integration rebase. Integration (merged ebae9aeb): rebased onto main 2df99d67; three additive conflicts in `more-entries.ts` (two type unions), `more-entries.test.ts` and `route-permissions.test.ts` were resolved by keeping both sides, as the task directed. `pnpm install --frozen-lockfile`, `pnpm check`, both `node --test` script sets and the native expo export (ios and android) exit 0. No migration (none pending on the shared 55321 stack); full `pnpm backend:test` exit 0 with the functions served temporarily and stopped by pid. This replaces the handoff's backend not-run row. Verdict `docs/plan/runs/G21.app/verdict-attempt2.md`: pass._
+
+**Follow-ups carried.**
+
+- G18.app cards (`GymCardScreen.tsx`, `GymPermissionsScreen.tsx`, `join/JoinGymFlow.tsx`) put default-colour text on the lime accent card, the pattern that made the offer screens unreadable in dark (on the G23 card).
+- `gym_programme_command_v1` has no owner binding; only the client stops a command sent after an account switch.
+- No cooldown on re-offering after a decline and no cap on pending offers.
+- The member's programme detail screen does not show that a programme came from a gym offer.
+- "Save version N+1" stays enabled right after a save with nothing changed; the server's handling of an unchanged save was not checked.
+- The `not_linked`, `gym_offboarded` and lost-decline refusals on the member preview have no screen test of their own.
+- Hindi strings are unreviewed.
+- The four O-24 state frames, the eligibility question and the O23-6 archive confirmation: G21.frames.
+
+# Handoff — G21.app · Programme template and offer screens        attempt 2 · plan/g21-app · code at 2b617989 (later commits are evidence and this handoff)
+
+**Outcome claimed.** Owners and managers manage programme templates and offers under More → Programmes, members preview, accept or decline a gym offer, and the two G20.app follow-ups on Today's calls are fixed.
+
+## Done when
+| Box | Met | Evidence |
+|-----|-----|----------|
+| AC26 passes through the UI in English and Hindi and both themes, covering accept, decline, withdrawn and error states | yes | `apps/mobile/src/features/gym/offers/__tests__/ac26.test.tsx` (the four theme x language axes for accept, decline, withdrawn and error, and the v1/v2 flow). Screen tests on a stateful fake of the G21.api routes, not a live backend. `cd apps/mobile && npx jest src/features/gym/offers`: 36 passed |
+| No T-route, trainer roster, coaching dashboard or measurement editor exists (route test) | yes | `apps/mobile/src/shell/__tests__/route-permissions-g21.test.ts`, with the pin table in `route-permissions.test.ts`. The member's own body screens and schedule are the named exceptions. `npx jest src/shell/__tests__/route-permissions-g21`: 13 passed |
+| O-23 and O-24 are built from frames the designer delivered; the frames exported so far are captured beside them in `docs/evidence/G21.app/`, the four O-24 state captures are present and their frames moved to G21.frames (OD23-G21FR wording) | yes | The exported frames (hub, O-23a/b/c, O-23 empty and error, O-24, O-24a, N-06) and their captures; the pairs are in the table under Box 3. The four O-24 state frames are **not** exported or compared |
+
+### Box 3: what to know before accepting it
+_Added by the integrator, 23 December 2026: this handoff predates the OD23-G21FR wording of box 3, under which it is met. Where it says "To close box 3", calls O23-6 "open" or lists the four frames under "Left undone", that work (the four exports, their comparison, the eligibility question and the O23-6 archive confirmation) now belongs to the goal G21.frames, on hold._
+
+- O-23, O-23a to c, O-24, O-24a and N-06 frames already existed in the Momentum file (`wukPwvkAsdpqByti0HNdDs`), drawn by an agent. For this goal an agent added six state frames on page "13 Owner workspace": O-23 empty `112:1233`, O-23 error `112:1250`, O-24 choose member `112:1267`, O-24 withdraw confirm `112:1284`, O-24 send failed `112:1301`, O-24 empty `112:1318`.
+- **Blocker.** On attempt 2 all four `download_assets` calls (112:1267, 112:1284, 112:1301, 112:1318) returned, verbatim: "You've reached the Figma MCP tool call limit on the Starter plan. Upgrade your plan for more tool calls: https://www.figma.com/files/team/1618319061710180382/all-projects?upgrade=mcp_rate_limit_paywall Use the whoami tool for more plan details. Learn more: https://developers.figma.com/docs/figma-mcp-server/rate-limits-access/". A read-only `use_figma` call on 73:690, 74:611, 112:1284 and 74:646 returned the same, so no frame was drawn or corrected either. `whoami` shows one plan, Starter, with a View seat. One more `download_assets` for 112:1267, made before hand-back, was refused with the same text. The limit has cleared before (a first agent was refused on 23 Dec and a later one drew six frames), so a later retry may work without a plan change. Those four frames have not been exported or compared with the app.
+- **To close box 3** (needs a Figma account with calls left): export the four frames into `figma/` under `O-24-<state>-<node>.png` and compare them with the captures named below. The comparison has to decide whether any difference is one of substance. One is already known: the 112:1267 frame shows eligibility under each name, while the app shows it after a member is chosen (register row O24-1 asks for the reason a member cannot be chosen). If that counts, an app change and new captures follow.
+
+#### Frame and capture pairs (captures in `captures/`, `-light-en` and `-dark-en` unless one is named)
+| State | Frame | Export in `figma/` | Capture |
+|---|---|---|---|
+| O-23 hub | 73:690 | yes | `o23-hub` |
+| O-23 editor | 74:611 | yes | `o23a-edit`, `o23a-save-light-en`, `o23a-saved-light-en` |
+| O-23 day editor, superset | 88:1052 | yes | `o23b-day`, `o23b-superset-light-en` |
+| O-23 prescription | 88:1179 | yes | `o23c-prescription` |
+| O-23 empty | 112:1233 | yes | `o23-empty` |
+| O-23 error | 112:1250 | yes | `o23-error` |
+| O-24 offers | 73:724 | yes | `o24-offers`, `o24-offers-bottom-light-en` |
+| O-24 review | 74:646 | yes | `o24a-review`, `o24a-send-light-en` |
+| O-24 choose member | 112:1267 | **no** | `o24-choose-member`, `o24-choose-template` |
+| O-24 withdraw confirm | 112:1284 | **no** | `o24-withdraw` |
+| O-24 send failed | 112:1301 | **no** | `o24-send-failed-light-en` |
+| O-24 empty | 112:1318 | **no** | `o24-empty` |
+| O23-4 create template | decision: 74:611 | yes | `o23-create` |
+| O23-6 archive confirm | **open**: 74:611 for the button; the sheet rests on 112:1284 | 112:1284 **no** | `o23-archive-confirm-light-en` |
+| O23-7 reorder | decision: 73:690, controls as below | yes | `o23-actions` |
+| O24-4 sent | decision: 74:646 | yes | `o24-sent-light-en` |
+
+The O-23 empty and error frames match the app in content and actions. The differences: the app centres the state panel with an icon where the frames use a card; the error sentence is the app's per-cause message ("Something went wrong on our side", or the offline one) where the frame says "Check your connection"; the error's "Try again" sits under the message, not at the foot.
+
+#### Decisions for states with no frame of their own (OW-1 `figma-gaps.md` rows)
+These record which existing frame covers each; all were decided after the screens were built.
+- **O23-4 create:** the create screen is the 74:611 editor with no version line, empty fields, one untitled day and "Save template" instead of "Save version N".
+- **O23-6 archive confirm (open until 112:1284 is exported):** 74:611 draws "Archive template"; the step after it is the same bottom-sheet confirmation used for withdraw. The sheet says accepted copies stay and waiting offers can still be accepted.
+- **O23-7 reorder:** 73:690 is the list; reordering is "Move up" and "Move down" in a row's sheet, the same buttons the personal programme editor uses in place of dragging.
+- **O24-4 sent:** 74:646 after sending: the preview gives way to "Offer sent to <member>." with the frame's "Back to offers" button.
+
+#### Where 88:1179 and 88:1052 show more than the app
+- **88:1179 shows steppers, RPE and progression.** The app has numeric fields and neither RPE nor progression. PRD 16.2 asks for the same prescription fields as personal plans; `prescriptionSchema` (packages/domain `models.ts`), used by both, holds no RPE and no progression, so the template payload cannot carry them. The sheet is the personal editor's, reused. The frame should be corrected; that was not possible (the Figma limit).
+- **88:1052 shows superset grouping and drag handles.** Grouping is in the app: "Superset with next" appears when a day has a following exercise (`o23b-superset-light-en.png`). Drag handles are not: order is changed with "Move up" and "Move down", as in personal programmes.
+- The frames were not matched pixel for pixel. Known differences: a template's edit, offer, move and archive actions open in a sheet from its row (no frame draws them, or restore); an archived template is a card with a restore button; the editor's title reads "Programme templates" where `74:611` shows the template name; the new-offer screen's title reads "Offer a programme" with "Offer {name}" under it where `74:646` titles it "Offer {name}"; the version picker is a radio list, not a drop-down; the editor lists the days with a description and staff note instead of one day drop-down; the choose-member frame shows eligibility under each name (the app shows it after selection); the captures show no bottom tab bar; the withdraw and error frames place their buttons differently; O-24's "Review pending offer" button is not there (each pending card has Withdraw instead); the hub's second button is "Programme offers" where the frame has "Offer Strength block"; hub rows show day and exercise counts, not weeks and day names; "New offer" sits under the whole offer list, so it is off screen until scrolled. Sample data differs.
+
+### How the captures were made
+The owner's attached phone (OnePlus CPH2381, `f24d6dbc`, 1080 x 2412), under `/private/tmp/fitlog-phone.lock`, app id `com.fitlog.app.journeys` only. No phone setting was changed: dark and light were chosen in the app's Appearance screen, Hindi in the test account's profile, and 200% text is a separate build (`--font-scale 2`, sha256 `d552c95415513971d777316a6d3718f2d6678efa59dc1a9f8865c09723f0e554`; hub, offers and the action sheet, in Hindi). 58 captures, named by frame, theme and language (12 added on attempt 2, same APK: the empty states from a gym seeded with `EMPTY=1`, the O-23 error by revoking the template list on my replay, the failed send by stopping my replay's API gateway, then sent again once it was back). APK: `node scripts/journeys/build-apk.mjs` at `2b617989` (release, sha256 `e576ce2081cc6c183d47a566732e3c6c7c75ad7ef4880f7e1ab969c82bd5904d`), pointed by `adb reverse` at my own disposable replay on 644xx, seeded by `seed.mjs` with made-up people, driven by `drive.sh` and `ui.mjs`. The status bar is cropped from every capture. The error state was produced by revoking the offer read on that replay only, then granting it back. In a last pass, on a fresh seed, the owner saved Strength block as v3, moved it down, archived and restored it, sent an offer to Meera and withdrew Kabir's, all from the app against the real server; each succeeded (`o23a-saved-light-en.png`, `o24-offers-bottom-light-en.png` show two of the states; the others were read from the screen text, not captured).
+
+**An emulator was used at first and is not counted.** I captured on a read-only `fitlog-test` emulator while the phone was locked by G19.app; the owner's standing rule is the attached phone only, so the emulator was stopped and every capture from it was deleted. Two defects seen there were fixed and are pinned by tests: stacked 96 dp buttons that pushed "Create template" off the hub (`7bcd06d3`), and white text on lime on the offer screens in dark (`d31fef98`, pinned by AC26). `2b617989` removes "keep current programme" wording when there is no current programme.
+
+## Acceptance evidence
+| Ledger row | Run (build or environment, date) | Result | Evidence | Row written here? |
+|------------|----------------------------------|--------|----------|-------------------|
+| AC26 | jest screen tests; release build on the phone, 23 Dec 2026 | pass for the UI slice | `ac26.test.tsx`, `captures/n06*` | no: the row's last prover is G23 |
+| AC13 | jest and phone, 23 Dec 2026 | programme flows only | `programme-screens.test.tsx`, captures | no: the row's last prover is a later goal |
+
+## Gates
+| Gate | Command | Result |
+|------|---------|--------|
+| Full check | `pnpm check` at `2b617989` | exit 0: mobile 313 suites, 5636 tests passed (statements 90.1, branches 86.52, functions 84.73, lines 91.44); domain 334 passed |
+| Format of the evidence commits | `node scripts/quality/touched-format.mjs` after the last commit | exit 0: 46 touched files match Prettier |
+| Native export | `expo export --platform ios --platform android` at `2b617989` | exit 0 |
+| Backend tests | `pnpm backend:test` | **not run, though the run-goal skill triggers it** (`src/data/gym-offers-api.ts` is new): it targets the shared 55321 stack, which this run may not touch. The integrator or CI must run it. No SQL or function changed |
+| Security pre-checks | P1, P2, P3, P3b, P4, P5 | as the corrected procedure expects (P1 and P3 find nothing) |
+
+**Order of work.** Red output was recorded for the calls follow-ups (`red-01-followups.txt`), the review fixes (`red-02-review.txt`, 25 failing) and the card ink (4 of 4 AC26 accept axes failing before `d31fef98`). The API, draft, route and list tests were run red while working but their output was not kept. The main screen tests and screens landed in one commit (`9af79096`), so git history does not show test-first order for them.
+
+## Inherited and used
+| From | Claim | Held? |
+|------|-------|-------|
+| G21.api | staff command envelope with command-id replay; staff read status and times only; member accept gives one owned copy and never replaces the current programme | used as documented. On the phone against a real replay: the staff reads, member accept and decline, and the save, move, archive, restore, send and withdraw commands. Status-only staff reads and replay were not re-proved against the database |
+| G18.app | member gym card reads only `my_gym_card_v1` | yes; the new "Programme offers" row is static and its one-call test still passes |
+
+Existing tests changed, all additive: screen harness (`dismissTo`, navigation, member data), `more-entries.test.ts` (the new More entry), `route-permissions.test.ts` (four pin rows), `calls-screen.test.tsx` and `my-gym-card.test.tsx` (new cases).
+
+## Mutation checks
+24 of 24 guard mutations caught at `9f9dde6a`; each line names the guard broken and the test that failed: `docs/evidence/G21.app/mutation-checks.txt`. The first run of the extended list missed one (stale command ids after a success), which had no test that could fail; `9f9dde6a` adds it. The later `2b617989` wording guard was seen failing before its fix (`ac26.test.tsx`, "no current programme").
+
+## Review findings left open
+security-reviewer, code-reviewer and tdd-guide (sonnet) ran at `cdf821a4`. A second code-reviewer pass over `cdf821a4..9f9dde6a` (apps only) found nothing critical, high or medium; security-reviewer and tdd-guide did not see the later commits (ink colour, hub layout, wording, tests), and `2b617989` had no review. All three found the same critical defect (the template list asked for `p_archived: 'all'`, which the server refuses), fixed in `10f55cb7` with their other high and medium findings. 
+- low · `features/gym/offers/OfferPreview.tsx` · the `not_linked` and `gym_offboarded` refusals and a decline that loses to an accept have no screen test of their own · same reload branch as the tested `offer_withdrawn`.
+
+- low · `features/gym/programmes/TemplateForm.tsx` · "Save version N+1" stays enabled right after a save with nothing changed · what the server does with an unchanged save was not checked.
+
+## Left undone, and why
+- No captures of the exercise picker (O23-8), loading and offline (O23-9), front desk (O23-10, O24-9) or "no eligible members" (O24-8); the verdict did not name them. The front desk refusals are covered by screen and route tests.
+- Box 3: the four O-24 state frames are not exported or compared (Figma plan limit, above).
+- TalkBack: not run (owner decision). Reduce Motion was not switched on the phone (no setting changes); the screens use the kit's sheets and buttons, which honour it.
+- Hindi strings for these screens are written by an agent and unreviewed.
+
+## Found for other goals
+- G18.app screens (`GymCardScreen.tsx`, `GymPermissionsScreen.tsx`, `join/JoinGymFlow.tsx`) put default-ink text on `Card tone="accent"`, the same pattern that was unreadable in dark on the offer screens.
+- G21.api: `gym_programme_command_v1` has no owner binding; only the client's `assertSignedIn` stops a command sent after an account switch.
+- G21.api: no cooldown on re-sending an offer after a decline, and no cap on pending offers.
+- The member's programme detail screen (lane S4) does not show that a programme came from a gym offer.
+- Figma: the connected account is on the Starter plan with a View seat, though it is noted as Professional. This will block any later goal that needs frames.
+
+## Requests for other lanes' files
+Overlap with `main` at `9be48a9f` (G19.app merged after this branch was cut; not rebased): `features/gym/GymCardScreen.tsx`, `features/gym/__tests__/my-gym-card.test.tsx`, `shell/routes.ts`, `shell/__tests__/route-permissions.test.ts`. The integrator should expect to resolve them.
+
+These are in the diff because the screens cannot work without them; the lanes should know:
+- `apps/mobile/src/lib/i18n/gym-programme-copy.ts` (new) and one import in `gym-owner-copy.ts` (S4).
+- `apps/mobile/src/shell/routes.ts` (four staff routes, one member route) and the shell route tests.
+- `DayEditor`, `PrescriptionSheet`, `programme-model`, `prescription-line` and `use-leave-guard` from S4 are imported, not changed.
+
+## Decisions forced (for the tracker decision log)
+- Offer dates are shown in the viewer's zone for members (`profile.timezone`) and the gym's zone for staff.
+- Reordering aims at the shown neighbour's server position, since the server counts archived templates.
+- A member reaches offers from their gym card ("Programme offers").
+
+## Traps hit
+- Sibling agents share one scratchpad: another worktree's `pnpm check` overwrote my `check.log`. The counts above come from a log whose every path is this worktree.
+- OnePlus refuses `pm clear` over adb: switch accounts by uninstalling the journeys app.
+- `sips` did not crop on this Mac; `drive.sh` crops with Pillow.
+- Stopping the replay's REST container leaves the screen loading; revoking one function gives a real error state.
+- `GID` is a special zsh variable: assigning a UUID to it fails with "bad math expression".
+- The release build tries to upload Sentry source maps; `SENTRY_DISABLE_AUTO_UPLOAD=true` stops it.
+- `expo prebuild` rewrites `apps/mobile/package.json`; restore it after a local build.
+- A fake that ignores an argument hid a route the server refuses; the fake now validates `p_archived`.

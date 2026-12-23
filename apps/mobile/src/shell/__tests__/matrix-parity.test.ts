@@ -21,7 +21,8 @@ const PAIRS: readonly (readonly [StaffAction, Surface, string])[] = [
   ['charge.reverse', 'gym_command_v1', 'payment.reverse'],
   ['charge.refund', 'gym_command_v1', 'payment.refund'],
   ['visit.mark', 'gym_command_v1', 'visit.record'],
-  ['visit.import', 'gym_job_enqueue_v1', 'gym.import'],
+  ['visit.import', 'gym_command_v1', 'visit.import'],
+  ['visit.review', 'gym_command_v1', 'visit.review'],
   ['gym.settings', 'gym_admin_command_v1', 'gym.update'],
   ['staff.manage', 'gym_admin_command_v1', 'staff.invite'],
   ['gym.offboard', 'gym_job_enqueue_v1', 'gym.offboard'],
@@ -76,6 +77,9 @@ const NO_SERVER_COUNTERPART: readonly StaffAction[] = [
   'programme.offer',
   'challenge.setup',
   'challenge.attendance',
+  // G20.app: the server has it (gym_alert_command_v1, owner and manager), but `gymPermissions` in @fitlog/domain has no entry for that
+  // route yet; verify-gym-retention.mjs refuses the front desk with 403. Move it into PAIRS when the domain entry lands.
+  'retention.follow_up',
 ];
 
 describe('the parity table is complete', () => {

@@ -5,7 +5,13 @@ export * from './finance.ts';
 export * from './food.ts';
 export * from './gym.ts';
 export * from './gymLink.ts';
+export * from './gymJoin.ts';
+export * from './gymOffers.ts';
 export * from './gymVisits.ts';
+export * from './gymChallenges.ts';
+export * from './gymRetention.ts';
+// gymRetention.ts has its own validating weekStart; the package-level name stays the one calculations.ts has always exported.
+export { weekStart } from './calculations.ts';
 export * from './gymRegister.ts';
 export * from './gymLedger.ts';
 export * from './diary.ts';

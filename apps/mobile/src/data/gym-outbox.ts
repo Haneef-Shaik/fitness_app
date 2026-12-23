@@ -1,12 +1,25 @@
 import { z } from 'zod';
 import * as Crypto from 'expo-crypto';
-import { assertRosterFresh } from '@/features/gym/roster/roster-store';
+import { assertRosterFresh, purgeRoster } from '@/features/gym/roster/roster-store';
 import { gymCommand } from './gym-api';
 import type { MemberStore } from './member-store';
 
 /** The two 409 reasons the server names. Any other 409 carries no hint. */
 export const CONFLICT_HINTS = ['duplicate_reference', 'stale_revision'] as const;
 export type ConflictHint = (typeof CONFLICT_HINTS)[number];
+
+/**
+ * Why the server refused a queued visit mark for good (G19.api hints). Kept as a word the app has copy for, never the server's
+ * message. `role_revoked` also means the cached roster this phone holds is no longer worth anything.
+ */
+export const VISIT_REFUSAL_REASONS = [
+  'role_revoked',
+  'link_revoked',
+  'roster_stale',
+  'future_time',
+  'invalid_input',
+] as const;
+export type VisitRefusalReason = (typeof VISIT_REFUSAL_REASONS)[number];
 
 const schema = z.array(
   z.object({
@@ -25,6 +38,8 @@ const schema = z.array(
     error: z.string().nullable(),
     /** Why the server answered 409, from its stable `hint` (never from the message text). */
     hint: z.enum(CONFLICT_HINTS).optional(),
+    /** Why a queued visit mark was refused for good; set only on a `rejected` operation. */
+    reason: z.enum(VISIT_REFUSAL_REASONS).optional(),
   }),
 );
 export type GymOperation = z.infer<typeof schema>[number];
@@ -103,6 +118,12 @@ function hintOf(error: unknown): ConflictHint | undefined {
   return CONFLICT_HINTS.find((known) => known === hint);
 }
 
+/** The reason a refusal carries, only if it is one the app has copy for; anything else is dropped, not stored. */
+function reasonOf(error: unknown): VisitRefusalReason | undefined {
+  const hint = (error as { hint?: unknown } | null)?.hint;
+  return VISIT_REFUSAL_REASONS.find((known) => known === hint);
+}
+
 const inFlight = new WeakMap<MemberStore, Promise<void>>();
 export function syncGymOutbox(store: MemberStore): Promise<void> {
   const running = inFlight.get(store);
@@ -159,10 +180,15 @@ export function syncGymOutbox(store: MemberStore): Promise<void> {
           return;
         }
         const hint = status === 'conflict' ? hintOf(e) : undefined;
+        const reason =
+          status === 'rejected' && operation.kind === 'visit.record' ? reasonOf(e) : undefined;
+        // The role is gone: what this phone holds of that gym's register is no longer its to keep (PRD 20.1.1).
+        if (reason === 'role_revoked') await purgeRoster(store, operation.gymId);
         patch = {
           status,
           error: (e as { message?: string }).message ?? 'Could not save',
           ...(hint ? { hint } : {}),
+          ...(reason ? { reason } : {}),
         };
       }
       await store.mutateDraft(key, (raw) =>

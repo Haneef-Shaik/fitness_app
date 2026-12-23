@@ -1,0 +1,100 @@
+# pnpm backend:test:replay-g22 after the rebase onto main (suite result lines, lint and contract)
+Local identity integration passed, 37 checks: profile ownership; no direct or private onboarding path; disabled, deletion-pending and banned accounts and revoked sessions refused on GoTrue and PostgRE
+onboarding passed, 29 checks on http://127.0.0.1:65511
+auth email passed, 10 checks on http://127.0.0.1:65511
+AC16 SQL check passed for packages/domain/fixtures/ac16-dates-units.v1.json (sha256 297bf023fa6bafd97aeafdda0d6eb8683e8e679a2c37da75273e330cc76c8280, received unchanged): ac16: 10 conversions, 4 displ
+identity guards: 47 checks passed in SQL; anon lists only published notice versions [scripts/backend/sql/identity-guards.sql in supabase_db_fitlog_g22_replay at http://127.0.0.1:65511]
+Gym integration passed: tenant isolation, live roles/revocation, retired role rejection, month-end dates, overlap rejection, immutable money, idempotent receipts, disjoint corrections, waiver/credit, 
+Freeze integration passed: member/staff requests, permissions, pending isolation, atomic renewal shifts, stale previews, idempotence, overlap/allowance checks, early-return gap, rejection/cancellation
+gym tenancy passed, 370 checks on http://127.0.0.1:65511
+gym roles passed, 23 checks on http://127.0.0.1:65511
+gym jobs passed, 14 checks on http://127.0.0.1:65511
+plans passed, 36 checks on http://127.0.0.1:65511
+schedule passed, 32 checks on http://127.0.0.1:65511
+snapshots passed, 6 checks on http://127.0.0.1:65511
+plans guards: 9 groups of checks passed in SQL [scripts/backend/sql/plans-guards.sql in supabase_db_fitlog_g22_replay at http://127.0.0.1:65511]
+food passed, 39 checks on http://127.0.0.1:65511
+diary passed, 11 checks on http://127.0.0.1:65511
+food guards: 10 groups of checks passed in SQL [scripts/backend/sql/food-guards.sql in supabase_db_fitlog_g22_replay at http://127.0.0.1:65511]
+gym finance passed, 19 checks on http://127.0.0.1:65511
+gym register passed, 7 checks on http://127.0.0.1:65511
+gym import passed, 16 checks on http://127.0.0.1:65511
+gym lifecycle passed, 16 checks on http://127.0.0.1:65511
+freeze projection passed, 8 checks
+gym owner id passed, 31 checks on http://127.0.0.1:65511
+gym link passed, 49 checks on http://127.0.0.1:65511
+gym messages passed, 22 checks on http://127.0.0.1:65511
+gym visits passed, 24 checks on http://127.0.0.1:65511
+gym visit history passed, 19 checks on http://127.0.0.1:65511
+gym visit eligibility passed, 12 checks on http://127.0.0.1:65511
+gym renewal reminders passed, 31 checks on http://127.0.0.1:65511
+gym retention alerts passed, 27 checks on http://127.0.0.1:65511
+gym retention privacy passed, 8 checks on http://127.0.0.1:65511
+verify-gym-challenges passed, 17 checks on http://127.0.0.1:65511
+verify-gym-streaks passed, 9 checks on http://127.0.0.1:65511
+verify-gym-referrals passed, 11 checks on http://127.0.0.1:65511
+verify-gym-challenge-privacy passed, 15 checks on http://127.0.0.1:65511
+Linting schema: public
+Linting schema: private
+{"results":[],"message":"db lint"}
+supabase db lint found no warning or error in public, private, in supabase_db_fitlog_g22_replay at http://127.0.0.1:65511
+private.contracts matches the persisted section of contract 0.19.0 (packages/domain/contracts/0.19.0.json, sha256 bb4ebf44269b18fc7bf4224c8942d04634969b030b7215b1b5844b2602e64712, as manifest.json rec
+G22.api replay: all 35 suites passed on a fresh fitlog_g22_replay (http://127.0.0.1:65511); the replay was stopped
+
+# The G22.api checks of that run
+## verify-gym-challenges
+ok - the SQL ranking equals the fixture: count, then the time reached, then the stable id
+ok - the SQL board name and alias rules equal the fixture: never a digit, an address or a control character
+ok - challenge setup: an owner creates the default monthly challenge and a manager one of their own; a front desk, a member and a stranger are refused
+ok - challenge rules: bad dates, targets, titles, free text, points and a sixth open challenge are refused
+ok - no staff command enrols a member or awards anything: only a member enrols themselves
+ok - AC25: only opted-in members are listed; a member who has not opted in sees the totals and no rows
+ok - AC25 tie rule: more visits first, equal counts by the time they were reached, equal times by the stable id
+ok - a visit before the opt-in earns nothing, and a date counts once however many visits it has
+ok - only visits from the start date up to before the end date count
+ok - AC25: opting out removes the standing at once, and a rejoin counts only visits after the new opt-in, never twice
+ok - AC39 and AC25 with the PRD dates: 10 to 13 October, a term that ends on the 15th, a renewal later and a backdated freeze over the 11th
+ok - an opt-out before the close leaves the totals too, and so do the visits after it
+ok - another gym's challenge is not found, even by the owner of both gyms
+ok - closing: an early close stops counting and keeps the totals, a later opt-out removes the row and keeps them, and nobody joins after
+ok - a challenge past its end date is closed without any command, and its dates and target cannot be edited
+ok - the challenge list: every key pinned, the member sees their own opt-in, staff see none of it
+ok - an offboarded gym takes no new challenge or opt-in, and a member can still opt out
+## verify-gym-streaks
+ok - the SQL streak rule equals the fixture, and so does the token month
+ok - AC39: three eligible visits without joining any challenge give an ordinary streak, and no leaderboard row
+ok - a date counts when any of its visits is eligible, not only the counting one
+ok - two eligible days are not a week: an unverified visit and a day without a membership do not count
+ok - AC39: a later expiry and a renewal keep the streak; a backdated freeze over a counted visit recalculates it with the reason
+ok - the streak freeze preserves one missed week, adds no credit, and only for the week that just closed
+ok - one streak token each calendar month, decided by the date the week closes, within seven days of the close
+ok - turning the streak display off hides the numbers and destroys nothing
+ok - the streak is private: only the member reads or changes it, and no route takes another member
+## verify-gym-referrals
+ok - a linked adult with a current membership gets one live code; anyone else is refused
+ok - lead, joined and linked are read from the register row; the referrer sees counts only and the owner no phone, name or payout
+ok - self-referral is refused by register row, by phone and by account email; another person is accepted
+ok - the earliest valid code wins: a second attribution is refused, and so is a person who was already a member
+ok - a code expires and is revoked with the gym relationship, and past attributions stay
+ok - owner-reviewed correction: void or reassign with a fixed reason, audited; a front desk records but cannot correct
+ok - a referral row only ends, once: no code is revived and no attribution re-pointed or deleted
+ok - a referral command is answered again only to the same actor with the same payload, and ids of another gym are not found
+ok - an archived row or an old member is not attributed, a reassignment is checked like a new one, and a lapsed code is not shown
+ok - only owner and manager read the referral list; a front desk and a member are refused and a stranger learns nothing
+ok - an offboarded gym takes no new code or attribution, and a member can still revoke
+## verify-gym-challenge-privacy
+ok - a minor never ranks: refused at opt-in, and removed if the account is one
+ok - an unknown age never ranks: refused at opt-in, and removed on correction
+ok - one account's unreadable time zone breaks nobody's reads
+ok - a request that waited behind the gym lock writes nothing for someone who has unlinked meanwhile
+ok - a member command is answered again only to the same actor with the same payload, and no alias is kept in the replay store
+ok - an unverified visit never ranks
+ok - a visit waiting for a time review never ranks
+ok - a visit frozen at occurrence never ranks
+ok - a visit without an active membership never ranks
+ok - every answer is pinned and holds no phone, email, health or staff-typed text, and a member never sees another member id or time
+ok - gym staff and members cannot carry a consent, sharing or assignment flag into any command
+ok - the tables are closed to every signed-in role, the routes to anonymous callers, and the clocked functions to everyone signed in
+ok - every new table is registered for export and erasure
+ok - unlinking removes the standing, the alias and the code at once, and a relink needs a new opt-in
+ok - the opt-in keeps its notice version and history, and no member action is in the owner audit or command log

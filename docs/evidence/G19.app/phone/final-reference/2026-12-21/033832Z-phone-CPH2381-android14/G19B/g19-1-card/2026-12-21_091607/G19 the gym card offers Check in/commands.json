@@ -1,0 +1,255 @@
+[ {
+  "command" : {
+    "defineVariablesCommand" : {
+      "env" : {
+        "APP_ID" : "com.fitlog.app.journeys",
+        "EMAIL" : "<email>",
+        "PASSWORD" : "<password>",
+        "BREAK" : "none",
+        "TEST_PHONE" : "<test_phone>",
+        "TEST_PHONE_GROUPED" : "<test_phone_grouped>",
+        "T_GET_STARTED" : "Get started",
+        "T_CREATE_TITLE" : "Create your account",
+        "T_METHOD_MOBILE" : "Use phone",
+        "T_METHOD_ONETIME" : "Use a one-time code",
+        "T_MOBILE_LABEL" : "Phone number",
+        "T_SEND_ONETIME" : "Send me a code",
+        "T_ENTER_ONETIME" : "Enter your code",
+        "T_ONETIME_LABEL" : "Code",
+        "T_VERIFY" : "Verify",
+        "T_HAVE_INVITE" : "I have a gym invite",
+        "T_JOIN_TITLE" : "Join your gym",
+        "T_INVITE_LABEL" : "Invite code",
+        "T_CONTINUE" : "Continue",
+        "T_NOT_NOW" : "Not now",
+        "T_PREVIEW_TITLE" : "Join Disposable tenancy fixture\\?",
+        "T_CONFIRM" : "Join Disposable tenancy fixture",
+        "T_DONE_TITLE" : "You are in at Disposable tenancy fixture",
+        "T_OPEN_CARD" : "Open my gym card",
+        "T_CARD_MEMBER" : "Member \\#.*",
+        "T_CARD_PERMISSIONS" : "Gym permissions",
+        "T_PERM_GYM_TITLE" : "The gym’s records",
+        "T_PERM_PRIVATE_TITLE" : "Your private data",
+        "T_PERM_MESSAGES_TITLE" : "Gym messages",
+        "T_REFUSED_MISMATCH" : "This invite is for a different number",
+        "T_REFUSED_ADULT" : "Joining is for adults",
+        "REFUSED_TITLE" : "Joining is for adults",
+        "CHOOSE_HINDI" : "false",
+        "OTP_CODE" : "<otp_code>",
+        "INVITE_CODE" : "<invite_code>",
+        "GYM_NAME" : "Disposable tenancy fixture",
+        "T_CARD_CHECKIN" : "Check in",
+        "T_CHECKIN_SAVED" : "Check-in saved",
+        "T_CHECKIN_RESULT" : "Check-in saved|Checked in at.*",
+        "T_PENDING_STANDING" : "Saved on this phone",
+        "T_PROBE_FIELD" : "G19 test poster text",
+        "T_PROBE_BUTTON" : "G19 test scan",
+        "POSTER_TEXT" : "FLP1.259c8f21-79ff-45eb-8417-3c20f585ee7d.1.aac45f6e831c49ed0bdd608ee06f08b6",
+        "MAESTRO_CLI_NO_ANALYTICS" : "1",
+        "MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED" : "true",
+        "MAESTRO_FILENAME" : "g19-1-card",
+        "MAESTRO_DEVICE_UDID" : "<device>",
+        "MAESTRO_SHARD_ID" : "1",
+        "MAESTRO_SHARD_INDEX" : "0"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1797824774382,
+    "duration" : 3,
+    "sequenceNumber" : 0,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "defineVariablesCommand" : {
+        "env" : {
+          "APP_ID" : "com.fitlog.app.journeys",
+          "EMAIL" : "<email>",
+          "PASSWORD" : "<password>",
+          "BREAK" : "none",
+          "TEST_PHONE" : "<test_phone>",
+          "TEST_PHONE_GROUPED" : "<test_phone_grouped>",
+          "T_GET_STARTED" : "Get started",
+          "T_CREATE_TITLE" : "Create your account",
+          "T_METHOD_MOBILE" : "Use phone",
+          "T_METHOD_ONETIME" : "Use a one-time code",
+          "T_MOBILE_LABEL" : "Phone number",
+          "T_SEND_ONETIME" : "Send me a code",
+          "T_ENTER_ONETIME" : "Enter your code",
+          "T_ONETIME_LABEL" : "Code",
+          "T_VERIFY" : "Verify",
+          "T_HAVE_INVITE" : "I have a gym invite",
+          "T_JOIN_TITLE" : "Join your gym",
+          "T_INVITE_LABEL" : "Invite code",
+          "T_CONTINUE" : "Continue",
+          "T_NOT_NOW" : "Not now",
+          "T_PREVIEW_TITLE" : "Join Disposable tenancy fixture\\?",
+          "T_CONFIRM" : "Join Disposable tenancy fixture",
+          "T_DONE_TITLE" : "You are in at Disposable tenancy fixture",
+          "T_OPEN_CARD" : "Open my gym card",
+          "T_CARD_MEMBER" : "Member \\#.*",
+          "T_CARD_PERMISSIONS" : "Gym permissions",
+          "T_PERM_GYM_TITLE" : "The gym’s records",
+          "T_PERM_PRIVATE_TITLE" : "Your private data",
+          "T_PERM_MESSAGES_TITLE" : "Gym messages",
+          "T_REFUSED_MISMATCH" : "This invite is for a different number",
+          "T_REFUSED_ADULT" : "Joining is for adults",
+          "REFUSED_TITLE" : "Joining is for adults",
+          "CHOOSE_HINDI" : "false",
+          "OTP_CODE" : "<otp_code>",
+          "INVITE_CODE" : "<invite_code>",
+          "GYM_NAME" : "Disposable tenancy fixture",
+          "T_CARD_CHECKIN" : "Check in",
+          "T_CHECKIN_SAVED" : "Check-in saved",
+          "T_CHECKIN_RESULT" : "Check-in saved|Checked in at.*",
+          "T_PENDING_STANDING" : "Saved on this phone",
+          "T_PROBE_FIELD" : "G19 test poster text",
+          "T_PROBE_BUTTON" : "G19 test scan",
+          "POSTER_TEXT" : "FLP1.259c8f21-79ff-45eb-8417-3c20f585ee7d.1.aac45f6e831c49ed0bdd608ee06f08b6",
+          "MAESTRO_CLI_NO_ANALYTICS" : "1",
+          "MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED" : "true",
+          "MAESTRO_FILENAME" : "g19-1-card",
+          "MAESTRO_DEVICE_UDID" : "<device>",
+          "MAESTRO_SHARD_ID" : "1",
+          "MAESTRO_SHARD_INDEX" : "0"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "applyConfigurationCommand" : {
+      "config" : {
+        "appId" : "${APP_ID}",
+        "name" : "G19 the gym card offers Check in"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1797824774386,
+    "duration" : 307,
+    "sequenceNumber" : 1,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "applyConfigurationCommand" : {
+        "config" : {
+          "appId" : "com.fitlog.app.journeys",
+          "name" : "G19 the gym card offers Check in"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "assertConditionCommand" : {
+      "condition" : {
+        "visible" : {
+          "textRegex" : "${GYM_NAME}",
+          "optional" : false
+        }
+      },
+      "timeout" : "60000",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1797824774693,
+    "duration" : 569,
+    "sequenceNumber" : 2,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "assertConditionCommand" : {
+        "condition" : {
+          "visible" : {
+            "textRegex" : "Disposable tenancy fixture",
+            "optional" : false
+          }
+        },
+        "timeout" : "60000",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "assertConditionCommand" : {
+      "condition" : {
+        "visible" : {
+          "textRegex" : "${T_CARD_CHECKIN}",
+          "optional" : false
+        }
+      },
+      "timeout" : "20000",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1797824775262,
+    "duration" : 270,
+    "sequenceNumber" : 3,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "assertConditionCommand" : {
+        "condition" : {
+          "visible" : {
+            "textRegex" : "Check in",
+            "optional" : false
+          }
+        },
+        "timeout" : "20000",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "waitForAnimationToEndCommand" : {
+      "timeout" : "3000",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1797824775533,
+    "duration" : 878,
+    "sequenceNumber" : 4,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "waitForAnimationToEndCommand" : {
+        "timeout" : "3000",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "takeScreenshotCommand" : {
+      "path" : "g19-n01-card-check-in",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1797824776411,
+    "duration" : 255,
+    "sequenceNumber" : 5,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "takeScreenshotCommand" : {
+        "path" : "g19-n01-card-check-in",
+        "optional" : false
+      }
+    },
+    "artifacts" : [ {
+      "type" : "TAKE_SCREENSHOT",
+      "path" : "takeScreenshot/g19-n01-card-check-in.png"
+    } ]
+  }
+} ]

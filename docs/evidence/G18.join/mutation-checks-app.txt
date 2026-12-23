@@ -1,0 +1,19 @@
+CAUGHT share-email-default-on: ● asking the gym › an account without a verified phone is asked, not claimed, and nothing is sent until it says so
+CAUGHT no-phone-goes-to-claim: ● asking the gym › an account without a verified phone is asked, not claimed, and nothing is sent until it says so
+CAUGHT phone-unverified-not-routed: ● the phone route stays where a phone exists › a claim refused as phone_unverified falls back to asking the gym
+CAUGHT code-length-unchecked: ● will not send until six digits are typed
+CAUGHT retry-is-a-new-command: ● a retry after a dropped line reuses the command id; a new code makes a new one
+CAUGHT decline-without-asking: ● declining asks first and then tells the server
+CAUGHT unlink-without-asking: ● owner unlinks a linked member after confirming, with the row revision
+CAUGHT unlink-offered-to-front-desk: ● the front desk is not offered it
+CAUGHT route-open-to-front-desk: ● route table: every staff route is pinned to its action › lists exactly the gym-staff routes, each with the action the author chose
+CAUGHT more-entry-for-front-desk: ● More offers exactly the screens the permission matrix gives each role › front desk: import and reconcile only; no plans, staff, money reports or export
+CAUGHT unknown-session-needs-staff: ● only a session without a confirmed phone needs the gym to confirm; an unknown session does not decide
+CAUGHT unconfirmed-phone-counts: ● only a session without a confirmed phone needs the gym to confirm; an unknown session does not decide
+CAUGHT request-code-shape-unchecked: ● a code of the wrong shape never reaches the server
+CAUGHT linked-invite-hidden-by-restore: ● a request that changed elsewhere › an invite opened by a link stays on its own code, not another gym’s waiting screen
+CAUGHT only-newest-request-restored: ● a request that changed elsewhere › an open request is restored even when a newer one was closed
+CAUGHT refused-withdraw-not-reread: ● a request that changed elsewhere › a withdraw the server no longer accepts shows what the gym decided
+CAUGHT stale-wait-note: ● a request that changed elsewhere › a note from an earlier check does not follow onto a new request
+CAUGHT refresh-failure-undoes-unlink: ● a refresh that fails after the unlink does not report the unlink as failed
+0 missed

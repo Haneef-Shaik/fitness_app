@@ -1,0 +1,14 @@
+{
+  "actions": [],
+  "keyboard": [],
+  "coldStarts": [],
+  "screens": [],
+  "contrasts": [],
+  "steady": [],
+  "modules": [
+    {
+      "name": "gym-join-confirm",
+      "confirmed": true
+    }
+  ]
+}

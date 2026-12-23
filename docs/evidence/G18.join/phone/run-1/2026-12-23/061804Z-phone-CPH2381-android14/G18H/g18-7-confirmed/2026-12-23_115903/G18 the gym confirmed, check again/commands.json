@@ -1,0 +1,353 @@
+[ {
+  "command" : {
+    "defineVariablesCommand" : {
+      "env" : {
+        "APP_ID" : "com.fitlog.app.journeys",
+        "EMAIL" : "<email>",
+        "PASSWORD" : "<password>",
+        "BREAK" : "none",
+        "TEST_PHONE" : "<test_phone>",
+        "TEST_PHONE_GROUPED" : "<test_phone_grouped>",
+        "T_GET_STARTED" : "शुरू करें",
+        "T_CREATE_TITLE" : "अपना खाता बनाएँ",
+        "T_METHOD_MOBILE" : "फ़ोन से",
+        "T_METHOD_ONETIME" : "वन-टाइम कोड से",
+        "T_MOBILE_LABEL" : "फ़ोन नंबर",
+        "T_SEND_ONETIME" : "मुझे कोड भेजें",
+        "T_ENTER_ONETIME" : "अपना कोड डालें",
+        "T_ONETIME_LABEL" : "कोड",
+        "T_VERIFY" : "जाँचें",
+        "T_HAVE_ACCOUNT" : "मेरे पास पहले से खाता है",
+        "T_EMAIL" : "<t_email>",
+        "T_PASSWORD" : "<t_password>",
+        "T_LOG_IN" : "लॉग इन करें",
+        "T_ASK_TITLE" : "Disposable tenancy fixture से पुष्टि करने को कहें",
+        "T_ASK_SEND" : "अनुरोध भेजें",
+        "T_WAIT_TITLE" : "Disposable tenancy fixture की पुष्टि का इंतज़ार",
+        "T_WAIT_CHECK" : "दोबारा देखें",
+        "T_HAVE_INVITE" : "मेरे पास जिम का इनवाइट है",
+        "T_JOIN_TITLE" : "अपने जिम से जुड़ें",
+        "T_INVITE_LABEL" : "इनवाइट कोड",
+        "T_CONTINUE" : "आगे बढ़ें",
+        "T_NOT_NOW" : "अभी नहीं",
+        "T_PREVIEW_TITLE" : "Disposable tenancy fixture से जुड़ें\\?",
+        "T_CONFIRM" : "Disposable tenancy fixture से जुड़ें",
+        "T_DONE_TITLE" : "Disposable tenancy fixture में आपका स्वागत है",
+        "T_OPEN_CARD" : "मेरा जिम कार्ड खोलें",
+        "T_CARD_MEMBER" : "सदस्य \\#.*",
+        "T_CARD_PERMISSIONS" : "जिम अनुमतियाँ",
+        "T_PERM_GYM_TITLE" : "जिम के रिकॉर्ड",
+        "T_PERM_PRIVATE_TITLE" : "आपका निजी डेटा",
+        "T_PERM_MESSAGES_TITLE" : "जिम के संदेश",
+        "T_REFUSED_MISMATCH" : "यह इनवाइट किसी दूसरे नंबर के लिए है",
+        "T_REFUSED_ADULT" : "जुड़ना केवल वयस्कों के लिए है",
+        "REFUSED_TITLE" : "जुड़ना केवल वयस्कों के लिए है",
+        "CHOOSE_HINDI" : "true",
+        "OTP_CODE" : "<otp_code>",
+        "INVITE_CODE" : "<invite_code>",
+        "GYM_NAME" : "Disposable tenancy fixture",
+        "MEMBER_EMAIL" : "<member_email>",
+        "MEMBER_PASSWORD" : "<member_password>",
+        "MAESTRO_CLI_NO_ANALYTICS" : "1",
+        "MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED" : "true",
+        "MAESTRO_FILENAME" : "g18-7-confirmed",
+        "MAESTRO_DEVICE_UDID" : "<device>",
+        "MAESTRO_SHARD_ID" : "1",
+        "MAESTRO_SHARD_INDEX" : "0"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798007350152,
+    "duration" : 2,
+    "sequenceNumber" : 0,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "defineVariablesCommand" : {
+        "env" : {
+          "APP_ID" : "com.fitlog.app.journeys",
+          "EMAIL" : "<email>",
+          "PASSWORD" : "<password>",
+          "BREAK" : "none",
+          "TEST_PHONE" : "<test_phone>",
+          "TEST_PHONE_GROUPED" : "<test_phone_grouped>",
+          "T_GET_STARTED" : "शुरू करें",
+          "T_CREATE_TITLE" : "अपना खाता बनाएँ",
+          "T_METHOD_MOBILE" : "फ़ोन से",
+          "T_METHOD_ONETIME" : "वन-टाइम कोड से",
+          "T_MOBILE_LABEL" : "फ़ोन नंबर",
+          "T_SEND_ONETIME" : "मुझे कोड भेजें",
+          "T_ENTER_ONETIME" : "अपना कोड डालें",
+          "T_ONETIME_LABEL" : "कोड",
+          "T_VERIFY" : "जाँचें",
+          "T_HAVE_ACCOUNT" : "मेरे पास पहले से खाता है",
+          "T_EMAIL" : "<t_email>",
+          "T_PASSWORD" : "<t_password>",
+          "T_LOG_IN" : "लॉग इन करें",
+          "T_ASK_TITLE" : "Disposable tenancy fixture से पुष्टि करने को कहें",
+          "T_ASK_SEND" : "अनुरोध भेजें",
+          "T_WAIT_TITLE" : "Disposable tenancy fixture की पुष्टि का इंतज़ार",
+          "T_WAIT_CHECK" : "दोबारा देखें",
+          "T_HAVE_INVITE" : "मेरे पास जिम का इनवाइट है",
+          "T_JOIN_TITLE" : "अपने जिम से जुड़ें",
+          "T_INVITE_LABEL" : "इनवाइट कोड",
+          "T_CONTINUE" : "आगे बढ़ें",
+          "T_NOT_NOW" : "अभी नहीं",
+          "T_PREVIEW_TITLE" : "Disposable tenancy fixture से जुड़ें\\?",
+          "T_CONFIRM" : "Disposable tenancy fixture से जुड़ें",
+          "T_DONE_TITLE" : "Disposable tenancy fixture में आपका स्वागत है",
+          "T_OPEN_CARD" : "मेरा जिम कार्ड खोलें",
+          "T_CARD_MEMBER" : "सदस्य \\#.*",
+          "T_CARD_PERMISSIONS" : "जिम अनुमतियाँ",
+          "T_PERM_GYM_TITLE" : "जिम के रिकॉर्ड",
+          "T_PERM_PRIVATE_TITLE" : "आपका निजी डेटा",
+          "T_PERM_MESSAGES_TITLE" : "जिम के संदेश",
+          "T_REFUSED_MISMATCH" : "यह इनवाइट किसी दूसरे नंबर के लिए है",
+          "T_REFUSED_ADULT" : "जुड़ना केवल वयस्कों के लिए है",
+          "REFUSED_TITLE" : "जुड़ना केवल वयस्कों के लिए है",
+          "CHOOSE_HINDI" : "true",
+          "OTP_CODE" : "<otp_code>",
+          "INVITE_CODE" : "<invite_code>",
+          "GYM_NAME" : "Disposable tenancy fixture",
+          "MEMBER_EMAIL" : "<member_email>",
+          "MEMBER_PASSWORD" : "<member_password>",
+          "MAESTRO_CLI_NO_ANALYTICS" : "1",
+          "MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED" : "true",
+          "MAESTRO_FILENAME" : "g18-7-confirmed",
+          "MAESTRO_DEVICE_UDID" : "<device>",
+          "MAESTRO_SHARD_ID" : "1",
+          "MAESTRO_SHARD_INDEX" : "0"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "applyConfigurationCommand" : {
+      "config" : {
+        "appId" : "${APP_ID}",
+        "name" : "G18 the gym confirmed, check again"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798007350155,
+    "duration" : 271,
+    "sequenceNumber" : 1,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "applyConfigurationCommand" : {
+        "config" : {
+          "appId" : "com.fitlog.app.journeys",
+          "name" : "G18 the gym confirmed, check again"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "scrollUntilVisible" : {
+      "selector" : {
+        "textRegex" : "${T_WAIT_CHECK}",
+        "optional" : false
+      },
+      "direction" : "DOWN",
+      "scrollDuration" : "40",
+      "visibilityPercentage" : 50,
+      "timeout" : "60000",
+      "centerElement" : false,
+      "originalSpeedValue" : "40",
+      "optional" : false,
+      "visibilityPercentageNormalized" : 0.0
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798007350426,
+    "duration" : 520,
+    "sequenceNumber" : 2,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "scrollUntilVisible" : {
+        "selector" : {
+          "textRegex" : "दोबारा देखें",
+          "optional" : false
+        },
+        "direction" : "DOWN",
+        "scrollDuration" : "601",
+        "visibilityPercentage" : 50,
+        "timeout" : "60000",
+        "centerElement" : false,
+        "originalSpeedValue" : "40",
+        "optional" : false,
+        "visibilityPercentageNormalized" : 0.0
+      }
+    }
+  }
+}, {
+  "command" : {
+    "tapOnElement" : {
+      "selector" : {
+        "textRegex" : "${T_WAIT_CHECK}",
+        "optional" : false
+      },
+      "retryIfNoChange" : false,
+      "waitUntilVisible" : false,
+      "longPress" : false,
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798007350946,
+    "duration" : 2992,
+    "sequenceNumber" : 3,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "tapOnElement" : {
+        "selector" : {
+          "textRegex" : "दोबारा देखें",
+          "optional" : false
+        },
+        "retryIfNoChange" : false,
+        "waitUntilVisible" : false,
+        "longPress" : false,
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "assertConditionCommand" : {
+      "condition" : {
+        "visible" : {
+          "textRegex" : "${T_DONE_TITLE}",
+          "optional" : false
+        }
+      },
+      "timeout" : "60000",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798007353938,
+    "duration" : 251,
+    "sequenceNumber" : 4,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "assertConditionCommand" : {
+        "condition" : {
+          "visible" : {
+            "textRegex" : "Disposable tenancy fixture में आपका स्वागत है",
+            "optional" : false
+          }
+        },
+        "timeout" : "60000",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "takeScreenshotCommand" : {
+      "path" : "g18j-confirmed",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798007354189,
+    "duration" : 386,
+    "sequenceNumber" : 5,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "takeScreenshotCommand" : {
+        "path" : "g18j-confirmed",
+        "optional" : false
+      }
+    },
+    "artifacts" : [ {
+      "type" : "TAKE_SCREENSHOT",
+      "path" : "takeScreenshot/g18j-confirmed.png"
+    } ]
+  }
+}, {
+  "command" : {
+    "scrollUntilVisible" : {
+      "selector" : {
+        "textRegex" : "${T_OPEN_CARD}",
+        "optional" : false
+      },
+      "direction" : "DOWN",
+      "scrollDuration" : "40",
+      "visibilityPercentage" : 50,
+      "timeout" : "60000",
+      "centerElement" : false,
+      "originalSpeedValue" : "40",
+      "optional" : false,
+      "visibilityPercentageNormalized" : 0.0
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798007354575,
+    "duration" : 239,
+    "sequenceNumber" : 6,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "scrollUntilVisible" : {
+        "selector" : {
+          "textRegex" : "मेरा जिम कार्ड खोलें",
+          "optional" : false
+        },
+        "direction" : "DOWN",
+        "scrollDuration" : "601",
+        "visibilityPercentage" : 50,
+        "timeout" : "60000",
+        "centerElement" : false,
+        "originalSpeedValue" : "40",
+        "optional" : false,
+        "visibilityPercentageNormalized" : 0.0
+      }
+    }
+  }
+}, {
+  "command" : {
+    "tapOnElement" : {
+      "selector" : {
+        "textRegex" : "${T_OPEN_CARD}",
+        "optional" : false
+      },
+      "retryIfNoChange" : false,
+      "waitUntilVisible" : false,
+      "longPress" : false,
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798007354814,
+    "duration" : 2371,
+    "sequenceNumber" : 7,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "tapOnElement" : {
+        "selector" : {
+          "textRegex" : "मेरा जिम कार्ड खोलें",
+          "optional" : false
+        },
+        "retryIfNoChange" : false,
+        "waitUntilVisible" : false,
+        "longPress" : false,
+        "optional" : false
+      }
+    }
+  }
+} ]

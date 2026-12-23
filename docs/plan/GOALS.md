@@ -352,13 +352,11 @@ domain, and deploys only through a required reviewer.
 - [ ] Staging and production share no key, bucket or user pool (settings evidence in `docs/evidence/PL-4/`)
 
 ### PL-5 · Backups and the restore drill
-- **Lane:** S1 Platform · **Size:** M · **Milestone:** M1 · **Label:** restore drill + erasure signal
+- **Lane:** S1 Platform · **Size:** M · **Milestone:** M1 · **Label:** restore drill
 - **Needs:** PL-4
 
 **Outcome.** A restore has been done once, within the selected RPO of 15 minutes and RTO of 4 hours,
-so backups are proven rather than assumed. The goal also builds the server's erasure signal, so a
-phone can tell "this account was erased" from "this token was revoked" (added 19 Dec 2026 from QA-3's
-review; it owns the tombstone register).
+so backups are proven rather than assumed. The erasure signal moved to PL-11 on 23 Dec 2026.
 
 **PRD.** §§22.3, 23.1 (backup row), 23.2; NF-11; DEC-09.
 
@@ -366,24 +364,49 @@ review; it owns the tombstone register).
 - [ ] `docs/evidence/PL-5/restore-drill-<date>.md` records a point-in-time restore into an isolated project, the measured RPO and RTO, and yesterday's data found
 - [ ] The object and photo backup policy is in the architecture record: a nightly copy, or an explicitly accepted gap (DEC-09)
 - [ ] The NF-11 and DEC-09 ledger rows have pass results pointing at the drill
-- [ ] An erased account is told so (D17 follow-up, tracker OD19-ER; **needs a migration**: MB-7's erasure functions are all `service_role` only, so no call a phone with a revoked token can make exists today, and a deleted account usually reads `refresh_token_not_found`, not `user_not_found`). A versioned RPC `account_erasure_status_v1(p_user)` that works without a session returns `erased` only for an account whose erasure the tombstone register has confirmed, and `unknown` for every other id (live, revoked, never existing) with the same reply shape, is rate-limited and returns nothing else. It ships with the contract version bump and snapshot, regenerated `database.types.ts` and a row in `docs/evidence/QA-9/rpc-test-inventory.md`, and the retention rule (the signal lasts as long as the tombstone) is written in the architecture record. Integration tests on a disposable replay cover a live account, a revoked token, a never-existing id and a completed erasure, and every guard is mutation-checked. On the phone, a refused session whose refresh reads `refresh_token_not_found` asks it, and the parked sets are deleted only on `erased`; tests with pending sets cover erased, not erased and offline, are mutation-checked, and every other case keeps QA-3's parking rules (encrypted, hidden, never sent until the same account is admitted again)
+
+### PL-11 · Tell an erased account it was erased *(new 23 Dec)*
+- **Lane:** S1 Platform · **Size:** M · **Milestone:** M1 · **Label:** erasure signal
+- **Needs:** MS-3
+
+**Outcome.** A phone can tell "this account was erased" from "this token was revoked" (the D17
+follow-up, tracker OD19-ER). Split from PL-5 on 23 Dec 2026 because it needs no production project; it
+owns the tombstone register.
+
+**PRD.** §§22.3, 23.2.
+
+**Done when.**
+- [ ] A versioned RPC `account_erasure_status_v1(p_user)` that works without a session returns `erased` only for an account whose erasure the tombstone register has confirmed, and `unknown` for every other id (live, revoked, never existing) with the same reply shape, is rate-limited and returns nothing else; integration tests on a disposable replay cover a live account, a revoked token, a never-existing id and an erased one
+- [ ] It ships with the contract version bump and snapshot, regenerated `database.types.ts` and a row in `docs/evidence/QA-9/rpc-test-inventory.md`, and the retention rule (the signal lasts as long as the tombstone) is written in the architecture record
+- [ ] The app tells an erased member so in plain words, and a merely revoked session still asks them to sign in again (screen tests)
 
 ### PL-6 · Push notifications switched on
 - **Lane:** S1 Platform · **Size:** S · **Milestone:** M1 · **Label:** push on
 - **Needs:** PL-2
 
-**Outcome.** Transactional pushes arrive on a real device, for example "your analysis is ready", and
-private content never appears on the lock screen.
+**Outcome.** Transactional pushes such as "your analysis is ready" go through one server adapter, and
+private content never appears on the lock screen. Delivery to a real device needs push credentials
+from a Google/Firebase account, which is deferred, so that proof is OW-16.
 
 **PRD.** §19.3.
 
 **Done when.**
-- [ ] A push sent through the server's push adapter from staging arrives on an Android device (capture in `docs/evidence/PL-6/`)
+- [ ] The server's push adapter builds and sends a push to a test transport, with retries and dead-token removal tested (delivery to a real device moved to OW-16 on 23 Dec 2026)
 - [ ] A test shows push payloads carry no meal text, body values or names; with notifications denied, in-app notices still work
+
+### OW-16 · Push credentials and one push on a real phone *(new 23 Dec)*
+- **Lane:** You · **Size:** S · **Milestone:** M1 · **Label:** push proof
+- **Needs:** PL-6
+
+**Outcome.** The push credentials exist and a real push arrives on an Android phone. Split out of PL-6
+on 23 Dec 2026: creating the Google/Firebase project is the owner's account step (deferred, 16 Dec).
+
+**Done when.**
+- [ ] A push sent through the server's push adapter from staging arrives on an Android device (capture in `docs/evidence/PL-6/`)
 
 ### PL-9 · Monitoring, alerts, feature flags and the runbook *(new 25 Oct)*
 - **Lane:** S1 Platform · **Size:** M · **Milestone:** M1 · **Label:** ops + runbook
-- **Needs:** PL-4
+- **Needs:** PL-2
 
 **Outcome.** Operators see problems before members do. They can switch off AI, messaging or the gym
 layer without touching workouts, and have a written response for each known incident.
@@ -391,14 +414,14 @@ layer without touching workouts, and have a written response for each known inci
 **PRD.** §§23.1 (availability), 23.2; AC32; NF-05, NF-06.
 
 **Done when.**
-- [ ] Alerts exist for the §23.2 signals, each with a threshold and a route, and one is seen to fire (`docs/evidence/PL-9/`). The signals: errors, latency, outbox age, job failures, AI cost, webhook lag, receipt numbering, deletion and export deadlines, and backup success
+- [ ] Alerts for the §23.2 signals are defined as checked-in rules, each with a threshold and a route, and one is seen to fire into a local test sink (`docs/evidence/PL-9/`); wiring them to a live monitoring service is OW-19. The signals: errors, latency, outbox age, job failures, AI cost, webhook lag, receipt numbering, deletion and export deadlines, and backup success
 - [ ] Feature flags disable AI, messaging and the gym layer while workout logging keeps working (tested)
 - [ ] `docs/operations/RUNBOOK.md` covers provider outage, tenant leak, billing mismatch, failed deletion, backup restore and incident or breach, and one is exercised as a drill
 - [ ] Logs are redacted and correlated by request and operation ID (a test asserts no phone, meal text or token appears in a log line)
 
 ### AI-1 · Production AI provider, guarded
 - **Lane:** S6 Food, AI & Pro · **Size:** S · **Milestone:** M1 · **Label:** real AI, guarded
-- **Needs:** PL-2, OW-3.later
+- **Needs:** PL-2
 
 **Outcome.** Deployed environments call the real model through the AI gateway and cannot silently
 fall back to a test provider.
@@ -408,11 +431,29 @@ fall back to a test provider.
 **Done when.**
 - [ ] A test shows a deployed configuration with the test provider refuses to start
 - [ ] The model ID is checked against the provider's current list and pinned in config, and the gateway enforces a monetary spend cap (tested with a tiny cap)
+
+### OW-18 · Real AI key: sample costs on staging *(new 23 Dec)*
+- **Lane:** You · **Size:** S · **Milestone:** M1 · **Label:** AI cost proof
+- **Needs:** AI-1, OW-3.later
+
+**Outcome.** The real provider answers on staging and the cost of a request is known. Split from AI-1: the key is the owner's account step.
+
+**Done when.**
 - [ ] The cost of a sample text and a sample photo request on staging is recorded in `docs/evidence/AI-1/cost.md`
+
+### OW-19 · Live alerting and the staging dashboard *(new 23 Dec)*
+- **Lane:** You · **Size:** S · **Milestone:** M1 · **Label:** alerts live
+- **Needs:** PL-9, PL-10
+
+**Outcome.** The alert rules reach a person through a live monitoring service, and the funnel is visible on staging. Split from PL-9 and PL-10: both act on the owner's service accounts.
+
+**Done when.**
+- [ ] One alert rule fires from staging and reaches the owner (`docs/evidence/PL-9/`)
+- [ ] A staging dashboard shows the launch funnel
 
 ### MS-1 · Production platform
 - **Lane:** Milestones · **Size:** S · **Milestone:** M1 · **Label:** M1 platform
-- **Needs:** PL-3, PL-4, PL-5, PL-6, PL-9, AI-1
+- **Needs:** PL-3, PL-4, PL-5, PL-6, OW-16, PL-9, PL-11, AI-1, OW-18, OW-19
 
 **Exit.** Staging and production run on the owner's accounts, deployed from `main` by CI, with email,
 push, the real guarded AI provider, alerts, flags, a runbook and a proven restore.
@@ -1291,8 +1332,8 @@ lands, only test accounts are entitled.
 **Done when.**
 - [ ] AC04, AI part: proposals never change totals, corrected confirmed values count exactly once, and raw output stays unchanged (tests)
 - [ ] AC28: malformed output, timeouts and a hit cap keep the input and the manual path, and double confirmation gives one result (tests)
-- [ ] Uploads are private, size-checked and consent-gated. Accepted status under 1 s server time is asserted, and ready and terminal timings are measured on staging (NF-09, `docs/evidence/AI-3/`)
-- [ ] The AI screens pass through the UI on an Android release build against staging with the real provider
+- [ ] Uploads are private, size-checked and consent-gated, and accepted status under 1 s server time is asserted (NF-09, `docs/evidence/AI-3/`); ready and terminal timings on staging are OW-20
+- [ ] The AI screens pass through the UI on an Android release build against a local replay with the fake provider; the real-provider run is OW-20
 
 ### AI-2 · Food-AI accuracy harness
 - **Lane:** S6 Food, AI & Pro · **Size:** M · **Milestone:** M4 · **Label:** AI accuracy
@@ -1337,17 +1378,27 @@ verifying states.
 - [ ] Sandbox purchase and restore work on Android and iOS, including pending verification and conflicts (`docs/evidence/G15.app/`), and the DEC-06 ledger row has a pass result
 - [ ] After Pro ends, a ready proposal can still be confirmed without a new AI call, and nothing is evicted (AC44 Pro part, test)
 
+### OW-20 · Food AI proven with the real provider *(new 23 Dec)*
+- **Lane:** You · **Size:** S · **Milestone:** M4 · **Label:** real food AI
+- **Needs:** AI-3, OW-3.later
+
+**Outcome.** The food AI flows work with the real model on a release build. Split from AI-3.
+
+**Done when.**
+- [ ] The AI screens pass through the UI on an Android release build against staging with the real provider
+- [ ] Ready and terminal timings are measured on staging (NF-09, `docs/evidence/AI-3/`)
+
 ### MS-4 · Launch foundations
 - **Lane:** Milestones · **Size:** S · **Milestone:** M4 · **Label:** M4 phone/Hindi/AI/Pro
-- **Needs:** G13, G14.data, G14.hi, OW-15, G15.app, AI-2
+- **Needs:** OW-5, G14.data, G14.hi, OW-15, G15.app, AI-2, OW-20
 
-**Exit.** Phone sign-in, complete Hindi, Indian food depth, real guarded food AI and Pro are on
+**Exit.** Email and Google sign-in (the owner removed phone sign-in on 21 Dec 2026), complete Hindi, Indian food depth, real guarded food AI and Pro are on
 `main`, proven on an Android release build against staging.
 
 **Exit checks.**
 - [ ] Every goal this gate needs is Done, with its handoff in the tracker
 - [ ] AC04 (in full), AC12, AC27, AC28, AC40 and AC44 pass on an Android release build against staging (evidence linked)
-- [ ] A real +91 OTP sign-in and a sandbox purchase are shown on the same build
+- [ ] An email-code sign-in and a sandbox purchase are shown on the same build
 - [ ] `node scripts/plan/status.mjs gate MS-4` shows no open ledger row (DEC-05 phone, DEC-06, DEC-08)
 
 ---
@@ -1430,7 +1481,7 @@ internal track.
 
 ### PL-10 · Product analytics events *(new 25 Oct)*
 - **Lane:** S1 Platform · **Size:** M · **Milestone:** M5 · **Label:** analytics events
-- **Needs:** PL-4, MS-3
+- **Needs:** PL-2, MS-3
 
 **Outcome.** Launch success can be measured without personal data in analytics: signup to first
 workout, weekly logging, AI confirmation, history retrieval and conversion.
@@ -1440,7 +1491,7 @@ workout, weekly logging, AI confirmation, history retrieval and conversion.
 **Done when.**
 - [ ] Every §23.3 member event is emitted with pseudonymous IDs, a version, a timestamp and the operation ID (one test per event)
 - [ ] A test fails if a name, phone, meal text, weight, image URL or health value enters an event payload
-- [ ] The event catalog is in `docs/operations/EVENTS.md`, and a staging dashboard shows the launch funnel
+- [ ] The event catalog is in `docs/operations/EVENTS.md`, and a checked-in query shows the launch funnel from a test sink; the dashboard on staging is OW-19
 
 ### QA-12 · Pre-launch security and privacy review *(new 25 Oct)*
 - **Lane:** S7 Quality · **Size:** M · **Milestone:** M5 · **Label:** security review
@@ -1730,6 +1781,22 @@ operational permissions. There are no health-sharing switches. The app must move
 - [ ] N-05 explains operational ownership and the private personal-data boundary (screen test and capture)
 - [ ] H1: no member-facing gym screen shows a linked member the staff-only notes, tags or `external_id` of their own record (screen test; added by default 18 Dec 2026)
 
+### G18.join · Join a gym without a phone sign-in *(new 23 Dec)*
+- **Lane:** S2 Backend · **Size:** M · **Milestone:** M6 · **Label:** join without phone
+- **Needs:** G18.api, G18.app
+
+**Outcome.** The owner removed mobile-number sign-in on 21 Dec 2026, and gym linking checked a verified
+phone on the account. A member who signed in by email or Google can still join: they enter the invite
+code, and the link happens only once someone at that gym confirms it is the right person (or another
+route that proves the same). The verified-phone route keeps working where an account has one. From G19.app: the
+journeys G19A, G19B, G19C, G19O and G19T still start with phone sign-in and need the email flow.
+
+**PRD.** §§14.1, 16.1; AC07, AC23.
+
+**Done when.**
+- [ ] An account with no verified phone can ask to join with an invite code and is linked only after a staff confirmation (or an equally strong proof); the wrong person, a minor, a replayed or expired code, a duplicate identity and an already-linked claim are refused or routed idempotently (tests, mutation-checked), and nothing private is shown to staff
+- [ ] The member and staff screens work on an Android release build signed in by email (journey), and the contract is published (SP3)
+
 ### G19.api · Visits, historical eligibility and offline reconciliation
 - **Lane:** S2 Backend · **Size:** M · **Milestone:** M6 · **Label:** visits API
 - **Needs:** G18.api
@@ -1754,10 +1821,30 @@ freshness, with truthful pending, unverified and Needs attention states.
 
 **PRD.** §§15.1, 20.1.1; AC08, AC13, AC37; NF-03, NF-04. Screens N-02, N-03, O-12, O-13.
 
+The cold-start budget moved to G19.cold on 23 Dec 2026 (OD23-G19CS): what is left of it is outside this goal's lane.
+
 **Done when.**
 - [ ] AC08: scan to durable result p95 is under 3 s on the reference device with the fixed 3G profile (`docs/evidence/G19.app/`)
-- [ ] Gym cold start to a cached, actionable gym card has p95 under 3.5 s over at least 30 cold starts
 - [ ] A stale cache cannot grant staff writes, and the original time and eligibility reasons can be inspected (tests)
+
+### G19.cold · Gym card opens within the cold-start budget *(new 23 Dec)*
+- **Lane:** S1 Platform · **Size:** M · **Milestone:** M6 · **Label:** gym cold start
+- **Needs:** G19.app
+
+**Outcome.** A linked member's cached gym card is actionable quickly even on a slow network. Split
+from G19.app on 23 Dec 2026 with the budget unchanged: after G19.app's work, the reference profile
+reads 3.98 s (direct 2.87 s), and what remains is the account gate and the profile read at store open,
+both before the gym code runs. Opening from the phone's copy needs a security decision. Also carried from G19.app's verifier (low): a Settings sign-out
+while an access read is in flight can save the gym link again; some sign-out paths do not clear the
+kept links (onboarding, eligibility, NewPasswordScreen back to login, a session lost without a
+refusal), so use a removal counter and one clear on every sign-out path; and `clearCachedCard`
+returns early on an empty snapshot.
+
+**PRD.** §§20.1.1, 23.1; NF-03.
+
+**Done when.**
+- [ ] Gym cold start to a cached, actionable gym card has p95 under 3.5 s over at least 30 cold starts on the reference device with the fixed 3G profile, on the phone's own clock (`docs/evidence/G19.cold/`)
+- [ ] Whatever opens from the phone's copy never shows another account's data, is dropped on sign-out, erasure or an auth refusal, and never opens a staff write (tests, security review)
 
 ### G20.api · Attendance-based retention and renewal dispatch
 - **Lane:** S2 Backend · **Size:** M · **Milestone:** M6 · **Label:** retention API
@@ -1809,13 +1896,30 @@ and staff measurement writes are withdrawn; GT01–GT04 are retired.
 
 **Outcome.** Owners and managers manage templates and offers under More → Programmes. Members preview,
 accept or decline a gym offer.
+From G20.app (added 23 Dec 2026): on Today's calls, drop the loaded lists after a refusal (42501) so a retry never redraws old names and contact buttons, and clear a hidden capture-evidence choice when a capture gap appears while the outcome sheet is open.
 
 **PRD.** §16.2; AC13, AC26. Screens O-23 and O-24 (to be drawn; see OW-1's gap list) and N-06.
 
 **Done when.**
 - [ ] AC26 passes through the UI in English and Hindi and both themes, covering accept, decline, withdrawn and error states
 - [ ] No T-route, trainer roster, coaching dashboard or measurement editor exists (route test)
-- [ ] O-23 and O-24 are built from frames the designer delivered and captured beside them in `docs/evidence/G21.app/`
+- [ ] O-23 and O-24 are built from frames the designer delivered (frames drawn by an agent in the owner's Figma file count, OD23-FR); the frames exported so far (hub, O-23a/b/c, O-23 empty and error, O-24 and O-24a) are captured beside them in `docs/evidence/G21.app/`, with the four O-24 state captures present and their frames moved to G21.frames (OD23-G21FR)
+
+### G21.frames · Export the four O-24 state frames *(new 23 Dec)*
+- **Lane:** S5 Gym app · **Size:** S · **Milestone:** M6 · **Label:** O-24 state frames
+- **Needs:** G21.app
+
+**Outcome.** The four O-24 state frames sit beside their captures, and any difference in substance is
+fixed or recorded. The Figma Starter plan's monthly tool-call quota refused every read and `use_figma`
+call (tried 23 Dec); upgrading costs money, so this waits for the quota to reset or for the owner to
+export the frames (OD23-G21FR).
+
+**PRD.** §16.2. Screen O-24.
+
+**Done when.**
+- [ ] Frames 112:1267, 112:1284, 112:1301 and 112:1318 (Figma file `wukPwvkAsdpqByti0HNdDs`) are exported to `docs/evidence/G21.app/figma/` and each is compared with its capture
+- [ ] Differences in substance are fixed or recorded (known one: 112:1267 shows each member's eligibility in the list; the app shows it after picking)
+- [ ] The O23-6 archive confirmation, which rests on 112:1284, is closed
 
 ### G22.api · Optional challenges, independent streaks and referrals
 - **Lane:** S2 Backend · **Size:** M · **Milestone:** M6 · **Label:** challenges API
@@ -1845,11 +1949,15 @@ friends.
 
 ### G23 · India five-gym pilot release
 - **Lane:** S7 Quality · **Size:** L · **Milestone:** M6 · **Label:** pilot release
-- **Needs:** G17.app, G17.app.timed, G17.owner, SC-5.staff, G18.app, G19.app, G20.app, G21.app, G22.app, OW-6, OW-10, OW-11, MS-5
+- **Needs:** G17.app, G17.app.timed, G17.owner, SC-5.staff, G18.app, G18.join, G19.app, G19.cold, G20.app, G21.app, G21.frames, G22.app, OW-6, OW-10, OW-11, MS-5
 
 **Outcome.** The gym MVP (owner, manager, front desk and member gym) runs in five signed India gyms,
 with complete English and Hindi, clear operational permissions, and no trainer or private-health
 sharing.
+From G20.api (added 23 Dec 2026): call the renewal and alert sweeps once per gym; defer a reminder with a stale end date before judging it frozen; re-plan reminders voided by a renewal that was later cancelled; and settle how gym join, opt-out and linking verify a phone now that phone sign-in is removed.
+From G20.app (added 23 Dec 2026): `gym_calls_v1` must leave archived members out of the absence and praise alerts (the app only filters them today).
+From G18.join (added 23 Dec 2026): if invite delivery fails after the member asks, the member still sees "pending" while staff get `code_revoked` (a new invite clears it); visit history is keyed to the register row, so an account linked after an unlink sees earlier check-ins on that row; G19B, C, O, T and G18W, the staff unlink button and the decline dialog were not run on a phone. The join route does not prove control of the register number (tracker OD23-JOIN).
+From G21.app (added 23 Dec 2026): some G18.app cards use the default text colour on the lime accent card (`GymCardScreen.tsx`, `GymPermissionsScreen.tsx`, `join/JoinGymFlow.tsx`), the pattern that made the offer screens unreadable in dark; fix and check in both themes.
 
 **PRD.** §§23, 25, 26.2; every G row; NF-02–NF-04; DEC-03, DEC-04, DEC-05, DEC-13; PD-02, PD-03,
 PD-04, PD-07, PD-08.
@@ -2035,7 +2143,7 @@ data.
 
 ### AP-3 · Progression engine: next session's targets, by rule
 - **Lane:** S4 Member app · **Size:** L · **Milestone:** M8 · **Label:** progression engine
-- **Needs:** MS-5
+- **Needs:** MS-3
 
 **Outcome.** When a session opens, the targets are already right and each one says why.
 
@@ -2045,11 +2153,11 @@ AGPL code (openGym).
 **Done when.**
 - [ ] Linear, double progression through a rep range, an AMRAP top set, added time and bodyweight reps have shared vectors that pass in TypeScript and SQL; missed reps never advance the load; a stall proposes a deload
 - [ ] The starter programmes carry structured rules, the logger shows each target and its reason, the member can override it, and performed sets are never rewritten (tests)
-- [ ] The DEC-17 (MS-8) row has a pass result
+- [ ] AP-3's DEC-17 fixtures and results are recorded for the MS-8 row; AP-5, the last prover, closes it
 
 ### AP-4 · Muscle body map
 - **Lane:** S4 Member app · **Size:** M · **Milestone:** M8 · **Label:** body map
-- **Needs:** MS-5
+- **Needs:** MS-3
 
 **Outcome.** Exercise detail, muscle balance and the session summary show the muscles worked on a
 body diagram.
@@ -2062,7 +2170,7 @@ body diagram.
 
 ### AP-5 · Small parity wins and imports
 - **Lane:** S3 Design · **Size:** M · **Milestone:** M8 · **Label:** parity wins
-- **Needs:** MS-5
+- **Needs:** MS-3, AP-3
 
 **Outcome.** The small things lifters notice, and a way in from other apps.
 
@@ -2071,10 +2179,11 @@ body diagram.
 **Done when.**
 - [ ] Opt-in keep-awake, one-off date reschedule, and e1RM v2 (no estimate above 12 reps, stored formula versions) each have tests, and old values keep their version
 - [ ] FitNotes, Strong and Hevy workout imports and the food CSV import preview units, timezone and duplicates before saving (tests per format)
+- [ ] The DEC-17 (MS-8) row has a pass result
 
 ### AP-6 · Offline reads
 - **Lane:** S1 Platform · **Size:** M · **Milestone:** M8 · **Label:** offline reads
-- **Needs:** MS-5
+- **Needs:** MS-3
 
 **Outcome.** History, analytics and the diary show the last known data offline, with how stale it is.
 
@@ -2086,7 +2195,7 @@ body diagram.
 
 ### AP-7 · Barcode scanner (H-17)
 - **Lane:** S6 Food, AI & Pro · **Size:** M · **Milestone:** M8 · **Label:** barcode scanner
-- **Needs:** MS-5
+- **Needs:** MS-3
 
 **Outcome.** Packaged food is logged by scanning, through the normal portion review and confirmation.
 
@@ -2098,7 +2207,7 @@ body diagram.
 
 ### AP-8 · Home-screen widgets
 - **Lane:** S3 Design · **Size:** M · **Milestone:** M8 · **Label:** widgets
-- **Needs:** MS-5
+- **Needs:** MS-3
 
 **Outcome.** Today's workout and protein on the home screen on Android and iOS. Watch apps stay out
 of scope.
@@ -2106,12 +2215,12 @@ of scope.
 **PRD.** §24 (widgets row).
 
 **Done when.**
-- [ ] Widgets on both platforms refresh after a committed set or meal and never show stale figures as live (device recordings)
+- [ ] Android widgets refresh after a committed set or meal and never show stale figures as live (device recording); the iOS widget proof is OW-17
 - [ ] The lock-screen privacy choice and the deep links work (tests)
 
 ### AP-10 · Health Connect and Apple Health *(new 25 Oct)*
 - **Lane:** S1 Platform · **Size:** M · **Milestone:** M8 · **Label:** health apps
-- **Needs:** MS-5
+- **Needs:** MS-3
 
 **Outcome.** Body weight syncs with Health Connect and Apple Health, with the types the member
 chooses. It starts with weight.
@@ -2120,11 +2229,11 @@ chooses. It starts with weight.
 
 **Done when.**
 - [ ] Weight reads and writes use explicitly selected types, de-duplicate by external ID, keep source provenance and cannot loop (tests)
-- [ ] Revoking stops sync without erasing personal history, and a device recording shows a sync on each platform
+- [ ] Revoking stops sync without erasing personal history, and a device recording shows a sync on Android; the Apple Health proof is OW-17
 
 ### AP-11 · Exercise substitution *(new 25 Oct)*
 - **Lane:** S4 Member app · **Size:** M · **Milestone:** M8 · **Label:** substitution
-- **Needs:** MS-5
+- **Needs:** MS-3
 
 **Outcome.** When equipment is busy, the member picks a suitable substitute and keeps honest history.
 
@@ -2136,7 +2245,7 @@ chooses. It starts with weight.
 
 ### AP-12 · Nutrition depth *(new 25 Oct)*
 - **Lane:** S6 Food, AI & Pro · **Size:** M · **Milestone:** M8 · **Label:** nutrition depth
-- **Needs:** MS-5
+- **Needs:** MS-3
 
 **Outcome.** Available micronutrients are shown honestly, and any personalised suggestion is
 explained and approved.
@@ -2165,9 +2274,18 @@ explained and approved.
 **Done when.**
 - [ ] The global coverage thresholds for `@fitlog/mobile` (`apps/mobile/jest.config.cjs`) and `@fitlog/domain` are at 80%, and CI passes
 
+### OW-17 · iOS proof for widgets and Apple Health *(new 23 Dec)*
+- **Lane:** You · **Size:** S · **Milestone:** M8 · **Label:** iOS device proof
+- **Needs:** AP-8, AP-10
+
+**Outcome.** The widgets and the Apple Health sync work on a real iPhone. Split from AP-8 and AP-10: it needs an iPhone and an Apple developer account.
+
+**Done when.**
+- [ ] Device recordings on iOS show the widgets refreshing after a committed set or meal and a weight sync with Apple Health
+
 ### MS-8 · Depth and polish
 - **Lane:** Milestones · **Size:** S · **Milestone:** M8 · **Label:** M8 depth
-- **Needs:** AP-3, AP-4, AP-5, AP-6, AP-7, AP-8, AP-10, AP-11, AP-12, QA-8, QA-10
+- **Needs:** AP-3, AP-4, AP-5, AP-6, AP-7, AP-8, AP-10, AP-11, AP-12, OW-17, QA-8, QA-10
 
 **Exit.** Progression by rule, the body map, parity wins and imports, offline reads, barcode,
 widgets, health apps, substitution, nutrition depth and the coverage target have all shipped.

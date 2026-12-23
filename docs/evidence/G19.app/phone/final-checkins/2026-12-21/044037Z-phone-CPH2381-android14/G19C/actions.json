@@ -1,0 +1,31 @@
+{
+  "actions": [],
+  "keyboard": [],
+  "coldStarts": [],
+  "screens": [],
+  "contrasts": [],
+  "steady": [],
+  "modules": [
+    {
+      "name": "g19-timing",
+      "kind": "checkins",
+      "runs": 30,
+      "failures": 0,
+      "recovered": 9,
+      "durable": {
+        "n": 30,
+        "min": 36,
+        "p50": 55,
+        "p95": 100,
+        "max": 117
+      },
+      "drawn": {
+        "n": 30,
+        "min": 56,
+        "p50": 77,
+        "p95": 131,
+        "max": 139
+      }
+    }
+  ]
+}

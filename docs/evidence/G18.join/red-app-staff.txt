@@ -1,0 +1,3 @@
+    Cannot find module '../JoinRequestsScreen' from 'src/features/gym/screens/__tests__/join-requests-screen.test.tsx'
+Test Suites: 1 failed, 1 total
+Tests:       0 total

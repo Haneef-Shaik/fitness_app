@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="107.724" timestamp="2026-12-23T11:59:58">
+    <testcase id="G18 phone sign-in by one-time code" name="G18 phone sign-in by one-time code" classname="G18 phone sign-in by one-time code" file="journeys/flows/g18-1-phone-sign-in.yaml" time="107.709" timestamp="2026-12-23T11:59:58" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

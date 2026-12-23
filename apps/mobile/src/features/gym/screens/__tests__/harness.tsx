@@ -45,6 +45,16 @@ jest.mock('expo-crypto', () => ({
 export const mockPush = jest.fn();
 export const mockReplace = jest.fn();
 export const mockRouteParams: Record<string, string> = {};
+export const mockDismissTo = jest.fn();
+/** The listeners a screen holding unsaved work put on leaving it, and what it let through. */
+export const mockNavigation = {
+  leaving: new Set<(event: unknown) => void>(),
+  dispatch: jest.fn(),
+  addListener(_name: string, listener: (event: unknown) => void) {
+    mockNavigation.leaving.add(listener);
+    return () => mockNavigation.leaving.delete(listener);
+  },
+};
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {
@@ -53,13 +63,15 @@ jest.mock('expo-router', () => {
       replace: mockReplace,
       back: jest.fn(),
       canGoBack: () => true,
+      dismissTo: mockDismissTo,
     }),
+    useNavigation: () => mockNavigation,
     useLocalSearchParams: () => mockRouteParams,
     useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
   };
 });
 /** The member store the mocked provider hands screens. A test replaces `store` with a real one when it needs the outbox or roster. */
-export const memberState: { store: unknown } = {
+export const memberState: { store: unknown; data?: unknown } = {
   store: {
     getSnapshot: () => ({ drafts: {} }),
     saveDraft: async () => {},
@@ -70,6 +82,7 @@ export const TEST_USER = '00000000-0000-4000-8000-0000000000aa';
 jest.mock('@/data/MemberProvider', () => ({
   useMember: () => ({
     store: mockMemberState().store,
+    data: mockMemberState().data,
     profile: { id: '00000000-0000-4000-8000-0000000000aa', locale: 'en', timezone: 'Asia/Kolkata' },
   }),
 }));
@@ -162,4 +175,7 @@ export function resetScreenState() {
   for (const key of Object.keys(mockRouteParams)) delete mockRouteParams[key];
   mockPush.mockReset();
   mockReplace.mockReset();
+  mockDismissTo.mockReset();
+  mockNavigation.leaving.clear();
+  mockNavigation.dispatch.mockReset();
 }

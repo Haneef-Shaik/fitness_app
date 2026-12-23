@@ -1,0 +1,10 @@
+{
+  "fixture": "gym-offer-permissions",
+  "fixtureVersion": 1,
+  "source": "PRD 16.1 and 16.2: owner and manager manage templates and offers, front desk may not, the trainer role is retired. One file drives packages/domain/src/gymOffers.test.ts and scripts/backend/verify-gym-offer-privacy.mjs; the server is the authority.",
+  "staffRoles": ["owner", "manager"],
+  "retiredRoles": ["trainer"],
+  "commands": ["template.save", "template.archive", "template.restore", "template.move", "offer.send", "offer.withdraw"],
+  "staffReads": ["gym_programme_templates_v1", "gym_programme_template_v1", "gym_offers_v1", "gym_offer_preview_staff_v1"],
+  "memberRoutes": ["my_gym_offers_v1", "my_gym_offer_v1", "gym_offer_accept_v1", "gym_offer_decline_v1", "my_programme_sources_v1"]
+}

@@ -42,6 +42,7 @@ Expo SDK package `expo` 57.0.34; React Native 0.86.3.
 | `expo` | 57.0.34 | 16.4 | app |
 | `expo-application` | 57.0.3 | 16.4 | app |
 | `expo-asset` | 57.0.22 | 16.4 | app |
+| `expo-camera` | 57.0.6 | 16.4 | app |
 | `expo-constants` | 57.0.25 | 16.4 | app |
 | `expo-crypto` | 57.0.4 | 16.4 | app |
 | `expo-document-picker` | 57.0.3 | 16.4 | app |

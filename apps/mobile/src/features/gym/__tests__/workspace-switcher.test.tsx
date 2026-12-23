@@ -23,6 +23,30 @@ jest.mock(
 );
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'fixed-reference-id' }));
 
+// G19.app: the card keeps its copy and lists check-ins in the member's own store.
+jest.mock('@/data/MemberProvider', () => {
+  const store = {
+    profile: { id: '00000000-0000-4000-8000-0000000000aa' },
+    snapshot: { drafts: {} },
+    getSnapshot() {
+      return store.snapshot;
+    },
+    subscribe: () => () => undefined,
+    saveDraft: async () => undefined,
+    mutateDraft: async () => undefined,
+  };
+  return {
+    useMember: () => ({
+      store,
+      profile: {
+        id: '00000000-0000-4000-8000-0000000000aa',
+        locale: 'en',
+        timezone: 'Asia/Kolkata',
+      },
+    }),
+  };
+});
+
 const GYM = '11111111-1111-4111-8111-111111111111';
 const OTHER = '22222222-2222-4222-8222-222222222222';
 const MEMBER = '33333333-3333-4333-8333-333333333333';

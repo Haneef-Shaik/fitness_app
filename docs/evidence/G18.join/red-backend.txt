@@ -1,0 +1,56 @@
+ok - request: an email account gets a pending request with a 6-digit code to show the gym; nothing is linked and no register data is answered
+not ok - request: the same account and code answers the same pending request and makes no second row
+  Expected values to be strictly equal:
+not ok - request: a leaked or guessed code used by a second account is answered contact_gym, discloses nothing and makes no row
+  second account
+not ok - request: a minor is refused, including three days short of 18, and an account that never onboarded gets 403
+  three days short
+not ok - request: an account with a verified phone is sent to the phone claim, and a mismatching number never falls through to staff
+  matching number
+not ok - request: an expired code is refused and marked expired; revoked, replaced and unknown codes are invalid
+  expired code
+not ok - request: a row already linked, a claimed code and an account already linked elsewhere in the gym are refused or answered idempotently
+  claimed by another
+not ok - request: an archived row, an offboarded gym and a register phone changed after the invite are invalid
+  archived
+not ok - request: refused attempts are counted and the eleventh in fifteen minutes answers 429, sharing the claim budget
+  HTTP 200 {"code":null,"message":null}
+not ok - request: parallel requests on one code make exactly one pending request and the other account is refused
+  Expected values to be strictly deep-equal:
+not ok - staff list: pinned keys with a masked phone, never the match code, the invite code or the account id, and no email unless shared
+  Cannot convert undefined or null to object
+not ok - staff roles: only owner and manager list and decide; front desk 403, a stranger and another gym 404, the requester cannot confirm themselves
+  desk list
+not ok - staff scope: a request of another gym cannot be confirmed by naming your own gym
+  HTTP 200 {"code":null,"message":null}
+not ok - confirm: a wrong code links nothing; a replayed command is counted once; the fifth wrong code closes the request and kills the invite
+  Expected values to be strictly deep-equal:
+not ok - confirm: the right code links the row once, consumes the invite and gives the member a card with the link date and accepted notice
+  Expected values to be strictly equal:
+not ok - confirm: an expired request, a revoked invite, an archived row, a corrected register phone and a row or account linked meanwhile are refused
+  HTTP 200 {"code":null,"message":null}
+not ok - confirm: a requester who is banned, deleting their account or no longer adult is refused without saying why
+  HTTP 200 {"code":null,"message":null}
+not ok - confirm: a request made before the gym was offboarded cannot be confirmed afterwards
+  The input did not match the regular expression /^cancelled\|/. Input:
+not ok - confirm: a manager cannot confirm while another command changes the row; confirm and revoke in parallel leave one consistent outcome
+  Expected values to be strictly equal:
+not ok - phone route wins: a verified-phone claim on a row with a pending request links the phone owner and closes the request
+  Expected values to be strictly equal:
+not ok - decline: the invite is revoked so the code is dead, the member sees declined and the gym can invite again at once
+  Expected values to be strictly deep-equal:
+not ok - withdraw: only the requester can withdraw; the code stays usable by the rightful person
+  HTTP 200 {"code":null,"message":null}
+not ok - voiding: revoking or replacing the invite and archiving the row close the pending request and drop its match code
+  Expected values to be strictly equal:
+not ok - status: an account sees only its own requests with pinned keys, and the match code only while pending
+  Expected values to be strictly deep-equal:
+not ok - unlink: owner or manager removes a wrong link with the current revision; access ends at once and the used code cannot link again
+  Cannot read properties of undefined (reading 'invite')
+not ok - grants: anonymous cannot call any join route, the private table is not readable and no helper is executable
+  Expected values to be strictly equal:
+not ok - erasure: the request rows are registered to be purged with the account and the purge removes them
+  Expected values to be strictly equal:
+ok - privacy: a confirmed link gives no staff role any personal record or profile of the member
+
+26 of 28 gym join checks failed: request: the same account and code answers the same pending request and makes no second row; request: a leaked or guessed code used by a second account is answered contact_gym, discloses nothing and makes no row; request: a minor is refused, including three days short of 18, and an account that never onboarded gets 403; request: an account with a verified phone is sent to the phone claim, and a mismatching number never falls through to staff; request: an expired code is refused and marked expired; revoked, replaced and unknown codes are invalid; request: a row already linked, a claimed code and an account already linked elsewhere in the gym are refused or answered idempotently; request: an archived row, an offboarded gym and a register phone changed after the invite are invalid; request: refused attempts are counted and the eleventh in fifteen minutes answers 429, sharing the claim budget; request: parallel requests on one code make exactly one pending request and the other account is refused; staff list: pinned keys with a masked phone, never the match code, the invite code or the account id, and no email unless shared; staff roles: only owner and manager list and decide; front desk 403, a stranger and another gym 404, the requester cannot confirm themselves; staff scope: a request of another gym cannot be confirmed by naming your own gym; confirm: a wrong code links nothing; a replayed command is counted once; the fifth wrong code closes the request and kills the invite; confirm: the right code links the row once, consumes the invite and gives the member a card with the link date and accepted notice; confirm: an expired request, a revoked invite, an archived row, a corrected register phone and a row or account linked meanwhile are refused; confirm: a requester who is banned, deleting their account or no longer adult is refused without saying why; confirm: a request made before the gym was offboarded cannot be confirmed afterwards; confirm: a manager cannot confirm while another command changes the row; confirm and revoke in parallel leave one consistent outcome; phone route wins: a verified-phone claim on a row with a pending request links the phone owner and closes the request; decline: the invite is revoked so the code is dead, the member sees declined and the gym can invite again at once; withdraw: only the requester can withdraw; the code stays usable by the rightful person; voiding: revoking or replacing the invite and archiving the row close the pending request and drop its match code; status: an account sees only its own requests with pinned keys, and the match code only while pending; unlink: owner or manager removes a wrong link with the current revision; access ends at once and the used code cannot link again; grants: anonymous cannot call any join route, the private table is not readable and no helper is executable; erasure: the request rows are registered to be purged with the account and the purge removes them

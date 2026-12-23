@@ -222,7 +222,6 @@ describe('A-13b and A-14: the gym, the notices, the claim', () => {
   it.each([
     ['invalid', 'joinInvalid', null],
     ['expired', 'joinExpired', null],
-    ['phone_unverified', 'joinRefusedUnverifiedTitle', 'joinRefusedUnverifiedBody'],
     ['phone_mismatch', 'joinRefusedMismatchTitle', 'joinRefusedMismatchBody'],
     ['not_adult', 'joinRefusedAdultTitle', 'joinRefusedAdultBody'],
     ['contact_gym', 'joinRefusedContactTitle', 'joinRefusedContactBody'],

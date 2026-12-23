@@ -3,6 +3,8 @@ import { canDo, type StaffAction } from '@/shell/staff-actions';
 import type { StaffRole } from '@/shell/workspace';
 
 export type MorePath =
+  | '/gym/[gymId]/challenges'
+  | '/gym/[gymId]/referrals'
   | '/gym/[gymId]/plans'
   | '/gym/[gymId]/staff'
   | '/gym/[gymId]/coverage'
@@ -10,10 +12,14 @@ export type MorePath =
   | '/gym/[gymId]/import'
   | '/gym/[gymId]/reports'
   | '/gym/[gymId]/dues'
-  | '/gym/[gymId]/reconcile';
+  | '/gym/[gymId]/reconcile'
+  | '/gym/[gymId]/join-requests'
+  | '/gym/[gymId]/programmes';
 
 export interface MoreEntry {
   readonly id:
+    | 'challenges'
+    | 'referrals'
     | 'plans'
     | 'staff'
     | 'coverage'
@@ -21,7 +27,9 @@ export interface MoreEntry {
     | 'import'
     | 'reports'
     | 'dues'
-    | 'reconcile';
+    | 'reconcile'
+    | 'joinRequests'
+    | 'programmes';
   readonly labelKey: CopyKey;
   readonly pathname: MorePath;
   readonly action: StaffAction;
@@ -29,6 +37,12 @@ export interface MoreEntry {
 
 const ENTRIES: readonly MoreEntry[] = [
   { id: 'plans', labelKey: 'plans', pathname: '/gym/[gymId]/plans', action: 'plan.manage' },
+  {
+    id: 'programmes',
+    labelKey: 'gpEntry',
+    pathname: '/gym/[gymId]/programmes',
+    action: 'programme.offer',
+  },
   { id: 'staff', labelKey: 'ownMoreStaff', pathname: '/gym/[gymId]/staff', action: 'staff.manage' },
   {
     id: 'coverage',
@@ -56,10 +70,28 @@ const ENTRIES: readonly MoreEntry[] = [
   },
   { id: 'dues', labelKey: 'ownMoreDues', pathname: '/gym/[gymId]/dues', action: 'report.view' },
   {
+    id: 'joinRequests',
+    labelKey: 'joinReqTitle',
+    pathname: '/gym/[gymId]/join-requests',
+    action: 'membership.approve',
+  },
+  {
     id: 'reconcile',
     labelKey: 'ownMoreReconcile',
     pathname: '/gym/[gymId]/reconcile',
     action: 'payment.record',
+  },
+  {
+    id: 'challenges',
+    labelKey: 'chlStaffTitle',
+    pathname: '/gym/[gymId]/challenges',
+    action: 'challenge.setup',
+  },
+  {
+    id: 'referrals',
+    labelKey: 'chlReferrals',
+    pathname: '/gym/[gymId]/referrals',
+    action: 'member.edit',
   },
 ];
 

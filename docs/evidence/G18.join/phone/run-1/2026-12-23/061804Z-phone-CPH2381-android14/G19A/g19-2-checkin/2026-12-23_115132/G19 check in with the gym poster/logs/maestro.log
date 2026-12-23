@@ -1,0 +1,57 @@
+11:51:38.327 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Define variables RUNNING
+11:51:38.329 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Define variables COMPLETED
+11:51:38.329 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+11:51:38.605 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+11:51:38.605 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "${T_CARD_CHECKIN}" RUNNING
+11:51:38.981 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=Check in, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[464,1676][736,1760], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.TextView, important-for-accessibility=true, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=464, y=1676, width=272, height=84))
+11:51:40.413 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+11:51:40.415 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (600, 1718) using hierarchy based logic for wait
+11:51:41.718 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+11:51:41.718 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "${T_CARD_CHECKIN}" COMPLETED
+11:51:41.719 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "${T_PROBE_FIELD}" is visible RUNNING
+11:51:42.069 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "${T_PROBE_FIELD}" is visible COMPLETED
+11:51:42.070 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Wait for animation to end within 2000 ms RUNNING
+11:51:42.072 [ INFO] maestro.Maestro.waitForAnimationToEnd$lambda$53: Waiting for animation to end with timeout 2000
+11:51:42.073 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+11:51:42.073 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+11:51:42.543 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+11:51:42.543 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+11:51:43.179 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Wait for animation to end within 2000 ms COMPLETED
+11:51:43.179 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot g19-n02-scan RUNNING
+11:51:43.180 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+11:51:43.180 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+11:51:43.485 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot g19-n02-scan COMPLETED
+11:51:43.485 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "${T_PROBE_FIELD}" RUNNING
+11:51:43.756 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=, accessibilityText=G19 test poster text, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=true, bounds=[48,1958][1032,2129], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.EditText, important-for-accessibility=true, error=}, children=[], clickable=true, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=48, y=1958, width=984, height=171))
+11:51:44.823 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+11:51:44.823 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (540, 2043) using hierarchy based logic for wait
+11:51:48.044 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+11:51:48.045 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "${T_PROBE_FIELD}" COMPLETED
+11:51:48.045 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Erase text RUNNING
+11:51:48.046 [ INFO] maestro.Maestro.eraseText$lambda$52: Erasing 50 characters
+11:51:52.365 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Erase text COMPLETED
+11:51:52.365 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Input text ${POSTER_TEXT} RUNNING
+11:51:52.374 [ INFO] maestro.Maestro.inputText: Inputting text: FLP1.043625a7-aa3e-4f0d-8fd4-13d36d2ce1ae.1.6028b36936d66a3906f6aa921a4d4422
+11:52:05.594 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Input text ${POSTER_TEXT} COMPLETED
+11:52:05.595 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Hide Keyboard RUNNING
+11:52:05.599 [ INFO] maestro.Maestro.hideKeyboard$lambda$12: Hiding Keyboard
+11:52:12.659 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Hide Keyboard COMPLETED
+11:52:12.659 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "${T_PROBE_BUTTON}" RUNNING
+11:52:13.408 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=G19 test scan, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[406,2106][673,2166], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.TextView, important-for-accessibility=true, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=406, y=2106, width=267, height=60))
+11:52:14.557 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+11:52:14.558 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (539, 2136) using hierarchy based logic for wait
+11:52:17.595 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+11:52:17.596 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "${T_PROBE_BUTTON}" COMPLETED
+11:52:17.596 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "${T_CHECKIN_RESULT}" is visible RUNNING
+11:52:17.896 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "${T_CHECKIN_RESULT}" is visible COMPLETED
+11:52:17.897 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Wait for animation to end within 2000 ms RUNNING
+11:52:17.898 [ INFO] maestro.Maestro.waitForAnimationToEnd$lambda$53: Waiting for animation to end with timeout 2000
+11:52:17.898 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+11:52:17.898 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+11:52:18.177 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+11:52:18.177 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+11:52:18.684 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Wait for animation to end within 2000 ms COMPLETED
+11:52:18.684 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot g19-n03-result RUNNING
+11:52:18.684 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+11:52:18.685 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+11:52:18.939 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot g19-n03-result COMPLETED

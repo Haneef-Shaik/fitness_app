@@ -468,3 +468,7 @@ enabled = true
 # The CLI reads this when it deploys; it is the default, written down so a later change has to be deliberate.
 [functions.monitoring-check-v1]
 verify_jwt = true
+
+# PL-6: push-dispatch-v1 trusts the role in its bearer token too, so the gateway's signature check stays on.
+[functions.push-dispatch-v1]
+verify_jwt = true

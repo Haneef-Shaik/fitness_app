@@ -1,0 +1,65 @@
+{
+  "actions": [],
+  "keyboard": [],
+  "coldStarts": [],
+  "screens": [],
+  "contrasts": [],
+  "steady": [],
+  "modules": [
+    {
+      "name": "g19-timing",
+      "kind": "cold-cards",
+      "link": "fitlog://gym/<gym>/card",
+      "failures": 0,
+      "tapFailures": 0,
+      "totalTime": {
+        "n": 30,
+        "min": 923,
+        "p50": 1069,
+        "p95": 1343,
+        "max": 1399
+      },
+      "drawn": {
+        "n": 30,
+        "min": 5134,
+        "p50": 5479,
+        "p95": 5830,
+        "max": 5834
+      },
+      "tap": {
+        "n": 0,
+        "min": null,
+        "p50": null,
+        "p95": null,
+        "max": null
+      },
+      "phoneClock": {
+        "n": 31,
+        "min": 3544,
+        "p50": 3686,
+        "p95": 4004,
+        "max": 4005
+      }
+    },
+    {
+      "name": "g19-timing",
+      "kind": "checkins",
+      "runs": 30,
+      "failures": 3,
+      "durable": {
+        "n": 5,
+        "min": 35,
+        "p50": 43,
+        "p95": 59,
+        "max": 59
+      },
+      "drawn": {
+        "n": 5,
+        "min": 53,
+        "p50": 62,
+        "p95": 80,
+        "max": 80
+      }
+    }
+  ]
+}

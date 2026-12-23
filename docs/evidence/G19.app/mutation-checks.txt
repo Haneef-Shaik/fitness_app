@@ -1,0 +1,182 @@
+G19.app mutation checks. Each guard was broken on purpose in the source file named, the test files named were run, and the file was put back (git status clean after). Run 1 used a script that listed only test names with a '>' in them; entries marked SURVIVED there were killed by a top-level test and are re-run in part 2 with the names captured. Entries marked NOT APPLIED had a pattern changed by prettier and are re-run in part 2.
+
+=== PART 1 ===
+MUTATION: a retry of a lost answer is sent under the same command id again (retryId unused)
+  file: data/gym-checkin-outbox.ts
+  tests run: src/data/__tests__/gym-checkin-outbox.test.ts
+  Tests:       1 failed, 31 passed, 32 total
+  failing tests:
+    ● a retry whose first answer was lost (the clock sent with it changes, so the server refuses the reused command id) › 22023 is answered by asking again under a new command id with the same visit, and the check-in ends synced, not Needs attention
+
+MUTATION: check-in occurredAt stamped at send time instead of scan time
+  file: data/gym-checkin-outbox.ts
+  tests run: src/data/__tests__/gym-checkin-outbox.test.ts
+  Tests:       1 failed, 31 passed, 32 total
+  failing tests:
+    ● the original time is kept (PRD 15.1) › a check-in sent two hours later keeps its own occurredAt, and clientNow is the clock at the moment of sending
+
+MUTATION: check-in clientNow stamped at queue time instead of send time
+  file: data/gym-checkin-outbox.ts
+  tests run: src/data/__tests__/gym-checkin-outbox.test.ts
+  Tests:       1 failed, 31 passed, 32 total
+  failing tests:
+    ● the original time is kept (PRD 15.1) › a check-in sent two hours later keeps its own occurredAt, and clientNow is the clock at the moment of sending
+
+MUTATION: stored check-in entry accepts keys nobody named (a coordinate)
+  file: data/gym-checkin-outbox.ts
+  tests run: src/data/__tests__/gym-checkin-outbox.test.ts
+  Tests:       1 failed, 31 passed, 32 total
+  failing tests:
+    ● no coordinate exists on the phone or on the wire (PRD 15.1) › a stored entry with a coordinate in it is unreadable, never carried
+
+MUTATION: a queued check-in with an id already stored is stored twice
+  file: data/gym-checkin-outbox.ts
+  tests run: src/data/__tests__/gym-checkin-outbox.test.ts
+  Tests:       1 failed, 31 passed, 32 total
+  failing tests:
+    ● the durable local record comes first › the same command id queued twice is one entry (a double tap is one check-in)
+
+MUTATION: a stale roster is no longer refused at the queue (queueGymCommand)
+  file: data/gym-outbox.ts
+  tests run: src/data/__tests__/gym-outbox.test.ts src/features/gym/visits/__tests__/mark-visit.test.ts
+  Tests:       16 passed, 16 total
+  failing tests:
+
+MUTATION: a stale roster is no longer refused in markVisit or the queue
+  file: features/gym/visits/mark-visit.ts
+  tests run: src/features/gym/visits/__tests__/mark-visit.test.ts
+  Tests:       1 failed, 10 passed, 11 total
+  failing tests:
+    ● a stale cache cannot grant a staff write › a roster of exactly 24 hours still works, and the payload names when that roster was synced
+
+MUTATION: role_revoked no longer purges the roster
+  file: data/gym-outbox.ts
+  tests run: src/data src/features/gym/visits
+  Tests:       1 failed, 864 passed, 865 total
+  failing tests:
+    ● a stale cache cannot grant a staff write › a role revoked since the roster was cached: the server refuses, the mark ends as refused for that reason, and the cached list is removed
+
+MUTATION: leaving a gym keeps the kept card
+  file: features/gym/GymPermissionsScreen.tsx
+  tests run: src/features/gym/__tests__/gym-permissions.test.tsx
+  Tests:       1 failed, 12 passed, 13 total
+  failing tests:
+    ● leaving the gym › leaving removes the copy of the card kept on this phone, and a refused unlink keeps it
+
+MUTATION: a self check-in is shown as Staff verified
+  file: features/gym/visits/visit-standing.ts
+  tests run: src/features/gym/visits
+  Tests:       1 failed, 60 passed, 61 total
+  failing tests:
+    ● what a stored verification means to a member › self_verified is self
+
+MUTATION: the kept card accepts a key nobody named (a staff-only field)
+  file: data/gym-card-cache.ts
+  tests run: src/data/__tests__/gym-card-cache.test.ts
+  Tests:       6 passed, 6 total
+  failing tests:
+
+MUTATION: front desk may import device visits
+  file: shell/staff-actions.ts
+  tests run: src/shell
+  Tests:       3 failed, 507 passed, 510 total
+  failing tests:
+    ● route permissions: front desk › is denied /device-visits, as a route that does not exist
+    ● staff action matrix (PRD 9, permission matrix), row by row › visit.import: owner true, manager true, front desk false
+    ● the shell matrix agrees with the domain permission table › visit.import and gym_command_v1/visit.import answer every staff role alike
+
+MUTATION: the app config asks for the location permission
+  file: ../app.config.ts
+  tests run: src/lib/__tests__/app-config.test.ts
+  Tests:       1 failed, 7 passed, 8 total
+  failing tests:
+    ● app.config native identity and splash › asks for the camera only to read the gym poster, and for no microphone and no location (G19.app, PRD 15.1)
+
+MUTATION: the scanner may queue a second check-in after a success
+  file: features/gym/checkin/GymCheckinScreen.tsx
+  tests run: src/features/gym/checkin
+  Tests:       1 failed, 25 passed, 26 total
+  failing tests:
+    ● N-03: a scan is saved on the phone before anything is asked of the network › a further detection after the check-in was saved is not a second check-in
+
+a review of the other decision reuses the operation id
+  NOT APPLIED (pattern missing in features/gym/GymVisitsScreen.tsx)
+
+MUTATION: a gym-side unlink leaves the kept card on show
+  file: features/gym/use-my-gym-card.ts
+  tests run: src/features/gym/__tests__/card-checkin.test.tsx
+  Tests:       2 failed, 16 passed, 18 total
+  failing tests:
+    ● the card comes from this phone first (NF-04) › when the server says this account is not linked (42501) the kept copy is removed and no longer drawn
+    ● the card comes from this phone first (NF-04) › when the server says this account is not linked (PT404) the kept copy is removed and no longer drawn
+
+MUTATION: the probe field is drawn in every build
+  file: features/gym/checkin/checkin-probe.ts
+  tests run: src/features/gym/checkin
+  Tests:       1 failed, 25 passed, 26 total
+  failing tests:
+    ● the build with no probe has no way to type a poster in › shows no poster text field by default
+
+MUTATION: the check-in wire wrapper stops parsing the command
+  file: data/gym-visits-api.ts
+  tests run: src/data/__tests__/gym-visits-api.test.ts
+  Tests:       3 failed, 7 passed, 10 total
+  failing tests:
+    ● gymCheckin › a command carrying latitude never reaches the network
+    ● gymCheckin › a command carrying longitude never reaches the network
+    ● gymCheckin › a command carrying surprise never reaches the network
+
+=== PART 2 (re-runs of the survivors, with the test names; a new test was added for the queueGymCommand guard because the first run found it pinned only through markVisit) ===
+MUTATION: a stale roster is no longer refused at the queue (queueGymCommand)
+  file: data/gym-outbox.ts
+  tests run: src/data/__tests__/gym-outbox.test.ts
+  Tests:       1 failed, 5 passed, 6 total
+  failing tests:
+    ● a staff write from the roster is refused at the queue when no downloaded roster of this account and gym is held (a stale cache cannot grant a write)
+
+MUTATION: the kept card accepts a key nobody named (a staff-only field inside the card)
+  file: data/gym-card-cache.ts
+  tests run: src/data/__tests__/gym-card-cache.test.ts
+  Tests:       1 failed, 5 passed, 6 total
+  failing tests:
+    ● a card that carries a staff-only field is not read back (H1)
+
+MUTATION: a review of the other decision reuses the operation id
+  file: features/gym/GymVisitsScreen.tsx
+  tests run: src/features/gym/__tests__/gym-visits-screen.test.tsx
+  Tests:       1 failed, 23 passed, 24 total
+  failing tests:
+    ● reviewing a time (owner and manager only) › the same decision retried keeps its operation id, and the other decision is a new command
+
+Note: assertRosterFresh is called twice (markVisit and queueGymCommand): removing both is caught by the 24 h and no-roster tests, removing either alone is caught by its own test (mark-visit.test.ts and the new gym-outbox.test.ts test).
+
+== attempt 2: kept gym links and the gym gate (each mutation applied, the named test run, the file restored) ==
+KILLED card screen waits for the gym again -> GymScreenGate: what a member screen does not wait for › the card screen shows while the gym has not loaded, and no load is started for it
+KILLED kept links beat a live answer -> GymScreenGate: what a member screen does not wait for › a live answer without the link wins over anything kept
+KILLED no account check -> a copy saved by another account is refused
+KILLED no maximum age -> the maximum age: exactly 7 days is still read, one millisecond more is not
+KILLED no clock check -> a clock set back more than five minutes before the save is not trusted
+KILLED roles accepted in the copy -> a role, or any key nobody named, makes the copy unreadable
+KILLED kept link opens staff routes -> links kept on this phone (offline cold start) › /gym/[gymId]/today stays closed on the kept links alone
+KILLED kept link beats a live answer in the gate -> links kept on this phone (offline cold start) › a live answer wins: without the link the route is denied whatever was kept
+KILLED auth refusal keeps the copy -> an answer that refuses the session ({ status: 401 }) removes what was kept and offers nothing
+KILLED kept links published as ready -> offline, the access stays unavailable (never ready) and the kept links are offered beside it
+KILLED live answer not kept -> keeps the links of a live answer, and offers none while the live answer is there
+KILLED leaving keeps the link -> the links kept on this phone (G19.app) › leaving the gym forgets the kept link
+KILLED card refusal keeps the link -> with no live gym answer, on the links kept on this phone › a card read that says the account is not linked (PT404) forgets the kept link too
+KILLED check-in refusal keeps the link -> a refusal that says the link is gone › 42501 (link_revoked) removes both
+KILLED sign-out keeps the link -> SettingsScreen (K-01) › signs out and forgets this account when everything is synced
+KILLED cached mark on every card -> with no live gym answer, on the links kept on this phone › does not log gym-card-cached for a card the server has just sent
+
+== attempt 2, after review ==
+KILLED gate not given the kept links -> ShellScreenGate on the links kept on this phone › opens the gym card while the access is unreadable [Tests:       1 failed, 23 passed, 24 total]
+KILLED layout names no screen -> card opens at once and loads no gym [Tests:       3 failed, 7 passed, 10 total]
+KILLED a staff screen listed as a member screen -> (tabs) waits for the gym [Tests:       1 failed, 9 passed, 10 total]
+KILLED upper-case id not lowered -> GymScreenGate: what a member screen does not wait for › a link written with an upper-case gym id still opens the card [Tests:       1 failed, 24 passed, 25 total]
+KILLED refused session still offered -> a refused session offers nothing even when the kept copy could not be removed [Tests:       1 failed, 10 passed, 11 total]
+KILLED age not rechecked at a new look -> a copy that passes its maximum age while the app stays open is withdrawn at the next look [Tests:       1 failed, 10 passed, 11 total]
+KILLED clear skips a save still queued -> clearing removes a copy whose save is still being written [Tests:       1 failed, 10 passed, 11 total]
+KILLED permissions read removes nothing -> a card read on this screen that says the account is not linked (G19.app) › PT404 forgets the kept link and card [Tests:       2 failed, 15 passed, 17 total]
+KILLED receipt rows open offline -> what needs a connection, on the kept card › says receipts and freezes need a connection, and a receipt row opens nothing [Tests:       1 failed, 29 passed, 30 total]
+KILLED no retry beside the kept card -> unreadable with a kept link: the card and a retry are both there [Tests:       1 failed, 15 passed, 16 total]
+KILLED access not asked for again -> what needs a connection, on the kept card › a card read that answers while the access is unreadable asks for the access again [Tests:       1 failed, 29 passed, 30 total]

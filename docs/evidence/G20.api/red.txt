@@ -1,0 +1,56 @@
+G20.api RED: the three new suites on a disposable replay of main (project fitlog_g20_replay, 649xx), before any G20 migration or domain module exists.
+Date: 2026-12-21T02:21Z. Each failing check is a named 'not ok'; the setup itself used only routes that exist on main.
+
+=== verify-gym-renewals.mjs ===
+not ok - AC36: the reminder dates follow the finance rule for every fixture term (31 January to 28 February included, a leap day, a year end)
+not ok - AC36: a monthly term sold on 31 January 2027 is valid through 28 February (stored end 1 March); the reminders are planned for 21 Feb, 25 Feb, 28 Feb and 3 Mar
+not ok - AC10: one logical dispatch per due key: the same sweep twice, and the next day, queue the D-7 reminder once, at 10:00 gym time
+not ok - AC10: each due date queues exactly its own offset, and the message names the last included date, not the stored end
+not ok - AC10: the reminder is queued from 10:00 to just before 20:00 gym time (Asia/Kolkata), not at 09:59:59 and not at 20:00:00
+not ok - AC10: a reminder missed for the whole window is skipped, never sent late (the next day marks it skipped)
+not ok - AC10: a term imported late sends no backdated reminder: the offsets already past are skipped and the later ones are planned
+not ok - AC10: the due date is the gym-local date, not the UTC date: 00:30 IST on the 24th is the 23rd in UTC and sends nothing for the 23rd
+not ok - AC10: a gym in a daylight-saving zone (America/New_York): 10:00 EST is 15:00Z, 10:00 EDT on 14 March 2027 is 14:00Z
+not ok - AC10: the sending window is [09:00, 20:00) gym time, tested at fixed instants in two zones across the clock change
+not ok - AC10: replays send nothing twice: queue, send, then sweep and send again, and the provider holds one message for the key
+not ok - AC10: no marketing: every reminder uses a utility template, and a marketing purpose to a gym-supplied number is refused by the guard
+not ok - AC10: a reminder queued earlier is not sent after 20:00 gym time, and the next day it is suppressed, not sent late
+not ok - AC10: a reminder is not sent before 09:00 gym time even when its run time has passed
+not ok - AC10: a renewal before the claim suppresses the reminder (RENEWED) and nothing is sent
+not ok - AC10: a cancellation, an archive and a freeze that covers the day each suppress the reminder with their own reason
+not ok - AC10: a member who opted out of utility messages, and a register row with no phone, get no reminder (OPTED_OUT, NO_PHONE)
+not ok - AC10: the sweep itself suppresses the unsent offsets of a renewed term (void RENEWED) and the queued one (suppressed RENEWED), before any claim
+not ok - AC36: a freeze that moves the end date reschedules the unsent offsets (new dates, version 2) and leaves the sent one alone
+not ok - AC36: a queued, unclaimed reminder is moved to its new date by the same dispatch row (same key, new run time, version 2)
+not ok - the reminder list is for the owner and a manager only, carries no name, number or text, and a sweep is a service-role call
+21 of 21 gym renewal reminders checks failed: AC36: the reminder dates follow the finance rule for every fixture term (31 January to 28 February included, a leap day, a year end); AC36: a monthly term sold on 31 January 2027 is valid through 28 February (store
+
+=== verify-gym-retention.mjs ===
+not ok - absence confidence gives the fixture answer for every case (the same file the TypeScript reference is tested against)
+not ok - the outcome rules give the fixture refusal for every case, and precision is exact for every fixture count
+not ok - coverage: an owner or manager marks a gym-local day complete or partial; it is audited with the previous state; a desk, a stranger and a partial-mode gym are refused
+not ok - coverage: a future day, a day more than 60 days back and an unknown state are refused; a replayed command answers the same and a reused id with another body is refused
+not ok - absence: no counting visit in the last seven open dates, an adult with an active term of at least 14 days, gives a low-confidence alert while coverage is unknown (Low confidence - attendance may be incomplete)
+not ok - absence: complete capture on all seven open dates and two prior visits is high confidence; one prior visit is low; the alert keeps its evidence period and rule version
+not ok - absence: an archived, unknown-age, frozen, short-history, cancelled, lapsed, recently-visiting or term-less member is never on the list
+not ok - absence: closed days are not counted, so the evidence period is the last seven OPEN dates (a gym closed on Sunday)
+not ok - absence: an app-only (partial) gym never infers absence for an unlinked member, and a linked member is only ever low confidence
+not ok - absence: one alert per member and period: a second sweep adds none, a snooze defaults to 7 days and hides the alert, a resolve suppresses the same period, a later visit closes it
+not ok - praise: three participation-eligible visits in the current Monday-to-Sunday week, never two, never one that was not eligible; a streak milestone after consecutive weeks of three
+not ok - AC41: ten resolved contact outcomes (4 verified absence, 2 verified false alarm, 4 unknown) give precision 4/6 = 66.7% and coverage 6/10; unknown is shown and excluded
+not ok - AC41: unknown never moves precision, a later outcome replaces an earlier one, not-contacted is not resolved, and low-confidence alerts are reported apart
+not ok - outcomes: every refused combination answers 422 with the rule that was broken and stores nothing; the server verifies capture and visits itself
+not ok - outcomes: they are append-only, replay by command id, accept no free text, and belong to the gym of the alert
+not ok - Today's calls: owner and manager only, strict keys, an overdue renewal listed until it is renewed, never for a cancelled or archived term
+not ok - the sweep is a service-role call: a signed-in owner, an anonymous caller and a stranger cannot run it
+17 of 17 gym retention alerts checks failed: absence confidence gives the fixture answer for every case (the same file the TypeScript reference is tested against); the outcome rules give the fixture refusal for every case, and precision is exact for every fixt
+
+=== verify-gym-retention-privacy.mjs ===
+not ok - owner alerts expose no training, nutrition or body detail: a linked member with a workout, a meal, a goal and a weight, alerted for absence, shows none of it on any list, and every key is pinned
+not ok - the lists read operational tables only: no new function names a table that holds a member's training, nutrition, body or goal data (derived from the export registry, not a hand list)
+not ok - gym staff never read private health data through the new routes, whatever a request carries: a consent, sharing or assignment flag is refused before anything is read
+not ok - a linked member is refused on every route that reads or writes the lists, and their own card and visits carry nothing about an alert
+not ok - H1: every new table is closed to every role and invisible to the API (no grant, row security on), a member reads none of them directly, and every function is granted as designed
+not ok - H1: the new tables hold no staff-typed free text: every text column is held by a check constraint, a note on a command is refused, and audit rows carry ids and codes only
+not ok - every new table is registered for export and erasure and kept with the gym record; no personal table has a trigger or policy that reaches them
+7 of 7 gym retention privacy checks failed: owner alerts expose no training, nutrition or body detail: a linked member with a workout, a meal, a goal and a weight, alerted for absence, shows none of it on any list, and every key is pinned; the lists read opera

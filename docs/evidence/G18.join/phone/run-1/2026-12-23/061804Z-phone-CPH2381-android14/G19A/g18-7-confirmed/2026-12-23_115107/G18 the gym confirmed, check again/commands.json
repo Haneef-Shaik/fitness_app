@@ -1,0 +1,367 @@
+[ {
+  "command" : {
+    "defineVariablesCommand" : {
+      "env" : {
+        "APP_ID" : "com.fitlog.app.journeys",
+        "EMAIL" : "<email>",
+        "PASSWORD" : "<password>",
+        "BREAK" : "none",
+        "TEST_PHONE" : "<test_phone>",
+        "TEST_PHONE_GROUPED" : "<test_phone_grouped>",
+        "T_GET_STARTED" : "Get started",
+        "T_CREATE_TITLE" : "Create your account",
+        "T_METHOD_MOBILE" : "Use phone",
+        "T_METHOD_ONETIME" : "Use a one-time code",
+        "T_MOBILE_LABEL" : "Phone number",
+        "T_SEND_ONETIME" : "Send me a code",
+        "T_ENTER_ONETIME" : "Enter your code",
+        "T_ONETIME_LABEL" : "Code",
+        "T_VERIFY" : "Verify",
+        "T_HAVE_ACCOUNT" : "I already have an account",
+        "T_EMAIL" : "<t_email>",
+        "T_PASSWORD" : "<t_password>",
+        "T_LOG_IN" : "Log in",
+        "T_ASK_TITLE" : "Ask Disposable tenancy fixture to confirm you",
+        "T_ASK_SEND" : "Send request",
+        "T_WAIT_TITLE" : "Waiting for Disposable tenancy fixture",
+        "T_WAIT_CHECK" : "Check again",
+        "T_HAVE_INVITE" : "I have a gym invite",
+        "T_JOIN_TITLE" : "Join your gym",
+        "T_INVITE_LABEL" : "Invite code",
+        "T_CONTINUE" : "Continue",
+        "T_NOT_NOW" : "Not now",
+        "T_PREVIEW_TITLE" : "Join Disposable tenancy fixture\\?",
+        "T_CONFIRM" : "Join Disposable tenancy fixture",
+        "T_DONE_TITLE" : "You are in at Disposable tenancy fixture",
+        "T_OPEN_CARD" : "Open my gym card",
+        "T_CARD_MEMBER" : "Member \\#.*",
+        "T_CARD_PERMISSIONS" : "Gym permissions",
+        "T_PERM_GYM_TITLE" : "The gym’s records",
+        "T_PERM_PRIVATE_TITLE" : "Your private data",
+        "T_PERM_MESSAGES_TITLE" : "Gym messages",
+        "T_REFUSED_MISMATCH" : "This invite is for a different number",
+        "T_REFUSED_ADULT" : "Joining is for adults",
+        "REFUSED_TITLE" : "Joining is for adults",
+        "CHOOSE_HINDI" : "false",
+        "OTP_CODE" : "<otp_code>",
+        "INVITE_CODE" : "<invite_code>",
+        "GYM_NAME" : "Disposable tenancy fixture",
+        "MEMBER_EMAIL" : "<member_email>",
+        "MEMBER_PASSWORD" : "<member_password>",
+        "T_CARD_CHECKIN" : "Check in",
+        "T_CHECKIN_SAVED" : "Check-in saved",
+        "T_CHECKIN_RESULT" : "Check-in saved|Checked in at.*",
+        "T_PENDING_STANDING" : "Saved on this phone",
+        "T_PROBE_FIELD" : "G19 test poster text",
+        "T_PROBE_BUTTON" : "G19 test scan",
+        "POSTER_TEXT" : "FLP1.043625a7-aa3e-4f0d-8fd4-13d36d2ce1ae.1.6028b36936d66a3906f6aa921a4d4422",
+        "MAESTRO_CLI_NO_ANALYTICS" : "1",
+        "MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED" : "true",
+        "MAESTRO_FILENAME" : "g18-7-confirmed",
+        "MAESTRO_DEVICE_UDID" : "<device>",
+        "MAESTRO_SHARD_ID" : "1",
+        "MAESTRO_SHARD_INDEX" : "0"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798006873423,
+    "duration" : 2,
+    "sequenceNumber" : 0,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "defineVariablesCommand" : {
+        "env" : {
+          "APP_ID" : "com.fitlog.app.journeys",
+          "EMAIL" : "<email>",
+          "PASSWORD" : "<password>",
+          "BREAK" : "none",
+          "TEST_PHONE" : "<test_phone>",
+          "TEST_PHONE_GROUPED" : "<test_phone_grouped>",
+          "T_GET_STARTED" : "Get started",
+          "T_CREATE_TITLE" : "Create your account",
+          "T_METHOD_MOBILE" : "Use phone",
+          "T_METHOD_ONETIME" : "Use a one-time code",
+          "T_MOBILE_LABEL" : "Phone number",
+          "T_SEND_ONETIME" : "Send me a code",
+          "T_ENTER_ONETIME" : "Enter your code",
+          "T_ONETIME_LABEL" : "Code",
+          "T_VERIFY" : "Verify",
+          "T_HAVE_ACCOUNT" : "I already have an account",
+          "T_EMAIL" : "<t_email>",
+          "T_PASSWORD" : "<t_password>",
+          "T_LOG_IN" : "Log in",
+          "T_ASK_TITLE" : "Ask Disposable tenancy fixture to confirm you",
+          "T_ASK_SEND" : "Send request",
+          "T_WAIT_TITLE" : "Waiting for Disposable tenancy fixture",
+          "T_WAIT_CHECK" : "Check again",
+          "T_HAVE_INVITE" : "I have a gym invite",
+          "T_JOIN_TITLE" : "Join your gym",
+          "T_INVITE_LABEL" : "Invite code",
+          "T_CONTINUE" : "Continue",
+          "T_NOT_NOW" : "Not now",
+          "T_PREVIEW_TITLE" : "Join Disposable tenancy fixture\\?",
+          "T_CONFIRM" : "Join Disposable tenancy fixture",
+          "T_DONE_TITLE" : "You are in at Disposable tenancy fixture",
+          "T_OPEN_CARD" : "Open my gym card",
+          "T_CARD_MEMBER" : "Member \\#.*",
+          "T_CARD_PERMISSIONS" : "Gym permissions",
+          "T_PERM_GYM_TITLE" : "The gym’s records",
+          "T_PERM_PRIVATE_TITLE" : "Your private data",
+          "T_PERM_MESSAGES_TITLE" : "Gym messages",
+          "T_REFUSED_MISMATCH" : "This invite is for a different number",
+          "T_REFUSED_ADULT" : "Joining is for adults",
+          "REFUSED_TITLE" : "Joining is for adults",
+          "CHOOSE_HINDI" : "false",
+          "OTP_CODE" : "<otp_code>",
+          "INVITE_CODE" : "<invite_code>",
+          "GYM_NAME" : "Disposable tenancy fixture",
+          "MEMBER_EMAIL" : "<member_email>",
+          "MEMBER_PASSWORD" : "<member_password>",
+          "T_CARD_CHECKIN" : "Check in",
+          "T_CHECKIN_SAVED" : "Check-in saved",
+          "T_CHECKIN_RESULT" : "Check-in saved|Checked in at.*",
+          "T_PENDING_STANDING" : "Saved on this phone",
+          "T_PROBE_FIELD" : "G19 test poster text",
+          "T_PROBE_BUTTON" : "G19 test scan",
+          "POSTER_TEXT" : "FLP1.043625a7-aa3e-4f0d-8fd4-13d36d2ce1ae.1.6028b36936d66a3906f6aa921a4d4422",
+          "MAESTRO_CLI_NO_ANALYTICS" : "1",
+          "MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED" : "true",
+          "MAESTRO_FILENAME" : "g18-7-confirmed",
+          "MAESTRO_DEVICE_UDID" : "<device>",
+          "MAESTRO_SHARD_ID" : "1",
+          "MAESTRO_SHARD_INDEX" : "0"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "applyConfigurationCommand" : {
+      "config" : {
+        "appId" : "${APP_ID}",
+        "name" : "G18 the gym confirmed, check again"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798006873425,
+    "duration" : 295,
+    "sequenceNumber" : 1,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "applyConfigurationCommand" : {
+        "config" : {
+          "appId" : "com.fitlog.app.journeys",
+          "name" : "G18 the gym confirmed, check again"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "scrollUntilVisible" : {
+      "selector" : {
+        "textRegex" : "${T_WAIT_CHECK}",
+        "optional" : false
+      },
+      "direction" : "DOWN",
+      "scrollDuration" : "40",
+      "visibilityPercentage" : 50,
+      "timeout" : "60000",
+      "centerElement" : false,
+      "originalSpeedValue" : "40",
+      "optional" : false,
+      "visibilityPercentageNormalized" : 0.0
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798006873720,
+    "duration" : 357,
+    "sequenceNumber" : 2,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "scrollUntilVisible" : {
+        "selector" : {
+          "textRegex" : "Check again",
+          "optional" : false
+        },
+        "direction" : "DOWN",
+        "scrollDuration" : "601",
+        "visibilityPercentage" : 50,
+        "timeout" : "60000",
+        "centerElement" : false,
+        "originalSpeedValue" : "40",
+        "optional" : false,
+        "visibilityPercentageNormalized" : 0.0
+      }
+    }
+  }
+}, {
+  "command" : {
+    "tapOnElement" : {
+      "selector" : {
+        "textRegex" : "${T_WAIT_CHECK}",
+        "optional" : false
+      },
+      "retryIfNoChange" : false,
+      "waitUntilVisible" : false,
+      "longPress" : false,
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798006874077,
+    "duration" : 3092,
+    "sequenceNumber" : 3,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "tapOnElement" : {
+        "selector" : {
+          "textRegex" : "Check again",
+          "optional" : false
+        },
+        "retryIfNoChange" : false,
+        "waitUntilVisible" : false,
+        "longPress" : false,
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "assertConditionCommand" : {
+      "condition" : {
+        "visible" : {
+          "textRegex" : "${T_DONE_TITLE}",
+          "optional" : false
+        }
+      },
+      "timeout" : "60000",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798006877169,
+    "duration" : 218,
+    "sequenceNumber" : 4,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "assertConditionCommand" : {
+        "condition" : {
+          "visible" : {
+            "textRegex" : "You are in at Disposable tenancy fixture",
+            "optional" : false
+          }
+        },
+        "timeout" : "60000",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "takeScreenshotCommand" : {
+      "path" : "g18j-confirmed",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798006877387,
+    "duration" : 429,
+    "sequenceNumber" : 5,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "takeScreenshotCommand" : {
+        "path" : "g18j-confirmed",
+        "optional" : false
+      }
+    },
+    "artifacts" : [ {
+      "type" : "TAKE_SCREENSHOT",
+      "path" : "takeScreenshot/g18j-confirmed.png"
+    } ]
+  }
+}, {
+  "command" : {
+    "scrollUntilVisible" : {
+      "selector" : {
+        "textRegex" : "${T_OPEN_CARD}",
+        "optional" : false
+      },
+      "direction" : "DOWN",
+      "scrollDuration" : "40",
+      "visibilityPercentage" : 50,
+      "timeout" : "60000",
+      "centerElement" : false,
+      "originalSpeedValue" : "40",
+      "optional" : false,
+      "visibilityPercentageNormalized" : 0.0
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798006877816,
+    "duration" : 250,
+    "sequenceNumber" : 6,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "scrollUntilVisible" : {
+        "selector" : {
+          "textRegex" : "Open my gym card",
+          "optional" : false
+        },
+        "direction" : "DOWN",
+        "scrollDuration" : "601",
+        "visibilityPercentage" : 50,
+        "timeout" : "60000",
+        "centerElement" : false,
+        "originalSpeedValue" : "40",
+        "optional" : false,
+        "visibilityPercentageNormalized" : 0.0
+      }
+    }
+  }
+}, {
+  "command" : {
+    "tapOnElement" : {
+      "selector" : {
+        "textRegex" : "${T_OPEN_CARD}",
+        "optional" : false
+      },
+      "retryIfNoChange" : false,
+      "waitUntilVisible" : false,
+      "longPress" : false,
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798006878066,
+    "duration" : 2349,
+    "sequenceNumber" : 7,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "tapOnElement" : {
+        "selector" : {
+          "textRegex" : "Open my gym card",
+          "optional" : false
+        },
+        "retryIfNoChange" : false,
+        "waitUntilVisible" : false,
+        "longPress" : false,
+        "optional" : false
+      }
+    }
+  }
+} ]

@@ -1,0 +1,97 @@
+# G22.api red run: the four server suites on a replay of main (no G22 migrations, no G22 module), 2026-12-22T20:18:30Z
+## verify-gym-challenges
+not ok - the SQL ranking equals the fixture: count, then the time reached, then the stable id
+  ERROR:  function private.challenge_ranked(jsonb) does not exist
+not ok - challenge setup: an owner creates the default monthly challenge and a manager one of their own; a front desk, a member and a stranger are refused
+  create failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache"} Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache
+not ok - challenge rules: bad dates, targets, titles, free text, points and a sixth open challenge are refused
+  empty range: 404 Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache Perhaps you meant to call the function public.gym_alert_command_v1
+not ok - no staff command enrols a member or awards anything: only a member enrols themselves
+  challenge.create failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache"} Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache
+not ok - AC25: only opted-in members are listed; a member who has not opted in sees the totals and no rows
+  challenge.create failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache"} Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache
+not ok - AC25 tie rule: more visits first, equal counts by the time they were reached, equal times by the stable id
+  challenge.create failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache"} Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache
+not ok - a visit before the opt-in earns nothing, and a day whose counting visit came before the opt-in earns nothing even with a later scan
+  challenge.create failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache"} Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache
+not ok - only visits from the start date up to before the end date count
+  challenge.create failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache"} Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache
+not ok - AC25: opting out removes the standing at once, and a rejoin counts only visits after the new opt-in, never twice
+  challenge.create failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache"} Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache
+not ok - AC39 and AC25 with the PRD dates: 10 to 13 October, a term that ends on the 15th, a renewal later and a backdated freeze over the 11th
+  challenge.create failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache"} Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache
+not ok - closing: an early close stops counting and keeps the totals, a later opt-out removes the row and keeps them, and nobody joins after
+  challenge.create failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache"} Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache
+not ok - a challenge past its end date is closed without any command, and its dates and target cannot be edited
+  challenge.create failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache"} Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache
+not ok - the challenge list: every key pinned, the member sees their own opt-in, staff see none of it
+  challenge.create failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache"} Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache
+not ok - an offboarded gym takes no new challenge or opt-in, and a member can still opt out
+  challenge.create failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache"} Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache
+
+14 of 14 verify-gym-challenges checks failed: the SQL ranking equals the fixture: count, then the time reached, then the stable id; challenge setup: an owner creates the default monthly challenge and a manager one of their own; a front desk, a member and a stranger are refused; challenge rules: bad dates, targets, titles, free text, points and a sixth open challenge are refused; no staff command enrols a member or awards anything: only a member enrols themselves; AC25: only opted-in members are listed; a member who has not opted in sees the totals and no rows; AC25 tie rule: more visits first, equal counts by the time they were reached, equal times by the stable id; a visit before the opt-in earns nothing, and a day whose counting visit came before the opt-in earns nothing even with a later scan; only visits from the start date up to before the end date count; AC25: opting out removes the standing at once, and a rejoin counts only visits after the new opt-in, never twice; AC39 and AC25 with the PRD dates: 10 to 13 October, a term that ends on the 15th, a renewal later and a backdated freeze over the 11th; closing: an early close stops counting and keeps the totals, a later opt-out removes the row and keeps them, and nobody joins after; a challenge past its end date is closed without any command, and its dates and target cannot be edited; the challenge list: every key pinned, the member sees their own opt-in, staff see none of it; an offboarded gym takes no new challenge or opt-in, and a member can still opt out
+## verify-gym-streaks
+not ok - the SQL streak rule equals the fixture, and so does the token month
+  ERROR:  function private.streak_length(integer[], boolean[]) does not exist
+not ok - AC39: three eligible visits without joining any challenge give an ordinary streak, and no leaderboard row
+  challenge.create failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache"} Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache
+not ok - two eligible days are not a week: an unverified visit and a day without a membership do not count
+  streak failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_my_streak_v1(p_gym) in the schema cache"} Could not find the function public.gym_my_streak_v1(p_gym) in the schema cache
+not ok - AC39: a later expiry and a renewal keep the streak; a backdated freeze over a counted visit recalculates it with the reason
+  ERROR:  function private.streak_view(unknown, unknown, unknown) does not exist
+not ok - the streak freeze preserves one missed week, adds no credit, and only for the week that just closed
+  streak failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_my_streak_v1(p_gym) in the schema cache"} Could not find the function public.gym_my_streak_v1(p_gym) in the schema cache
+not ok - one streak token each calendar month, decided by the date the week closes, within seven days of the close
+  ERROR:  function private.streak_freeze(unknown, unknown, unknown, unknown) does not exist
+not ok - turning the streak display off hides the numbers and destroys nothing
+  not a boolean: 404 Could not find the function public.gym_challenge_member_v1(p_command) in the schema cache 
+not ok - the streak is private: only the member reads or changes it, and no route takes another member
+  streak failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_my_streak_v1(p_gym) in the schema cache"} Could not find the function public.gym_my_streak_v1(p_gym) in the schema cache
+
+8 of 8 verify-gym-streaks checks failed: the SQL streak rule equals the fixture, and so does the token month; AC39: three eligible visits without joining any challenge give an ordinary streak, and no leaderboard row; two eligible days are not a week: an unverified visit and a day without a membership do not count; AC39: a later expiry and a renewal keep the streak; a backdated freeze over a counted visit recalculates it with the reason; the streak freeze preserves one missed week, adds no credit, and only for the week that just closed; one streak token each calendar month, decided by the date the week closes, within seven days of the close; turning the streak display off hides the numbers and destroys nothing; the streak is private: only the member reads or changes it, and no route takes another member
+## verify-gym-referrals
+not ok - a linked adult with a current membership gets one live code; anyone else is refused
+  code failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_challenge_member_v1(p_command) in the schema cache"} Could not find the function public.gym_challenge_member_v1(p_command) in the schema cache
+not ok - lead, joined and linked are read from the register row; the referrer sees counts only and the owner no phone, name or payout
+  referral.code failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_challenge_member_v1(p_command) in the schema cache"} Could not find the function public.gym_challenge_member_v1(p_command) in the schema cache
+not ok - self-referral is refused by register row, by phone and by account email; another person is accepted
+  referral.code failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_challenge_member_v1(p_command) in the schema cache"} Could not find the function public.gym_challenge_member_v1(p_command) in the schema cache
+not ok - the earliest valid code wins: a second attribution is refused, and so is a person who was already a member
+  referral.code failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_challenge_member_v1(p_command) in the schema cache"} Could not find the function public.gym_challenge_member_v1(p_command) in the schema cache
+not ok - a code expires and is revoked with the gym relationship, and past attributions stay
+  referral.code failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_challenge_member_v1(p_command) in the schema cache"} Could not find the function public.gym_challenge_member_v1(p_command) in the schema cache
+not ok - owner-reviewed correction: void or reassign with a fixed reason, audited; a front desk records but cannot correct
+  referral.code failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_challenge_member_v1(p_command) in the schema cache"} Could not find the function public.gym_challenge_member_v1(p_command) in the schema cache
+not ok - only owner and manager read the referral list; a front desk and a member are refused and a stranger learns nothing
+  owner failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_referrals_v1(p_gym) in the schema cache"} Could not find the function public.gym_referrals_v1(p_gym) in the schema cache
+not ok - an offboarded gym takes no new code or attribution, and a member can still revoke
+  referral.code failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_challenge_member_v1(p_command) in the schema cache"} Could not find the function public.gym_challenge_member_v1(p_command) in the schema cache
+
+8 of 8 verify-gym-referrals checks failed: a linked adult with a current membership gets one live code; anyone else is refused; lead, joined and linked are read from the register row; the referrer sees counts only and the owner no phone, name or payout; self-referral is refused by register row, by phone and by account email; another person is accepted; the earliest valid code wins: a second attribution is refused, and so is a person who was already a member; a code expires and is revoked with the gym relationship, and past attributions stay; owner-reviewed correction: void or reassign with a fixed reason, audited; a front desk records but cannot correct; only owner and manager read the referral list; a front desk and a member are refused and a stranger learns nothing; an offboarded gym takes no new code or attribution, and a member can still revoke
+## verify-gym-challenge-privacy
+not ok - a minor never ranks: refused at opt-in, and removed if the account is one
+  challenge.create failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache"} Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache
+not ok - an unknown age never ranks: refused at opt-in, and removed on correction
+  challenge.create failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache"} Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache
+not ok - an unverified visit never ranks
+  challenge.create failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache"} Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache
+not ok - a visit waiting for a time review never ranks
+  challenge.create failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache"} Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache
+not ok - a visit frozen at occurrence never ranks
+  challenge.create failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache"} Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache
+not ok - a visit without an active membership never ranks
+  challenge.create failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache"} Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache
+not ok - every answer is pinned and holds no phone, email, health or staff-typed text, and a member never sees another member id or time
+  challenge.create failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache"} Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache
+not ok - gym staff and members cannot carry a consent, sharing or assignment flag into any command
+  challenge.create failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache"} Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache
+not ok - the tables are closed to every signed-in role, the routes to anonymous callers, and the clocked functions to everyone signed in
+  ERROR:  relation "private.gym_challenges" does not exist
+not ok - every new table is registered for export and erasure
+  Expected values to be strictly equal:
+not ok - unlinking removes the standing, the alias and the code at once, and a relink needs a new opt-in
+  challenge.create failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache"} Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache
+not ok - the opt-in keeps its notice version and history, and no member action is in the owner audit or command log
+  challenge.create failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache"} Could not find the function public.gym_challenge_command_v1(p_command) in the schema cache
+
+12 of 12 verify-gym-challenge-privacy checks failed: a minor never ranks: refused at opt-in, and removed if the account is one; an unknown age never ranks: refused at opt-in, and removed on correction; an unverified visit never ranks; a visit waiting for a time review never ranks; a visit frozen at occurrence never ranks; a visit without an active membership never ranks; every answer is pinned and holds no phone, email, health or staff-typed text, and a member never sees another member id or time; gym staff and members cannot carry a consent, sharing or assignment flag into any command; the tables are closed to every signed-in role, the routes to anonymous callers, and the clocked functions to everyone signed in; every new table is registered for export and erasure; unlinking removes the standing, the alias and the code at once, and a relink needs a new opt-in; the opt-in keeps its notice version and history, and no member action is in the owner audit or command log

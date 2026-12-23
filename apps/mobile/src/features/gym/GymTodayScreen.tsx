@@ -2,7 +2,7 @@ import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { formatDateTime, formatDate, formatMoney, formatNumber, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Card, Header, Screen } from '@/ui';
+import { AppButton, AppText, Card, Header, Screen, ShapeBadge } from '@/ui';
 import { DashboardGate } from './DashboardGate';
 import { useDashboard, type Dashboard, type RecentPayment } from './dashboard';
 import { useGym } from './GymProvider';
@@ -75,6 +75,7 @@ function TodayContent({ data }: { data: Dashboard }) {
 export function GymTodayScreen() {
   const { gym, role, can } = useGym();
   const router = useRouter();
+  const { theme } = useTheme();
   const state = useDashboard(true, can('report.view'));
   return (
     <Screen>
@@ -84,6 +85,20 @@ export function GymTodayScreen() {
           ? tf('roleAndDate', { role: t(roleLabelKey(role)), date: formatDate(state.data.date) })
           : t(roleLabelKey(role))}
       </AppText>
+      {can('retention.follow_up') && (
+        <Card tone="tonal">
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
+            <ShapeBadge icon="notifications" shape="clover4" />
+            <AppText style={{ flex: 1 }}>{t('gymCallsEntryBody')}</AppText>
+          </View>
+          <AppButton
+            label={t('gymCallsEntry')}
+            onPress={() =>
+              router.push({ pathname: '/gym/[gymId]/calls', params: { gymId: gym.id } })
+            }
+          />
+        </Card>
+      )}
       <DashboardGate state={state}>{(data) => <TodayContent data={data} />}</DashboardGate>
       <AppButton
         label={t('members')}

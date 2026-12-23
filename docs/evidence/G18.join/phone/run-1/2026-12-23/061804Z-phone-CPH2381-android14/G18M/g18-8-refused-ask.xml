@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="45.952" timestamp="2026-12-23T12:07:45">
+    <testcase id="G18 the request is refused" name="G18 the request is refused" classname="G18 the request is refused" file="journeys/flows/g18-8-refused-ask.yaml" time="45.946" timestamp="2026-12-23T12:07:45" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

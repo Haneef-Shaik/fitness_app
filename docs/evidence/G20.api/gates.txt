@@ -1,0 +1,6 @@
+pnpm check: exit 0 (final tree, after the last commit's changes)
+exit 0
+domain: 326 tests pass; coverage lines 97.94 branches 94.83 functions 97.83; gymRetention.ts 100 / 98.89 / 100
+node --test scripts/backend/*.test.mjs: 272 pass, 0 fail
+check-sql-sources: 57 migrations (55 unchanged since main@2570d7bf4d8e, 2 new)
+docker: 0 containers, 0 volumes, 0 networks named g20_replay

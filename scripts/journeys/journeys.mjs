@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { seedRelink } from './seed-relink.mjs';
 import { seeder } from './seed.mjs';
+import { seedGymCheckin } from './seed-gym-checkin.mjs';
 import { seedGymLink } from './seed-gym-link.mjs';
 import { seedBody, seedFood, seedSnapshots, seedTraining } from './seed-scenarios.mjs';
 import {
@@ -47,8 +48,17 @@ function conflictSteps() {
   ];
 }
 
-/** One gym-link journey: seed the scenario, sign in by phone code, run its flows, and judge the server copy by `linked`. */
-function gymLinkJourney(title, scenario, linked, flowNames, { setupMayAdvance = false } = {}) {
+/**
+ * One gym-link journey: seed the scenario, sign in by `signIn`, run its flows (a string) and steps (an object), and judge the server copy by
+ * `linked`.
+ */
+function gymLinkJourney(
+  title,
+  scenario,
+  linked,
+  flowNames,
+  { setupMayAdvance = false, signIn = 'g18-1-email-sign-in.yaml' } = {},
+) {
   return {
     onRequest: true,
     needsGymPilot: true,
@@ -56,8 +66,8 @@ function gymLinkJourney(title, scenario, linked, flowNames, { setupMayAdvance = 
     prepare: ({ keys }) => seedGymLink({ keys, scenario }),
     steps: [
       { proxy: { mode: 'pass' } },
-      { flow: 'g18-1-phone-sign-in.yaml' },
-      ...flowNames.map((flow) => ({ flow })),
+      ...(signIn ? [{ flow: signIn }] : []),
+      ...flowNames.map((step) => (typeof step === 'string' ? { flow: step } : step)),
     ],
     check: ({ prepared }) =>
       prepared.check(
@@ -66,7 +76,78 @@ function gymLinkJourney(title, scenario, linked, flowNames, { setupMayAdvance = 
   };
 }
 
+/** The steps every G19.app check-in journey starts with: the invitee signs in by email, asks to join, is confirmed by the gym and is on the card. */
+const checkinStart = [
+  { proxy: { mode: 'pass' } },
+  { flow: 'g18-1-email-sign-in.yaml' },
+  { flow: 'g18-6-ask.yaml' },
+  { module: 'gym-join-confirm' },
+  { flow: 'g18-7-confirmed.yaml' },
+  { flow: 'g19-1-card.yaml' },
+];
+
+/** How many check-ins and cold starts the G19.app timing journey makes (the budget's sample: at least 30); JOURNEY_G19_RUNS lowers it for a trial run only. */
+export function g19Runs(env = process.env) {
+  const asked = Number(env.JOURNEY_G19_RUNS ?? 30);
+  return Number.isInteger(asked) && asked >= 1 ? asked : 30;
+}
+
+/** One check-in journey: seed the gym, a term and a poster, run `steps` after the join, and judge the member's visits on the server by `want`. */
+function checkinJourney(title, steps, want) {
+  return {
+    onRequest: true,
+    needsGymPilot: true,
+    needsCheckinProbe: true,
+    title,
+    prepare: ({ keys }) => seedGymCheckin({ keys }),
+    steps: [...checkinStart, ...steps],
+    check: ({ prepared }) => prepared.check(want),
+  };
+}
+
 export const JOURNEYS = Object.freeze({
+  // G19.app: a member checks in with the gym's poster (test field of the probe build), online and offline, and the gym's server holds one
+  // unverified self check-in with the time of the scan. The timing journey measures AC08/NF-03 and NF-04 on the phone (steps/g19-timing.mjs).
+  G19A: checkinJourney(
+    'AC08 A member checks in with the poster and the gym holds one unverified self check-in',
+    [{ flow: 'g19-2-checkin.yaml' }],
+    { count: 1 },
+  ),
+  G19B: checkinJourney(
+    'AC13 A check-in made offline waits on the phone, is delivered later with the time of the scan, and counts once',
+    [
+      { proxy: { mode: 'offline' } },
+      { flow: 'g19-2-checkin.yaml' },
+      { flow: 'g19-3-card-after.yaml' },
+      { module: 'pause', args: { ms: 15_000 } },
+      { proxy: { mode: 'pass' } },
+    ],
+    { count: 1, minDelayMs: 12_000 },
+  ),
+  G19O: checkinJourney(
+    'NF-04 and AC13: a cold start with no network reaches the gym card and a check-in, delivered later',
+    [
+      { module: 'g19-offline' },
+      { module: 'pause', args: { ms: 15_000 } },
+      { proxy: { mode: 'pass' } },
+    ],
+    { count: 1, minDelayMs: 12_000 },
+  ),
+  // The check-in timings alone (the same step as G19T's second half), for a run that repeats them without the cold starts.
+  G19C: checkinJourney(
+    'NF-03: scan to durable result on the phone, 30 check-ins',
+    [{ module: 'g19-timing', args: { checkins: g19Runs() } }],
+    { count: null },
+  ),
+  G19T: checkinJourney(
+    'NF-03 and NF-04: scan to durable result and the cold start to the cached gym card, on the phone',
+    [
+      // The cold starts come first: the check-in runs add entries to the card, and the card timed is the member's own, as it is on a day of no check-ins.
+      { module: 'g19-timing', args: { coldCards: g19Runs() } },
+      { module: 'g19-timing', args: { checkins: g19Runs() } },
+    ],
+    { count: null },
+  ),
   AC01: {
     title: 'AC01 Chest day planned, logged, finished and reloaded',
     steps: [{ proxy: { mode: 'pass' } }, { flow: 'ac01-chest-day.yaml' }],
@@ -478,39 +559,54 @@ export const JOURNEYS = Object.freeze({
     ],
     check: ({ server, proxyLog }) => checkBody({ ...server, proxyLog }),
   },
-  // G18.app (AC07, MS-6): an invited adult signs in by phone code, enters the gym's invite and reaches the gym card; the same in Hindi; a declined
-  // invite, a wrong phone and a minor each leave the register row unlinked. Needs a build with the gym pilot (--gym-pilot) and the replay of
-  // docs/evidence/G18.app/tools/replay.mjs (its phone block), whose directory the wrapper gives as JOURNEY_STACK_DIR.
+  // G18.app and G18.join (AC07, MS-6): an invited adult signs in by email, enters the gym's invite, asks the gym to confirm them, is confirmed
+  // and reaches the gym card (English and Hindi); a declined invite and a minor leave the register row unlinked. G18P and G18W keep the
+  // verified-phone route (an account that already has a verified phone). G18O is the owner confirming on the phone. Needs a build with the gym
+  // pilot (--gym-pilot) and a replay with the phone block (docs/evidence/G18.join/tools/replay.mjs), whose directory the wrapper gives as
+  // JOURNEY_STACK_DIR.
   G18E: gymLinkJourney(
-    'AC07 An invited adult verifies a phone and reaches the right gym card (English)',
+    'AC07 An invited adult asks by email, is confirmed and reaches the right gym card (English)',
     'link',
     true,
-    ['g18-2-join.yaml', 'g18-3-card.yaml'],
+    ['g18-6-ask.yaml', { module: 'gym-join-confirm' }, 'g18-7-confirmed.yaml', 'g18-3-card.yaml'],
   ),
   G18H: gymLinkJourney(
-    'AC07 An invited adult verifies a phone and reaches the right gym card (Hindi)',
+    'AC07 An invited adult asks by email, is confirmed and reaches the right gym card (Hindi)',
     'linkHindi',
     true,
+    ['g18-6-ask.yaml', { module: 'gym-join-confirm' }, 'g18-7-confirmed.yaml', 'g18-3-card.yaml'],
+  ),
+  G18P: gymLinkJourney(
+    'AC07 An adult with a verified phone joins directly and reaches the right gym card',
+    'linkPhone',
+    true,
     ['g18-2-join.yaml', 'g18-3-card.yaml'],
+    { signIn: 'g18-1-phone-sign-in.yaml' },
   ),
   G18D: gymLinkJourney(
     'AC07 A declined invite leaves a working personal app and no link',
     'decline',
     false,
     ['g18-4-decline.yaml'],
-    {
-      setupMayAdvance: true,
-    },
+    { setupMayAdvance: true },
   ),
   G18W: gymLinkJourney(
     'AC07 An invite for another phone is refused and nothing is linked',
     'wrongPhone',
     false,
     ['g18-5-refused.yaml'],
+    { signIn: 'g18-1-phone-sign-in.yaml' },
   ),
-  G18M: gymLinkJourney('AC07 A minor is refused the invite and nothing is linked', 'minor', false, [
-    'g18-5-refused.yaml',
+  G18M: gymLinkJourney('AC07 A minor who asks is refused and nothing is linked', 'minor', false, [
+    'g18-8-refused-ask.yaml',
   ]),
+  G18O: gymLinkJourney(
+    'AC07 AC23 The owner signs in by email and confirms a join request with the member’s code',
+    'staffConfirm',
+    true,
+    ['g18-9-staff-confirm.yaml'],
+    { signIn: null },
+  ),
   MSF: {
     onRequest: true,
     title: 'AC04 AC18 A diary with unknown macros and a manual meal over target',

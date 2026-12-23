@@ -199,3 +199,74 @@ test('the keyboard top is read from the window manager inset, only while it is s
   assert.equal(parseImeTop('nothing here'), null);
   assert.equal(parseImeTop(`${hidden}${shown}`), 1428);
 });
+
+test('G19.app: the gym card link, the poster text, Back, and a read of the app log are allowed in their exact shapes only', () => {
+  const gym = '0b6f7d52-3a8e-4f43-9c1d-2f6a1b9e8c40';
+  const good = [
+    [
+      'shell',
+      'am',
+      'start',
+      '-W',
+      '-a',
+      'android.intent.action.VIEW',
+      '-d',
+      `fitlog://gym/${gym}/card`,
+      '-n',
+      `${APP_ID}/com.fitlog.app.MainActivity`,
+    ],
+    ['shell', 'input', 'text', `FLP1.${gym}.1.${'a'.repeat(32)}`],
+    ['shell', 'input', 'keyevent', '4'],
+    ['logcat', '-d', '-v', 'epoch', 'ReactNativeJS:I', '*:S'],
+    ['logcat', '-d', '-v', 'epoch', 'ActivityTaskManager:I', 'ReactNativeJS:I', '*:S'],
+  ];
+  for (const args of good) assert.deepEqual(adbArgs('s1', args), ['-s', 's1', ...args]);
+  const bad = [
+    [
+      'shell',
+      'am',
+      'start',
+      '-W',
+      '-a',
+      'android.intent.action.VIEW',
+      '-d',
+      'fitlog://gym/x/card',
+      '-n',
+      `${APP_ID}/com.fitlog.app.MainActivity`,
+    ],
+    [
+      'shell',
+      'am',
+      'start',
+      '-W',
+      '-a',
+      'android.intent.action.VIEW',
+      '-d',
+      `fitlog://gym/${gym}/card`,
+      '-n',
+      'com.fitlog.app/com.fitlog.app.MainActivity',
+    ],
+    [
+      'shell',
+      'am',
+      'start',
+      '-W',
+      '-a',
+      'android.intent.action.VIEW',
+      '-d',
+      `fitlog://gym/${gym}/card; pm clear x`,
+      '-n',
+      `${APP_ID}/com.fitlog.app.MainActivity`,
+    ],
+    ['shell', 'input', 'text', `FLP1.${gym}.1.${'a'.repeat(32)}; pm clear x`],
+    ['shell', 'input', 'text', 'hello world'],
+    ['shell', 'input', 'keyevent', '3'],
+    ['shell', 'input', 'keyevent', '4', '5'],
+    ['logcat', '-d', '-v', 'epoch', 'ReactNativeJS:I'],
+    ['logcat', '-d', '-v', 'epoch', 'ActivityTaskManager:I', '*:S'],
+    ['logcat', '-c'],
+    ['logcat', '-d'],
+    ['logcat', '-d', '-v', 'epoch', '*:V'],
+  ];
+  for (const args of bad) assert.throws(() => adbArgs('s1', args), /refusing/, args.join(' '));
+});

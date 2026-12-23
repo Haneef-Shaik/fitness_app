@@ -1,0 +1,123 @@
+{
+  "comment": "G20.api: the renewal reminder schedule (PRD 13.1, 14.2). One file for the finance rule private.membership_end plus private.renewal_due in SQL and for the TypeScript reference membershipLastIncluded and renewalReminderDates. Reminders fall on D-7, D-3, D0 and D+3 relative to the LAST INCLUDED date (the exclusive end minus one day), never the exclusive end.",
+  "offsets": [
+    -7,
+    -3,
+    0,
+    3
+  ],
+  "cases": [
+    {
+      "name": "31 January 2027 plus one calendar month (PRD 13.1 example): valid through 28 February, exclusive end 1 March",
+      "startsOn": "2027-01-31",
+      "durationValue": 1,
+      "durationUnit": "months",
+      "endsOn": "2027-03-01",
+      "lastIncluded": "2027-02-28",
+      "reminders": {
+        "-7": "2027-02-21",
+        "-3": "2027-02-25",
+        "0": "2027-02-28",
+        "3": "2027-03-03"
+      }
+    },
+    {
+      "name": "31 January 2028 plus one calendar month: the leap day is the last included date",
+      "startsOn": "2028-01-31",
+      "durationValue": 1,
+      "durationUnit": "months",
+      "endsOn": "2028-03-01",
+      "lastIncluded": "2028-02-29",
+      "reminders": {
+        "-7": "2028-02-22",
+        "-3": "2028-02-26",
+        "0": "2028-02-29",
+        "3": "2028-03-03"
+      }
+    },
+    {
+      "name": "15 January 2027 plus one calendar month: valid through 14 February",
+      "startsOn": "2027-01-15",
+      "durationValue": 1,
+      "durationUnit": "months",
+      "endsOn": "2027-02-15",
+      "lastIncluded": "2027-02-14",
+      "reminders": {
+        "-7": "2027-02-07",
+        "-3": "2027-02-11",
+        "0": "2027-02-14",
+        "3": "2027-02-17"
+      }
+    },
+    {
+      "name": "31 January 2027 plus two calendar months: valid through 30 March",
+      "startsOn": "2027-01-31",
+      "durationValue": 2,
+      "durationUnit": "months",
+      "endsOn": "2027-03-31",
+      "lastIncluded": "2027-03-30",
+      "reminders": {
+        "-7": "2027-03-23",
+        "-3": "2027-03-27",
+        "0": "2027-03-30",
+        "3": "2027-04-02"
+      }
+    },
+    {
+      "name": "30 fixed days from 1 October 2026: valid through 30 October",
+      "startsOn": "2026-10-01",
+      "durationValue": 30,
+      "durationUnit": "days",
+      "endsOn": "2026-10-31",
+      "lastIncluded": "2026-10-30",
+      "reminders": {
+        "-7": "2026-10-23",
+        "-3": "2026-10-27",
+        "0": "2026-10-30",
+        "3": "2026-11-02"
+      }
+    },
+    {
+      "name": "the renewal of the 31 January term starts 1 March and is valid through 31 March",
+      "startsOn": "2027-03-01",
+      "durationValue": 1,
+      "durationUnit": "months",
+      "endsOn": "2027-04-01",
+      "lastIncluded": "2027-03-31",
+      "reminders": {
+        "-7": "2027-03-24",
+        "-3": "2027-03-28",
+        "0": "2027-03-31",
+        "3": "2027-04-03"
+      }
+    },
+    {
+      "name": "30 days from 10 February 2027: the +3 reminder falls on 14 March, the day United States clocks go forward",
+      "startsOn": "2027-02-10",
+      "durationValue": 30,
+      "durationUnit": "days",
+      "endsOn": "2027-03-12",
+      "lastIncluded": "2027-03-11",
+      "reminders": {
+        "-7": "2027-03-04",
+        "-3": "2027-03-08",
+        "0": "2027-03-11",
+        "3": "2027-03-14"
+      }
+    },
+    {
+      "name": "31 December 2027 plus one calendar month crosses the year",
+      "startsOn": "2027-12-31",
+      "durationValue": 1,
+      "durationUnit": "months",
+      "endsOn": "2028-01-31",
+      "lastIncluded": "2028-01-30",
+      "reminders": {
+        "-7": "2028-01-23",
+        "-3": "2028-01-27",
+        "0": "2028-01-30",
+        "3": "2028-02-02"
+      }
+    }
+  ]
+}

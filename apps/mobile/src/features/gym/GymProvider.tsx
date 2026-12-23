@@ -6,11 +6,13 @@ import {
   useMemo,
   useState,
   type PropsWithChildren,
+  type ReactElement,
 } from 'react';
 import * as Crypto from 'expo-crypto';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { loadGym, type Gym, type GymPlan } from '@/data/gym-api';
 import { t } from '@/lib/i18n';
+import { linkedMemberId } from '@/shell/linked-member';
 import { canDo, type StaffAction } from '@/shell/staff-actions';
 import { useShell } from '@/shell/ShellProvider';
 import { ErrorState } from '@/states/ErrorState';
@@ -37,22 +39,35 @@ interface GymContextValue extends GymData {
 }
 const Context = createContext<GymContextValue | null>(null);
 
-function Centered({ children }: PropsWithChildren) {
-  return <Screen>{children}</Screen>;
+/** What a screen behind the gym shows instead of itself while the gym cannot be given to it. */
+interface Gate {
+  readonly held: ReactElement | null;
+  /** Says that a screen needing the gym's data is open, so that it is loaded. */
+  readonly demand: () => void;
 }
+const GateContext = createContext<Gate | null>(null);
 
 /**
- * Loads one gym for the screens under `/gym/[gymId]`. The role is the shell's (`useShell`), so the gate, the
- * tabs and every screen read one answer, and a role revoked while a screen is open drops it on the next render:
- * a staff screen is never shown to an account that no longer holds a staff role there.
+ * The screens a linked member opens that read nothing from the gym's own tables (`my_gym_card_v1` and the outbox give them all
+ * they draw). They never wait for `loadGym`, and an offline cold start opens them on the links kept on this phone (G19.app).
  */
-export function GymProvider({ children }: PropsWithChildren) {
+const MEMBER_SCREENS: ReadonlySet<string> = new Set(['card', 'checkin', 'permissions']);
+
+/**
+ * Loads one gym for the screens under `/gym/[gymId]`, once a screen that needs it is open (`GymScreenGate`). The role is the
+ * shell's (`useShell`), so the gate, the tabs and every screen read one answer, and a role revoked while a screen is open drops
+ * it on the next render: a staff screen is never shown to an account that no longer holds a staff role there. This never holds
+ * the navigator back; it only hands each screen's gate what to show in its place.
+ */
+export function GymLoader({ children }: PropsWithChildren) {
   const { gymId } = useLocalSearchParams<{ gymId: string }>();
   const { gyms, refresh: refreshAccess } = useShell();
   const router = useRouter();
   const [data, setData] = useState<GymData | null>(null);
   const [failure, setFailure] = useState<GymFailure | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [demanded, setDemanded] = useState(false);
+  const demand = useCallback(() => setDemanded(true), []);
 
   const role = gyms.status === 'ready' ? gymRoleFor(gyms.value, gymId) : null;
   const hasRole = role !== null;
@@ -63,7 +78,7 @@ export function GymProvider({ children }: PropsWithChildren) {
   }, [fetchData]);
   useEffect(() => {
     // No role here, no request: an account with no access never asks the server for the gym.
-    if (!hasRole) return;
+    if (!hasRole || !demanded) return;
     let active = true;
     void fetchData().then(
       (next) => {
@@ -78,62 +93,79 @@ export function GymProvider({ children }: PropsWithChildren) {
     return () => {
       active = false;
     };
-  }, [fetchData, gymId, hasRole, attempt]);
+  }, [fetchData, gymId, hasRole, demanded, attempt]);
 
   const value = useMemo<GymContextValue | null>(
     () => (data && role ? { ...data, role, can: (action) => canDo(role, action), refresh } : null),
     [data, role, refresh],
   );
 
+  let held: ReactElement | null = null;
   if (gyms.status === 'loading') {
-    return (
-      <Centered>
-        <StatePanel kind="loading" title={t('loadingData')} />
-      </Centered>
+    held = <StatePanel kind="loading" title={t('loadingData')} />;
+  } else if (gyms.status === 'unavailable') {
+    held = <ErrorState referenceId={`gym-access:${gymId}`} onRetry={refreshAccess} />;
+  } else if (!role) {
+    held = (
+      <StatePanel
+        kind="unauthorized"
+        title={t('gymUnavailableTitle')}
+        body={t('gymUnavailableBody')}
+        action={{ label: t('goToToday'), onPress: () => router.replace('/today') }}
+      />
     );
-  }
-  if (gyms.status === 'unavailable') {
-    return (
-      <Centered>
-        <ErrorState referenceId={`gym-access:${gymId}`} onRetry={refreshAccess} />
-      </Centered>
+  } else if (failure && failure.gymId === gymId) {
+    held = (
+      <ErrorState
+        referenceId={failure.referenceId}
+        error={failure.error}
+        onRetry={() => {
+          setFailure(null);
+          setData(null);
+          setAttempt((n) => n + 1);
+        }}
+      />
     );
+  } else if (!value || value.gym.id.toLowerCase() !== gymId.toLowerCase()) {
+    held = <StatePanel kind="loading" title={t('loadingData')} />;
   }
-  if (!role) {
-    return (
-      <Centered>
-        <StatePanel
-          kind="unauthorized"
-          title={t('gymUnavailableTitle')}
-          body={t('gymUnavailableBody')}
-          action={{ label: t('goToToday'), onPress: () => router.replace('/today') }}
-        />
-      </Centered>
-    );
-  }
-  if (failure && failure.gymId === gymId) {
-    return (
-      <Centered>
-        <ErrorState
-          referenceId={failure.referenceId}
-          error={failure.error}
-          onRetry={() => {
-            setFailure(null);
-            setData(null);
-            setAttempt((n) => n + 1);
-          }}
-        />
-      </Centered>
-    );
-  }
-  if (!value || value.gym.id.toLowerCase() !== gymId.toLowerCase()) {
-    return (
-      <Centered>
-        <StatePanel kind="loading" title={t('loadingData')} />
-      </Centered>
-    );
-  }
-  return <Context.Provider value={value}>{children}</Context.Provider>;
+  const gate: Gate = { held: held && <Screen>{held}</Screen>, demand };
+  return (
+    <GateContext.Provider value={gate}>
+      <Context.Provider value={held ? null : value}>{children}</Context.Provider>
+    </GateContext.Provider>
+  );
+}
+
+/**
+ * One screen under `/gym/[gymId]`, named as the navigator names its route. A member's own screen (`MEMBER_SCREENS`) opens at once
+ * for a linked member: on the live links when the shell has them, otherwise on the links kept on this phone. A live answer always
+ * wins. Every other screen waits for the gym, so no staff screen is ever drawn on anything kept.
+ */
+export function GymScreenGate({
+  screen,
+  children,
+}: PropsWithChildren<{ screen: string | undefined }>) {
+  const gate = useContext(GateContext);
+  const { gymId } = useLocalSearchParams<{ gymId: string }>();
+  const shell = useShell();
+  if (!gate) throw new Error('Gym workspace unavailable');
+  const open =
+    screen !== undefined && MEMBER_SCREENS.has(screen) && linkedMemberId(shell, gymId) !== null;
+  const { demand } = gate;
+  useEffect(() => {
+    if (!open) demand();
+  }, [open, demand]);
+  return open ? <>{children}</> : (gate.held ?? <>{children}</>);
+}
+
+/** The loader and one gate that waits for the gym: what a screen needing it sees. */
+export function GymProvider({ children }: PropsWithChildren) {
+  return (
+    <GymLoader>
+      <GymScreenGate screen={undefined}>{children}</GymScreenGate>
+    </GymLoader>
+  );
 }
 
 export function useGym(): GymContextValue {

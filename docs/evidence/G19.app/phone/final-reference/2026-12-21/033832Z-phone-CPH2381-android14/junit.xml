@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="3" failures="1">
+  <testcase name="AC08 A member checks in with the poster and the gym holds one unverified self check-in" classname="journeys" time="242.3" />
+  <testcase name="AC13 A check-in made offline waits on the phone, is delivered later with the time of the scan, and counts once" classname="journeys" time="296.1" />
+  <testcase name="NF-03 and NF-04: scan to durable result and the cold start to the cached gym card, on the phone" classname="journeys" time="397.0">
+    <failure message="G19T failed">server: g19-timing: The reference shows nothing in its check-in: it is not a drawn screen
+server: g19-timing: 3 check-in run(s) gave no timing
+server: g19-timing: only 5 sample(s): at least 30 are evidence</failure>
+  </testcase>
+</testsuite>

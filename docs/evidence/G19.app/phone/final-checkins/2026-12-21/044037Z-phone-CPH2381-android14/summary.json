@@ -1,0 +1,65 @@
+{
+  "startedAt": "2026-12-21T04:40:37.386Z",
+  "finishedAt": "2026-12-21T04:57:41.580Z",
+  "device": {
+    "kind": "phone",
+    "model": "CPH2381",
+    "brand": "OnePlus",
+    "android": "14",
+    "sdk": 34,
+    "abi": "arm64-v8a",
+    "ramGb": 5.3
+  },
+  "build": {
+    "bytes": 67913117,
+    "sha256": "3713442ea46f566ff534add851fc9b8cf8cf3bb3c9b09aead0abb4e0ac28e726",
+    "commit": "7e227dc30d5a9cae0cd24181f03149e617b5e08d",
+    "dirty": false,
+    "abi": "arm64-v8a",
+    "applicationId": "com.fitlog.app.journeys",
+    "variant": "release",
+    "apiUrl": "http://127.0.0.1:65131",
+    "fontScale": null,
+    "startupTrace": true,
+    "gymPilot": true,
+    "checkinProbe": true
+  },
+  "network": {
+    "name": "reference",
+    "downKbps": 1024,
+    "upKbps": 256,
+    "rttMs": 300
+  },
+  "broken": null,
+  "exitCode": 0,
+  "journeys": [
+    {
+      "id": "G19C",
+      "title": "NF-03: scan to durable result on the phone, 30 check-ins",
+      "flows": [
+        {
+          "flow": "g18-1-phone-sign-in.yaml",
+          "status": 0,
+          "ms": 122931
+        },
+        {
+          "flow": "g18-2-join.yaml",
+          "status": 0,
+          "ms": 65060
+        },
+        {
+          "flow": "g19-1-card.yaml",
+          "status": 0,
+          "ms": 12426
+        }
+      ],
+      "ms": 1016914,
+      "problems": [],
+      "passed": true
+    }
+  ],
+  "passed": [
+    "G19C"
+  ],
+  "failed": []
+}

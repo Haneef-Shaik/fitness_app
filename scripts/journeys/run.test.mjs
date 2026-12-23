@@ -782,13 +782,14 @@ test('a module step gets its arguments, the replay keys and a state it can leave
     try {
       const seen = [];
       const cleaned = [];
+      const proxy = fakeProxy();
       const result = await runJourney(
         {
           id: 'CS',
-          options: { serial: 's', 'stack-dir': '/replay' },
+          options: { serial: 's', 'stack-dir': '/replay', network: 'reference' },
           device: {},
           keys: { k: 1 },
-          proxy: fakeProxy(),
+          proxy,
           out,
         },
         {
@@ -806,6 +807,9 @@ test('a module step gets its arguments, the replay keys and a state it can leave
       assert.deepEqual(seen[0][1].args, { action: 'start' });
       assert.deepEqual(seen[0][1].keys, { k: 1 });
       assert.equal(seen[0][1].stackDir, '/replay');
+      // G19.app: a timing or offline step switches the network itself, and needs to know whether there is a proxy at all.
+      assert.equal(seen[0][1].proxy, proxy);
+      assert.equal(seen[0][1].network, 'reference');
       assert.equal(seen[0][1].state, seen[1][1].state, 'one state for the whole journey');
       assert.deepEqual(cleaned, ['first'], 'the clean-up ran after the last step');
       assert.match(result.problems.join('\n'), /second: stop here/);
@@ -1034,4 +1038,54 @@ test('--gym-pilot is baked into a build, so it needs --build', () => {
   );
   assert.equal(parseOptions(['--serial', 's', '--build', '--gym-pilot']).gymPilot, true);
   assert.equal(parseOptions(['--serial', 's', '--build']).gymPilot, undefined);
+});
+
+test('a check-in timing journey refuses a build without the probe, and runs on one (G19.app)', async () =>
+  inTemp(async (out) => {
+    const calls = [];
+    const run = (apk) =>
+      runJourney(
+        {
+          id: 'G19A',
+          options: { serial: 's' },
+          device: {},
+          keys: { k: 1 },
+          proxy: fakeProxy(),
+          out,
+          apk,
+        },
+        {
+          ...deps(() => 0, calls),
+          prepare: async () => ({ flowEnv: { POSTER_TEXT: 'x' }, check: async () => [] }),
+        },
+      );
+    const plain = await run({
+      apk: '/tmp/a.apk',
+      sha256: 'aa11',
+      gymPilot: true,
+      checkinProbe: false,
+    });
+    assert.match(plain.problems.join('\n'), /G19A needs a journey build made with --checkin-probe/);
+    assert.deepEqual(calls, [], 'nothing ran: no seed, no install, no flow');
+    const unknown = await run({ apk: '/tmp/a.apk', sha256: 'aa11', gymPilot: true });
+    assert.match(unknown.problems.join('\n'), /--checkin-probe/);
+    const probe = await run({
+      apk: '/tmp/a.apk',
+      sha256: 'aa11',
+      gymPilot: true,
+      checkinProbe: true,
+    });
+    assert.ok(!probe.problems.some((p) => /needs a journey build/.test(p)));
+    assert.ok(calls.some((c) => /flow g18-/.test(c)));
+  }));
+
+test('--network direct may be used by the timing journey alone besides the cold start one (G19.app)', () => {
+  assert.equal(
+    parseOptions(['--serial', 's', '--build', '--network', 'direct', '--only', 'G19T']).network,
+    'direct',
+  );
+  assert.throws(
+    () => parseOptions(['--serial', 's', '--build', '--network', 'direct', '--only', 'G19A']),
+    /direct/,
+  );
 });

@@ -5,7 +5,7 @@ import type { ShellValue } from '@/shell/ShellProvider';
 import { GymCardScreen } from '../GymCardScreen';
 
 // N-01, N-04 and N-10 for a linked member (G18.app): the card reads my_gym_card_v1 only; money, receipts, freezes and visits are
-// the member's own; there is no check-in here (that is G19), no trainer, body-sharing or diet control, and no staff-only text.
+// the member's own; the check-in starts here (G19.app), there is no trainer, body-sharing or diet control, and no staff-only text.
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
 );
@@ -22,6 +22,30 @@ jest.mock(
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'fixed-reference-id' }));
+
+// G19.app: the card keeps its copy and lists check-ins in the member's own store.
+jest.mock('@/data/MemberProvider', () => {
+  const store = {
+    profile: { id: '00000000-0000-4000-8000-0000000000aa' },
+    snapshot: { drafts: {} },
+    getSnapshot() {
+      return store.snapshot;
+    },
+    subscribe: () => () => undefined,
+    saveDraft: async () => undefined,
+    mutateDraft: async () => undefined,
+  };
+  return {
+    useMember: () => ({
+      store,
+      profile: {
+        id: '00000000-0000-4000-8000-0000000000aa',
+        locale: 'en',
+        timezone: 'Asia/Kolkata',
+      },
+    }),
+  };
+});
 
 const GYM = '11111111-1111-4111-8111-111111111111';
 const MEMBER = '33333333-3333-4333-8333-333333333333';
@@ -125,6 +149,18 @@ beforeEach(() => {
 });
 
 describe('the member’s gym card', () => {
+  it('opens the member’s programme offers without reading them on the card', async () => {
+    await show();
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: new RegExp(t('moCardTitle')) }));
+    });
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/gym/[gymId]/offer',
+      params: { gymId: GYM },
+    });
+    expect(mockRpc).toHaveBeenCalledTimes(1);
+  });
+
   it('reads only my_gym_card_v1, for the gym in the route', async () => {
     await show();
     expect(mockRpc).toHaveBeenCalledTimes(1);
@@ -177,7 +213,7 @@ describe('the member’s gym card', () => {
     });
   });
 
-  it('has no check-in (G19), no staff action, no trainer, body-sharing or diet control', async () => {
+  it('has no staff action, no trainer, body-sharing or diet control', async () => {
     await show();
     const all = JSON.stringify(screen.toJSON());
     expect(screen.queryAllByRole('switch')).toHaveLength(0);
@@ -245,5 +281,17 @@ describe('the member’s gym card', () => {
   it.each(schemes)('renders in %s at 200% text', async (scheme) => {
     await show(scheme, 2);
     expect(screen.getByText(t('cardPermissions'))).toBeOnTheScreen();
+  });
+});
+
+describe('the card’s way to challenges and referrals (G22.app)', () => {
+  it.each([
+    ['chlCardRow', '/gym/[gymId]/challenge'],
+    ['chlReferRow', '/gym/[gymId]/refer'],
+  ] as const)('opens %s without reading anything more', async (key, pathname) => {
+    await show();
+    fireEvent.press(screen.getByText(t(key)));
+    expect(mockPush).toHaveBeenCalledWith({ pathname, params: { gymId: GYM } });
+    expect(mockRpc.mock.calls.map(([name]) => name)).toEqual(['my_gym_card_v1']);
   });
 });

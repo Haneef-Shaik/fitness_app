@@ -50,12 +50,12 @@
       "at": "2026-10-25T14:35:15.136Z"
     },
     "AI-1": {
-      "status": "not started",
-      "who": "S6",
-      "ref": "",
-      "note": "25 Oct reconciliation: the rebuild has no AI gateway yet; the v1 config.py note no longer applies.",
-      "by": "session:S6",
-      "at": "2026-10-25T14:35:15.199Z"
+      "status": "in review",
+      "who": "integrator",
+      "ref": "5fc5673d",
+      "note": "verifier passed attempt 1; merges after PL-11",
+      "by": "session:integrator",
+      "at": "2026-12-23T07:55:53.710Z"
     },
     "AR-1": {
       "status": "done",
@@ -546,28 +546,116 @@
       "at": "2026-12-21T02:10:13.526Z"
     },
     "G20.api": {
-      "status": "in review",
-      "who": "implementer",
-      "ref": "plan/g20-api@dd4f654e",
+      "status": "done",
+      "who": "integrator",
+      "ref": "d1626130",
       "note": "attempt 1 handed back, 3/3 boxes, not yet verified (owner asked to stop after running agents finish)",
-      "by": "session:implementer",
-      "at": "2026-12-21T04:38:59.616Z"
+      "by": "session:integrator",
+      "at": "2026-12-22T19:57:59.930Z"
     },
     "G21.api": {
-      "status": "in review",
-      "who": "implementer",
-      "ref": "plan/g21-api@422ebee9",
-      "note": "attempt 1 handed back, 3/3 boxes, not yet verified (owner asked to stop after running agents finish)",
-      "by": "session:implementer",
-      "at": "2026-12-21T03:51:33.541Z"
+      "status": "done",
+      "who": "integrator",
+      "ref": "a983eb76",
+      "note": "attempt 2 handed back, 3/3 boxes, ready for verification",
+      "by": "session:integrator",
+      "at": "2026-12-23T03:31:50.295Z"
     },
     "G19.app": {
-      "status": "in review",
+      "status": "done",
+      "who": "integrator",
+      "ref": "6988575f",
+      "note": "attempt 2 handed back; cold-start box moved to G19.cold (OD23-G19CS), boxes left 2/2",
+      "by": "session:integrator",
+      "at": "2026-12-23T05:27:29.247Z"
+    },
+    "G22.api": {
+      "status": "done",
+      "who": "integrator",
+      "ref": "6ecf6bfb",
+      "note": "attempt 1 handed back, 2/2 boxes, ready for verification",
+      "by": "session:integrator",
+      "at": "2026-12-23T06:00:56.093Z"
+    },
+    "G20.app": {
+      "status": "done",
+      "who": "integrator",
+      "ref": "794d44f9",
+      "note": "attempt 1 handed back, 2/2 boxes, ready for verification",
+      "by": "session:integrator",
+      "at": "2026-12-22T20:43:55.387Z"
+    },
+    "G13": {
+      "status": "on hold",
+      "who": "orchestrator",
+      "ref": "",
+      "note": "superseded: owner removed phone sign-in 21 Dec (OD23-PH)",
+      "by": "session:orchestrator",
+      "at": "2026-12-22T20:07:02.277Z"
+    },
+    "PL-6": {
+      "status": "done",
+      "who": "integrator",
+      "ref": "2d0d414a",
+      "note": "attempt 1 handed back, 2/2 boxes, ready for verification",
+      "by": "session:integrator",
+      "at": "2026-12-23T03:51:13.603Z"
+    },
+    "G21.app": {
+      "status": "done",
+      "who": "integrator",
+      "ref": "ebae9aeb",
+      "note": "attempt 2: box 3 frame and capture pairs",
+      "by": "session:integrator",
+      "at": "2026-12-23T08:16:52.354Z"
+    },
+    "G18.join": {
+      "status": "done",
+      "who": "integrator",
+      "ref": "581a9a38",
+      "note": "claimed 23 Dec, attempt 1",
+      "by": "session:integrator",
+      "at": "2026-12-23T07:40:55.681Z"
+    },
+    "G22.app": {
+      "status": "done",
+      "who": "integrator",
+      "ref": "00264200",
+      "note": "claimed 23 Dec, attempt 1",
+      "by": "session:integrator",
+      "at": "2026-12-23T06:54:54.540Z"
+    },
+    "PL-11": {
+      "status": "claimed",
       "who": "implementer",
-      "ref": "plan/g19-app-visits@23f129cd",
-      "note": "attempt 1 handed back: boxes 1 and 3 met, box 2 (cold start p95 under 3.5 s) MISSED: measured 8.07 s harness / 6.13 s phone clock reference, 5.83 / 4.00 direct; restated budget proposed in handoff; not yet verified (owner asked to stop after running agents finish)",
+      "ref": "plan/pl-11",
+      "note": "claimed 23 Dec, attempt 1",
       "by": "session:implementer",
-      "at": "2026-12-21T05:09:10.119Z"
+      "at": "2026-12-23T06:12:02.831Z"
+    },
+    "AP-3": {
+      "status": "claimed",
+      "who": "implementer",
+      "ref": "plan/ap-3-progression-engine",
+      "note": "claimed 23 Dec",
+      "by": "session:implementer",
+      "at": "2026-12-23T07:55:53.756Z"
+    },
+    "G19.cold": {
+      "status": "claimed",
+      "who": "implementer",
+      "ref": "plan/g19-cold",
+      "note": "claimed 23 Dec, attempt 1",
+      "by": "session:implementer",
+      "at": "2026-12-23T07:55:53.806Z"
+    },
+    "G21.frames": {
+      "status": "on hold",
+      "who": "integrator",
+      "ref": "",
+      "note": "OD23-G21FR: the Figma Starter plan's monthly tool-call quota refuses every read and use_figma call (tried 23 Dec); upgrading costs money, so it waits for the quota to reset or the owner to export the frames",
+      "by": "session:integrator",
+      "at": "2026-12-23T07:55:53.854Z"
     }
   }
 }

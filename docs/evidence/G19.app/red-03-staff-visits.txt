@@ -1,0 +1,8 @@
+FAIL src/features/gym/__tests__/gym-visits-screen.test.tsx
+PASS src/features/gym/visits/__tests__/visit-file.test.ts
+PASS src/data/__tests__/gym-sync-loop.test.ts
+PASS src/features/gym/visits/__tests__/mark-visit.test.ts
+PASS src/features/gym/visits/__tests__/visit-standing.test.ts
+FAIL src/features/gym/visits/__tests__/mark-visit-screen.test.tsx
+    Cannot find module '../MarkVisitScreen' from 'src/features/gym/visits/__tests__/mark-visit-screen.test.tsx'
+Tests:       23 failed, 45 passed, 68 total

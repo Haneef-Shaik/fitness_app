@@ -1,0 +1,7 @@
+  ✕ owner unlinks a linked member after confirming, with the row revision (101 ms)
+  ✕ manager unlinks a linked member after confirming, with the row revision (8 ms)
+  ✓ the front desk is not offered it (7 ms)
+  ✓ an unlinked member has nothing to unlink (5 ms)
+  ✕ a refused unlink says why (6 ms)
+Test Suites: 1 failed, 1 total
+Tests:       3 failed, 2 passed, 5 total

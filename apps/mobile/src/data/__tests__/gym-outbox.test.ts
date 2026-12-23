@@ -129,3 +129,15 @@ test('a refusal while the account changed is not recorded against the operation'
   await syncGymOutbox(store);
   expect(gymOperations(store)[0]).toMatchObject({ status: 'pending', error: null });
 });
+
+test('a staff write from the roster is refused at the queue when no downloaded roster of this account and gym is held (a stale cache cannot grant a write)', async () => {
+  const { store } = fixture();
+  await expect(
+    queueGymCommand(store, gym, 'visit.record', { memberId: gym }, mutation, {
+      source: 'roster',
+      userId: profile.id,
+    }),
+  ).rejects.toThrow();
+  expect(gymOperations(store)).toEqual([]);
+  expect(gymCommand).not.toHaveBeenCalled();
+});

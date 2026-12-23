@@ -1,0 +1,135 @@
+{
+  "startedAt": "2026-12-21T03:38:32.532Z",
+  "finishedAt": "2026-12-21T03:54:15.342Z",
+  "device": {
+    "kind": "phone",
+    "model": "CPH2381",
+    "brand": "OnePlus",
+    "android": "14",
+    "sdk": 34,
+    "abi": "arm64-v8a",
+    "ramGb": 5.3
+  },
+  "build": {
+    "bytes": 67913117,
+    "sha256": "3713442ea46f566ff534add851fc9b8cf8cf3bb3c9b09aead0abb4e0ac28e726",
+    "commit": "7e227dc30d5a9cae0cd24181f03149e617b5e08d",
+    "dirty": false,
+    "abi": "arm64-v8a",
+    "applicationId": "com.fitlog.app.journeys",
+    "variant": "release",
+    "apiUrl": "http://127.0.0.1:65131",
+    "fontScale": null,
+    "startupTrace": true,
+    "gymPilot": true,
+    "checkinProbe": true
+  },
+  "network": {
+    "name": "reference",
+    "downKbps": 1024,
+    "upKbps": 256,
+    "rttMs": 300
+  },
+  "broken": null,
+  "exitCode": 1,
+  "journeys": [
+    {
+      "id": "G19A",
+      "title": "AC08 A member checks in with the poster and the gym holds one unverified self check-in",
+      "flows": [
+        {
+          "flow": "g18-1-phone-sign-in.yaml",
+          "status": 0,
+          "ms": 119473
+        },
+        {
+          "flow": "g18-2-join.yaml",
+          "status": 0,
+          "ms": 44054
+        },
+        {
+          "flow": "g19-1-card.yaml",
+          "status": 0,
+          "ms": 10541
+        },
+        {
+          "flow": "g19-2-checkin.yaml",
+          "status": 0,
+          "ms": 60393
+        }
+      ],
+      "ms": 242253,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "G19B",
+      "title": "AC13 A check-in made offline waits on the phone, is delivered later with the time of the scan, and counts once",
+      "flows": [
+        {
+          "flow": "g18-1-phone-sign-in.yaml",
+          "status": 0,
+          "ms": 140223
+        },
+        {
+          "flow": "g18-2-join.yaml",
+          "status": 0,
+          "ms": 56903
+        },
+        {
+          "flow": "g19-1-card.yaml",
+          "status": 0,
+          "ms": 11048
+        },
+        {
+          "flow": "g19-2-checkin.yaml",
+          "status": 0,
+          "ms": 39941
+        },
+        {
+          "flow": "g19-3-card-after.yaml",
+          "status": 0,
+          "ms": 12992
+        }
+      ],
+      "ms": 296098,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "G19T",
+      "title": "NF-03 and NF-04: scan to durable result and the cold start to the cached gym card, on the phone",
+      "flows": [
+        {
+          "flow": "g18-1-phone-sign-in.yaml",
+          "status": 0,
+          "ms": 135876
+        },
+        {
+          "flow": "g18-2-join.yaml",
+          "status": 0,
+          "ms": 54096
+        },
+        {
+          "flow": "g19-1-card.yaml",
+          "status": 0,
+          "ms": 10887
+        }
+      ],
+      "ms": 397042,
+      "problems": [
+        "g19-timing: The reference shows nothing in its check-in: it is not a drawn screen",
+        "g19-timing: 3 check-in run(s) gave no timing",
+        "g19-timing: only 5 sample(s): at least 30 are evidence"
+      ],
+      "passed": false
+    }
+  ],
+  "passed": [
+    "G19A",
+    "G19B"
+  ],
+  "failed": [
+    "G19T"
+  ]
+}

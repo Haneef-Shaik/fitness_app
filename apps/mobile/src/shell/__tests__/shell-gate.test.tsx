@@ -278,3 +278,25 @@ describe('linkFor', () => {
     expect(linkFor('/gym/x/member', ['a', 'b'])).toBe('/gym/x/member?memberId=a&memberId=b');
   });
 });
+
+// G19.app: offline, the gate reads the links kept on this phone, for a member's own routes only.
+describe('ShellScreenGate on the links kept on this phone', () => {
+  const kept = () =>
+    shell({ gyms: { status: 'unavailable' }, cachedLinked: new Map([[GYM, MEMBER]]) });
+
+  it('opens the gym card while the access is unreadable', async () => {
+    mockShell = kept();
+    mockPathname = `/gym/${GYM}/card`;
+    await renderGate();
+    expect(screen.getByTestId('content')).toBeOnTheScreen();
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('does not open a staff route', async () => {
+    mockShell = kept();
+    mockPathname = `/gym/${GYM}/members`;
+    await renderGate();
+    expect(screen.queryByTestId('content')).toBeNull();
+    expect(mockReplace).toHaveBeenCalled();
+  });
+});

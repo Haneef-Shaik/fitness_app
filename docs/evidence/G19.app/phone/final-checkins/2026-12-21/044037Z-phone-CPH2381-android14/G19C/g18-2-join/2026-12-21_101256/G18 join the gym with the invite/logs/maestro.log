@@ -1,0 +1,120 @@
+10:13:03.168 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Define variables RUNNING
+10:13:03.170 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Define variables COMPLETED
+10:13:03.170 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+10:13:03.423 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+10:13:03.423 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run common/g18-enter-code.yaml RUNNING
+10:13:03.429 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+10:13:03.431 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+10:13:03.431 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Scrolling DOWN until "${T_HAVE_INVITE}" is visible with speed 40, visibility percentage 50%, timeout 60000 ms, with centering disabled RUNNING
+10:13:03.669 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Scrolling try count: 0, DeviceWidth: 1080, DeviceWidth: 2412
+10:13:03.670 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Element bounds: Bounds(x=356, y=1682, width=368, height=60)
+10:13:03.670 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Visibility Percent: 1.0
+10:13:03.674 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Command centerElement: ScrollUntilVisibleCommand(selector=ElementSelector(textRegex=I have a gym invite, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), direction=DOWN, scrollDuration=601, visibilityPercentage=50, timeout=60000, waitToSettleTimeoutMs=null, centerElement=false, originalSpeedValue=40, label=null, optional=false).centerElement
+10:13:03.675 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: visibilityPercentageNormalized: 0.0
+10:13:03.675 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Scrolling DOWN until "${T_HAVE_INVITE}" is visible with speed 40, visibility percentage 50%, timeout 60000 ms, with centering disabled COMPLETED
+10:13:03.675 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "${T_HAVE_INVITE}" RUNNING
+10:13:03.987 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=I have a gym invite, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[356,1682][724,1742], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.TextView, important-for-accessibility=true, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=356, y=1682, width=368, height=60))
+10:13:04.988 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+10:13:04.992 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (540, 1712) using hierarchy based logic for wait
+10:13:06.080 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+10:13:06.080 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "${T_HAVE_INVITE}" COMPLETED
+10:13:06.081 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "${T_JOIN_TITLE}" is visible RUNNING
+10:13:06.201 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "${T_JOIN_TITLE}" is visible COMPLETED
+10:13:06.202 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot g18-a13a-code RUNNING
+10:13:06.203 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+10:13:06.204 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+10:13:06.636 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot g18-a13a-code COMPLETED
+10:13:06.636 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "${T_INVITE_LABEL}" RUNNING
+10:13:06.781 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=, accessibilityText=Invite code, hintText=ABCD-EFGH-JKLM, ignoreBoundsFiltering=false, resource-id=, clickable=true, bounds=[48,638][1032,812], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.EditText, important-for-accessibility=true, error=}, children=[], clickable=true, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=48, y=638, width=984, height=174))
+10:13:07.710 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+10:13:07.711 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (540, 725) using hierarchy based logic for wait
+10:13:10.324 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+10:13:10.325 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "${T_INVITE_LABEL}" COMPLETED
+10:13:10.325 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Wait for animation to end within 1500 ms RUNNING
+10:13:10.327 [ INFO] maestro.Maestro.waitForAnimationToEnd$lambda$53: Waiting for animation to end with timeout 1500
+10:13:10.328 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+10:13:10.328 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+10:13:10.661 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+10:13:10.661 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+10:13:11.384 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Wait for animation to end within 1500 ms COMPLETED
+10:13:11.384 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Erase text RUNNING
+10:13:11.384 [ INFO] maestro.Maestro.eraseText$lambda$52: Erasing 50 characters
+10:13:14.216 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Erase text COMPLETED
+10:13:14.216 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Input text ${INVITE_CODE} RUNNING
+10:13:14.223 [ INFO] maestro.Maestro.inputText: Inputting text: <invite_code>
+10:13:18.338 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Input text ${INVITE_CODE} COMPLETED
+10:13:18.339 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Wait for animation to end within 1000 ms RUNNING
+10:13:18.340 [ INFO] maestro.Maestro.waitForAnimationToEnd$lambda$53: Waiting for animation to end with timeout 1000
+10:13:18.340 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+10:13:18.340 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+10:13:18.661 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+10:13:18.661 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+10:13:19.194 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+10:13:19.195 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+10:13:19.529 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+10:13:19.529 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+10:13:20.045 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Wait for animation to end within 1000 ms COMPLETED
+10:13:20.045 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Hide Keyboard RUNNING
+10:13:20.046 [ INFO] maestro.Maestro.hideKeyboard$lambda$12: Hiding Keyboard
+10:13:21.348 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Hide Keyboard COMPLETED
+10:13:21.348 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Scrolling DOWN until "${T_CONTINUE}" is visible with speed 40, visibility percentage 50%, timeout 60000 ms, with centering disabled RUNNING
+10:13:21.583 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Scrolling try count: 0, DeviceWidth: 1080, DeviceWidth: 2412
+10:13:21.583 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Element bounds: Bounds(x=448, y=1058, width=184, height=60)
+10:13:21.583 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Visibility Percent: 1.0
+10:13:21.583 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Command centerElement: ScrollUntilVisibleCommand(selector=ElementSelector(textRegex=Continue, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), direction=DOWN, scrollDuration=601, visibilityPercentage=50, timeout=60000, waitToSettleTimeoutMs=null, centerElement=false, originalSpeedValue=40, label=null, optional=false).centerElement
+10:13:21.583 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: visibilityPercentageNormalized: 0.0
+10:13:21.583 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Scrolling DOWN until "${T_CONTINUE}" is visible with speed 40, visibility percentage 50%, timeout 60000 ms, with centering disabled COMPLETED
+10:13:21.584 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "${T_CONTINUE}" RUNNING
+10:13:21.784 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=Continue, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[448,1058][632,1118], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.TextView, important-for-accessibility=true, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=448, y=1058, width=184, height=60))
+10:13:22.845 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+10:13:22.847 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (540, 1088) using hierarchy based logic for wait
+10:13:24.959 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+10:13:24.959 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "${T_CONTINUE}" COMPLETED
+10:13:24.960 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run common/g18-enter-code.yaml COMPLETED
+10:13:24.960 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "${T_PREVIEW_TITLE}" is visible RUNNING
+10:13:25.147 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "${T_PREVIEW_TITLE}" is visible COMPLETED
+10:13:25.148 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Wait for animation to end within 2000 ms RUNNING
+10:13:25.148 [ INFO] maestro.Maestro.waitForAnimationToEnd$lambda$53: Waiting for animation to end with timeout 2000
+10:13:25.149 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+10:13:25.149 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+10:13:25.486 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+10:13:25.486 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+10:13:25.940 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Wait for animation to end within 2000 ms COMPLETED
+10:13:25.940 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot g18-a13b-preview RUNNING
+10:13:25.940 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+10:13:25.940 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+10:13:26.242 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot g18-a13b-preview COMPLETED
+10:13:26.243 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Scrolling DOWN until "${T_CONFIRM}" is visible with speed 40, visibility percentage 50%, timeout 60000 ms, with centering disabled RUNNING
+10:13:43.401 [ WARN] maestro.orchestra.Orchestra.scrollUntilVisible: Error: maestro.MaestroException$ElementNotFound: Element not found: Text matching regex: Join Disposable tenancy fixture
+10:13:43.421 [ INFO] maestro.Maestro.swipeFromCenter: Swiping UP from center
+10:13:44.943 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Scrolling try count: 0, DeviceWidth: 1080, DeviceWidth: 2412
+10:13:44.943 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Element bounds: Bounds(x=225, y=1866, width=630, height=60)
+10:13:44.943 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Visibility Percent: 1.0
+10:13:44.943 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Command centerElement: ScrollUntilVisibleCommand(selector=ElementSelector(textRegex=Join Disposable tenancy fixture, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), direction=DOWN, scrollDuration=601, visibilityPercentage=50, timeout=60000, waitToSettleTimeoutMs=null, centerElement=false, originalSpeedValue=40, label=null, optional=false).centerElement
+10:13:44.943 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: visibilityPercentageNormalized: 0.0
+10:13:44.944 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Scrolling DOWN until "${T_CONFIRM}" is visible with speed 40, visibility percentage 50%, timeout 60000 ms, with centering disabled COMPLETED
+10:13:44.944 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "${T_CONFIRM}" RUNNING
+10:13:45.161 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=Join Disposable tenancy fixture, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[225,1866][855,1926], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.TextView, important-for-accessibility=true, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=225, y=1866, width=630, height=60))
+10:13:46.145 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+10:13:46.146 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (540, 1896) using hierarchy based logic for wait
+10:13:47.652 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+10:13:47.652 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "${T_CONFIRM}" COMPLETED
+10:13:47.652 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "${T_DONE_TITLE}" is visible RUNNING
+10:13:47.839 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "${T_DONE_TITLE}" is visible COMPLETED
+10:13:47.839 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot g18-done RUNNING
+10:13:47.840 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+10:13:47.840 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+10:13:48.148 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot g18-done COMPLETED
+10:13:48.149 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Scrolling DOWN until "${T_OPEN_CARD}" is visible with speed 40, visibility percentage 50%, timeout 60000 ms, with centering disabled RUNNING
+10:13:48.351 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Scrolling try count: 0, DeviceWidth: 1080, DeviceWidth: 2412
+10:13:48.351 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Element bounds: Bounds(x=350, y=1172, width=379, height=60)
+10:13:48.351 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Visibility Percent: 1.0
+10:13:48.351 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Command centerElement: ScrollUntilVisibleCommand(selector=ElementSelector(textRegex=Open my gym card, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), direction=DOWN, scrollDuration=601, visibilityPercentage=50, timeout=60000, waitToSettleTimeoutMs=null, centerElement=false, originalSpeedValue=40, label=null, optional=false).centerElement
+10:13:48.351 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: visibilityPercentageNormalized: 0.0
+10:13:48.351 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Scrolling DOWN until "${T_OPEN_CARD}" is visible with speed 40, visibility percentage 50%, timeout 60000 ms, with centering disabled COMPLETED
+10:13:48.351 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "${T_OPEN_CARD}" RUNNING
+10:13:48.525 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=Open my gym card, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[350,1172][729,1232], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.TextView, important-for-accessibility=true, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=350, y=1172, width=379, height=60))
+10:13:58.191 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+10:13:58.192 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (539, 1202) using hierarchy based logic for wait
+10:13:59.101 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+10:13:59.102 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "${T_OPEN_CARD}" COMPLETED

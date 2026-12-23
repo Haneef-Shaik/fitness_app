@@ -23,6 +23,11 @@ export interface AccessContext {
   /** The workspace the member is in now: where a denied route returns to. */
   readonly current: Workspace;
   readonly gyms: Source<GymAccess>;
+  /**
+   * Gym links kept on this phone, offered while `gyms` is not ready (G19.app). Read for `gym-linked` routes only, which show a
+   * member their own record: a staff route never opens on anything kept.
+   */
+  readonly cachedLinked?: ReadonlyMap<string, string> | null | undefined;
   /** The purposes whose latest consent decision is `accepted`. */
   readonly consent: Source<ReadonlySet<ConsentPurpose>>;
   readonly entitlements: Source<ReadonlySet<Entitlement>>;
@@ -168,6 +173,12 @@ type TenantVerdict = 'pending' | 'denied' | 'ok';
 function tenantVerdict(match: Match, parsed: ParsedLink, ctx: AccessContext): TenantVerdict {
   const { scope } = match.rule;
   if (scope !== 'gym-staff' && scope !== 'gym-linked' && scope !== 'gym-either') return 'ok';
+  const keptLink =
+    scope === 'gym-linked' &&
+    ctx.gyms.status !== 'ready' &&
+    match.gymId !== null &&
+    ctx.cachedLinked?.has(match.gymId) === true;
+  if (keptLink) return 'ok';
   if (ctx.gyms.status === 'loading') return 'pending';
   if (ctx.gyms.status === 'unavailable' || match.gymId === null) return 'denied';
   const { roles, linked } = ctx.gyms.value;

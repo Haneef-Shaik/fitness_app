@@ -510,6 +510,14 @@ export async function suite({ h, check, target, options }) {
             ['gym_visits_v1', { p_gym: gymA }],
             ['gym_my_visits_v1', { p_gym: gymA }],
             ['gym_visit_import_preview_v1', { p_gym: gymA, p_device: 'stub', p_rows: [] }],
+            // G21.api
+            ['gym_programme_templates_v1', { p_gym: gymA }],
+            ['gym_programme_template_v1', { p_gym: gymA, p_template: randomUUID() }],
+            ['gym_offers_v1', { p_gym: gymA }],
+            [
+              'gym_offer_preview_staff_v1',
+              { p_gym: gymA, p_member: randomUUID(), p_template: randomUUID(), p_version: 1 },
+            ],
           ];
           for (const [name, args] of reads) {
             const out = await h.rpc(name, args, user.token);
@@ -673,6 +681,29 @@ export async function suite({ h, check, target, options }) {
         'gym_visits_v1',
         'gym_my_visits_v1',
         'gym_visit_import_preview_v1',
+        // G20.api: the retention routes and the two service-role sweeps also refuse a caller with no session.
+        'gym_alert_command_v1',
+        'gym_alert_precision_v1',
+        'gym_calls_v1',
+        'gym_coverage_v1',
+        'gym_renewal_reminders_v1',
+        'gym_alert_sweep_v1',
+        'gym_renewal_sweep_v1',
+        // G21.api: the offer routes also refuse a caller with no session.
+        'gym_programme_command_v1',
+        'gym_programme_templates_v1',
+        'gym_programme_template_v1',
+        'gym_offers_v1',
+        'gym_offer_preview_staff_v1',
+        // G22.api: the challenge, streak and referral routes also refuse a caller with no session.
+        'gym_challenge_command_v1',
+        'gym_challenge_member_v1',
+        'gym_challenge_standings_v1',
+        'gym_challenges_v1',
+        'gym_my_referrals_v1',
+        'gym_my_streak_v1',
+        'gym_referral_command_v1',
+        'gym_referrals_v1',
       ];
       for (const name of names) {
         const out = await h.rpc(name, rpcArgs(name));
@@ -957,10 +988,52 @@ export async function suite({ h, check, target, options }) {
         const functions = db.psql([
           '-At',
           '-c',
-          "select n.nspname||'.'||p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','private') and p.proname ~ '^(gym_|freeze_|job_|assert_gym|guard_gym)' and p.prosrc ~* 'public\\.(body_entries|goals|workout_sessions|performed_sets|workout_revisions|meal_items|nutrition_targets|schedule_occurrences|programme_schedules|programmes|mutation_outcomes|foods|exercises|consent_events)\\y'",
+          "select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','private') and p.proname ~ '^(gym_|freeze_|job_|assert_gym|guard_gym)' and p.prosrc ~* 'public\\.(body_entries|goals|workout_sessions|performed_sets|workout_revisions|meal_items|nutrition_targets|schedule_occurrences|programme_schedules|programmes|mutation_outcomes|foods|exercises|consent_events)\\y'",
         ]);
         assert.equal(functions.status, 0, psqlFailure(functions));
-        assert.equal(functions.stdout.trim(), '', 'a gym function reads a personal table');
+        // G21.api: two functions are named in the allow-list, each for a reason that verify-gym-offer-privacy.mjs and its mutation
+        // checks pin down. gym_template_rx reads only catalogue exercises (owner_id is null), never a member's rows; gym_offer_accept
+        // is the MEMBER's own acceptance, writing the one private copy into that member's own programmes, and no staff route reaches it.
+        // Pinned by full signature: another function of the same name (an overload) is not exempt.
+        const G21_ALLOWED = new Set([
+          'private.gym_template_rx(jsonb)',
+          'private.gym_offer_accept(uuid)',
+        ]);
+        const unexpected = functions.stdout
+          .split('\n')
+          .map((line) => line.trim())
+          .filter((line) => line && !G21_ALLOWED.has(line));
+        assert.deepEqual(unexpected, [], 'a gym function reads a personal table');
+        // The exemption is per table as well as per name: each may touch its one table, and none of the others.
+        const PERSONAL = [
+          'body_entries',
+          'goals',
+          'workout_sessions',
+          'performed_sets',
+          'workout_revisions',
+          'meal_items',
+          'nutrition_targets',
+          'schedule_occurrences',
+          'programme_schedules',
+          'programmes',
+          'mutation_outcomes',
+          'foods',
+          'exercises',
+          'consent_events',
+        ];
+        for (const [fn, own] of [
+          ['gym_template_rx', 'exercises'],
+          ['gym_offer_accept', 'programmes'],
+        ]) {
+          const others = PERSONAL.filter((table) => table !== own).join('|');
+          const probe = db.psql([
+            '-At',
+            '-c',
+            `select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='private' and p.proname='${fn}' and p.prosrc ~* 'public\\.(${others})\\y'`,
+          ]);
+          assert.equal(probe.status, 0, psqlFailure(probe));
+          assert.equal(probe.stdout.trim(), '0', `${fn} reads a personal table other than ${own}`);
+        }
         const profiles = db.psql([
           '-At',
           '-c',
@@ -969,7 +1042,15 @@ export async function suite({ h, check, target, options }) {
         assert.equal(profiles.status, 0, psqlFailure(profiles));
         assert.deepEqual(
           profiles.stdout.trim().split('\n'),
-          ['gym_invite_claim', 'gym_role_of', 'gym_staff_list'],
+          [
+            'gym_invite_claim',
+            'gym_join_account_ok',
+            'gym_join_request',
+            'gym_role_of',
+            'gym_staff_list',
+          ],
+          // G18.join: gym_join_request reads only the caller's own birth date and time zone (the same adult check). gym_join_account_ok is
+          // called by the confirmation and returns one boolean (active, adult, confirmed) about the requester: no name, date or other field leaves it.
           // gym_invite_claim runs as the claiming member and reads only that caller's own date of birth and time zone (the adult check, AC23); no staff-callable route reaches it.
           "only the staff list (display names), the worker role check (account status) and the member's own claim (their own birth date, for the adult check) read profiles",
         );
@@ -1055,6 +1136,9 @@ export async function suite({ h, check, target, options }) {
           'gym_staff_list_v1',
           'gym_invite_command_v1',
           'gym_invite_preview_staff_v1',
+          // G18.join: per-role, tenant and privacy checks are in verify-gym-join.mjs.
+          'gym_join_requests_v1',
+          'gym_join_command_v1',
           'gym_invites_v1',
           'gym_messages_v1',
           // G19.api: covered by their own per-role, tenant and privacy checks in verify-gym-visits.mjs and verify-gym-visit-history.mjs.
@@ -1064,6 +1148,31 @@ export async function suite({ h, check, target, options }) {
           'gym_visits_v1',
           'gym_my_visits_v1',
           'gym_visit_import_preview_v1',
+          // G20.api: covered by their own per-role, tenant and privacy checks in verify-gym-retention.mjs, verify-gym-renewals.mjs and verify-gym-retention-privacy.mjs.
+          'gym_alert_command_v1',
+          'gym_alert_precision_v1',
+          'gym_alert_sweep_v1',
+          'gym_calls_v1',
+          'gym_coverage_v1',
+          'gym_renewal_reminders_v1',
+          'gym_renewal_sweep_v1',
+          // G21.api: covered by their own per-role, tenant and privacy checks in verify-gym-offers.mjs and verify-gym-offer-privacy.mjs.
+          'gym_programme_command_v1',
+          'gym_programme_templates_v1',
+          'gym_programme_template_v1',
+          'gym_offers_v1',
+          'gym_offer_preview_staff_v1',
+          'gym_offer_accept_v1',
+          'gym_offer_decline_v1',
+          // G22.api: covered by their own per-role, tenant and privacy checks in verify-gym-challenges.mjs, verify-gym-streaks.mjs, verify-gym-referrals.mjs and verify-gym-challenge-privacy.mjs.
+          'gym_challenge_command_v1',
+          'gym_challenge_member_v1',
+          'gym_challenge_standings_v1',
+          'gym_challenges_v1',
+          'gym_my_referrals_v1',
+          'gym_my_streak_v1',
+          'gym_referral_command_v1',
+          'gym_referrals_v1',
         ];
         assert.deepEqual(
           functions.stdout.trim().split('\n').sort(),

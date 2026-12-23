@@ -14,6 +14,9 @@ const REPLAY_API = `tcp:${new URL(JOURNEY_API_URL).port}`;
 const APK_PATH = /^[A-Za-z0-9._/+-]+\.apk$/;
 /** The one link the suite may open: the app's auth callback with a code (the reset flow), nothing after it. */
 const CALLBACK_LINK = /^fitlog:\/\/\/?auth\/callback\?code=[A-Za-z0-9_-]{8,128}$/;
+/** G19.app: the gym card link a timing run opens, and the poster text the probe build's test field is given (`FLP1.<gym>.<version>.<32 hex>`). */
+const GYM_CARD_LINK = /^fitlog:\/\/gym\/[0-9a-f-]{36}\/card$/;
+const POSTER_TEXT = /^FLP1\.[A-Za-z0-9-]{1,64}\.\d{1,6}\.[0-9a-f]{32}$/;
 const PROPERTY = /^ro\.[a-z0-9._]+$/;
 
 /**
@@ -65,6 +68,48 @@ const ALLOWED = [
     a[2] === 'tap' &&
     /^\d{1,4}$/.test(a[3]) &&
     /^\d{1,4}$/.test(a[4]),
+  // G19.app: a timed cold start that opens the member's gym card by its link, in the suite app only (`am start -W` prints TotalTime).
+  (a) =>
+    a.length === 10 &&
+    a[0] === 'shell' &&
+    a[1] === 'am' &&
+    a[2] === 'start' &&
+    a[3] === '-W' &&
+    a[4] === '-a' &&
+    a[5] === 'android.intent.action.VIEW' &&
+    a[6] === '-d' &&
+    GYM_CARD_LINK.test(a[7]) &&
+    a[8] === '-n' &&
+    a[9] === `${APP_ID}/com.fitlog.app.MainActivity`,
+  // G19.app: the poster text typed into the probe build's test field, and Back (key 4) to close the keyboard; nothing else of `input`.
+  (a) =>
+    a.length === 4 &&
+    a[0] === 'shell' &&
+    a[1] === 'input' &&
+    a[2] === 'text' &&
+    POSTER_TEXT.test(a[3]),
+  (a) =>
+    a.length === 4 && a[0] === 'shell' && a[1] === 'input' && a[2] === 'keyevent' && a[3] === '4',
+  // G19.app: the app's own log lines (FLCHECKIN stages), read and never cleared: the tag is the JavaScript console of React Native.
+  // `*:S` silences every other tag: the shared phone's other apps are not read.
+  (a) =>
+    a.length === 6 &&
+    a[0] === 'logcat' &&
+    a[1] === '-d' &&
+    a[2] === '-v' &&
+    a[3] === 'epoch' &&
+    a[4] === 'ReactNativeJS:I' &&
+    a[5] === '*:S',
+  // G19.app: the same read with the activity manager's launch lines, to date each cold start on the phone's own clock (QA-3.cold's method).
+  (a) =>
+    a.length === 7 &&
+    a[0] === 'logcat' &&
+    a[1] === '-d' &&
+    a[2] === '-v' &&
+    a[3] === 'epoch' &&
+    a[4] === 'ActivityTaskManager:I' &&
+    a[5] === 'ReactNativeJS:I' &&
+    a[6] === '*:S',
   (a) =>
     a.length === 3 && a[0] === 'reverse' && a[1] === PORT && (a[2] === PORT || a[2] === REPLAY_API),
   (a) => a.length === 3 && a[0] === 'reverse' && a[1] === '--remove' && a[2] === PORT,
@@ -191,7 +236,11 @@ export function adbAsync(serial, args, { allowFailure = false, timeout = 180_000
       { encoding: 'utf8', timeout, maxBuffer: 32 * 1024 * 1024 },
       (error, stdout) => {
         if (error && !allowFailure)
-          reject(new Error(`adb ${args.slice(0, 3).join(' ')} failed (${error.message})`));
+          reject(
+            new Error(
+              `adb ${args.slice(0, 3).join(' ')} failed (${error.code ?? error.signal ?? 'error'})`,
+            ),
+          );
         else resolve(stdout ?? '');
       },
     );

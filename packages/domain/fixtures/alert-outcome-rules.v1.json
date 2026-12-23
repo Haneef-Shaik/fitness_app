@@ -1,0 +1,365 @@
+{
+  "comment": "G20.api: which combinations of a contact outcome (disposition), an absence verification and its evidence basis are allowed (PRD 15.2). Contact and verification are separate fields; contacted, renewed, wrong number, declined and no response never prove absence or attendance on their own. One file for the SQL function private.alert_outcome_rule and the TypeScript reference alertOutcomeRefusal. The refusal is the first rule broken, in this order: basis_without_verification, absence_needs_evidence, false_alarm_needs_evidence, no_member_confirmation, contradiction, plans_to_return_needs_confirmation.",
+  "dispositions": [
+    "not_contacted",
+    "contacted",
+    "already_attending",
+    "plans_to_return",
+    "renewed",
+    "wrong_number",
+    "declined",
+    "no_response"
+  ],
+  "verifications": [
+    "verified_absence",
+    "verified_false_alarm",
+    "unknown"
+  ],
+  "bases": [
+    "none",
+    "member_confirmed_absence",
+    "member_confirmed_attendance",
+    "complete_capture",
+    "verified_visit"
+  ],
+  "refusalOrder": [
+    "basis_without_verification",
+    "absence_needs_evidence",
+    "false_alarm_needs_evidence",
+    "no_member_confirmation",
+    "contradiction",
+    "plans_to_return_needs_confirmation"
+  ],
+  "cases": [
+    {
+      "name": "contacted, unknown, no basis: allowed",
+      "input": {
+        "disposition": "contacted",
+        "verification": "unknown",
+        "basis": "none"
+      },
+      "expect": {
+        "refusal": null
+      }
+    },
+    {
+      "name": "no response, unknown: allowed and proves nothing",
+      "input": {
+        "disposition": "no_response",
+        "verification": "unknown",
+        "basis": "none"
+      },
+      "expect": {
+        "refusal": null
+      }
+    },
+    {
+      "name": "wrong number, unknown: allowed",
+      "input": {
+        "disposition": "wrong_number",
+        "verification": "unknown",
+        "basis": "none"
+      },
+      "expect": {
+        "refusal": null
+      }
+    },
+    {
+      "name": "declined, unknown: allowed",
+      "input": {
+        "disposition": "declined",
+        "verification": "unknown",
+        "basis": "none"
+      },
+      "expect": {
+        "refusal": null
+      }
+    },
+    {
+      "name": "renewed, unknown: allowed",
+      "input": {
+        "disposition": "renewed",
+        "verification": "unknown",
+        "basis": "none"
+      },
+      "expect": {
+        "refusal": null
+      }
+    },
+    {
+      "name": "an unknown outcome carries no basis",
+      "input": {
+        "disposition": "contacted",
+        "verification": "unknown",
+        "basis": "member_confirmed_absence"
+      },
+      "expect": {
+        "refusal": "basis_without_verification"
+      }
+    },
+    {
+      "name": "an unknown outcome carries no server basis either",
+      "input": {
+        "disposition": "no_response",
+        "verification": "unknown",
+        "basis": "complete_capture"
+      },
+      "expect": {
+        "refusal": "basis_without_verification"
+      }
+    },
+    {
+      "name": "verified absence needs a basis",
+      "input": {
+        "disposition": "contacted",
+        "verification": "verified_absence",
+        "basis": "none"
+      },
+      "expect": {
+        "refusal": "absence_needs_evidence"
+      }
+    },
+    {
+      "name": "verified absence by the member's own confirmation",
+      "input": {
+        "disposition": "contacted",
+        "verification": "verified_absence",
+        "basis": "member_confirmed_absence"
+      },
+      "expect": {
+        "refusal": null
+      }
+    },
+    {
+      "name": "verified absence by complete capture, whatever the contact outcome",
+      "input": {
+        "disposition": "no_response",
+        "verification": "verified_absence",
+        "basis": "complete_capture"
+      },
+      "expect": {
+        "refusal": null
+      }
+    },
+    {
+      "name": "verified absence cannot rest on a visit",
+      "input": {
+        "disposition": "contacted",
+        "verification": "verified_absence",
+        "basis": "verified_visit"
+      },
+      "expect": {
+        "refusal": "absence_needs_evidence"
+      }
+    },
+    {
+      "name": "verified absence cannot rest on a confirmed attendance",
+      "input": {
+        "disposition": "contacted",
+        "verification": "verified_absence",
+        "basis": "member_confirmed_attendance"
+      },
+      "expect": {
+        "refusal": "absence_needs_evidence"
+      }
+    },
+    {
+      "name": "verified false alarm needs a basis",
+      "input": {
+        "disposition": "already_attending",
+        "verification": "verified_false_alarm",
+        "basis": "none"
+      },
+      "expect": {
+        "refusal": "false_alarm_needs_evidence"
+      }
+    },
+    {
+      "name": "verified false alarm by the member's own confirmation",
+      "input": {
+        "disposition": "already_attending",
+        "verification": "verified_false_alarm",
+        "basis": "member_confirmed_attendance"
+      },
+      "expect": {
+        "refusal": null
+      }
+    },
+    {
+      "name": "verified false alarm by a verified visit",
+      "input": {
+        "disposition": "contacted",
+        "verification": "verified_false_alarm",
+        "basis": "verified_visit"
+      },
+      "expect": {
+        "refusal": null
+      }
+    },
+    {
+      "name": "verified false alarm cannot rest on complete capture",
+      "input": {
+        "disposition": "contacted",
+        "verification": "verified_false_alarm",
+        "basis": "complete_capture"
+      },
+      "expect": {
+        "refusal": "false_alarm_needs_evidence"
+      }
+    },
+    {
+      "name": "a member who was never reached cannot have confirmed anything: no response",
+      "input": {
+        "disposition": "no_response",
+        "verification": "verified_absence",
+        "basis": "member_confirmed_absence"
+      },
+      "expect": {
+        "refusal": "no_member_confirmation"
+      }
+    },
+    {
+      "name": "a wrong number cannot carry a confirmation",
+      "input": {
+        "disposition": "wrong_number",
+        "verification": "verified_false_alarm",
+        "basis": "member_confirmed_attendance"
+      },
+      "expect": {
+        "refusal": "no_member_confirmation"
+      }
+    },
+    {
+      "name": "a declined call cannot carry a confirmation",
+      "input": {
+        "disposition": "declined",
+        "verification": "verified_absence",
+        "basis": "member_confirmed_absence"
+      },
+      "expect": {
+        "refusal": "no_member_confirmation"
+      }
+    },
+    {
+      "name": "a renewal is not a confirmation of attendance",
+      "input": {
+        "disposition": "renewed",
+        "verification": "verified_false_alarm",
+        "basis": "member_confirmed_attendance"
+      },
+      "expect": {
+        "refusal": "no_member_confirmation"
+      }
+    },
+    {
+      "name": "an alert not yet contacted carries no confirmation",
+      "input": {
+        "disposition": "not_contacted",
+        "verification": "verified_absence",
+        "basis": "member_confirmed_absence"
+      },
+      "expect": {
+        "refusal": "no_member_confirmation"
+      }
+    },
+    {
+      "name": "a verified visit is server evidence and may stand on a renewed outcome",
+      "input": {
+        "disposition": "renewed",
+        "verification": "verified_false_alarm",
+        "basis": "verified_visit"
+      },
+      "expect": {
+        "refusal": null
+      }
+    },
+    {
+      "name": "complete capture may stand on a not-contacted outcome (it is not resolved, so it does not count yet)",
+      "input": {
+        "disposition": "not_contacted",
+        "verification": "verified_absence",
+        "basis": "complete_capture"
+      },
+      "expect": {
+        "refusal": null
+      }
+    },
+    {
+      "name": "already attending cannot verify an absence",
+      "input": {
+        "disposition": "already_attending",
+        "verification": "verified_absence",
+        "basis": "member_confirmed_absence"
+      },
+      "expect": {
+        "refusal": "contradiction"
+      }
+    },
+    {
+      "name": "already attending cannot verify an absence by capture either",
+      "input": {
+        "disposition": "already_attending",
+        "verification": "verified_absence",
+        "basis": "complete_capture"
+      },
+      "expect": {
+        "refusal": "contradiction"
+      }
+    },
+    {
+      "name": "plans to return supports absence only with an explicit confirmation",
+      "input": {
+        "disposition": "plans_to_return",
+        "verification": "verified_absence",
+        "basis": "member_confirmed_absence"
+      },
+      "expect": {
+        "refusal": null
+      }
+    },
+    {
+      "name": "plans to return does not support absence by capture alone",
+      "input": {
+        "disposition": "plans_to_return",
+        "verification": "verified_absence",
+        "basis": "complete_capture"
+      },
+      "expect": {
+        "refusal": "plans_to_return_needs_confirmation"
+      }
+    },
+    {
+      "name": "plans to return, unknown: allowed",
+      "input": {
+        "disposition": "plans_to_return",
+        "verification": "unknown",
+        "basis": "none"
+      },
+      "expect": {
+        "refusal": null
+      }
+    },
+    {
+      "name": "plans to return contradicts a verified false alarm",
+      "input": {
+        "disposition": "plans_to_return",
+        "verification": "verified_false_alarm",
+        "basis": "member_confirmed_attendance"
+      },
+      "expect": {
+        "refusal": "contradiction"
+      }
+    },
+    {
+      "name": "plans to return contradicts a verified false alarm even on a visit",
+      "input": {
+        "disposition": "plans_to_return",
+        "verification": "verified_false_alarm",
+        "basis": "verified_visit"
+      },
+      "expect": {
+        "refusal": "contradiction"
+      }
+    }
+  ]
+}

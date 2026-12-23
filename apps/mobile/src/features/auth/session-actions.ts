@@ -2,6 +2,7 @@ import { openCache } from '@/data/cache';
 import { afterStoreClosed } from '@/data/store-closing';
 import { createEligibilityDrafts } from '@/data/onboarding';
 import { supabase } from '@/lib/supabase';
+import { releasePushDevice } from '@/features/settings/push-device';
 import { deviceStore } from './device-store';
 import { createFirstRun } from './first-run';
 
@@ -30,10 +31,15 @@ export async function deviceAdmits(userId: string): Promise<boolean> {
 
 /**
  * Signs out and forgets what this device kept for the account: the unfinished eligibility draft (it holds a date of
- * birth) and the first-run position. A failed sign-out still clears them, then reports the failure to the caller.
+ * birth), the first-run position and its push registration (before the session goes, so the server can still be told).
+ * A failed sign-out still clears them, then reports the failure to the caller.
  */
 export async function signOutAndForget(userId: string): Promise<void> {
-  await Promise.allSettled([eligibilityDrafts.clear(userId), firstRun.clear(userId)]);
+  await Promise.allSettled([
+    eligibilityDrafts.clear(userId),
+    firstRun.clear(userId),
+    releasePushDevice(),
+  ]);
   const result = await supabase?.auth.signOut();
   if (result?.error) throw result.error;
 }

@@ -7,8 +7,12 @@ import {
   unlinkGym,
   type MyGymCard,
 } from '@/data/gym-link-api';
+import { clearCachedCard } from '@/data/gym-card-cache';
+import { forgetLinkedGym } from '@/data/gym-linked-cache';
+import { useMember } from '@/data/MemberProvider';
 import { formatDate, t, tf, type CopyKey } from '@/lib/i18n';
 import { SwitchRow } from '@/features/settings/parts';
+import { linkedMemberId } from '@/shell/linked-member';
 import { useShell } from '@/shell/ShellProvider';
 import { ErrorState } from '@/states/ErrorState';
 import { NotFoundState } from '@/states/NotFoundState';
@@ -30,13 +34,15 @@ const FAILURE: Readonly<Record<ReturnType<typeof linkFailureKind>, CopyKey>> = {
  */
 export function GymPermissionsScreen() {
   const { gymId } = useLocalSearchParams<{ gymId: string }>();
-  const { gyms } = useShell();
+  const shell = useShell();
+  const { gyms } = shell;
   const router = useRouter();
   const id = gymId.toLowerCase();
-  const linked = gyms.status === 'ready' && gyms.value.linked.has(id);
-  const { card, failure, reload } = useMyGymCard(linked ? id : null);
+  const linked = linkedMemberId(shell, id) !== null;
+  const { store } = useMember();
+  const { card, failure, reload } = useMyGymCard(linked ? id : null, store, { drawKept: false });
 
-  if (gyms.status === 'loading') {
+  if (gyms.status === 'loading' && !linked) {
     return (
       <Screen>
         <Header title={t('permTitle')} back />
@@ -70,6 +76,7 @@ export function GymPermissionsScreen() {
 function Permissions({ card, gymId }: { card: MyGymCard; gymId: string }) {
   const router = useRouter();
   const { refresh } = useShell();
+  const { store } = useMember();
   const gym = card.gym.name;
   // What the server answered to a change made here; until then, what the card held.
   const [answered, setAnswered] = useState<boolean | null>(null);
@@ -102,6 +109,9 @@ function Permissions({ card, gymId }: { card: MyGymCard; gymId: string }) {
     setAsking(false);
     try {
       await unlinkGym(gymId);
+      // The kept copy of the card goes with the link (G19.app); a check-in still waiting is the gym's to refuse, not the phone's to hide.
+      await clearCachedCard(store, gymId).catch(() => undefined);
+      await forgetLinkedGym(store, gymId).catch(() => undefined);
       refresh();
       router.replace('/today');
     } catch (failure) {

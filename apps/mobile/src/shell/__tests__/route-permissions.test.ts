@@ -36,12 +36,15 @@ const STAFF_ROUTES = [
   'members',
   'money',
   'visits',
+  'mark-visit',
+  'device-visits',
   'more',
   'plans',
   'payment',
   'membership',
 ] as const;
-const FRONT_DESK_DENIED = ['plans', 'membership'];
+// G19.app: the device-file import is owner and manager only, as it is on the server.
+const FRONT_DESK_DENIED = ['plans', 'membership', 'device-visits'];
 
 describe('route permissions: owner and manager', () => {
   it.each(['owner', 'manager'])('%s reaches every staff route', (role) => {
@@ -143,6 +146,8 @@ describe('route table: every staff route is pinned to its action', () => {
     '/gym/[gymId]/members': 'member.edit',
     '/gym/[gymId]/money': 'receipt.view',
     '/gym/[gymId]/visits': 'visit.view',
+    '/gym/[gymId]/mark-visit': 'visit.mark',
+    '/gym/[gymId]/device-visits': 'visit.import',
     '/gym/[gymId]/plans': 'plan.manage',
     '/gym/[gymId]/member-edit': 'member.edit',
     '/gym/[gymId]/payment': 'payment.record',
@@ -155,10 +160,22 @@ describe('route table: every staff route is pinned to its action', () => {
     '/gym/[gymId]/export': 'export.all',
     '/gym/[gymId]/coverage': 'gym.settings',
     '/gym/[gymId]/requests': 'membership.approve',
+    // G18.join: confirming an account is owner and manager.
+    '/gym/[gymId]/join-requests': 'membership.approve',
     '/gym/[gymId]/request': 'membership.request',
     '/gym/[gymId]/renew': 'membership.renew',
     '/gym/[gymId]/correction': 'charge.reverse',
     '/gym/[gymId]/reconcile': 'payment.record',
+    // G20.app (pinned in route-permissions-g20.test.ts).
+    '/gym/[gymId]/calls': 'retention.follow_up',
+    // G22.app (pinned in route-permissions-g22.test.ts).
+    '/gym/[gymId]/challenges': 'challenge.setup',
+    '/gym/[gymId]/referrals': 'member.edit',
+    // G21.app (pinned in route-permissions-g21.test.ts).
+    '/gym/[gymId]/programmes': 'programme.offer',
+    '/gym/[gymId]/programme-template': 'programme.offer',
+    '/gym/[gymId]/programme-offers': 'programme.offer',
+    '/gym/[gymId]/programme-offer': 'programme.offer',
   };
 
   it('lists exactly the gym-staff routes, each with the action the author chose', () => {

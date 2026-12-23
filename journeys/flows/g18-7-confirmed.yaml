@@ -1,0 +1,18 @@
+# G18.join: after the gym confirmed (the step before this flow), "Check again" opens the done screen and "Open my gym card" the card.
+appId: ${APP_ID}
+name: G18 the gym confirmed, check again
+---
+- scrollUntilVisible:
+    element: '${T_WAIT_CHECK}'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: '${T_WAIT_CHECK}'
+- extendedWaitUntil:
+    visible: '${T_DONE_TITLE}'
+    timeout: 60000
+- takeScreenshot: g18j-confirmed
+- scrollUntilVisible:
+    element: '${T_OPEN_CARD}'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: '${T_OPEN_CARD}'

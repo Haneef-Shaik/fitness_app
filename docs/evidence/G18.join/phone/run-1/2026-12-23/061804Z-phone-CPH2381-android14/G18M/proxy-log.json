@@ -1,0 +1,58 @@
+[
+  {
+    "at": "2026-12-23T06:37:25.094Z",
+    "method": "POST",
+    "path": "/auth/v1/token",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T06:37:25.806Z",
+    "method": "POST",
+    "path": "/rest/v1/rpc/account_status_v1",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T06:37:25.820Z",
+    "method": "GET",
+    "path": "/rest/v1/profiles",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T06:37:26.261Z",
+    "method": "POST",
+    "path": "/rest/v1/rpc/gym_workspaces_v1",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T06:37:48.291Z",
+    "method": "POST",
+    "path": "/rest/v1/rpc/gym_join_status_v1",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T06:38:08.686Z",
+    "method": "POST",
+    "path": "/rest/v1/rpc/gym_invite_lookup_v1",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T06:38:25.686Z",
+    "method": "POST",
+    "path": "/rest/v1/rpc/gym_join_request_v1",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  }
+]

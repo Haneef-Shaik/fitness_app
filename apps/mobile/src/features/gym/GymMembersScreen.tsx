@@ -12,6 +12,7 @@ import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, Choice, Field, Header, Screen } from '@/ui';
 import { useGym } from './GymProvider';
 import { useGymAccount, gymAccountBalance, inr } from './hooks';
+import { UnlinkSection } from './UnlinkAccount';
 import { roleLabelKey } from './roles';
 import { commandErrorKey } from './screens/command-error';
 
@@ -281,6 +282,17 @@ export function GymMemberScreen() {
             onPress={() => setConfirmArchive(true)}
           />
         </>
+      )}
+      {/* The component stays mounted after it unlinks, so it can say what happened. */}
+      {staff && can('membership.approve') && (
+        <UnlinkSection
+          linked={member.linked_user_id != null}
+          gymId={gym.id}
+          memberId={memberId}
+          memberName={member.name}
+          revision={member.revision}
+          onUnlinked={refresh}
+        />
       )}
       {confirmArchive && (
         <Card>

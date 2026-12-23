@@ -80,12 +80,28 @@ jest.mock('expo-router', () => {
     useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
   };
 });
-jest.mock('@/data/MemberProvider', () => ({
-  useMember: () => ({
-    store: {},
-    profile: { id: 'user-1', locale: 'en', timezone: 'Asia/Kolkata' },
-  }),
-}));
+jest.mock('@/data/MemberProvider', () => {
+  const store = {
+    profile: { id: '00000000-0000-4000-8000-0000000000aa' },
+    snapshot: { drafts: {} },
+    getSnapshot() {
+      return store.snapshot;
+    },
+    subscribe: () => () => undefined,
+    saveDraft: async () => undefined,
+    mutateDraft: async () => undefined,
+  };
+  return {
+    useMember: () => ({
+      store,
+      profile: {
+        id: '00000000-0000-4000-8000-0000000000aa',
+        locale: 'en',
+        timezone: 'Asia/Kolkata',
+      },
+    }),
+  };
+});
 jest.mock('@/data/gym-outbox', () => ({ queueGymCommand: jest.fn(), gymOperations: () => [] }));
 jest.mock('@/data/useDraft', () => {
   const { useState } = jest.requireActual<typeof import('react')>('react');

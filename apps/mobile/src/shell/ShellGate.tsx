@@ -47,7 +47,7 @@ export function ShellScreenGate({ navigation, children }: GatedScreenProps) {
   const pathname = usePathname();
   const { memberId } = useGlobalSearchParams<{ memberId?: string | string[] }>();
   const focused = navigation.isFocused();
-  const { userId, gyms, consent, entitlements, gymTab, gymPilotEnabled } = shell;
+  const { userId, gyms, cachedLinked, consent, entitlements, gymTab, gymPilotEnabled } = shell;
   const { getCurrentGymId, setCurrentGymId } = shell;
 
   // Built on every render, not memoised: the current gym lives in a ref and must be read fresh.
@@ -59,6 +59,7 @@ export function ShellScreenGate({ navigation, children }: GatedScreenProps) {
     identity: { userId },
     current,
     gyms,
+    cachedLinked,
     consent,
     entitlements,
     gymPilotEnabled,

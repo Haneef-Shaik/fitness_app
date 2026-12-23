@@ -4,7 +4,7 @@ import { Text } from 'react-native';
 import { renderKit, schemes } from '@/ui/__tests__/kit-harness';
 import { setCurrentLocale, t } from '@/lib/i18n';
 import type { ShellValue } from '@/shell/ShellProvider';
-import { GymProvider, useGym } from '../GymProvider';
+import { GymLoader, GymProvider, GymScreenGate, useGym } from '../GymProvider';
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -24,8 +24,9 @@ jest.mock(
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'fixed-reference-id' }));
 
 const GYM = '11111111-1111-4111-8111-111111111111';
+let mockGymId = GYM;
 jest.mock('expo-router', () => ({
-  useLocalSearchParams: () => ({ gymId: GYM }),
+  useLocalSearchParams: () => ({ gymId: mockGymId }),
   useRouter: () => ({ replace: jest.fn(), push: jest.fn() }),
 }));
 
@@ -187,5 +188,141 @@ describe('GymProvider: the §19.3 states', () => {
       expect(screen.getByText(t('gymUnavailableBody'))).toBeOnTheScreen();
       view.unmount();
     }
+  });
+});
+
+// G19.app, NF-04: the linked member's card, check-in and permissions never wait for `loadGym`; every other screen under the gym does.
+describe('GymScreenGate: what a member screen does not wait for', () => {
+  const linked = () => shellWith([], [[GYM, '33333333-3333-4333-8333-333333333333']]);
+  let mounts = 0;
+  function MemberScreen() {
+    useEffect(() => {
+      mounts += 1;
+    }, []);
+    return <Text testID="member-screen">card</Text>;
+  }
+  const under = (screenName: string, child: React.ReactElement) => (
+    <GymLoader>
+      <GymScreenGate screen={screenName}>{child}</GymScreenGate>
+    </GymLoader>
+  );
+  beforeEach(() => {
+    mockGymId = GYM;
+    mounts = 0;
+    mockLoadGym.mockReset();
+    mockLoadGym.mockReturnValue(new Promise(() => {}));
+    mockShell = linked();
+  });
+
+  it.each(['card', 'checkin', 'permissions'])(
+    'the %s screen shows while the gym has not loaded, and no load is started for it',
+    async (name) => {
+      await renderKit(under(name, <MemberScreen />));
+      expect(screen.getByTestId('member-screen')).toBeOnTheScreen();
+      expect(screen.queryByText(t('loadingData'))).toBeNull();
+      expect(mockLoadGym).not.toHaveBeenCalled();
+    },
+  );
+
+  it('the card shows, with no error panel, when loadGym would fail', async () => {
+    mockLoadGym.mockRejectedValue(new Error('Network request failed'));
+    await renderKit(under('card', <MemberScreen />));
+    expect(screen.getByTestId('member-screen')).toBeOnTheScreen();
+    expect(screen.queryByText(t('errorTitle'))).toBeNull();
+  });
+
+  it.each(['loading', 'unavailable'] as const)(
+    'with the gym access %s, a member linked on this phone still opens the card, and no staff screen',
+    async (status) => {
+      mockShell = {
+        ...shellWith([]),
+        gyms: { status },
+        cachedLinked: new Map([[GYM, '33333333-3333-4333-8333-333333333333']]),
+      };
+      const view = await renderKit(under('card', <MemberScreen />));
+      expect(screen.getByTestId('member-screen')).toBeOnTheScreen();
+      view.unmount();
+      await renderKit(under('members', <Probe />));
+      expect(screen.queryByTestId('role')).toBeNull();
+      expect(mockLoadGym).not.toHaveBeenCalled();
+    },
+  );
+
+  it('with the access unreadable and nothing kept, the card shows the retry', async () => {
+    mockShell = { ...shellWith([]), gyms: { status: 'unavailable' } };
+    await renderKit(under('card', <MemberScreen />));
+    expect(screen.getByText(t('errorTitle'))).toBeOnTheScreen();
+    expect(screen.queryByTestId('member-screen')).toBeNull();
+  });
+
+  it('a link written with an upper-case gym id still opens the card', async () => {
+    mockShell = shellWith([], [['abcdefab-cdef-4abc-8def-abcdefabcdef', 'm']]);
+    mockGymId = 'ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF';
+    await renderKit(under('card', <MemberScreen />));
+    expect(screen.getByTestId('member-screen')).toBeOnTheScreen();
+    expect(mockLoadGym).not.toHaveBeenCalled();
+  });
+
+  it('a gym load that fails for another screen leaves the card on screen', async () => {
+    mockShell = shellWith([[GYM, 'owner']], [[GYM, 'm']]);
+    mockLoadGym.mockRejectedValue(new Error('Network request failed'));
+    await renderKit(
+      <GymLoader>
+        <GymScreenGate screen="card">
+          <MemberScreen />
+        </GymScreenGate>
+        <GymScreenGate screen="(tabs)">
+          <Probe />
+        </GymScreenGate>
+      </GymLoader>,
+    );
+    await act(async () => {});
+    expect(mockLoadGym).toHaveBeenCalled();
+    expect(screen.getByTestId('member-screen')).toBeOnTheScreen();
+    expect(screen.getByText(t('errorTitle'))).toBeOnTheScreen();
+  });
+
+  it('a live answer without the link wins over anything kept', async () => {
+    mockShell = {
+      ...shellWith([]),
+      cachedLinked: new Map([[GYM, '33333333-3333-4333-8333-333333333333']]),
+    };
+    await renderKit(under('card', <MemberScreen />));
+    expect(screen.queryByTestId('member-screen')).toBeNull();
+    expect(screen.getByText(t('gymUnavailableTitle'))).toBeOnTheScreen();
+  });
+
+  it('a screen that uses the gym shows the loading panel while the data is pending, and does not crash', async () => {
+    await renderKit(under('receipt', <Probe />));
+    expect(screen.getByText(t('loadingData'))).toBeOnTheScreen();
+    expect(screen.queryByTestId('role')).toBeNull();
+    expect(mockLoadGym).toHaveBeenCalledTimes(1);
+  });
+
+  it('pushing a gym screen after the card loads the gym then, and the card is not mounted again', async () => {
+    mockLoadGym.mockResolvedValue({ gym: gymRow, plans: [] });
+    function Two() {
+      const [pushed, setPushed] = useState(false);
+      return (
+        <GymLoader>
+          <GymScreenGate screen="card">
+            <MemberScreen />
+          </GymScreenGate>
+          <Text onPress={() => setPushed(true)}>push</Text>
+          {pushed && (
+            <GymScreenGate screen="freezes">
+              <Probe />
+            </GymScreenGate>
+          )}
+        </GymLoader>
+      );
+    }
+    await renderKit(<Two />);
+    expect(mockLoadGym).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.press(screen.getByText('push'));
+    });
+    expect(await screen.findByTestId('gym')).toHaveTextContent('Iron Works');
+    expect(mounts).toBe(1);
   });
 });

@@ -1,0 +1,4 @@
+CAUGHT list-shows-closed-accounts: staff list: a requester who is banned
+CAUGHT body-entries-open-to-others: privacy: a confirmed link
+CAUGHT confirm-any-code: a wrong code links nothing
+3 of 3 mutations caught; every guard was restored (fingerprint equal)

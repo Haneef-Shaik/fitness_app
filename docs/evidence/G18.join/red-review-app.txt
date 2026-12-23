@@ -1,0 +1,6 @@
+  ● a refresh that fails after the unlink does not report the unlink as failed
+  ● a request that changed elsewhere › an invite opened by a link stays on its own code, not another gym’s waiting screen
+  ● a request that changed elsewhere › an open request is restored even when a newer one was closed
+  ● a request that changed elsewhere › a withdraw the server no longer accepts shows what the gym decided
+  ● a request that changed elsewhere › a note from an earlier check does not follow onto a new request
+Tests:       5 failed, 35 passed, 40 total

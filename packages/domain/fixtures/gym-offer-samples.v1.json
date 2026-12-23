@@ -1,0 +1,687 @@
+{
+  "version": 1,
+  "samples": [
+    {
+      "rpc": "gym_offer_accept_v1",
+      "data": {
+        "status": "accepted",
+        "offerId": "91cf8237-9609-464a-9857-3013f13f97b6",
+        "duplicate": false,
+        "programmeId": "66cd1458-dd57-4c7b-b278-2394c547e044"
+      }
+    },
+    {
+      "rpc": "gym_offer_accept_v1",
+      "data": {
+        "status": "accepted",
+        "offerId": "91cf8237-9609-464a-9857-3013f13f97b6",
+        "duplicate": true,
+        "programmeId": "66cd1458-dd57-4c7b-b278-2394c547e044"
+      }
+    },
+    {
+      "rpc": "gym_offer_decline_v1",
+      "data": {
+        "status": "declined",
+        "offerId": "535da953-8761-441d-9f30-c947890d8d8e",
+        "duplicate": false
+      }
+    },
+    {
+      "rpc": "gym_offer_decline_v1",
+      "data": {
+        "status": "declined",
+        "offerId": "535da953-8761-441d-9f30-c947890d8d8e",
+        "duplicate": true
+      }
+    },
+    {
+      "rpc": "gym_offer_preview_staff_v1",
+      "data": {
+        "gymName": "Disposable tenancy fixture",
+        "blockers": [
+          "member_archived"
+        ],
+        "eligible": false,
+        "template": {
+          "id": "39e8e3e2-c22d-40d9-93ff-1bfc04b646cf",
+          "name": "Strength block",
+          "version": 1,
+          "dayCount": 2,
+          "description": "Three days a week.",
+          "exerciseCount": 2
+        },
+        "memberName": "Eligible member"
+      }
+    },
+    {
+      "rpc": "gym_offer_preview_staff_v1",
+      "data": {
+        "gymName": "Disposable tenancy fixture",
+        "blockers": [
+          "not_adult"
+        ],
+        "eligible": false,
+        "template": {
+          "id": "39e8e3e2-c22d-40d9-93ff-1bfc04b646cf",
+          "name": "Strength block",
+          "version": 1,
+          "dayCount": 2,
+          "description": "Three days a week.",
+          "exerciseCount": 2
+        },
+        "memberName": "Eligible member"
+      }
+    },
+    {
+      "rpc": "gym_offer_preview_staff_v1",
+      "data": {
+        "gymName": "Disposable tenancy fixture",
+        "blockers": [
+          "not_linked"
+        ],
+        "eligible": false,
+        "template": {
+          "id": "39e8e3e2-c22d-40d9-93ff-1bfc04b646cf",
+          "name": "Strength block",
+          "version": 1,
+          "dayCount": 2,
+          "description": "Three days a week.",
+          "exerciseCount": 2
+        },
+        "memberName": "Unlinked row"
+      }
+    },
+    {
+      "rpc": "gym_offer_preview_staff_v1",
+      "data": {
+        "gymName": "Disposable tenancy fixture",
+        "blockers": [
+          "offer_pending"
+        ],
+        "eligible": false,
+        "template": {
+          "id": "39e8e3e2-c22d-40d9-93ff-1bfc04b646cf",
+          "name": "Strength block",
+          "version": 1,
+          "dayCount": 2,
+          "description": "Three days a week.",
+          "exerciseCount": 2
+        },
+        "memberName": "Eligible member"
+      }
+    },
+    {
+      "rpc": "gym_offer_preview_staff_v1",
+      "data": {
+        "gymName": "Disposable tenancy fixture",
+        "blockers": [],
+        "eligible": true,
+        "template": {
+          "id": "39e8e3e2-c22d-40d9-93ff-1bfc04b646cf",
+          "name": "Strength block",
+          "version": 1,
+          "dayCount": 2,
+          "description": "Three days a week.",
+          "exerciseCount": 2
+        },
+        "memberName": "Roles member"
+      }
+    },
+    {
+      "rpc": "gym_offers_v1",
+      "data": []
+    },
+    {
+      "rpc": "gym_offers_v1",
+      "data": [
+        {
+          "id": "91cf8237-9609-464a-9857-3013f13f97b6",
+          "sentAt": "2026-12-21T02:20:51.367425+00:00",
+          "status": "accepted",
+          "memberId": "35e9d709-9f9d-4f73-8aeb-f99eb3bf4552",
+          "decidedAt": "2026-12-21T02:20:51.379998+00:00",
+          "templateId": "978031b1-1f81-41f6-9122-62946013e99b",
+          "templateName": "AC26 template",
+          "templateVersion": 1
+        }
+      ]
+    },
+    {
+      "rpc": "gym_offers_v1",
+      "data": [
+        {
+          "id": "29cacac9-4927-4167-952d-1e292e279f77",
+          "sentAt": "2026-12-21T02:20:50.946282+00:00",
+          "status": "pending",
+          "memberId": "bbecdffd-e26e-44c2-9d8f-cf52b1c41f6a",
+          "decidedAt": null,
+          "templateId": "8e793d94-0517-4133-b0f3-c44b45dda5f8",
+          "templateName": "Member visible",
+          "templateVersion": 1
+        }
+      ]
+    },
+    {
+      "rpc": "gym_offers_v1",
+      "data": [
+        {
+          "id": "b441d3ee-c813-4921-a31e-923cb91534b5",
+          "sentAt": "2026-12-21T02:20:54.250941+00:00",
+          "status": "withdrawn",
+          "memberId": "1389a1b2-d295-4ec2-b549-a3d13cbdf302",
+          "decidedAt": "2026-12-21T02:20:54.254155+00:00",
+          "templateId": "7772a623-70e2-4c5c-8044-d4fad817d006",
+          "templateName": "Unlink template",
+          "templateVersion": 1
+        }
+      ]
+    },
+    {
+      "rpc": "gym_programme_command_v1",
+      "kind": "offer.send",
+      "data": {
+        "status": "pending",
+        "offerId": "29293a65-9136-4130-9eb7-dc8852874a57",
+        "memberId": "2327e09e-0ff6-41a0-92a9-dc7bd0041a5e",
+        "templateId": "39e8e3e2-c22d-40d9-93ff-1bfc04b646cf",
+        "templateVersion": 1
+      }
+    },
+    {
+      "rpc": "gym_programme_command_v1",
+      "kind": "offer.withdraw",
+      "data": {
+        "status": "withdrawn",
+        "offerId": "6891b717-3722-42c9-9205-e690d264a9a9"
+      }
+    },
+    {
+      "rpc": "gym_programme_command_v1",
+      "kind": "template.archive",
+      "data": {
+        "name": "Archive me",
+        "version": 1,
+        "archived": true,
+        "position": 3,
+        "templateId": "0f097db7-bba5-4957-885a-b6e0bb7ee928"
+      }
+    },
+    {
+      "rpc": "gym_programme_command_v1",
+      "kind": "template.move",
+      "data": {
+        "name": "Archive me",
+        "version": 1,
+        "archived": false,
+        "position": 0,
+        "templateId": "0f097db7-bba5-4957-885a-b6e0bb7ee928"
+      }
+    },
+    {
+      "rpc": "gym_programme_command_v1",
+      "kind": "template.restore",
+      "data": {
+        "name": "Archive me",
+        "version": 1,
+        "archived": false,
+        "position": 3,
+        "templateId": "0f097db7-bba5-4957-885a-b6e0bb7ee928"
+      }
+    },
+    {
+      "rpc": "gym_programme_command_v1",
+      "kind": "template.save",
+      "data": {
+        "name": "Strength block",
+        "version": 1,
+        "archived": false,
+        "position": 0,
+        "templateId": "39e8e3e2-c22d-40d9-93ff-1bfc04b646cf"
+      }
+    },
+    {
+      "rpc": "gym_programme_template_v1",
+      "data": {
+        "id": "39e8e3e2-c22d-40d9-93ff-1bfc04b646cf",
+        "days": [
+          {
+            "id": "44e0f0ed-f826-4c4b-ae3c-0fa5e000b4ae",
+            "name": "Push day",
+            "notes": "",
+            "weekdays": [],
+            "exercises": [
+              {
+                "id": "c9c70ef1-eb8e-41f4-ad9b-bbe4129b35d9",
+                "sets": 3,
+                "loadKg": null,
+                "repsMax": 12,
+                "repsMin": 8,
+                "exercise": {
+                  "id": "20000000-0000-4000-8000-000000000001",
+                  "name": "Barbell bench press",
+                  "type": "resistance",
+                  "aliases": [],
+                  "ownerId": null,
+                  "version": 1,
+                  "archived": false,
+                  "equipment": "Barbell",
+                  "loadBasis": "total",
+                  "multiplier": 1,
+                  "instructions": "Lie on a bench with feet planted and grip the bar evenly. Lower the bar under control, then press it upward without bouncing.",
+                  "primaryMuscles": [
+                    "Chest"
+                  ],
+                  "secondaryMuscles": []
+                },
+                "supersetId": null,
+                "restSeconds": 90,
+                "distanceMetres": null,
+                "durationSeconds": null
+              }
+            ]
+          },
+          {
+            "id": "38925670-6f98-4b93-b462-cd255dd24881",
+            "name": "Leg day",
+            "notes": "",
+            "weekdays": [],
+            "exercises": [
+              {
+                "id": "c94aaa36-bdf4-4d78-906e-c800b1cdeefa",
+                "sets": 3,
+                "loadKg": null,
+                "repsMax": 12,
+                "repsMin": 8,
+                "exercise": {
+                  "id": "20000000-0000-4000-8000-000000000002",
+                  "name": "Barbell back squat",
+                  "type": "resistance",
+                  "aliases": [],
+                  "ownerId": null,
+                  "version": 1,
+                  "archived": false,
+                  "equipment": "Barbell",
+                  "loadBasis": "total",
+                  "multiplier": 1,
+                  "instructions": "Stand with the bar supported across the upper back and feet comfortably apart. Bend knees and hips together, then stand while keeping the load controlled.",
+                  "primaryMuscles": [
+                    "Quadriceps"
+                  ],
+                  "secondaryMuscles": []
+                },
+                "supersetId": null,
+                "restSeconds": 90,
+                "distanceMetres": null,
+                "durationSeconds": null
+              }
+            ]
+          }
+        ],
+        "name": "Strength block",
+        "savedAt": "2026-12-21T02:20:48.263459+00:00",
+        "version": 1,
+        "archived": false,
+        "position": 0,
+        "staffNote": "",
+        "description": "Three days a week.",
+        "latestVersion": 1
+      }
+    },
+    {
+      "rpc": "gym_programme_templates_v1",
+      "data": []
+    },
+    {
+      "rpc": "gym_programme_templates_v1",
+      "data": [
+        {
+          "id": "39e8e3e2-c22d-40d9-93ff-1bfc04b646cf",
+          "name": "Strength block, second edition",
+          "version": 2,
+          "archived": false,
+          "dayCount": 1,
+          "position": 0,
+          "versions": [
+            {
+              "name": "Strength block, second edition",
+              "version": 2,
+              "createdAt": "2026-12-21T02:20:49.285681+00:00"
+            },
+            {
+              "name": "Strength block",
+              "version": 1,
+              "createdAt": "2026-12-21T02:20:48.263459+00:00"
+            }
+          ],
+          "updatedAt": "2026-12-21T02:20:49.285681+00:00",
+          "description": "Three days a week.",
+          "exerciseCount": 1
+        },
+        {
+          "id": "49cb0db0-7148-4d37-825b-1dc8443c998c",
+          "name": "Replay block",
+          "version": 1,
+          "archived": false,
+          "dayCount": 2,
+          "position": 1,
+          "versions": [
+            {
+              "name": "Replay block",
+              "version": 1,
+              "createdAt": "2026-12-21T02:20:48.274925+00:00"
+            }
+          ],
+          "updatedAt": "2026-12-21T02:20:48.274925+00:00",
+          "description": "Three days a week.",
+          "exerciseCount": 2
+        },
+        {
+          "id": "6ba265e1-71ad-47a6-a781-5048c0d9d662",
+          "name": "Second template",
+          "version": 1,
+          "archived": false,
+          "dayCount": 2,
+          "position": 2,
+          "versions": [
+            {
+              "name": "Second template",
+              "version": 1,
+              "createdAt": "2026-12-21T02:20:49.34034+00:00"
+            }
+          ],
+          "updatedAt": "2026-12-21T02:20:49.34034+00:00",
+          "description": "Three days a week.",
+          "exerciseCount": 2
+        }
+      ]
+    },
+    {
+      "rpc": "gym_programme_templates_v1",
+      "data": [
+        {
+          "id": "0f097db7-bba5-4957-885a-b6e0bb7ee928",
+          "name": "Archive me",
+          "version": 1,
+          "archived": true,
+          "dayCount": 2,
+          "position": 3,
+          "versions": [
+            {
+              "name": "Archive me",
+              "version": 1,
+              "createdAt": "2026-12-21T02:20:49.352187+00:00"
+            }
+          ],
+          "updatedAt": "2026-12-21T02:20:49.359961+00:00",
+          "description": "Three days a week.",
+          "exerciseCount": 2
+        }
+      ]
+    },
+    {
+      "rpc": "my_gym_offer_v1",
+      "data": {
+        "id": "6726d289-f4bb-4996-b44b-5def9fb838ff",
+        "days": [
+          {
+            "id": "53447202-a793-4cce-a116-2cb4886aa39f",
+            "name": "Push day",
+            "notes": "",
+            "weekdays": [],
+            "exercises": [
+              {
+                "id": "419ea38d-bbd7-4e4c-bd09-380172fdbd4c",
+                "sets": 3,
+                "loadKg": null,
+                "repsMax": 12,
+                "repsMin": 8,
+                "exercise": {
+                  "id": "20000000-0000-4000-8000-000000000001",
+                  "name": "Barbell bench press",
+                  "type": "resistance",
+                  "aliases": [],
+                  "ownerId": null,
+                  "version": 1,
+                  "archived": false,
+                  "equipment": "Barbell",
+                  "loadBasis": "total",
+                  "multiplier": 1,
+                  "instructions": "Lie on a bench with feet planted and grip the bar evenly. Lower the bar under control, then press it upward without bouncing.",
+                  "primaryMuscles": [
+                    "Chest"
+                  ],
+                  "secondaryMuscles": []
+                },
+                "supersetId": null,
+                "restSeconds": 90,
+                "distanceMetres": null,
+                "durationSeconds": null
+              }
+            ]
+          },
+          {
+            "id": "661fe86d-9c8d-4389-9978-a5e0ce435b88",
+            "name": "Leg day",
+            "notes": "",
+            "weekdays": [],
+            "exercises": [
+              {
+                "id": "1583a250-1392-4194-a824-b7b2764861a7",
+                "sets": 3,
+                "loadKg": null,
+                "repsMax": 12,
+                "repsMin": 8,
+                "exercise": {
+                  "id": "20000000-0000-4000-8000-000000000002",
+                  "name": "Barbell back squat",
+                  "type": "resistance",
+                  "aliases": [],
+                  "ownerId": null,
+                  "version": 1,
+                  "archived": false,
+                  "equipment": "Barbell",
+                  "loadBasis": "total",
+                  "multiplier": 1,
+                  "instructions": "Stand with the bar supported across the upper back and feet comfortably apart. Bend knees and hips together, then stand while keeping the load controlled.",
+                  "primaryMuscles": [
+                    "Quadriceps"
+                  ],
+                  "secondaryMuscles": []
+                },
+                "supersetId": null,
+                "restSeconds": 90,
+                "distanceMetres": null,
+                "durationSeconds": null
+              }
+            ]
+          }
+        ],
+        "gymId": "226a3c1d-0271-4f0d-9b96-5891ad6e05f0",
+        "sentAt": "2026-12-21T02:20:57.192874+00:00",
+        "status": "accepted",
+        "gymName": "Disposable tenancy fixture",
+        "available": false,
+        "decidedAt": "2026-12-21T02:20:57.204007+00:00",
+        "description": "Public to the offered member.",
+        "templateName": "Privacy template",
+        "templateVersion": 1
+      }
+    },
+    {
+      "rpc": "my_gym_offer_v1",
+      "data": {
+        "id": "29cacac9-4927-4167-952d-1e292e279f77",
+        "days": [
+          {
+            "id": "fa9a910d-61db-4400-979a-26ebb71de017",
+            "name": "Push day",
+            "notes": "",
+            "weekdays": [],
+            "exercises": [
+              {
+                "id": "44ba3af7-a527-4e52-aba0-3962e4387398",
+                "sets": 3,
+                "loadKg": null,
+                "repsMax": 12,
+                "repsMin": 8,
+                "exercise": {
+                  "id": "20000000-0000-4000-8000-000000000001",
+                  "name": "Barbell bench press",
+                  "type": "resistance",
+                  "aliases": [],
+                  "ownerId": null,
+                  "version": 1,
+                  "archived": false,
+                  "equipment": "Barbell",
+                  "loadBasis": "total",
+                  "multiplier": 1,
+                  "instructions": "Lie on a bench with feet planted and grip the bar evenly. Lower the bar under control, then press it upward without bouncing.",
+                  "primaryMuscles": [
+                    "Chest"
+                  ],
+                  "secondaryMuscles": []
+                },
+                "supersetId": null,
+                "restSeconds": 90,
+                "distanceMetres": null,
+                "durationSeconds": null
+              }
+            ]
+          },
+          {
+            "id": "b9cac99d-6417-471f-a694-134e0499ffc7",
+            "name": "Leg day",
+            "notes": "",
+            "weekdays": [],
+            "exercises": [
+              {
+                "id": "d8c95de4-8de7-49a2-aee9-9d070cc18353",
+                "sets": 3,
+                "loadKg": null,
+                "repsMax": 12,
+                "repsMin": 8,
+                "exercise": {
+                  "id": "20000000-0000-4000-8000-000000000002",
+                  "name": "Barbell back squat",
+                  "type": "resistance",
+                  "aliases": [],
+                  "ownerId": null,
+                  "version": 1,
+                  "archived": false,
+                  "equipment": "Barbell",
+                  "loadBasis": "total",
+                  "multiplier": 1,
+                  "instructions": "Stand with the bar supported across the upper back and feet comfortably apart. Bend knees and hips together, then stand while keeping the load controlled.",
+                  "primaryMuscles": [
+                    "Quadriceps"
+                  ],
+                  "secondaryMuscles": []
+                },
+                "supersetId": null,
+                "restSeconds": 90,
+                "distanceMetres": null,
+                "durationSeconds": null
+              }
+            ]
+          }
+        ],
+        "gymId": "1a80cf81-f977-4e54-a272-66351b1f2892",
+        "sentAt": "2026-12-21T02:20:50.946282+00:00",
+        "status": "pending",
+        "gymName": "Disposable tenancy fixture",
+        "available": true,
+        "decidedAt": null,
+        "description": "Three days a week.",
+        "templateName": "Member visible",
+        "templateVersion": 1
+      }
+    },
+    {
+      "rpc": "my_gym_offer_v1",
+      "data": {
+        "id": "6891b717-3722-42c9-9205-e690d264a9a9",
+        "days": null,
+        "gymId": "1a80cf81-f977-4e54-a272-66351b1f2892",
+        "sentAt": "2026-12-21T02:20:53.198282+00:00",
+        "status": "withdrawn",
+        "gymName": "Disposable tenancy fixture",
+        "available": false,
+        "decidedAt": "2026-12-21T02:20:53.201703+00:00",
+        "description": null,
+        "templateName": "State template",
+        "templateVersion": 1
+      }
+    },
+    {
+      "rpc": "my_gym_offers_v1",
+      "data": []
+    },
+    {
+      "rpc": "my_gym_offers_v1",
+      "data": [
+        {
+          "id": "6726d289-f4bb-4996-b44b-5def9fb838ff",
+          "gymId": "226a3c1d-0271-4f0d-9b96-5891ad6e05f0",
+          "sentAt": "2026-12-21T02:20:57.192874+00:00",
+          "status": "accepted",
+          "gymName": "Disposable tenancy fixture",
+          "available": false,
+          "decidedAt": "2026-12-21T02:20:57.204007+00:00",
+          "templateName": "Privacy template",
+          "templateVersion": 1
+        }
+      ]
+    },
+    {
+      "rpc": "my_gym_offers_v1",
+      "data": [
+        {
+          "id": "29cacac9-4927-4167-952d-1e292e279f77",
+          "gymId": "1a80cf81-f977-4e54-a272-66351b1f2892",
+          "sentAt": "2026-12-21T02:20:50.946282+00:00",
+          "status": "pending",
+          "gymName": "Disposable tenancy fixture",
+          "available": true,
+          "decidedAt": null,
+          "templateName": "Member visible",
+          "templateVersion": 1
+        }
+      ]
+    },
+    {
+      "rpc": "my_gym_offers_v1",
+      "data": [
+        {
+          "id": "b441d3ee-c813-4921-a31e-923cb91534b5",
+          "gymId": "1a80cf81-f977-4e54-a272-66351b1f2892",
+          "sentAt": "2026-12-21T02:20:54.250941+00:00",
+          "status": "withdrawn",
+          "gymName": "Disposable tenancy fixture",
+          "available": false,
+          "decidedAt": "2026-12-21T02:20:54.254155+00:00",
+          "templateName": "Unlink template",
+          "templateVersion": 1
+        }
+      ]
+    },
+    {
+      "rpc": "my_programme_sources_v1",
+      "data": []
+    },
+    {
+      "rpc": "my_programme_sources_v1",
+      "data": [
+        {
+          "gymId": "1a80cf81-f977-4e54-a272-66351b1f2892",
+          "gymName": "Disposable tenancy fixture",
+          "offerId": "91cf8237-9609-464a-9857-3013f13f97b6",
+          "acceptedAt": "2026-12-21T02:20:51.379998+00:00",
+          "programmeId": "66cd1458-dd57-4c7b-b278-2394c547e044",
+          "templateName": "AC26 template",
+          "templateVersion": 1
+        }
+      ]
+    }
+  ]
+}

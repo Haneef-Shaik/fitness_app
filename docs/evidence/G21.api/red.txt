@@ -1,0 +1,9 @@
+# RED: G21.api suites on a fresh replay of main (no G21 migration yet), 2026-12-21T02:14:08Z
+
+## verify-gym-offers
+gym offers setup failed: template.save failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_programme_command_v1(p_command) in the schema cache"} Could not find the function public.gym_programme_command_v1(p_command) in the schema cache
+exit: 
+
+## verify-gym-offer-privacy
+gym offer privacy setup failed: template.save failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_programme_command_v1(p_command) in the schema cache"} Could not find the function public.gym_programme_command_v1(p_command) in the schema cache
+exit: 

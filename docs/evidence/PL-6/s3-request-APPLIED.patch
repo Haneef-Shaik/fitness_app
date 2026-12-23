@@ -1,0 +1,163 @@
+diff --git a/apps/mobile/src/app/_layout.tsx b/apps/mobile/src/app/_layout.tsx
+index 9d835a27..e7480d37 100644
+--- a/apps/mobile/src/app/_layout.tsx
++++ b/apps/mobile/src/app/_layout.tsx
+@@ -12,6 +12,7 @@ import { MemberProvider } from '@/data/MemberProvider';
+ import { shellScreenLayout } from '@/shell/ShellGate';
+ import { rootScreenOptions } from '@/shell/root-screen-options';
+ import { ShellProvider } from '@/shell/ShellProvider';
++import { PushUpkeep } from '@/features/settings/PushUpkeep';
+ import { ReminderUpkeep } from '@/features/settings/ReminderUpkeep';
+ import { WorkspaceReady } from '@/shell/WorkspaceReady';
+ import type * as TypeSpecimenModule from '@/ui/TypeSpecimen';
+@@ -134,6 +135,8 @@ function AppLayout() {
+             <ShellProvider>
+               {/* Keeps the 14-day workout-reminder plan renewed while signed in (SC-6, PRD 19.3). */}
+               <ReminderUpkeep />
++              {/* Keeps this phone's push registration in step with its permission (PL-6); off unless the build enables push. */}
++              <PushUpkeep />
+               {/* The roles load before the navigator mounts, so a cold-start link keeps its nested route (G16.app). */}
+               <WorkspaceReady>
+                 <Stack
+diff --git a/apps/mobile/src/features/auth/session-actions.ts b/apps/mobile/src/features/auth/session-actions.ts
+index ea21d963..8136cbe9 100644
+--- a/apps/mobile/src/features/auth/session-actions.ts
++++ b/apps/mobile/src/features/auth/session-actions.ts
+@@ -2,6 +2,7 @@ import { openCache } from '@/data/cache';
+ import { afterStoreClosed } from '@/data/store-closing';
+ import { createEligibilityDrafts } from '@/data/onboarding';
+ import { supabase } from '@/lib/supabase';
++import { releasePushDevice } from '@/features/settings/push-device';
+ import { deviceStore } from './device-store';
+ import { createFirstRun } from './first-run';
+ 
+@@ -30,10 +31,15 @@ export async function deviceAdmits(userId: string): Promise<boolean> {
+ 
+ /**
+  * Signs out and forgets what this device kept for the account: the unfinished eligibility draft (it holds a date of
+- * birth) and the first-run position. A failed sign-out still clears them, then reports the failure to the caller.
++ * birth), the first-run position and its push registration (before the session goes, so the server can still be told).
++ * A failed sign-out still clears them, then reports the failure to the caller.
+  */
+ export async function signOutAndForget(userId: string): Promise<void> {
+-  await Promise.allSettled([eligibilityDrafts.clear(userId), firstRun.clear(userId)]);
++  await Promise.allSettled([
++    eligibilityDrafts.clear(userId),
++    firstRun.clear(userId),
++    releasePushDevice(),
++  ]);
+   const result = await supabase?.auth.signOut();
+   if (result?.error) throw result.error;
+ }
+diff --git a/apps/mobile/src/features/settings/__tests__/push-device.test.tsx b/apps/mobile/src/features/settings/__tests__/push-device.test.tsx
+index 354294fa..537a5f04 100644
+--- a/apps/mobile/src/features/settings/__tests__/push-device.test.tsx
++++ b/apps/mobile/src/features/settings/__tests__/push-device.test.tsx
+@@ -6,6 +6,7 @@ import { renderKit } from '@/ui/__tests__/kit-harness';
+ import { type InboxClient } from '@/data/notifications';
+ import { NotificationsScreen } from '@/features/today/NotificationsScreen';
+ import { memberFixture, type MemberFixture } from '../../progress/__tests__/member-fixtures';
++import { signOutAndForget } from '@/features/auth/session-actions';
+ import { pushDeps, releasePushDevice, syncPushDevice, type PushDeps } from '../push-device';
+ import { PushUpkeep } from '../PushUpkeep';
+ 
+@@ -40,6 +41,7 @@ const mockPermissions = jest.fn(async () => ({ status: 'denied', canAskAgain: fa
+ const mockExpoToken = jest.fn(async () => ({ data: 'ExponentPushToken[device-000001]' }));
+ const mockRequest = jest.fn();
+ const mockDeviceUnregister = jest.fn(async () => {});
++jest.mock('@/data/cache', () => ({ openCache: jest.fn() }));
+ jest.mock('expo-notifications', () => ({
+   getPermissionsAsync: () => mockPermissions(),
+   requestPermissionsAsync: () => mockRequest(),
+@@ -135,6 +137,15 @@ describe('signing out', () => {
+     failing.calls.deviceUnregister.mockRejectedValueOnce(new Error('offline'));
+     await expect(releasePushDevice(failing.deps)).resolves.toBeUndefined();
+   });
++
++  it('the app’s sign-out releases the phone', async () => {
++    process.env.EXPO_PUBLIC_PUSH_ENABLED = '1';
++    await signOutAndForget('70000000-0000-4000-8000-000000000009');
++    expect(mockDeviceUnregister).toHaveBeenCalledTimes(1);
++    expect(mockRpc).toHaveBeenCalledWith('push_device_unregister_v1');
++    delete process.env.EXPO_PUBLIC_PUSH_ENABLED;
++    mockRpc.mockClear();
++  });
+ });
+ 
+ describe('the app’s own wiring', () => {
+diff --git a/apps/mobile/src/ui/__tests__/root-layout-gate.test.tsx b/apps/mobile/src/ui/__tests__/root-layout-gate.test.tsx
+index 4af0a980..7d55e34c 100644
+--- a/apps/mobile/src/ui/__tests__/root-layout-gate.test.tsx
++++ b/apps/mobile/src/ui/__tests__/root-layout-gate.test.tsx
+@@ -40,6 +40,9 @@ jest.mock('expo/metro-config', () => ({
+ }));
+ // SC-6's reminder upkeep reads the member workspace, which this test replaces; it is tested on its own.
+ jest.mock('@/features/settings/ReminderUpkeep', () => ({ ReminderUpkeep: () => null }));
++// PL-6's push upkeep is mounted beside it; a stub shows it is there.
++const mockPushUpkeep = jest.fn(() => null);
++jest.mock('@/features/settings/PushUpkeep', () => ({ PushUpkeep: () => mockPushUpkeep() }));
+ jest.mock('@/data/MemberProvider', () => ({
+   MemberProvider: ({ children }: { children: React.ReactNode }) => children,
+ }));
+@@ -73,6 +76,7 @@ describe('root layout specimen gate', () => {
+     render(<Layout />);
+     expect(await screen.findByTestId('app-stack')).toBeOnTheScreen();
+     expect(screen.queryByTestId('specimen-font-scale')).toBeNull();
++    expect(mockPushUpkeep).toHaveBeenCalled();
+   });
+ 
+   it('gives the root stack its per-screen options: the start route and the member tabs open without an animation (QA-3.cold)', async () => {
+diff --git a/scripts/backend/mutate-pl6.mjs b/scripts/backend/mutate-pl6.mjs
+index fde2a72f..7e2812a8 100644
+--- a/scripts/backend/mutate-pl6.mjs
++++ b/scripts/backend/mutate-pl6.mjs
+@@ -15,6 +15,7 @@ import { PL6_API_URL, PL6_PROJECT_ID } from './replay-pl6.mjs';
+ const DB_SUITE = 'scripts/backend/verify-push.mjs';
+ const ADAPTER_SUITE = 'scripts/backend/push-adapter.test.mjs';
+ const APP_SUITE = 'src/features/settings/__tests__/push-device.test.tsx';
++const LAYOUT_SUITE = 'src/ui/__tests__/root-layout-gate.test.tsx';
+ const PUSH = 'supabase/functions/_shared/push';
+ const APP = 'apps/mobile/src';
+ 
+@@ -277,6 +278,22 @@ export const MUTATIONS = [
+     '',
+     'app',
+   ),
++  source(
++    'sign-out-skips-the-release',
++    'sign-out releases the phone',
++    `${APP}/features/auth/session-actions.ts`,
++    '    releasePushDevice(),\n',
++    '',
++    'app',
++  ),
++  source(
++    'upkeep-not-mounted',
++    'not the type specimen, in a normal build',
++    `${APP}/app/_layout.tsx`,
++    '<PushUpkeep />',
++    '',
++    'layout',
++  ),
+   // ---- the app ----
+   source(
+     'registers-without-permission',
+@@ -313,8 +330,9 @@ function runSuite(suite, dir) {
+     push: [[DB_SUITE, dir, PL6_API_URL], REPO_ROOT, /^not ok - (.*)$/],
+     adapter: [['--test', '--test-reporter=tap', ADAPTER_SUITE], REPO_ROOT, /^not ok \d+ - (.*)$/],
+     app: jest(APP_SUITE),
++    layout: jest(LAYOUT_SUITE),
+   }[suite];
+-  const run = spawnSync(suite === 'app' ? 'pnpm' : process.execPath, args, {
++  const run = spawnSync(suite === 'app' || suite === 'layout' ? 'pnpm' : process.execPath, args, {
+     cwd,
+     encoding: 'utf8',
+     maxBuffer: 64 * 1024 * 1024,
+@@ -345,6 +363,7 @@ export function assertExpectsExist() {
+     push: DB_SUITE,
+     adapter: ADAPTER_SUITE,
+     app: join('apps/mobile', APP_SUITE),
++    layout: join('apps/mobile', LAYOUT_SUITE),
+   };
+   for (const { name, suite, expect } of MUTATIONS) {
+     const names = readFileSync(join(REPO_ROOT, text[suite]), 'utf8');

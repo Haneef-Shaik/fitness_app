@@ -63,6 +63,22 @@
     {
       "version": "0.16.0",
       "sha256": "79f166f40de0d679d588952c1a213855faeffdfa84f074a8a9132e4712150a4f"
+    },
+    {
+      "version": "0.17.0",
+      "sha256": "a4c069ee37394725d4e309c99f982f2dbbd7f5966d2518acedd4e0a3655f11a7"
+    },
+    {
+      "version": "0.18.0",
+      "sha256": "1421c5a40a3ec536196c5f0c76e5e0e87ff740041f7b2ead5b9112ad26e19828"
+    },
+    {
+      "version": "0.19.0",
+      "sha256": "bb4ebf44269b18fc7bf4224c8942d04634969b030b7215b1b5844b2602e64712"
+    },
+    {
+      "version": "0.20.0",
+      "sha256": "432b36a9b32037c6f800662ebf06429befcb0151bdd6bc4078711f7a39d2c0f2"
     }
   ]
 }

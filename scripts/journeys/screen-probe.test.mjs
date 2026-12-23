@@ -126,3 +126,11 @@ test('a probe can look at chosen bands only: a screen whose header is blank can 
   assert.throws(() => createScreenProbe(TODAY, { bands: ['footer'] }), /no band called footer/);
   assert.throws(() => createScreenProbe(TODAY, { bands: [] }), /at least one band/);
 });
+
+test('a caller may name a band of its own (G19.app, the gym card button) and the default bands stay as they were', () => {
+  const extraRegions = { mid: { top: 0.3, bottom: 0.5 } };
+  const probe = createScreenProbe(TODAY, { bands: ['header', 'mid'], extraRegions });
+  assert.deepEqual(probe(TODAY), { matches: true, problems: [] });
+  assert.throws(() => createScreenProbe(TODAY, { bands: ['mid'] }), /no band called mid/);
+  assert.ok(!('mid' in REGIONS));
+});

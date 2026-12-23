@@ -5,12 +5,13 @@ import { NETWORK_PROFILES } from './config.mjs';
 // Modes, switched from the host through a separate control port the device never sees:
 //   pass           forward everything (with the network profile's delays)
 //   offline        destroy every app connection before anything reaches the server (no network)
+//   hold           never answer (and never forward) a request for a listed path: the screen waiting for it stays as it is
 //   lose-response  forward an apply_operation_v1 call of a listed kind, let the server commit it, read the whole
 //                  reply, then destroy the app's connection without answering (PRD AC14 "lose network response")
 // Each app request is logged with its outcome and, for operations, the operation id and kind, so the runner can prove
 // a fault really happened. Bodies are never logged: they hold tokens and member data.
 
-const MODES = ['pass', 'offline', 'lose-response'];
+const MODES = ['pass', 'offline', 'lose-response', 'hold'];
 const OPERATION_PATH = '/rest/v1/rpc/apply_operation_v1';
 const HOP_BY_HOP = ['connection', 'keep-alive', 'transfer-encoding', 'upgrade', 'proxy-connection'];
 const MAX_BODY = 8 * 1024 * 1024;
@@ -88,6 +89,12 @@ function forward(target, req, body) {
 
 function validMode(input) {
   if (!input || !MODES.includes(input.mode)) return null;
+  if (input.mode === 'hold') {
+    const paths = input.paths;
+    if (!Array.isArray(paths) || !paths.length || !paths.every((p) => typeof p === 'string'))
+      return null;
+    return { mode: input.mode, kinds: [], paths: [...paths] };
+  }
   if (input.mode !== 'lose-response') return { mode: input.mode, kinds: [] };
   const kinds = input.kinds;
   if (!Array.isArray(kinds) || !kinds.length || !kinds.every((k) => typeof k === 'string'))
@@ -148,6 +155,11 @@ export function createFaultProxy({ upstream, profile = NETWORK_PROFILES.none }) 
     const operation = describeOperation(path, body.toString('utf8'));
     const entry = { ...base, operation };
     if (state.mode === 'offline') return refuse(req, entry);
+    if (state.mode === 'hold' && state.paths.includes(base.path)) {
+      // Left open on purpose; close() and the next offline mode destroy it.
+      record({ ...entry, outcome: 'held' });
+      return;
+    }
     await wait(profile.rttMs / 2 + transferDelayMs(body.length, profile.upKbps));
     // Read the mode again after the upload delay: a switch to offline meanwhile means nothing reaches the server.
     const current = state;

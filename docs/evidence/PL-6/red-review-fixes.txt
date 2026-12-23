@@ -1,0 +1,8 @@
+not ok 1 - a message is the generic copy, the device token and the destination, and nothing else
+not ok 6 - one bad token cannot fail the others: a batch refused as a whole is sent again one by one
+not ok 10 - a dispatch claims, sends to the test transport and reports every answer with its claim
+not ok 11 - a report the database did not apply is not counted
+not ok 17 - the function reports a dispatch the provider accepted nothing from, and a result it could not record
+not ok 18 - the service-role RPC port posts to this project with the service key and fails without the body
+# pass 12
+# fail 6

@@ -1,0 +1,33 @@
+# G18.join (AC07, AC23): an account with no verified phone is not linked by "Join". It asks the gym to confirm it (the email switch stays off)
+# and then shows the six-digit code an owner or manager types.
+appId: ${APP_ID}
+name: G18 ask the gym to confirm me
+---
+- runFlow: common/g18-enter-code.yaml
+- extendedWaitUntil:
+    visible: '${T_PREVIEW_TITLE}'
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element: '${T_CONFIRM}'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: '${T_CONFIRM}'
+- extendedWaitUntil:
+    visible: '${T_ASK_TITLE}'
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: g18j-ask
+- scrollUntilVisible:
+    element: '${T_ASK_SEND}'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: '${T_ASK_SEND}'
+- extendedWaitUntil:
+    visible: '${T_WAIT_TITLE}'
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: g18j-waiting

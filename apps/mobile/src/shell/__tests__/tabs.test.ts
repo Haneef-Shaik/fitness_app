@@ -91,6 +91,7 @@ describe('tabsFor: staff shell (PRD 19.1)', () => {
       'report.view',
       'programme.offer',
       'membership.approve',
+      'retention.follow_up',
     ] as const) {
       expect(frontDesk).not.toContain(restricted);
     }
@@ -170,10 +171,13 @@ describe('staff action matrix (PRD 9, permission matrix), row by row', () => {
     ['report.view', true, true, false],
     ['visit.view', true, true, true],
     ['visit.mark', true, true, true],
-    ['visit.import', true, true, true],
+    // G19.api: the server refuses front desk for the device-file import and for a time review.
+    ['visit.import', true, true, false],
+    ['visit.review', true, true, false],
     ['programme.offer', true, true, false],
     ['challenge.setup', true, true, false],
     ['challenge.attendance', true, true, true],
+    ['retention.follow_up', true, true, false],
   ];
 
   it.each(rows)('%s: owner %s, manager %s, front desk %s', (action, owner, manager, frontDesk) => {

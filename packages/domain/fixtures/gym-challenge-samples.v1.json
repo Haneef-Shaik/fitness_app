@@ -1,0 +1,1148 @@
+{
+  "version": 1,
+  "samples": [
+    {
+      "rpc": "gym_challenge_command_v1",
+      "kind": "challenge.close",
+      "data": {
+        "closedAt": "2026-12-23T03:19:35.964924+00:00",
+        "challengeId": "04207e5f-ed1e-41ac-943f-1591fe9f30fc"
+      }
+    },
+    {
+      "rpc": "gym_challenge_command_v1",
+      "kind": "challenge.create",
+      "data": {
+        "title": "monthly",
+        "endsOn": "2027-01-01",
+        "target": 12,
+        "startsOn": "2026-12-01",
+        "challengeId": "80574ccd-e0d5-4a3f-b883-ce6e4fd91477"
+      }
+    },
+    {
+      "rpc": "gym_challenge_member_v1",
+      "kind": "challenge.join",
+      "data": {
+        "alias": null,
+        "enrolled": true,
+        "joinedAt": "2026-12-23T03:19:36.329861+00:00",
+        "challengeId": "6f41c360-a6f9-4df4-a281-5dd22694c867"
+      }
+    },
+    {
+      "rpc": "gym_challenge_member_v1",
+      "kind": "challenge.join",
+      "data": {
+        "alias": "Night Owl",
+        "enrolled": true,
+        "joinedAt": "2026-12-23T03:19:44.4997+00:00",
+        "challengeId": "96d8a053-a02a-4d15-b720-ef40364f8e2a"
+      }
+    },
+    {
+      "rpc": "gym_challenge_member_v1",
+      "kind": "challenge.leave",
+      "data": {
+        "enrolled": false,
+        "challengeId": "56043615-f1db-49b8-bf00-c32c9dc7409a"
+      }
+    },
+    {
+      "rpc": "gym_challenge_member_v1",
+      "kind": "referral.code.revoke",
+      "data": {
+        "revoked": true
+      }
+    },
+    {
+      "rpc": "gym_challenge_member_v1",
+      "kind": "referral.code",
+      "data": {
+        "code": "ABCDEFGHJK",
+        "created": false
+      }
+    },
+    {
+      "rpc": "gym_challenge_member_v1",
+      "kind": "referral.code",
+      "data": {
+        "code": "ABCDEFGHJK",
+        "created": true
+      }
+    },
+    {
+      "rpc": "gym_challenge_member_v1",
+      "kind": "streak.display",
+      "data": {
+        "hidden": false
+      }
+    },
+    {
+      "rpc": "gym_challenge_member_v1",
+      "kind": "streak.display",
+      "data": {
+        "hidden": true
+      }
+    },
+    {
+      "rpc": "gym_challenge_member_v1",
+      "kind": "streak.freeze",
+      "data": {
+        "status": "frozen",
+        "weekStart": "2026-12-14"
+      }
+    },
+    {
+      "rpc": "gym_challenge_standings_v1",
+      "data": {
+        "you": null,
+        "rows": [],
+        "rule": "count_desc_time_reached_asc_stable_id",
+        "summary": {
+          "participants": 0,
+          "countedVisits": 0,
+          "reachedTarget": 0
+        },
+        "challenge": {
+          "id": "6f41c360-a6f9-4df4-a281-5dd22694c867",
+          "title": "monthly",
+          "endsOn": "2027-01-02",
+          "status": "active",
+          "target": 12,
+          "closedAt": null,
+          "startsOn": "2026-12-03"
+        }
+      }
+    },
+    {
+      "rpc": "gym_challenge_standings_v1",
+      "data": {
+        "you": null,
+        "rows": [
+          {
+            "rank": 1,
+            "count": 3,
+            "isYou": false,
+            "memberId": "f1f28bf4-4447-4192-a0e7-945f01540a6e",
+            "reachedAt": "2026-12-21T06:30:00+00:00",
+            "displayName": "Sample M."
+          },
+          {
+            "rank": 2,
+            "count": 2,
+            "isYou": false,
+            "memberId": "c0e18118-4864-40d8-adb9-5ea280deea50",
+            "reachedAt": "2026-12-17T06:30:00+00:00",
+            "displayName": "Sample M."
+          },
+          {
+            "rank": 3,
+            "count": 2,
+            "isYou": false,
+            "memberId": "f37a0c93-3eb3-4f23-97d6-9d2bbd12bd2e",
+            "reachedAt": "2026-12-18T06:30:00+00:00",
+            "displayName": "Sample M."
+          },
+          {
+            "rank": 4,
+            "count": 1,
+            "isYou": false,
+            "memberId": "c703dbe0-c2b1-42e8-a503-306d7c5ae226",
+            "reachedAt": "2026-12-16T06:30:00+00:00",
+            "displayName": "Sample M."
+          },
+          {
+            "rank": 5,
+            "count": 1,
+            "isYou": false,
+            "memberId": "da2759f5-e2c0-465f-8c3c-ea07a3c10937",
+            "reachedAt": "2026-12-16T06:30:00+00:00",
+            "displayName": "Sample M."
+          },
+          {
+            "rank": 6,
+            "count": 0,
+            "isYou": false,
+            "memberId": "2b976d00-49d7-47a1-860e-5b896f71591e",
+            "reachedAt": null,
+            "displayName": "Sample M."
+          }
+        ],
+        "rule": "count_desc_time_reached_asc_stable_id",
+        "summary": {
+          "participants": 6,
+          "countedVisits": 9,
+          "reachedTarget": 0
+        },
+        "challenge": {
+          "id": "4fe36df8-97b1-4669-9c86-141b70cac079",
+          "title": "monthly",
+          "endsOn": "2027-01-02",
+          "status": "active",
+          "target": 12,
+          "closedAt": null,
+          "startsOn": "2026-12-03"
+        }
+      }
+    },
+    {
+      "rpc": "gym_challenge_standings_v1",
+      "data": {
+        "you": null,
+        "rows": [
+          {
+            "rank": 1,
+            "count": 0,
+            "isYou": false,
+            "memberId": "9753b519-bb7c-42de-a892-9f0e00878b11",
+            "reachedAt": null,
+            "displayName": "Sample M."
+          }
+        ],
+        "rule": "count_desc_time_reached_asc_stable_id",
+        "summary": {
+          "participants": 1,
+          "countedVisits": 0,
+          "reachedTarget": 0
+        },
+        "challenge": {
+          "id": "6f41c360-a6f9-4df4-a281-5dd22694c867",
+          "title": "monthly",
+          "endsOn": "2027-01-02",
+          "status": "active",
+          "target": 12,
+          "closedAt": null,
+          "startsOn": "2026-12-03"
+        }
+      }
+    },
+    {
+      "rpc": "gym_challenge_standings_v1",
+      "data": {
+        "you": null,
+        "rows": [
+          {
+            "rank": 1,
+            "count": 1,
+            "isYou": false,
+            "memberId": "a0d3bee7-4068-45b2-b32c-43cac464888d",
+            "reachedAt": "2026-12-20T06:30:00+00:00",
+            "displayName": "Sample M."
+          }
+        ],
+        "rule": "count_desc_time_reached_asc_stable_id",
+        "summary": {
+          "participants": 1,
+          "countedVisits": 1,
+          "reachedTarget": 0
+        },
+        "challenge": {
+          "id": "5ae5dcba-3e27-4060-a3e7-7f67dfeda346",
+          "title": "monthly",
+          "endsOn": "2027-01-02",
+          "status": "active",
+          "target": 12,
+          "closedAt": null,
+          "startsOn": "2026-12-03"
+        }
+      }
+    },
+    {
+      "rpc": "gym_challenge_standings_v1",
+      "data": {
+        "you": {
+          "rank": 2,
+          "count": 0,
+          "reachedAt": null,
+          "adjustments": [],
+          "displayName": "Sample M."
+        },
+        "rows": [
+          {
+            "rank": 1,
+            "count": 1,
+            "isYou": false,
+            "displayName": "Sample M."
+          },
+          {
+            "rank": 2,
+            "count": 0,
+            "isYou": true,
+            "displayName": "Sample M."
+          }
+        ],
+        "rule": "count_desc_time_reached_asc_stable_id",
+        "summary": {
+          "participants": 2,
+          "countedVisits": 1,
+          "reachedTarget": 0
+        },
+        "challenge": {
+          "id": "56043615-f1db-49b8-bf00-c32c9dc7409a",
+          "title": "monthly",
+          "endsOn": "2027-01-02",
+          "status": "active",
+          "target": 12,
+          "closedAt": null,
+          "startsOn": "2026-12-03"
+        }
+      }
+    },
+    {
+      "rpc": "gym_challenge_standings_v1",
+      "data": {
+        "you": {
+          "rank": 1,
+          "count": 1,
+          "reachedAt": "2026-12-20T06:30:00+00:00",
+          "adjustments": [],
+          "displayName": "Sample M."
+        },
+        "rows": [
+          {
+            "rank": 1,
+            "count": 1,
+            "isYou": true,
+            "displayName": "Sample M."
+          }
+        ],
+        "rule": "count_desc_time_reached_asc_stable_id",
+        "summary": {
+          "participants": 1,
+          "countedVisits": 1,
+          "reachedTarget": 0
+        },
+        "challenge": {
+          "id": "5ae5dcba-3e27-4060-a3e7-7f67dfeda346",
+          "title": "monthly",
+          "endsOn": "2027-01-02",
+          "status": "active",
+          "target": 12,
+          "closedAt": null,
+          "startsOn": "2026-12-03"
+        }
+      }
+    },
+    {
+      "rpc": "gym_challenge_standings_v1",
+      "data": {
+        "you": null,
+        "rows": [
+          {
+            "rank": 1,
+            "count": 1,
+            "isYou": false,
+            "memberId": "31290523-5bca-45bb-bbb1-13aac9c2ec77",
+            "reachedAt": "2026-12-20T06:30:00+00:00",
+            "displayName": "Sample M."
+          },
+          {
+            "rank": 2,
+            "count": 1,
+            "isYou": false,
+            "memberId": "25234d20-4836-4ea8-b1e3-f902da62d09e",
+            "reachedAt": "2026-12-21T06:30:00+00:00",
+            "displayName": "Sample M."
+          }
+        ],
+        "rule": "count_desc_time_reached_asc_stable_id",
+        "summary": {
+          "participants": 2,
+          "countedVisits": 2,
+          "reachedTarget": 0
+        },
+        "challenge": {
+          "id": "1e28da45-fc7a-459d-ba42-7f3dea92d105",
+          "title": "monthly",
+          "endsOn": "2027-01-02",
+          "status": "closed",
+          "target": 12,
+          "closedAt": "2026-12-23T03:19:43.761153+00:00",
+          "startsOn": "2026-12-03"
+        }
+      }
+    },
+    {
+      "rpc": "gym_challenges_v1",
+      "data": {
+        "viewer": "staff",
+        "challenges": [
+          {
+            "id": "e338f570-9997-42f3-bc61-ca47a5a6428e",
+            "you": null,
+            "title": "monthly",
+            "endsOn": "2026-12-21",
+            "status": "closed",
+            "target": 12,
+            "closedAt": "2026-12-20T18:30:00+00:00",
+            "startsOn": "2026-12-18",
+            "participants": 1,
+            "countedVisits": 2,
+            "reachedTarget": 0
+          },
+          {
+            "id": "116f3541-b3d7-442b-903a-389173a2ab3d",
+            "you": null,
+            "title": "monthly",
+            "endsOn": "2027-01-02",
+            "status": "active",
+            "target": 12,
+            "closedAt": null,
+            "startsOn": "2026-12-03",
+            "participants": 1,
+            "countedVisits": 1,
+            "reachedTarget": 0
+          },
+          {
+            "id": "56043615-f1db-49b8-bf00-c32c9dc7409a",
+            "you": null,
+            "title": "monthly",
+            "endsOn": "2027-01-02",
+            "status": "closed",
+            "target": 12,
+            "closedAt": "2026-12-23T03:19:41.922648+00:00",
+            "startsOn": "2026-12-03",
+            "participants": 2,
+            "countedVisits": 2,
+            "reachedTarget": 0
+          },
+          {
+            "id": "5c78d474-e18c-409a-9042-210da675a3dc",
+            "you": null,
+            "title": "monthly",
+            "endsOn": "2027-01-02",
+            "status": "closed",
+            "target": 12,
+            "closedAt": "2026-12-23T03:19:39.727565+00:00",
+            "startsOn": "2026-12-03",
+            "participants": 1,
+            "countedVisits": 2,
+            "reachedTarget": 0
+          },
+          {
+            "id": "5ae5dcba-3e27-4060-a3e7-7f67dfeda346",
+            "you": null,
+            "title": "monthly",
+            "endsOn": "2027-01-02",
+            "status": "closed",
+            "target": 12,
+            "closedAt": "2026-12-23T03:19:39.366129+00:00",
+            "startsOn": "2026-12-03",
+            "participants": 1,
+            "countedVisits": 1,
+            "reachedTarget": 0
+          },
+          {
+            "id": "6f41c360-a6f9-4df4-a281-5dd22694c867",
+            "you": null,
+            "title": "monthly",
+            "endsOn": "2027-01-02",
+            "status": "closed",
+            "target": 12,
+            "closedAt": "2026-12-23T03:19:36.648358+00:00",
+            "startsOn": "2026-12-03",
+            "participants": 1,
+            "countedVisits": 0,
+            "reachedTarget": 0
+          }
+        ]
+      }
+    },
+    {
+      "rpc": "gym_challenges_v1",
+      "data": {
+        "viewer": "staff",
+        "challenges": [
+          {
+            "id": "96d8a053-a02a-4d15-b720-ef40364f8e2a",
+            "you": null,
+            "title": "monthly",
+            "endsOn": "2027-01-02",
+            "status": "active",
+            "target": 12,
+            "closedAt": null,
+            "startsOn": "2026-12-03",
+            "participants": 1,
+            "countedVisits": 0,
+            "reachedTarget": 0
+          }
+        ]
+      }
+    },
+    {
+      "rpc": "gym_challenges_v1",
+      "data": {
+        "viewer": "member",
+        "challenges": [
+          {
+            "id": "5097367b-eff9-45d4-8c27-fe46d98928af",
+            "you": {
+              "alias": null,
+              "enrolled": true,
+              "joinedAt": "2026-12-07T18:30:00+00:00"
+            },
+            "title": "monthly",
+            "endsOn": "2027-01-02",
+            "status": "active",
+            "target": 12,
+            "closedAt": null,
+            "startsOn": "2026-12-03",
+            "participants": 2,
+            "countedVisits": 2,
+            "reachedTarget": 0
+          },
+          {
+            "id": "8020ef72-fb1c-412f-8bf1-c11a4613384e",
+            "you": {
+              "alias": null,
+              "enrolled": false,
+              "joinedAt": null
+            },
+            "title": "monthly",
+            "endsOn": "2027-01-02",
+            "status": "closed",
+            "target": 12,
+            "closedAt": "2026-12-23T03:20:19.969954+00:00",
+            "startsOn": "2026-12-03",
+            "participants": 2,
+            "countedVisits": 1,
+            "reachedTarget": 0
+          },
+          {
+            "id": "da4d6745-e6fc-4385-ba65-ee39300c24ee",
+            "you": {
+              "alias": null,
+              "enrolled": false,
+              "joinedAt": null
+            },
+            "title": "monthly",
+            "endsOn": "2027-01-02",
+            "status": "closed",
+            "target": 12,
+            "closedAt": "2026-12-23T03:20:19.374788+00:00",
+            "startsOn": "2026-12-03",
+            "participants": 2,
+            "countedVisits": 1,
+            "reachedTarget": 0
+          },
+          {
+            "id": "4bab334f-2a7e-4bcb-8566-bce18251a304",
+            "you": {
+              "alias": null,
+              "enrolled": false,
+              "joinedAt": null
+            },
+            "title": "monthly",
+            "endsOn": "2027-01-02",
+            "status": "closed",
+            "target": 12,
+            "closedAt": "2026-12-23T03:20:18.740634+00:00",
+            "startsOn": "2026-12-03",
+            "participants": 2,
+            "countedVisits": 1,
+            "reachedTarget": 0
+          },
+          {
+            "id": "3dc1382f-4761-4161-854d-d7f29647d4ec",
+            "you": {
+              "alias": null,
+              "enrolled": false,
+              "joinedAt": null
+            },
+            "title": "monthly",
+            "endsOn": "2027-01-02",
+            "status": "closed",
+            "target": 12,
+            "closedAt": "2026-12-23T03:20:18.101685+00:00",
+            "startsOn": "2026-12-03",
+            "participants": 2,
+            "countedVisits": 1,
+            "reachedTarget": 0
+          },
+          {
+            "id": "1c2167fd-292f-4adb-ae4f-a9ef44fda391",
+            "you": {
+              "alias": null,
+              "enrolled": false,
+              "joinedAt": null
+            },
+            "title": "monthly",
+            "endsOn": "2027-01-02",
+            "status": "closed",
+            "target": 12,
+            "closedAt": "2026-12-23T03:20:17.505563+00:00",
+            "startsOn": "2026-12-03",
+            "participants": 0,
+            "countedVisits": 0,
+            "reachedTarget": 0
+          },
+          {
+            "id": "73af8858-d992-4cd9-91b4-ff2e5fb51ad5",
+            "you": {
+              "alias": null,
+              "enrolled": false,
+              "joinedAt": null
+            },
+            "title": "monthly",
+            "endsOn": "2027-01-02",
+            "status": "closed",
+            "target": 12,
+            "closedAt": "2026-12-23T03:20:16.910085+00:00",
+            "startsOn": "2026-12-03",
+            "participants": 0,
+            "countedVisits": 0,
+            "reachedTarget": 0
+          },
+          {
+            "id": "25b57d28-ebea-46f0-aaea-5329630990e2",
+            "you": {
+              "alias": null,
+              "enrolled": false,
+              "joinedAt": null
+            },
+            "title": "monthly",
+            "endsOn": "2027-01-02",
+            "status": "closed",
+            "target": 12,
+            "closedAt": "2026-12-23T03:20:06.473946+00:00",
+            "startsOn": "2026-12-03",
+            "participants": 2,
+            "countedVisits": 2,
+            "reachedTarget": 0
+          },
+          {
+            "id": "e5c465b2-85ea-44e7-898e-d1f7ef9a4dad",
+            "you": {
+              "alias": null,
+              "enrolled": false,
+              "joinedAt": null
+            },
+            "title": "monthly",
+            "endsOn": "2027-01-02",
+            "status": "closed",
+            "target": 12,
+            "closedAt": "2026-12-23T03:20:05.811232+00:00",
+            "startsOn": "2026-12-03",
+            "participants": 1,
+            "countedVisits": 1,
+            "reachedTarget": 0
+          },
+          {
+            "id": "ae62aec8-5aca-4b58-b929-94f38d869e7c",
+            "you": {
+              "alias": null,
+              "enrolled": false,
+              "joinedAt": null
+            },
+            "title": "monthly",
+            "endsOn": "2027-01-02",
+            "status": "closed",
+            "target": 12,
+            "closedAt": "2026-12-23T03:20:04.912472+00:00",
+            "startsOn": "2026-12-03",
+            "participants": 1,
+            "countedVisits": 1,
+            "reachedTarget": 0
+          }
+        ]
+      }
+    },
+    {
+      "rpc": "gym_challenges_v1",
+      "data": {
+        "viewer": "member",
+        "challenges": [
+          {
+            "id": "96d8a053-a02a-4d15-b720-ef40364f8e2a",
+            "you": {
+              "alias": "Night Owl",
+              "enrolled": true,
+              "joinedAt": "2026-12-23T03:19:44.4997+00:00"
+            },
+            "title": "monthly",
+            "endsOn": "2027-01-02",
+            "status": "active",
+            "target": 12,
+            "closedAt": null,
+            "startsOn": "2026-12-03",
+            "participants": 1,
+            "countedVisits": 0,
+            "reachedTarget": 0
+          }
+        ]
+      }
+    },
+    {
+      "rpc": "gym_challenges_v1",
+      "data": {
+        "viewer": "staff",
+        "challenges": [
+          {
+            "id": "e338f570-9997-42f3-bc61-ca47a5a6428e",
+            "you": null,
+            "title": "monthly",
+            "endsOn": "2026-12-21",
+            "status": "closed",
+            "target": 12,
+            "closedAt": "2026-12-20T18:30:00+00:00",
+            "startsOn": "2026-12-18",
+            "participants": 1,
+            "countedVisits": 2,
+            "reachedTarget": 0
+          },
+          {
+            "id": "96ca5cd5-0c47-460d-abef-4cec7f57382f",
+            "you": null,
+            "title": "monthly",
+            "endsOn": "2026-12-23",
+            "status": "closed",
+            "target": 12,
+            "closedAt": "2026-12-22T18:30:00+00:00",
+            "startsOn": "2026-12-03",
+            "participants": 0,
+            "countedVisits": 0,
+            "reachedTarget": 0
+          },
+          {
+            "id": "1e28da45-fc7a-459d-ba42-7f3dea92d105",
+            "you": null,
+            "title": "monthly",
+            "endsOn": "2027-01-02",
+            "status": "closed",
+            "target": 12,
+            "closedAt": "2026-12-23T03:19:43.761153+00:00",
+            "startsOn": "2026-12-03",
+            "participants": 2,
+            "countedVisits": 2,
+            "reachedTarget": 0
+          },
+          {
+            "id": "116f3541-b3d7-442b-903a-389173a2ab3d",
+            "you": null,
+            "title": "monthly",
+            "endsOn": "2027-01-02",
+            "status": "closed",
+            "target": 12,
+            "closedAt": "2026-12-23T03:19:42.938848+00:00",
+            "startsOn": "2026-12-03",
+            "participants": 1,
+            "countedVisits": 1,
+            "reachedTarget": 0
+          },
+          {
+            "id": "56043615-f1db-49b8-bf00-c32c9dc7409a",
+            "you": null,
+            "title": "monthly",
+            "endsOn": "2027-01-02",
+            "status": "closed",
+            "target": 12,
+            "closedAt": "2026-12-23T03:19:41.922648+00:00",
+            "startsOn": "2026-12-03",
+            "participants": 2,
+            "countedVisits": 2,
+            "reachedTarget": 0
+          },
+          {
+            "id": "5c78d474-e18c-409a-9042-210da675a3dc",
+            "you": null,
+            "title": "monthly",
+            "endsOn": "2027-01-02",
+            "status": "closed",
+            "target": 12,
+            "closedAt": "2026-12-23T03:19:39.727565+00:00",
+            "startsOn": "2026-12-03",
+            "participants": 1,
+            "countedVisits": 2,
+            "reachedTarget": 0
+          },
+          {
+            "id": "5ae5dcba-3e27-4060-a3e7-7f67dfeda346",
+            "you": null,
+            "title": "monthly",
+            "endsOn": "2027-01-02",
+            "status": "closed",
+            "target": 12,
+            "closedAt": "2026-12-23T03:19:39.366129+00:00",
+            "startsOn": "2026-12-03",
+            "participants": 1,
+            "countedVisits": 1,
+            "reachedTarget": 0
+          },
+          {
+            "id": "6f41c360-a6f9-4df4-a281-5dd22694c867",
+            "you": null,
+            "title": "monthly",
+            "endsOn": "2027-01-02",
+            "status": "closed",
+            "target": 12,
+            "closedAt": "2026-12-23T03:19:36.648358+00:00",
+            "startsOn": "2026-12-03",
+            "participants": 1,
+            "countedVisits": 0,
+            "reachedTarget": 0
+          }
+        ]
+      }
+    },
+    {
+      "rpc": "gym_my_referrals_v1",
+      "data": {
+        "code": null,
+        "counts": {
+          "lead": 1,
+          "joined": 0,
+          "linked": 0
+        }
+      }
+    },
+    {
+      "rpc": "gym_my_referrals_v1",
+      "data": {
+        "code": "ABCDEFGHJK",
+        "counts": {
+          "lead": 0,
+          "joined": 0,
+          "linked": 0
+        }
+      }
+    },
+    {
+      "rpc": "gym_my_streak_v1",
+      "data": {
+        "hidden": false,
+        "streak": {
+          "weeks": 2,
+          "recent": [
+            {
+              "status": "frozen",
+              "weekStart": "2026-12-14",
+              "eligibleDays": 0
+            },
+            {
+              "status": "met",
+              "weekStart": "2026-12-07",
+              "eligibleDays": 3
+            },
+            {
+              "status": "met",
+              "weekStart": "2026-11-30",
+              "eligibleDays": 3
+            },
+            {
+              "status": "missed",
+              "weekStart": "2026-11-23",
+              "eligibleDays": 0
+            },
+            {
+              "status": "missed",
+              "weekStart": "2026-11-16",
+              "eligibleDays": 0
+            },
+            {
+              "status": "missed",
+              "weekStart": "2026-11-09",
+              "eligibleDays": 0
+            },
+            {
+              "status": "missed",
+              "weekStart": "2026-11-02",
+              "eligibleDays": 0
+            },
+            {
+              "status": "missed",
+              "weekStart": "2026-10-26",
+              "eligibleDays": 0
+            }
+          ],
+          "current": {
+            "target": 3,
+            "partial": true,
+            "weekStart": "2026-12-21",
+            "eligibleDays": 0
+          },
+          "freezeWeek": null,
+          "adjustments": []
+        }
+      }
+    },
+    {
+      "rpc": "gym_my_streak_v1",
+      "data": {
+        "hidden": false,
+        "streak": {
+          "weeks": 1,
+          "recent": [
+            {
+              "status": "met",
+              "weekStart": "2026-12-14",
+              "eligibleDays": 3
+            },
+            {
+              "status": "missed",
+              "weekStart": "2026-12-07",
+              "eligibleDays": 0
+            },
+            {
+              "status": "missed",
+              "weekStart": "2026-11-30",
+              "eligibleDays": 0
+            },
+            {
+              "status": "missed",
+              "weekStart": "2026-11-23",
+              "eligibleDays": 0
+            },
+            {
+              "status": "missed",
+              "weekStart": "2026-11-16",
+              "eligibleDays": 0
+            },
+            {
+              "status": "missed",
+              "weekStart": "2026-11-09",
+              "eligibleDays": 0
+            },
+            {
+              "status": "missed",
+              "weekStart": "2026-11-02",
+              "eligibleDays": 0
+            },
+            {
+              "status": "missed",
+              "weekStart": "2026-10-26",
+              "eligibleDays": 0
+            }
+          ],
+          "current": {
+            "target": 3,
+            "partial": true,
+            "weekStart": "2026-12-21",
+            "eligibleDays": 0
+          },
+          "freezeWeek": null,
+          "adjustments": []
+        }
+      }
+    },
+    {
+      "rpc": "gym_my_streak_v1",
+      "data": {
+        "hidden": false,
+        "streak": {
+          "weeks": 0,
+          "recent": [
+            {
+              "status": "missed",
+              "weekStart": "2026-12-14",
+              "eligibleDays": 0
+            },
+            {
+              "status": "met",
+              "weekStart": "2026-12-07",
+              "eligibleDays": 3
+            },
+            {
+              "status": "met",
+              "weekStart": "2026-11-30",
+              "eligibleDays": 3
+            },
+            {
+              "status": "missed",
+              "weekStart": "2026-11-23",
+              "eligibleDays": 0
+            },
+            {
+              "status": "missed",
+              "weekStart": "2026-11-16",
+              "eligibleDays": 0
+            },
+            {
+              "status": "missed",
+              "weekStart": "2026-11-09",
+              "eligibleDays": 0
+            },
+            {
+              "status": "missed",
+              "weekStart": "2026-11-02",
+              "eligibleDays": 0
+            },
+            {
+              "status": "missed",
+              "weekStart": "2026-10-26",
+              "eligibleDays": 0
+            }
+          ],
+          "current": {
+            "target": 3,
+            "partial": true,
+            "weekStart": "2026-12-21",
+            "eligibleDays": 0
+          },
+          "freezeWeek": "2026-12-14",
+          "adjustments": []
+        }
+      }
+    },
+    {
+      "rpc": "gym_my_streak_v1",
+      "data": {
+        "hidden": false,
+        "streak": {
+          "weeks": 0,
+          "recent": [
+            {
+              "status": "missed",
+              "weekStart": "2026-12-14",
+              "eligibleDays": 0
+            },
+            {
+              "status": "missed",
+              "weekStart": "2026-12-07",
+              "eligibleDays": 0
+            },
+            {
+              "status": "missed",
+              "weekStart": "2026-11-30",
+              "eligibleDays": 0
+            },
+            {
+              "status": "missed",
+              "weekStart": "2026-11-23",
+              "eligibleDays": 0
+            },
+            {
+              "status": "missed",
+              "weekStart": "2026-11-16",
+              "eligibleDays": 0
+            },
+            {
+              "status": "missed",
+              "weekStart": "2026-11-09",
+              "eligibleDays": 0
+            },
+            {
+              "status": "missed",
+              "weekStart": "2026-11-02",
+              "eligibleDays": 0
+            },
+            {
+              "status": "missed",
+              "weekStart": "2026-10-26",
+              "eligibleDays": 0
+            }
+          ],
+          "current": {
+            "target": 3,
+            "partial": true,
+            "weekStart": "2026-12-21",
+            "eligibleDays": 1
+          },
+          "freezeWeek": "2026-12-14",
+          "adjustments": []
+        }
+      }
+    },
+    {
+      "rpc": "gym_my_streak_v1",
+      "data": {
+        "hidden": true,
+        "streak": null
+      }
+    },
+    {
+      "rpc": "gym_referral_command_v1",
+      "kind": "referral.correct",
+      "data": {
+        "action": "reassign",
+        "referralId": "ea123c42-7c81-4e6f-8d43-9e5033ebaeeb",
+        "replacementId": "8baabb5a-7bde-4a46-bfcf-8a7668ad9e8d"
+      }
+    },
+    {
+      "rpc": "gym_referral_command_v1",
+      "kind": "referral.correct",
+      "data": {
+        "action": "void",
+        "referralId": "8baabb5a-7bde-4a46-bfcf-8a7668ad9e8d",
+        "replacementId": null
+      }
+    },
+    {
+      "rpc": "gym_referral_command_v1",
+      "kind": "referral.record",
+      "data": {
+        "stage": "lead",
+        "memberId": "a7030e87-91f6-4a0a-bcca-f135712bdb66",
+        "referralId": "a35b3825-d404-405d-9c63-04d28cad4357"
+      }
+    },
+    {
+      "rpc": "gym_referrals_v1",
+      "data": {
+        "referrals": []
+      }
+    },
+    {
+      "rpc": "gym_referrals_v1",
+      "data": {
+        "referrals": [
+          {
+            "id": "3779ada7-0ae2-4928-baac-b6ef4e0f9912",
+            "stage": "lead",
+            "voided": false,
+            "joinedAt": null,
+            "linkedAt": null,
+            "memberId": "528735f9-5d59-4d5c-a057-922f9559f509",
+            "recordedAt": "2026-12-23T03:19:56.892168+00:00",
+            "referrerMemberId": "e45faca1-c767-404d-8467-83c4ca38369e"
+          },
+          {
+            "id": "fa890dfa-90fa-40a9-b04f-6135c56a5e55",
+            "stage": "lead",
+            "voided": false,
+            "joinedAt": null,
+            "linkedAt": null,
+            "memberId": "75001715-0de7-4bbf-853d-e0e55377b89f",
+            "recordedAt": "2026-12-23T03:19:56.463791+00:00",
+            "referrerMemberId": "e7f08827-94a1-4415-af63-f20878c6b479"
+          }
+        ]
+      }
+    },
+    {
+      "rpc": "gym_referrals_v1",
+      "data": {
+        "referrals": [
+          {
+            "id": "a35b3825-d404-405d-9c63-04d28cad4357",
+            "stage": "joined",
+            "voided": false,
+            "joinedAt": "2026-12-23T03:19:55.70005+00:00",
+            "linkedAt": null,
+            "memberId": "a7030e87-91f6-4a0a-bcca-f135712bdb66",
+            "recordedAt": "2026-12-23T03:19:55.690356+00:00",
+            "referrerMemberId": "37d85a9a-74b2-42a7-970a-9e42f022e056"
+          }
+        ]
+      }
+    },
+    {
+      "rpc": "gym_referrals_v1",
+      "data": {
+        "referrals": [
+          {
+            "id": "a35b3825-d404-405d-9c63-04d28cad4357",
+            "stage": "linked",
+            "voided": false,
+            "joinedAt": "2026-12-23T03:19:55.70005+00:00",
+            "linkedAt": null,
+            "memberId": "a7030e87-91f6-4a0a-bcca-f135712bdb66",
+            "recordedAt": "2026-12-23T03:19:55.690356+00:00",
+            "referrerMemberId": "37d85a9a-74b2-42a7-970a-9e42f022e056"
+          }
+        ]
+      }
+    }
+  ]
+}

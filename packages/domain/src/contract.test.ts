@@ -40,6 +40,7 @@ import {
   persistedContracts,
 } from './contract.ts';
 import { paise } from './finance.ts';
+import { challengeAliasSchema } from './gymChallenges.ts';
 import { bodyEntrySchema, goalSchema, name, prescriptionSchema, timezone } from './models.ts';
 import {
   dashboardOrderSchema,
@@ -48,6 +49,7 @@ import {
   reminderDaysSchema,
 } from './identity.ts';
 import { prescriptionDraftSchema, programmeUpdatePayloadSchema, weekdaysSchema } from './plans.ts';
+import { offerPrescriptionDraftSchema, templateSavePayloadSchema } from './gymOffers.ts';
 
 const snapshotCommand = 'pnpm --filter @fitlog/domain contract:snapshot';
 const committed = directory(contractsDir);
@@ -857,7 +859,39 @@ const bodyEntry = {
   revision: 1,
 };
 /** The accept and reject boundary of every rule the snapshot cannot hold: [case, schema, input, issues as code@path, none when accepted]. */
+const offerUuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const offerRx = {
+  id: offerUuid(10),
+  exerciseId: offerUuid(11),
+  exerciseVersion: 1,
+  sets: 3,
+  repsMin: 8,
+  repsMax: 12,
+  loadKg: null,
+  durationSeconds: null,
+  distanceMetres: null,
+  restSeconds: 90,
+  supersetId: null,
+};
+const offerDay = { id: offerUuid(12), name: 'Push', notes: '', weekdays: [], exercises: [offerRx] };
+const offerTemplate = { templateId: offerUuid(1), baseVersion: 0, name: 'Block', days: [offerDay] };
+
 const refinementVectors: readonly (readonly [string, z.ZodType, unknown, readonly string[]])[] = [
+  // G21.api: the two rules of a gym programme template that JSON Schema cannot express (the server's own checks refuse the same inputs).
+  ['offer repsMin equal to repsMax', offerPrescriptionDraftSchema, { ...offerRx, repsMin: 12 }, []],
+  [
+    'offer repsMin above repsMax',
+    offerPrescriptionDraftSchema,
+    { ...offerRx, repsMin: 13 },
+    ['custom@'],
+  ],
+  ['template with one exercise', templateSavePayloadSchema, offerTemplate, []],
+  [
+    'template with no exercise on any day',
+    templateSavePayloadSchema,
+    { ...offerTemplate, days: [{ ...offerDay, exercises: [] }] },
+    ['custom@days'],
+  ],
   ['repsMin equal to repsMax', prescriptionSchema, prescription, []],
   [
     'repsMin above repsMax',
@@ -904,6 +938,8 @@ const refinementVectors: readonly (readonly [string, z.ZodType, unknown, readonl
     { ...planPrescription, repsMin: 9, repsMax: 8 },
     ['custom@repsMax'],
   ],
+  ['a letters-only alias', challengeAliasSchema, 'Night Owl', []],
+  ['an alias with a digit', challengeAliasSchema, 'Owl 7', ['custom@']],
   ['different weekdays', weekdaysSchema, [1, 4], []],
   ['the same weekday twice', weekdaysSchema, [1, 1], ['custom@']],
   ['different reminder days', reminderDaysSchema, [1, 7], []],
@@ -928,15 +964,18 @@ test('rules JSON Schema cannot express hold at their accept and reject boundarie
 test('the refines and transforms the snapshot drops are exactly the ones the vectors cover', () => {
   assert.deepEqual(dropped(Object.values(contractSchemas).flatMap((schema) => reachable(schema))), [
     'bodyEntrySchema: custom',
+    'challengeAliasSchema: custom',
     'dashboardOrderSchema: custom',
     'equipmentListSchema: custom',
     'goalSchema: custom',
     'loggerFieldsSchema: custom',
     'name: overwrite',
+    'offerPrescriptionDraftSchema: custom',
     'prescriptionDraftSchema: custom',
     'prescriptionSchema: custom',
     'programmeUpdatePayloadSchema: custom',
     'reminderDaysSchema: custom',
+    'templateSavePayloadSchema: custom',
     'timezone: custom',
     'weekdaysSchema: custom',
   ]);

@@ -8,10 +8,11 @@ import {
   ok,
   today,
 } from '../backend/gym-fixtures.mjs';
-import { minorAccount, replayNumbers, sendInvite, sqlOn } from '../backend/g18-fixtures.mjs';
+import { replayNumbers, sendInvite, sqlOn, yearsAgo } from '../backend/g18-fixtures.mjs';
 import { JOURNEY_API_URL } from './config.mjs';
 import { gymLinkWords } from './gym-link-copy.mjs';
 import { judgeLink } from './gym-link-judge.mjs';
+import { accountFor, seeder } from './seed.mjs';
 
 // G18.app (AC07, MS-6): what the gym-link journeys need on the replay. A gym with an owner, one register row with a phone, an invite for it
 // that really went through the message pipeline (the replay's capturing test provider), and an invitee: an adult account whose phone is
@@ -22,13 +23,19 @@ import { judgeLink } from './gym-link-judge.mjs';
 // The replay needs the phone block 916000000101 to 106 in its config (docs/evidence/G18.app/tools/replay.mjs adds it to the replay's own copy of
 // config.toml); the stack directory is given by JOURNEY_STACK_DIR, which the phone wrapper sets.
 
-/** What a scenario changes. `wrongPhone`: the register row holds another number. `minor`: the account's date of birth is under 18. */
+/**
+ * What a scenario changes. `via`: how the invitee signs in (email has no verified phone, so the gym confirms). `wrongPhone`: the register row
+ * holds another number. `minor`: the account's date of birth is under 18. `staff`: the request is already made and the owner signs in on the
+ * phone to confirm it.
+ */
 export const SCENARIOS = Object.freeze({
-  link: { locale: 'en' },
-  linkHindi: { locale: 'hi' },
-  decline: { locale: 'en' },
-  wrongPhone: { locale: 'en', wrongPhone: true },
-  minor: { locale: 'en', minor: true },
+  link: { locale: 'en', via: 'email' },
+  linkHindi: { locale: 'hi', via: 'email' },
+  linkPhone: { locale: 'en', via: 'phone' },
+  decline: { locale: 'en', via: 'email' },
+  wrongPhone: { locale: 'en', via: 'phone', wrongPhone: true },
+  minor: { locale: 'en', via: 'email', minor: true },
+  staffConfirm: { locale: 'en', via: 'email', staff: true },
 });
 
 /** An adult phone account (phone confirmed by the admin API), onboarded in `locale`, with setup not done. */
@@ -60,6 +67,55 @@ async function inviteeAccount(h, notices, { phone, locale, name }) {
   );
   if (!done.ok) throw new Error(`onboarding the invitee failed: ${brief(done)}`);
   return { id: created.data.id, phone };
+}
+
+/**
+ * An adult email account with no phone (G18.join), onboarded in `locale` with setup not done; `dob` under 18 writes the profile directly,
+ * because onboarding refuses a minor and the request must not trust onboarding alone. The password has letters and digits only (adb input).
+ */
+async function emailInvitee(h, sql, notices, { locale, name, minor }) {
+  const { email, password } = accountFor(randomUUID().slice(0, 8), 'join');
+  const created = await h.call('/auth/v1/admin/users', {
+    method: 'POST',
+    admin: true,
+    body: { email, password, email_confirm: true },
+  });
+  if (!created.ok) throw new Error(`creating the invitee failed: ${brief(created)}`);
+  h.track(created.data.id);
+  const login = await h.call('/auth/v1/token?grant_type=password', {
+    method: 'POST',
+    body: { email, password },
+  });
+  if (!login.ok) throw new Error(`the invitee could not sign in: ${brief(login)}`);
+  const token = login.data.access_token;
+  if (minor) {
+    sql(
+      `insert into public.profiles(id,display_name,date_of_birth,terms_version,privacy_version,onboarding_complete) values('${created.data.id}','Minor fixture','${yearsAgo(15)}','${notices.terms}','${notices.privacy}',true)`,
+    );
+  } else {
+    const done = await h.rpc(
+      'complete_onboarding_v1',
+      {
+        p_name: name,
+        p_dob: '1990-05-01',
+        p_timezone: 'Asia/Kolkata',
+        p_locale: locale,
+        p_terms: notices.terms,
+        p_privacy: notices.privacy,
+      },
+      token,
+    );
+    if (!done.ok) throw new Error(`onboarding the invitee failed: ${brief(done)}`);
+  }
+  return { id: created.data.id, email, password, token };
+}
+
+/** The gym's owner: for the staff journey an account with its setup done, so it signs in on the phone and opens Today. */
+async function gymOwner(h, keys, notices, staff) {
+  if (!staff) return activeAccount(h, 'owner', notices);
+  const made = await seeder(keys).adult(randomUUID().slice(0, 8), 'owner', 'Gym Owner');
+  h.track(made.id);
+  return { ...made, token: await h.token(made) };
 }
 
 /** Whether an account on the replay already holds the phone (an earlier run on the same replay used the number). */
@@ -105,7 +161,7 @@ export async function seedGymLink({ keys, scenario, stackDir = process.env.JOURN
   const accountPhone = await take();
   const registerPhone = spec.wrongPhone ? await take() : accountPhone;
 
-  const owner = await activeAccount(h, 'owner', notices);
+  const owner = await gymOwner(h, keys, notices, spec.staff);
   const gyms = [];
   const gymId = await createGym(h, owner, gyms);
   const gymName = 'Disposable tenancy fixture';
@@ -123,13 +179,28 @@ export async function seedGymLink({ keys, scenario, stackDir = process.env.JOURN
   );
   const invite = await sendInvite(h, sql, owner, gymId, memberId);
   if (!invite.code) throw new Error('the replay captured no invite code');
-  const invitee = spec.minor
-    ? await minorAccount(h, sql, notices, accountPhone)
-    : await inviteeAccount(h, notices, {
-        phone: accountPhone,
-        locale: spec.locale,
-        name: 'Asha Rao',
-      });
+  const invitee =
+    spec.via === 'email'
+      ? await emailInvitee(h, sql, notices, {
+          locale: spec.locale,
+          name: 'Asha Rao',
+          minor: spec.minor,
+        })
+      : await inviteeAccount(h, notices, {
+          phone: accountPhone,
+          locale: spec.locale,
+          name: 'Asha Rao',
+        });
+  // The staff journey starts after the member asked: their code is what the owner types.
+  const asked = spec.staff
+    ? await h.rpc(
+        'gym_join_request_v1',
+        { p_token: invite.code, p_notice: 'dev', p_share_email: true },
+        invitee.token,
+      )
+    : null;
+  if (asked && asked.data?.status !== 'requested')
+    throw new Error(`the seeded join request was not accepted: ${brief(asked)}`);
   const digits = national(accountPhone);
 
   const words = gymLinkWords(spec.locale, gymName);
@@ -144,6 +215,16 @@ export async function seedGymLink({ keys, scenario, stackDir = process.env.JOURN
     OTP_CODE: otp,
     INVITE_CODE: invite.code,
     GYM_NAME: gymName,
+    ...(spec.via === 'email'
+      ? { MEMBER_EMAIL: invitee.email, MEMBER_PASSWORD: invitee.password }
+      : {}),
+    ...(asked
+      ? {
+          OWNER_EMAIL: owner.email,
+          OWNER_PASSWORD: owner.password,
+          MATCH_CODE: asked.data.matchCode,
+        }
+      : {}),
   };
 
   /** The server copy afterwards: linked or not, and what a refusal must leave untouched. */
@@ -165,5 +246,6 @@ export async function seedGymLink({ keys, scenario, stackDir = process.env.JOURN
     );
   }
 
-  return { flowEnv, check, gymId, memberId, userId: invitee.id };
+  // `owner`, `h` and `sql` let a journey that builds on the link (G19.app: check-in) add to the same gym; they hold no secret that reaches a file.
+  return { flowEnv, check, gymId, memberId, userId: invitee.id, owner, h, sql };
 }

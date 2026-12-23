@@ -1,0 +1,19 @@
+{
+  "actions": [],
+  "keyboard": [],
+  "coldStarts": [],
+  "screens": [],
+  "contrasts": [],
+  "steady": [],
+  "modules": [
+    {
+      "name": "g19-offline",
+      "savedLine": true,
+      "checkinDrawnMs": 97
+    },
+    {
+      "name": "pause",
+      "waitedMs": 15000
+    }
+  ]
+}

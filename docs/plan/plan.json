@@ -322,8 +322,20 @@
       ],
       "size": "M",
       "track": "M1",
-      "label": "restore drill + erasure signal",
+      "label": "restore drill",
       "doc": "docs/plan/GOALS.md#pl-5--backups-and-the-restore-drill"
+    },
+    {
+      "id": "PL-11",
+      "title": "Tell an erased account it was erased *(new 23 Dec)*",
+      "owner": "S1 Platform",
+      "needs": [
+        "MS-3"
+      ],
+      "size": "M",
+      "track": "M1",
+      "label": "erasure signal",
+      "doc": "docs/plan/GOALS.md#pl-11--tell-an-erased-account-it-was-erased-new-23-dec"
     },
     {
       "id": "PL-6",
@@ -338,11 +350,23 @@
       "doc": "docs/plan/GOALS.md#pl-6--push-notifications-switched-on"
     },
     {
+      "id": "OW-16",
+      "title": "Push credentials and one push on a real phone *(new 23 Dec)*",
+      "owner": "You",
+      "needs": [
+        "PL-6"
+      ],
+      "size": "S",
+      "track": "M1",
+      "label": "push proof",
+      "doc": "docs/plan/GOALS.md#ow-16--push-credentials-and-one-push-on-a-real-phone-new-23-dec"
+    },
+    {
       "id": "PL-9",
       "title": "Monitoring, alerts, feature flags and the runbook *(new 25 Oct)*",
       "owner": "S1 Platform",
       "needs": [
-        "PL-4"
+        "PL-2"
       ],
       "size": "M",
       "track": "M1",
@@ -354,13 +378,38 @@
       "title": "Production AI provider, guarded",
       "owner": "S6 Food, AI & Pro",
       "needs": [
-        "PL-2",
-        "OW-3.later"
+        "PL-2"
       ],
       "size": "S",
       "track": "M1",
       "label": "real AI, guarded",
       "doc": "docs/plan/GOALS.md#ai-1--production-ai-provider-guarded"
+    },
+    {
+      "id": "OW-18",
+      "title": "Real AI key: sample costs on staging *(new 23 Dec)*",
+      "owner": "You",
+      "needs": [
+        "AI-1",
+        "OW-3.later"
+      ],
+      "size": "S",
+      "track": "M1",
+      "label": "AI cost proof",
+      "doc": "docs/plan/GOALS.md#ow-18--real-ai-key-sample-costs-on-staging-new-23-dec"
+    },
+    {
+      "id": "OW-19",
+      "title": "Live alerting and the staging dashboard *(new 23 Dec)*",
+      "owner": "You",
+      "needs": [
+        "PL-9",
+        "PL-10"
+      ],
+      "size": "S",
+      "track": "M1",
+      "label": "alerts live",
+      "doc": "docs/plan/GOALS.md#ow-19--live-alerting-and-the-staging-dashboard-new-23-dec"
     },
     {
       "id": "MS-1",
@@ -371,8 +420,12 @@
         "PL-4",
         "PL-5",
         "PL-6",
+        "OW-16",
         "PL-9",
-        "AI-1"
+        "PL-11",
+        "AI-1",
+        "OW-18",
+        "OW-19"
       ],
       "size": "S",
       "track": "M1",
@@ -1027,16 +1080,30 @@
       "doc": "docs/plan/GOALS.md#g15app--paywall-and-guarded-pro-flows"
     },
     {
+      "id": "OW-20",
+      "title": "Food AI proven with the real provider *(new 23 Dec)*",
+      "owner": "You",
+      "needs": [
+        "AI-3",
+        "OW-3.later"
+      ],
+      "size": "S",
+      "track": "M4",
+      "label": "real food AI",
+      "doc": "docs/plan/GOALS.md#ow-20--food-ai-proven-with-the-real-provider-new-23-dec"
+    },
+    {
       "id": "MS-4",
       "title": "Launch foundations",
       "owner": "Milestones",
       "needs": [
-        "G13",
+        "OW-5",
         "G14.data",
         "G14.hi",
         "OW-15",
         "G15.app",
-        "AI-2"
+        "AI-2",
+        "OW-20"
       ],
       "size": "S",
       "track": "M4",
@@ -1127,7 +1194,7 @@
       "title": "Product analytics events *(new 25 Oct)*",
       "owner": "S1 Platform",
       "needs": [
-        "PL-4",
+        "PL-2",
         "MS-3"
       ],
       "size": "M",
@@ -1373,6 +1440,19 @@
       "doc": "docs/plan/GOALS.md#g18app--join-gym-gym-card-and-operational-permissions"
     },
     {
+      "id": "G18.join",
+      "title": "Join a gym without a phone sign-in *(new 23 Dec)*",
+      "owner": "S2 Backend",
+      "needs": [
+        "G18.api",
+        "G18.app"
+      ],
+      "size": "M",
+      "track": "M6",
+      "label": "join without phone",
+      "doc": "docs/plan/GOALS.md#g18join--join-a-gym-without-a-phone-sign-in-new-23-dec"
+    },
+    {
       "id": "G19.api",
       "title": "Visits, historical eligibility and offline reconciliation",
       "owner": "S2 Backend",
@@ -1396,6 +1476,18 @@
       "track": "M6",
       "label": "check-in + visits",
       "doc": "docs/plan/GOALS.md#g19app--check-in-visits-and-offline-operational-review"
+    },
+    {
+      "id": "G19.cold",
+      "title": "Gym card opens within the cold-start budget *(new 23 Dec)*",
+      "owner": "S1 Platform",
+      "needs": [
+        "G19.app"
+      ],
+      "size": "M",
+      "track": "M6",
+      "label": "gym cold start",
+      "doc": "docs/plan/GOALS.md#g19cold--gym-card-opens-within-the-cold-start-budget-new-23-dec"
     },
     {
       "id": "G20.api",
@@ -1449,6 +1541,18 @@
       "doc": "docs/plan/GOALS.md#g21app--programme-template-and-offer-screens"
     },
     {
+      "id": "G21.frames",
+      "title": "Export the four O-24 state frames *(new 23 Dec)*",
+      "owner": "S5 Gym app",
+      "needs": [
+        "G21.app"
+      ],
+      "size": "S",
+      "track": "M6",
+      "label": "O-24 state frames",
+      "doc": "docs/plan/GOALS.md#g21frames--export-the-four-o-24-state-frames-new-23-dec"
+    },
+    {
       "id": "G22.api",
       "title": "Optional challenges, independent streaks and referrals",
       "owner": "S2 Backend",
@@ -1483,9 +1587,12 @@
         "G17.owner",
         "SC-5.staff",
         "G18.app",
+        "G18.join",
         "G19.app",
+        "G19.cold",
         "G20.app",
         "G21.app",
+        "G21.frames",
         "G22.app",
         "OW-6",
         "OW-10",
@@ -1663,7 +1770,7 @@
       "title": "Progression engine: next session's targets, by rule",
       "owner": "S4 Member app",
       "needs": [
-        "MS-5"
+        "MS-3"
       ],
       "size": "L",
       "track": "M8",
@@ -1675,7 +1782,7 @@
       "title": "Muscle body map",
       "owner": "S4 Member app",
       "needs": [
-        "MS-5"
+        "MS-3"
       ],
       "size": "M",
       "track": "M8",
@@ -1687,7 +1794,8 @@
       "title": "Small parity wins and imports",
       "owner": "S3 Design",
       "needs": [
-        "MS-5"
+        "MS-3",
+        "AP-3"
       ],
       "size": "M",
       "track": "M8",
@@ -1699,7 +1807,7 @@
       "title": "Offline reads",
       "owner": "S1 Platform",
       "needs": [
-        "MS-5"
+        "MS-3"
       ],
       "size": "M",
       "track": "M8",
@@ -1711,7 +1819,7 @@
       "title": "Barcode scanner (H-17)",
       "owner": "S6 Food, AI & Pro",
       "needs": [
-        "MS-5"
+        "MS-3"
       ],
       "size": "M",
       "track": "M8",
@@ -1723,7 +1831,7 @@
       "title": "Home-screen widgets",
       "owner": "S3 Design",
       "needs": [
-        "MS-5"
+        "MS-3"
       ],
       "size": "M",
       "track": "M8",
@@ -1735,7 +1843,7 @@
       "title": "Health Connect and Apple Health *(new 25 Oct)*",
       "owner": "S1 Platform",
       "needs": [
-        "MS-5"
+        "MS-3"
       ],
       "size": "M",
       "track": "M8",
@@ -1747,7 +1855,7 @@
       "title": "Exercise substitution *(new 25 Oct)*",
       "owner": "S4 Member app",
       "needs": [
-        "MS-5"
+        "MS-3"
       ],
       "size": "M",
       "track": "M8",
@@ -1759,7 +1867,7 @@
       "title": "Nutrition depth *(new 25 Oct)*",
       "owner": "S6 Food, AI & Pro",
       "needs": [
-        "MS-5"
+        "MS-3"
       ],
       "size": "M",
       "track": "M8",
@@ -1792,6 +1900,19 @@
       "doc": "docs/plan/GOALS.md#qa-10--client-coverage-to-80"
     },
     {
+      "id": "OW-17",
+      "title": "iOS proof for widgets and Apple Health *(new 23 Dec)*",
+      "owner": "You",
+      "needs": [
+        "AP-8",
+        "AP-10"
+      ],
+      "size": "S",
+      "track": "M8",
+      "label": "iOS device proof",
+      "doc": "docs/plan/GOALS.md#ow-17--ios-proof-for-widgets-and-apple-health-new-23-dec"
+    },
+    {
       "id": "MS-8",
       "title": "Depth and polish",
       "owner": "Milestones",
@@ -1805,6 +1926,7 @@
         "AP-10",
         "AP-11",
         "AP-12",
+        "OW-17",
         "QA-8",
         "QA-10"
       ],

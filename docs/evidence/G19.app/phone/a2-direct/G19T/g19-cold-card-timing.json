@@ -1,0 +1,1411 @@
+{
+  "kind": "cold-cards",
+  "link": "fitlog://gym/<gym>/card",
+  "network": "direct",
+  "references": [
+    "live"
+  ],
+  "samples": [
+    {
+      "run": 1,
+      "totalTimeMs": 886,
+      "drawnMs": 3911
+    },
+    {
+      "run": 2,
+      "totalTimeMs": 852,
+      "drawnMs": 3910
+    },
+    {
+      "run": 3,
+      "totalTimeMs": 874,
+      "drawnMs": 3863
+    },
+    {
+      "run": 4,
+      "totalTimeMs": 852,
+      "drawnMs": 3865
+    },
+    {
+      "run": 5,
+      "totalTimeMs": 1101,
+      "drawnMs": 3790
+    },
+    {
+      "run": 6,
+      "totalTimeMs": 858,
+      "drawnMs": 4771
+    },
+    {
+      "run": 7,
+      "totalTimeMs": 877,
+      "drawnMs": 4192
+    },
+    {
+      "run": 8,
+      "totalTimeMs": 1141,
+      "drawnMs": 3753
+    },
+    {
+      "run": 9,
+      "totalTimeMs": 866,
+      "drawnMs": 3954
+    },
+    {
+      "run": 10,
+      "totalTimeMs": 937,
+      "drawnMs": 4004
+    },
+    {
+      "run": 11,
+      "totalTimeMs": 842,
+      "drawnMs": 3838
+    },
+    {
+      "run": 12,
+      "totalTimeMs": 851,
+      "drawnMs": 3880
+    },
+    {
+      "run": 13,
+      "totalTimeMs": 864,
+      "drawnMs": 3925
+    },
+    {
+      "run": 14,
+      "totalTimeMs": 1115,
+      "drawnMs": 4661
+    },
+    {
+      "run": 15,
+      "totalTimeMs": 855,
+      "drawnMs": 3882
+    },
+    {
+      "run": 16,
+      "totalTimeMs": 824,
+      "drawnMs": 3790
+    },
+    {
+      "run": 17,
+      "totalTimeMs": 1121,
+      "drawnMs": 4183
+    },
+    {
+      "run": 18,
+      "totalTimeMs": 863,
+      "drawnMs": 3731
+    },
+    {
+      "run": 19,
+      "totalTimeMs": 847,
+      "drawnMs": 3867
+    },
+    {
+      "run": 20,
+      "totalTimeMs": 863,
+      "drawnMs": 3803
+    },
+    {
+      "run": 21,
+      "totalTimeMs": 1128,
+      "drawnMs": 3716
+    },
+    {
+      "run": 22,
+      "totalTimeMs": 862,
+      "drawnMs": 5052
+    },
+    {
+      "run": 23,
+      "totalTimeMs": 871,
+      "drawnMs": 3923
+    },
+    {
+      "run": 24,
+      "totalTimeMs": 846,
+      "drawnMs": 3885
+    },
+    {
+      "run": 25,
+      "totalTimeMs": 868,
+      "drawnMs": 4060
+    },
+    {
+      "run": 26,
+      "totalTimeMs": 860,
+      "drawnMs": 4131
+    },
+    {
+      "run": 27,
+      "totalTimeMs": 830,
+      "drawnMs": 3865
+    },
+    {
+      "run": 28,
+      "totalTimeMs": 882,
+      "drawnMs": 3973
+    },
+    {
+      "run": 29,
+      "totalTimeMs": 863,
+      "drawnMs": 4468
+    },
+    {
+      "run": 30,
+      "totalTimeMs": 838,
+      "drawnMs": 3975
+    }
+  ],
+  "failures": 0,
+  "tapFailures": 0,
+  "totalTime": {
+    "n": 30,
+    "min": 824,
+    "p50": 863,
+    "p95": 1128,
+    "max": 1141
+  },
+  "drawn": {
+    "n": 30,
+    "min": 3716,
+    "p50": 3910,
+    "p95": 4771,
+    "max": 5052
+  },
+  "tap": {
+    "n": 0,
+    "min": null,
+    "p50": null,
+    "p95": null,
+    "max": null
+  },
+  "phoneClock": {
+    "cached": {
+      "n": 30,
+      "min": 2711,
+      "p50": 2811,
+      "p95": 2871,
+      "max": 2871
+    },
+    "committed": {
+      "n": 30,
+      "min": 2711,
+      "p50": 2811,
+      "p95": 2871,
+      "max": 2871
+    }
+  },
+  "stages": {
+    "layout-module": {
+      "n": 30,
+      "min": 766,
+      "p50": 800,
+      "p95": 857,
+      "max": 885
+    },
+    "theme-hydrated": {
+      "n": 30,
+      "min": 850,
+      "p50": 892,
+      "p95": 938,
+      "max": 982
+    },
+    "fonts-ready": {
+      "n": 30,
+      "min": 1035,
+      "p50": 1094,
+      "p95": 1138,
+      "max": 1183
+    },
+    "splash-hide": {
+      "n": 30,
+      "min": 1035,
+      "p50": 1094,
+      "p95": 1138,
+      "max": 1183
+    },
+    "cold-start-online": {
+      "n": 30,
+      "min": 1235,
+      "p50": 1273,
+      "p95": 1352,
+      "max": 1365
+    },
+    "session-online": {
+      "n": 30,
+      "min": 1240,
+      "p50": 1280,
+      "p95": 1356,
+      "max": 1373
+    },
+    "gate-ready": {
+      "n": 30,
+      "min": 2126,
+      "p50": 2208,
+      "p95": 2264,
+      "max": 2283
+    },
+    "workspace-mount": {
+      "n": 30,
+      "min": 2133,
+      "p50": 2218,
+      "p95": 2268,
+      "max": 2286
+    },
+    "cache-open": {
+      "n": 30,
+      "min": 2242,
+      "p50": 2333,
+      "p95": 2389,
+      "max": 2408
+    },
+    "store-open": {
+      "n": 30,
+      "min": 2555,
+      "p50": 2649,
+      "p95": 2712,
+      "max": 2725
+    },
+    "gyms-ready": {
+      "n": 30,
+      "min": 2616,
+      "p50": 2717,
+      "p95": 2783,
+      "max": 2786
+    },
+    "navigator-mount": {
+      "n": 30,
+      "min": 2622,
+      "p50": 2723,
+      "p95": 2786,
+      "max": 2789
+    },
+    "gym-card-committed": {
+      "n": 30,
+      "min": 2711,
+      "p50": 2811,
+      "p95": 2871,
+      "max": 2871
+    },
+    "gym-card-cached": {
+      "n": 30,
+      "min": 2711,
+      "p50": 2811,
+      "p95": 2871,
+      "max": 2871
+    }
+  },
+  "starts": [
+    {
+      "run": 1,
+      "frame": "live",
+      "stages": {
+        "layout-module": 823,
+        "theme-hydrated": 920,
+        "fonts-ready": 1128,
+        "splash-hide": 1128,
+        "cold-start-online": 1319,
+        "session-online": 1325,
+        "gate-ready": 2222,
+        "workspace-mount": 2226,
+        "cache-open": 2350,
+        "store-open": 2670,
+        "gyms-ready": 2738,
+        "navigator-mount": 2739,
+        "gym-card-committed": 2829,
+        "gym-card-cached": 2829
+      },
+      "lines": [
+        "         1797998552.891  2026  2192 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=fitlog://gym/... flg=0x10000000 cmp=com.fitlog.app.journeys/com.fitlog.app.MainActivity mCallingUid=2000} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0",
+        "         1797998553.714 16935 16965 I ReactNativeJS: FLTRACE layout-module 0 1797998553714",
+        "         1797998553.812 16935 16965 I ReactNativeJS: FLTRACE theme-hydrated 97 1797998553811",
+        "         1797998554.019 16935 16965 I ReactNativeJS: FLTRACE fonts-ready 305 1797998554019",
+        "         1797998554.019 16935 16965 I ReactNativeJS: FLTRACE splash-hide 305 1797998554019",
+        "         1797998554.210 16935 16965 I ReactNativeJS: FLTRACE cold-start-online 496 1797998554210",
+        "         1797998554.217 16935 16965 I ReactNativeJS: FLTRACE session-online 502 1797998554216",
+        "         1797998555.114 16935 16965 I ReactNativeJS: FLTRACE gate-ready 1399 1797998555113",
+        "         1797998555.117 16935 16965 I ReactNativeJS: FLTRACE workspace-mount 1403 1797998555117",
+        "         1797998555.241 16935 16965 I ReactNativeJS: FLTRACE cache-open 1527 1797998555241",
+        "         1797998555.561 16935 16965 I ReactNativeJS: FLTRACE store-open 1847 1797998555561",
+        "         1797998555.629 16935 16965 I ReactNativeJS: FLTRACE gyms-ready 1915 1797998555629",
+        "         1797998555.630 16935 16965 I ReactNativeJS: FLTRACE navigator-mount 1916 1797998555630",
+        "         1797998555.720 16935 16965 I ReactNativeJS: FLTRACE gym-card-committed 2006 1797998555720",
+        "         1797998555.720 16935 16965 I ReactNativeJS: FLTRACE gym-card-cached 2006 1797998555720"
+      ]
+    },
+    {
+      "run": 2,
+      "frame": "live",
+      "stages": {
+        "layout-module": 800,
+        "theme-hydrated": 892,
+        "fonts-ready": 1119,
+        "splash-hide": 1119,
+        "cold-start-online": 1298,
+        "session-online": 1305,
+        "gate-ready": 2217,
+        "workspace-mount": 2221,
+        "cache-open": 2329,
+        "store-open": 2664,
+        "gyms-ready": 2745,
+        "navigator-mount": 2750,
+        "gym-card-committed": 2823,
+        "gym-card-cached": 2823
+      },
+      "lines": [
+        "         1797998560.383  2026  4106 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=fitlog://gym/... flg=0x10000000 cmp=com.fitlog.app.journeys/com.fitlog.app.MainActivity mCallingUid=2000} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0",
+        "         1797998561.183 17066 17097 I ReactNativeJS: FLTRACE layout-module 0 1797998561183",
+        "         1797998561.276 17066 17097 I ReactNativeJS: FLTRACE theme-hydrated 92 1797998561275",
+        "         1797998561.502 17066 17097 I ReactNativeJS: FLTRACE fonts-ready 319 1797998561502",
+        "         1797998561.502 17066 17097 I ReactNativeJS: FLTRACE splash-hide 319 1797998561502",
+        "         1797998561.681 17066 17097 I ReactNativeJS: FLTRACE cold-start-online 498 1797998561681",
+        "         1797998561.688 17066 17097 I ReactNativeJS: FLTRACE session-online 505 1797998561688",
+        "         1797998562.600 17066 17097 I ReactNativeJS: FLTRACE gate-ready 1417 1797998562600",
+        "         1797998562.604 17066 17097 I ReactNativeJS: FLTRACE workspace-mount 1421 1797998562604",
+        "         1797998562.712 17066 17097 I ReactNativeJS: FLTRACE cache-open 1529 1797998562712",
+        "         1797998563.047 17066 17097 I ReactNativeJS: FLTRACE store-open 1864 1797998563047",
+        "         1797998563.128 17066 17097 I ReactNativeJS: FLTRACE gyms-ready 1945 1797998563128",
+        "         1797998563.133 17066 17097 I ReactNativeJS: FLTRACE navigator-mount 1950 1797998563133",
+        "         1797998563.206 17066 17097 I ReactNativeJS: FLTRACE gym-card-committed 2023 1797998563206",
+        "         1797998563.206 17066 17097 I ReactNativeJS: FLTRACE gym-card-cached 2023 1797998563206"
+      ]
+    },
+    {
+      "run": 3,
+      "frame": "live",
+      "stages": {
+        "layout-module": 812,
+        "theme-hydrated": 938,
+        "fonts-ready": 1138,
+        "splash-hide": 1138,
+        "cold-start-online": 1303,
+        "session-online": 1311,
+        "gate-ready": 2228,
+        "workspace-mount": 2232,
+        "cache-open": 2346,
+        "store-open": 2659,
+        "gyms-ready": 2714,
+        "navigator-mount": 2719,
+        "gym-card-committed": 2799,
+        "gym-card-cached": 2800
+      },
+      "lines": [
+        "         1797998568.030  2026  3880 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=fitlog://gym/... flg=0x10000000 cmp=com.fitlog.app.journeys/com.fitlog.app.MainActivity mCallingUid=2000} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0",
+        "         1797998568.842 17205 17239 I ReactNativeJS: FLTRACE layout-module 0 1797998568842",
+        "         1797998568.968 17205 17239 I ReactNativeJS: FLTRACE theme-hydrated 126 1797998568968",
+        "         1797998569.168 17205 17239 I ReactNativeJS: FLTRACE fonts-ready 326 1797998569168",
+        "         1797998569.168 17205 17239 I ReactNativeJS: FLTRACE splash-hide 326 1797998569168",
+        "         1797998569.333 17205 17239 I ReactNativeJS: FLTRACE cold-start-online 491 1797998569333",
+        "         1797998569.341 17205 17239 I ReactNativeJS: FLTRACE session-online 499 1797998569341",
+        "         1797998570.258 17205 17239 I ReactNativeJS: FLTRACE gate-ready 1416 1797998570258",
+        "         1797998570.262 17205 17239 I ReactNativeJS: FLTRACE workspace-mount 1420 1797998570262",
+        "         1797998570.376 17205 17239 I ReactNativeJS: FLTRACE cache-open 1534 1797998570376",
+        "         1797998570.689 17205 17239 I ReactNativeJS: FLTRACE store-open 1847 1797998570689",
+        "         1797998570.744 17205 17239 I ReactNativeJS: FLTRACE gyms-ready 1902 1797998570744",
+        "         1797998570.749 17205 17239 I ReactNativeJS: FLTRACE navigator-mount 1907 1797998570749",
+        "         1797998570.829 17205 17239 I ReactNativeJS: FLTRACE gym-card-committed 1987 1797998570829",
+        "         1797998570.830 17205 17239 I ReactNativeJS: FLTRACE gym-card-cached 1988 1797998570830"
+      ]
+    },
+    {
+      "run": 4,
+      "frame": "live",
+      "stages": {
+        "layout-module": 790,
+        "theme-hydrated": 897,
+        "fonts-ready": 1077,
+        "splash-hide": 1077,
+        "cold-start-online": 1258,
+        "session-online": 1266,
+        "gate-ready": 2207,
+        "workspace-mount": 2211,
+        "cache-open": 2350,
+        "store-open": 2674,
+        "gyms-ready": 2740,
+        "navigator-mount": 2743,
+        "gym-card-committed": 2816,
+        "gym-card-cached": 2816
+      },
+      "lines": [
+        "         1797998575.308  2026  3903 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=fitlog://gym/... flg=0x10000000 cmp=com.fitlog.app.journeys/com.fitlog.app.MainActivity mCallingUid=2000} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0",
+        "         1797998576.098 17339 17370 I ReactNativeJS: FLTRACE layout-module 0 1797998576098",
+        "         1797998576.206 17339 17370 I ReactNativeJS: FLTRACE theme-hydrated 107 1797998576205",
+        "         1797998576.385 17339 17370 I ReactNativeJS: FLTRACE fonts-ready 287 1797998576385",
+        "         1797998576.385 17339 17370 I ReactNativeJS: FLTRACE splash-hide 287 1797998576385",
+        "         1797998576.566 17339 17370 I ReactNativeJS: FLTRACE cold-start-online 468 1797998576566",
+        "         1797998576.574 17339 17370 I ReactNativeJS: FLTRACE session-online 476 1797998576574",
+        "         1797998577.515 17339 17370 I ReactNativeJS: FLTRACE gate-ready 1417 1797998577515",
+        "         1797998577.519 17339 17370 I ReactNativeJS: FLTRACE workspace-mount 1421 1797998577519",
+        "         1797998577.658 17339 17370 I ReactNativeJS: FLTRACE cache-open 1560 1797998577658",
+        "         1797998577.982 17339 17370 I ReactNativeJS: FLTRACE store-open 1884 1797998577982",
+        "         1797998578.048 17339 17370 I ReactNativeJS: FLTRACE gyms-ready 1950 1797998578048",
+        "         1797998578.051 17339 17370 I ReactNativeJS: FLTRACE navigator-mount 1953 1797998578051",
+        "         1797998578.124 17339 17370 I ReactNativeJS: FLTRACE gym-card-committed 2026 1797998578124",
+        "         1797998578.124 17339 17370 I ReactNativeJS: FLTRACE gym-card-cached 2026 1797998578124"
+      ]
+    },
+    {
+      "run": 5,
+      "frame": "live",
+      "stages": {
+        "layout-module": 788,
+        "theme-hydrated": 858,
+        "fonts-ready": 1035,
+        "splash-hide": 1035,
+        "cold-start-online": 1241,
+        "session-online": 1247,
+        "gate-ready": 2186,
+        "workspace-mount": 2190,
+        "cache-open": 2298,
+        "store-open": 2615,
+        "gyms-ready": 2665,
+        "navigator-mount": 2669,
+        "gym-card-committed": 2764,
+        "gym-card-cached": 2764
+      },
+      "lines": [
+        "         1797998583.004  2026  6082 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=fitlog://gym/... flg=0x10000000 cmp=com.fitlog.app.journeys/com.fitlog.app.MainActivity mCallingUid=2000} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0",
+        "         1797998583.792 17477 17508 I ReactNativeJS: FLTRACE layout-module 0 1797998583792",
+        "         1797998583.862 17477 17508 I ReactNativeJS: FLTRACE theme-hydrated 70 1797998583862",
+        "         1797998584.039 17477 17508 I ReactNativeJS: FLTRACE fonts-ready 247 1797998584039",
+        "         1797998584.039 17477 17508 I ReactNativeJS: FLTRACE splash-hide 247 1797998584039",
+        "         1797998584.245 17477 17508 I ReactNativeJS: FLTRACE cold-start-online 453 1797998584245",
+        "         1797998584.251 17477 17508 I ReactNativeJS: FLTRACE session-online 459 1797998584251",
+        "         1797998585.190 17477 17508 I ReactNativeJS: FLTRACE gate-ready 1398 1797998585190",
+        "         1797998585.194 17477 17508 I ReactNativeJS: FLTRACE workspace-mount 1402 1797998585194",
+        "         1797998585.302 17477 17508 I ReactNativeJS: FLTRACE cache-open 1510 1797998585302",
+        "         1797998585.619 17477 17508 I ReactNativeJS: FLTRACE store-open 1827 1797998585619",
+        "         1797998585.669 17477 17508 I ReactNativeJS: FLTRACE gyms-ready 1877 1797998585669",
+        "         1797998585.673 17477 17508 I ReactNativeJS: FLTRACE navigator-mount 1881 1797998585673",
+        "         1797998585.768 17477 17508 I ReactNativeJS: FLTRACE gym-card-committed 1976 1797998585768",
+        "         1797998585.768 17477 17508 I ReactNativeJS: FLTRACE gym-card-cached 1976 1797998585768"
+      ]
+    },
+    {
+      "run": 6,
+      "frame": "live",
+      "stages": {
+        "layout-module": 799,
+        "theme-hydrated": 866,
+        "fonts-ready": 1055,
+        "splash-hide": 1055,
+        "cold-start-online": 1365,
+        "session-online": 1373,
+        "gate-ready": 2198,
+        "workspace-mount": 2208,
+        "cache-open": 2313,
+        "store-open": 2624,
+        "gyms-ready": 2714,
+        "navigator-mount": 2716,
+        "gym-card-committed": 2811,
+        "gym-card-cached": 2811
+      },
+      "lines": [
+        "         1797998590.769  2026  2199 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=fitlog://gym/... flg=0x10000000 cmp=com.fitlog.app.journeys/com.fitlog.app.MainActivity mCallingUid=2000} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0",
+        "         1797998591.568 17604 17635 I ReactNativeJS: FLTRACE layout-module 0 1797998591568",
+        "         1797998591.635 17604 17635 I ReactNativeJS: FLTRACE theme-hydrated 67 1797998591635",
+        "         1797998591.824 17604 17635 I ReactNativeJS: FLTRACE fonts-ready 256 1797998591824",
+        "         1797998591.824 17604 17635 I ReactNativeJS: FLTRACE splash-hide 256 1797998591824",
+        "         1797998592.134 17604 17635 I ReactNativeJS: FLTRACE cold-start-online 566 1797998592134",
+        "         1797998592.142 17604 17635 I ReactNativeJS: FLTRACE session-online 574 1797998592142",
+        "         1797998592.967 17604 17635 I ReactNativeJS: FLTRACE gate-ready 1399 1797998592967",
+        "         1797998592.977 17604 17635 I ReactNativeJS: FLTRACE workspace-mount 1409 1797998592977",
+        "         1797998593.082 17604 17635 I ReactNativeJS: FLTRACE cache-open 1514 1797998593082",
+        "         1797998593.393 17604 17635 I ReactNativeJS: FLTRACE store-open 1825 1797998593393",
+        "         1797998593.483 17604 17635 I ReactNativeJS: FLTRACE gyms-ready 1915 1797998593483",
+        "         1797998593.485 17604 17635 I ReactNativeJS: FLTRACE navigator-mount 1917 1797998593485",
+        "         1797998593.580 17604 17635 I ReactNativeJS: FLTRACE gym-card-committed 2012 1797998593580",
+        "         1797998593.580 17604 17635 I ReactNativeJS: FLTRACE gym-card-cached 2012 1797998593580"
+      ]
+    },
+    {
+      "run": 7,
+      "frame": "live",
+      "stages": {
+        "layout-module": 810,
+        "theme-hydrated": 906,
+        "fonts-ready": 1115,
+        "splash-hide": 1116,
+        "cold-start-online": 1287,
+        "session-online": 1296,
+        "gate-ready": 2257,
+        "workspace-mount": 2264,
+        "cache-open": 2387,
+        "store-open": 2704,
+        "gyms-ready": 2756,
+        "navigator-mount": 2757,
+        "gym-card-committed": 2871,
+        "gym-card-cached": 2871
+      },
+      "lines": [
+        "         1797998599.526  2026  5748 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=fitlog://gym/... flg=0x10000000 cmp=com.fitlog.app.journeys/com.fitlog.app.MainActivity mCallingUid=2000} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0",
+        "         1797998600.336 17745 17775 I ReactNativeJS: FLTRACE layout-module 0 1797998600336",
+        "         1797998600.432 17745 17775 I ReactNativeJS: FLTRACE theme-hydrated 96 1797998600432",
+        "         1797998600.641 17745 17775 I ReactNativeJS: FLTRACE fonts-ready 305 1797998600641",
+        "         1797998600.642 17745 17775 I ReactNativeJS: FLTRACE splash-hide 306 1797998600642",
+        "         1797998600.813 17745 17775 I ReactNativeJS: FLTRACE cold-start-online 477 1797998600813",
+        "         1797998600.822 17745 17775 I ReactNativeJS: FLTRACE session-online 486 1797998600822",
+        "         1797998601.783 17745 17775 I ReactNativeJS: FLTRACE gate-ready 1447 1797998601783",
+        "         1797998601.790 17745 17775 I ReactNativeJS: FLTRACE workspace-mount 1454 1797998601790",
+        "         1797998601.913 17745 17775 I ReactNativeJS: FLTRACE cache-open 1577 1797998601913",
+        "         1797998602.230 17745 17775 I ReactNativeJS: FLTRACE store-open 1894 1797998602230",
+        "         1797998602.282 17745 17775 I ReactNativeJS: FLTRACE gyms-ready 1946 1797998602282",
+        "         1797998602.283 17745 17775 I ReactNativeJS: FLTRACE navigator-mount 1947 1797998602283",
+        "         1797998602.397 17745 17775 I ReactNativeJS: FLTRACE gym-card-committed 2061 1797998602397",
+        "         1797998602.397 17745 17775 I ReactNativeJS: FLTRACE gym-card-cached 2061 1797998602397"
+      ]
+    },
+    {
+      "run": 8,
+      "frame": "live",
+      "stages": {
+        "layout-module": 857,
+        "theme-hydrated": 929,
+        "fonts-ready": 1079,
+        "splash-hide": 1079,
+        "cold-start-online": 1299,
+        "session-online": 1304,
+        "gate-ready": 2283,
+        "workspace-mount": 2286,
+        "cache-open": 2408,
+        "store-open": 2725,
+        "gyms-ready": 2772,
+        "navigator-mount": 2774,
+        "gym-card-committed": 2865,
+        "gym-card-cached": 2865
+      },
+      "lines": [
+        "         1797998607.063  2026  6633 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=fitlog://gym/... flg=0x10000000 cmp=com.fitlog.app.journeys/com.fitlog.app.MainActivity mCallingUid=2000} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0",
+        "         1797998607.920 17899 17932 I ReactNativeJS: FLTRACE layout-module 0 1797998607920",
+        "         1797998607.992 17899 17932 I ReactNativeJS: FLTRACE theme-hydrated 72 1797998607992",
+        "         1797998608.142 17899 17932 I ReactNativeJS: FLTRACE fonts-ready 222 1797998608142",
+        "         1797998608.142 17899 17932 I ReactNativeJS: FLTRACE splash-hide 222 1797998608142",
+        "         1797998608.362 17899 17932 I ReactNativeJS: FLTRACE cold-start-online 442 1797998608362",
+        "         1797998608.367 17899 17932 I ReactNativeJS: FLTRACE session-online 447 1797998608367",
+        "         1797998609.346 17899 17932 I ReactNativeJS: FLTRACE gate-ready 1426 1797998609346",
+        "         1797998609.349 17899 17932 I ReactNativeJS: FLTRACE workspace-mount 1429 1797998609349",
+        "         1797998609.471 17899 17932 I ReactNativeJS: FLTRACE cache-open 1551 1797998609471",
+        "         1797998609.788 17899 17932 I ReactNativeJS: FLTRACE store-open 1868 1797998609788",
+        "         1797998609.835 17899 17932 I ReactNativeJS: FLTRACE gyms-ready 1915 1797998609835",
+        "         1797998609.837 17899 17932 I ReactNativeJS: FLTRACE navigator-mount 1917 1797998609837",
+        "         1797998609.928 17899 17932 I ReactNativeJS: FLTRACE gym-card-committed 2008 1797998609928",
+        "         1797998609.928 17899 17932 I ReactNativeJS: FLTRACE gym-card-cached 2008 1797998609928"
+      ]
+    },
+    {
+      "run": 9,
+      "frame": "live",
+      "stages": {
+        "layout-module": 800,
+        "theme-hydrated": 884,
+        "fonts-ready": 1095,
+        "splash-hide": 1096,
+        "cold-start-online": 1282,
+        "session-online": 1290,
+        "gate-ready": 2260,
+        "workspace-mount": 2263,
+        "cache-open": 2379,
+        "store-open": 2697,
+        "gyms-ready": 2783,
+        "navigator-mount": 2786,
+        "gym-card-committed": 2856,
+        "gym-card-cached": 2857
+      },
+      "lines": [
+        "         1797998614.767  2026  6629 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=fitlog://gym/... flg=0x10000000 cmp=com.fitlog.app.journeys/com.fitlog.app.MainActivity mCallingUid=2000} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0",
+        "         1797998615.567 18120 18151 I ReactNativeJS: FLTRACE layout-module 0 1797998615567",
+        "         1797998615.651 18120 18151 I ReactNativeJS: FLTRACE theme-hydrated 84 1797998615651",
+        "         1797998615.863 18120 18151 I ReactNativeJS: FLTRACE fonts-ready 295 1797998615862",
+        "         1797998615.863 18120 18151 I ReactNativeJS: FLTRACE splash-hide 296 1797998615863",
+        "         1797998616.049 18120 18151 I ReactNativeJS: FLTRACE cold-start-online 482 1797998616049",
+        "         1797998616.058 18120 18151 I ReactNativeJS: FLTRACE session-online 490 1797998616057",
+        "         1797998617.027 18120 18151 I ReactNativeJS: FLTRACE gate-ready 1460 1797998617027",
+        "         1797998617.030 18120 18151 I ReactNativeJS: FLTRACE workspace-mount 1463 1797998617030",
+        "         1797998617.146 18120 18151 I ReactNativeJS: FLTRACE cache-open 1579 1797998617146",
+        "         1797998617.464 18120 18151 I ReactNativeJS: FLTRACE store-open 1897 1797998617464",
+        "         1797998617.550 18120 18151 I ReactNativeJS: FLTRACE gyms-ready 1983 1797998617550",
+        "         1797998617.553 18120 18151 I ReactNativeJS: FLTRACE navigator-mount 1986 1797998617553",
+        "         1797998617.623 18120 18151 I ReactNativeJS: FLTRACE gym-card-committed 2056 1797998617623",
+        "         1797998617.624 18120 18151 I ReactNativeJS: FLTRACE gym-card-cached 2057 1797998617624"
+      ]
+    },
+    {
+      "run": 10,
+      "frame": "live",
+      "stages": {
+        "layout-module": 885,
+        "theme-hydrated": 982,
+        "fonts-ready": 1183,
+        "splash-hide": 1183,
+        "cold-start-online": 1352,
+        "session-online": 1356,
+        "gate-ready": 2263,
+        "workspace-mount": 2268,
+        "cache-open": 2366,
+        "store-open": 2690,
+        "gyms-ready": 2740,
+        "navigator-mount": 2744,
+        "gym-card-committed": 2848,
+        "gym-card-cached": 2848
+      },
+      "lines": [
+        "         1797998622.649  2026  6082 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=fitlog://gym/... flg=0x10000000 cmp=com.fitlog.app.journeys/com.fitlog.app.MainActivity mCallingUid=2000} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0",
+        "         1797998623.534 18287 18320 I ReactNativeJS: FLTRACE layout-module 0 1797998623534",
+        "         1797998623.631 18287 18320 I ReactNativeJS: FLTRACE theme-hydrated 97 1797998623631",
+        "         1797998623.832 18287 18320 I ReactNativeJS: FLTRACE fonts-ready 298 1797998623832",
+        "         1797998623.832 18287 18320 I ReactNativeJS: FLTRACE splash-hide 298 1797998623832",
+        "         1797998624.002 18287 18320 I ReactNativeJS: FLTRACE cold-start-online 467 1797998624001",
+        "         1797998624.005 18287 18320 I ReactNativeJS: FLTRACE session-online 471 1797998624005",
+        "         1797998624.912 18287 18320 I ReactNativeJS: FLTRACE gate-ready 1378 1797998624912",
+        "         1797998624.917 18287 18320 I ReactNativeJS: FLTRACE workspace-mount 1383 1797998624917",
+        "         1797998625.015 18287 18320 I ReactNativeJS: FLTRACE cache-open 1481 1797998625015",
+        "         1797998625.339 18287 18320 I ReactNativeJS: FLTRACE store-open 1805 1797998625339",
+        "         1797998625.389 18287 18320 I ReactNativeJS: FLTRACE gyms-ready 1855 1797998625389",
+        "         1797998625.393 18287 18320 I ReactNativeJS: FLTRACE navigator-mount 1859 1797998625393",
+        "         1797998625.497 18287 18320 I ReactNativeJS: FLTRACE gym-card-committed 1963 1797998625497",
+        "         1797998625.497 18287 18320 I ReactNativeJS: FLTRACE gym-card-cached 1963 1797998625497"
+      ]
+    },
+    {
+      "run": 11,
+      "frame": "live",
+      "stages": {
+        "layout-module": 787,
+        "theme-hydrated": 868,
+        "fonts-ready": 1075,
+        "splash-hide": 1075,
+        "cold-start-online": 1249,
+        "session-online": 1256,
+        "gate-ready": 2164,
+        "workspace-mount": 2168,
+        "cache-open": 2273,
+        "store-open": 2572,
+        "gyms-ready": 2659,
+        "navigator-mount": 2666,
+        "gym-card-committed": 2755,
+        "gym-card-cached": 2755
+      },
+      "lines": [
+        "         1797998630.596  2026  3903 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=fitlog://gym/... flg=0x10000000 cmp=com.fitlog.app.journeys/com.fitlog.app.MainActivity mCallingUid=2000} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0",
+        "         1797998631.383 18437 18469 I ReactNativeJS: FLTRACE layout-module 0 1797998631383",
+        "         1797998631.465 18437 18469 I ReactNativeJS: FLTRACE theme-hydrated 81 1797998631464",
+        "         1797998631.671 18437 18469 I ReactNativeJS: FLTRACE fonts-ready 288 1797998631671",
+        "         1797998631.671 18437 18469 I ReactNativeJS: FLTRACE splash-hide 288 1797998631671",
+        "         1797998631.845 18437 18469 I ReactNativeJS: FLTRACE cold-start-online 462 1797998631845",
+        "         1797998631.852 18437 18469 I ReactNativeJS: FLTRACE session-online 469 1797998631852",
+        "         1797998632.760 18437 18469 I ReactNativeJS: FLTRACE gate-ready 1377 1797998632760",
+        "         1797998632.764 18437 18469 I ReactNativeJS: FLTRACE workspace-mount 1381 1797998632764",
+        "         1797998632.869 18437 18469 I ReactNativeJS: FLTRACE cache-open 1486 1797998632869",
+        "         1797998633.168 18437 18469 I ReactNativeJS: FLTRACE store-open 1785 1797998633168",
+        "         1797998633.255 18437 18469 I ReactNativeJS: FLTRACE gyms-ready 1872 1797998633255",
+        "         1797998633.262 18437 18469 I ReactNativeJS: FLTRACE navigator-mount 1879 1797998633262",
+        "         1797998633.351 18437 18469 I ReactNativeJS: FLTRACE gym-card-committed 1968 1797998633351",
+        "         1797998633.351 18437 18469 I ReactNativeJS: FLTRACE gym-card-cached 1968 1797998633351"
+      ]
+    },
+    {
+      "run": 12,
+      "frame": "live",
+      "stages": {
+        "layout-module": 786,
+        "theme-hydrated": 910,
+        "fonts-ready": 1099,
+        "splash-hide": 1099,
+        "cold-start-online": 1272,
+        "session-online": 1280,
+        "gate-ready": 2166,
+        "workspace-mount": 2168,
+        "cache-open": 2280,
+        "store-open": 2617,
+        "gyms-ready": 2671,
+        "navigator-mount": 2674,
+        "gym-card-committed": 2749,
+        "gym-card-cached": 2749
+      },
+      "lines": [
+        "         1797998638.245  2026  3362 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=fitlog://gym/... flg=0x10000000 cmp=com.fitlog.app.journeys/com.fitlog.app.MainActivity mCallingUid=2000} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0",
+        "         1797998639.031 18572 18602 I ReactNativeJS: FLTRACE layout-module 0 1797998639031",
+        "         1797998639.155 18572 18602 I ReactNativeJS: FLTRACE theme-hydrated 124 1797998639155",
+        "         1797998639.344 18572 18602 I ReactNativeJS: FLTRACE fonts-ready 313 1797998639344",
+        "         1797998639.344 18572 18602 I ReactNativeJS: FLTRACE splash-hide 313 1797998639344",
+        "         1797998639.517 18572 18602 I ReactNativeJS: FLTRACE cold-start-online 486 1797998639517",
+        "         1797998639.525 18572 18602 I ReactNativeJS: FLTRACE session-online 494 1797998639525",
+        "         1797998640.411 18572 18602 I ReactNativeJS: FLTRACE gate-ready 1380 1797998640411",
+        "         1797998640.413 18572 18602 I ReactNativeJS: FLTRACE workspace-mount 1382 1797998640413",
+        "         1797998640.525 18572 18602 I ReactNativeJS: FLTRACE cache-open 1494 1797998640525",
+        "         1797998640.862 18572 18602 I ReactNativeJS: FLTRACE store-open 1831 1797998640862",
+        "         1797998640.916 18572 18602 I ReactNativeJS: FLTRACE gyms-ready 1885 1797998640916",
+        "         1797998640.919 18572 18602 I ReactNativeJS: FLTRACE navigator-mount 1888 1797998640919",
+        "         1797998640.994 18572 18602 I ReactNativeJS: FLTRACE gym-card-committed 1963 1797998640994",
+        "         1797998640.994 18572 18602 I ReactNativeJS: FLTRACE gym-card-cached 1963 1797998640994"
+      ]
+    },
+    {
+      "run": 13,
+      "frame": "live",
+      "stages": {
+        "layout-module": 802,
+        "theme-hydrated": 895,
+        "fonts-ready": 1122,
+        "splash-hide": 1122,
+        "cold-start-online": 1301,
+        "session-online": 1308,
+        "gate-ready": 2264,
+        "workspace-mount": 2267,
+        "cache-open": 2389,
+        "store-open": 2712,
+        "gyms-ready": 2786,
+        "navigator-mount": 2789,
+        "gym-card-committed": 2871,
+        "gym-card-cached": 2871
+      },
+      "lines": [
+        "         1797998645.480  2026  3903 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=fitlog://gym/... flg=0x10000000 cmp=com.fitlog.app.journeys/com.fitlog.app.MainActivity mCallingUid=2000} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0",
+        "         1797998646.282 18790 18825 I ReactNativeJS: FLTRACE layout-module 0 1797998646282",
+        "         1797998646.375 18790 18825 I ReactNativeJS: FLTRACE theme-hydrated 93 1797998646375",
+        "         1797998646.602 18790 18825 I ReactNativeJS: FLTRACE fonts-ready 320 1797998646602",
+        "         1797998646.602 18790 18825 I ReactNativeJS: FLTRACE splash-hide 320 1797998646602",
+        "         1797998646.781 18790 18825 I ReactNativeJS: FLTRACE cold-start-online 499 1797998646781",
+        "         1797998646.788 18790 18825 I ReactNativeJS: FLTRACE session-online 506 1797998646788",
+        "         1797998647.744 18790 18825 I ReactNativeJS: FLTRACE gate-ready 1462 1797998647744",
+        "         1797998647.747 18790 18825 I ReactNativeJS: FLTRACE workspace-mount 1465 1797998647747",
+        "         1797998647.869 18790 18825 I ReactNativeJS: FLTRACE cache-open 1587 1797998647869",
+        "         1797998648.192 18790 18825 I ReactNativeJS: FLTRACE store-open 1910 1797998648192",
+        "         1797998648.266 18790 18825 I ReactNativeJS: FLTRACE gyms-ready 1984 1797998648266",
+        "         1797998648.269 18790 18825 I ReactNativeJS: FLTRACE navigator-mount 1987 1797998648269",
+        "         1797998648.351 18790 18825 I ReactNativeJS: FLTRACE gym-card-committed 2069 1797998648351",
+        "         1797998648.351 18790 18825 I ReactNativeJS: FLTRACE gym-card-cached 2069 1797998648351"
+      ]
+    },
+    {
+      "run": 14,
+      "frame": "live",
+      "stages": {
+        "layout-module": 807,
+        "theme-hydrated": 878,
+        "fonts-ready": 1054,
+        "splash-hide": 1054,
+        "cold-start-online": 1267,
+        "session-online": 1270,
+        "gate-ready": 2192,
+        "workspace-mount": 2198,
+        "cache-open": 2333,
+        "store-open": 2641,
+        "gyms-ready": 2726,
+        "navigator-mount": 2733,
+        "gym-card-committed": 2824,
+        "gym-card-cached": 2824
+      },
+      "lines": [
+        "         1797998653.335  2026  3906 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=fitlog://gym/... flg=0x10000000 cmp=com.fitlog.app.journeys/com.fitlog.app.MainActivity mCallingUid=2000} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0",
+        "         1797998654.142 18933 18966 I ReactNativeJS: FLTRACE layout-module 0 1797998654142",
+        "         1797998654.213 18933 18966 I ReactNativeJS: FLTRACE theme-hydrated 71 1797998654213",
+        "         1797998654.389 18933 18966 I ReactNativeJS: FLTRACE fonts-ready 247 1797998654389",
+        "         1797998654.389 18933 18966 I ReactNativeJS: FLTRACE splash-hide 247 1797998654389",
+        "         1797998654.602 18933 18966 I ReactNativeJS: FLTRACE cold-start-online 460 1797998654602",
+        "         1797998654.605 18933 18966 I ReactNativeJS: FLTRACE session-online 463 1797998654605",
+        "         1797998655.527 18933 18966 I ReactNativeJS: FLTRACE gate-ready 1385 1797998655527",
+        "         1797998655.533 18933 18966 I ReactNativeJS: FLTRACE workspace-mount 1391 1797998655533",
+        "         1797998655.668 18933 18966 I ReactNativeJS: FLTRACE cache-open 1526 1797998655668",
+        "         1797998655.976 18933 18966 I ReactNativeJS: FLTRACE store-open 1834 1797998655976",
+        "         1797998656.061 18933 18966 I ReactNativeJS: FLTRACE gyms-ready 1919 1797998656061",
+        "         1797998656.068 18933 18966 I ReactNativeJS: FLTRACE navigator-mount 1926 1797998656068",
+        "         1797998656.159 18933 18966 I ReactNativeJS: FLTRACE gym-card-committed 2017 1797998656159",
+        "         1797998656.159 18933 18966 I ReactNativeJS: FLTRACE gym-card-cached 2017 1797998656159"
+      ]
+    },
+    {
+      "run": 15,
+      "frame": "live",
+      "stages": {
+        "layout-module": 779,
+        "theme-hydrated": 873,
+        "fonts-ready": 1094,
+        "splash-hide": 1094,
+        "cold-start-online": 1270,
+        "session-online": 1272,
+        "gate-ready": 2225,
+        "workspace-mount": 2237,
+        "cache-open": 2340,
+        "store-open": 2643,
+        "gyms-ready": 2703,
+        "navigator-mount": 2706,
+        "gym-card-committed": 2778,
+        "gym-card-cached": 2778
+      },
+      "lines": [
+        "         1797998662.042  2026  3528 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=fitlog://gym/... flg=0x10000000 cmp=com.fitlog.app.journeys/com.fitlog.app.MainActivity mCallingUid=2000} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0",
+        "         1797998662.821 19074 19105 I ReactNativeJS: FLTRACE layout-module 0 1797998662821",
+        "         1797998662.915 19074 19105 I ReactNativeJS: FLTRACE theme-hydrated 94 1797998662915",
+        "         1797998663.136 19074 19105 I ReactNativeJS: FLTRACE fonts-ready 315 1797998663136",
+        "         1797998663.136 19074 19105 I ReactNativeJS: FLTRACE splash-hide 315 1797998663136",
+        "         1797998663.312 19074 19105 I ReactNativeJS: FLTRACE cold-start-online 491 1797998663312",
+        "         1797998663.314 19074 19105 I ReactNativeJS: FLTRACE session-online 493 1797998663314",
+        "         1797998664.267 19074 19105 I ReactNativeJS: FLTRACE gate-ready 1446 1797998664267",
+        "         1797998664.279 19074 19105 I ReactNativeJS: FLTRACE workspace-mount 1458 1797998664279",
+        "         1797998664.382 19074 19105 I ReactNativeJS: FLTRACE cache-open 1561 1797998664382",
+        "         1797998664.685 19074 19105 I ReactNativeJS: FLTRACE store-open 1864 1797998664685",
+        "         1797998664.745 19074 19105 I ReactNativeJS: FLTRACE gyms-ready 1924 1797998664745",
+        "         1797998664.748 19074 19105 I ReactNativeJS: FLTRACE navigator-mount 1927 1797998664748",
+        "         1797998664.820 19074 19105 I ReactNativeJS: FLTRACE gym-card-committed 1999 1797998664820",
+        "         1797998664.820 19074 19105 I ReactNativeJS: FLTRACE gym-card-cached 1999 1797998664820"
+      ]
+    },
+    {
+      "run": 16,
+      "frame": "live",
+      "stages": {
+        "layout-module": 769,
+        "theme-hydrated": 871,
+        "fonts-ready": 1085,
+        "splash-hide": 1085,
+        "cold-start-online": 1267,
+        "session-online": 1275,
+        "gate-ready": 2213,
+        "workspace-mount": 2218,
+        "cache-open": 2342,
+        "store-open": 2652,
+        "gyms-ready": 2706,
+        "navigator-mount": 2711,
+        "gym-card-committed": 2786,
+        "gym-card-cached": 2787
+      },
+      "lines": [
+        "         1797998669.949  2026  3807 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=fitlog://gym/... flg=0x10000000 cmp=com.fitlog.app.journeys/com.fitlog.app.MainActivity mCallingUid=2000} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0",
+        "         1797998670.718 19209 19242 I ReactNativeJS: FLTRACE layout-module 0 1797998670718",
+        "         1797998670.820 19209 19242 I ReactNativeJS: FLTRACE theme-hydrated 102 1797998670820",
+        "         1797998671.034 19209 19242 I ReactNativeJS: FLTRACE fonts-ready 316 1797998671034",
+        "         1797998671.034 19209 19242 I ReactNativeJS: FLTRACE splash-hide 316 1797998671034",
+        "         1797998671.216 19209 19242 I ReactNativeJS: FLTRACE cold-start-online 498 1797998671216",
+        "         1797998671.224 19209 19242 I ReactNativeJS: FLTRACE session-online 506 1797998671224",
+        "         1797998672.162 19209 19242 I ReactNativeJS: FLTRACE gate-ready 1444 1797998672162",
+        "         1797998672.167 19209 19242 I ReactNativeJS: FLTRACE workspace-mount 1449 1797998672167",
+        "         1797998672.291 19209 19242 I ReactNativeJS: FLTRACE cache-open 1573 1797998672291",
+        "         1797998672.601 19209 19242 I ReactNativeJS: FLTRACE store-open 1883 1797998672601",
+        "         1797998672.655 19209 19242 I ReactNativeJS: FLTRACE gyms-ready 1937 1797998672655",
+        "         1797998672.660 19209 19242 I ReactNativeJS: FLTRACE navigator-mount 1942 1797998672660",
+        "         1797998672.735 19209 19242 I ReactNativeJS: FLTRACE gym-card-committed 2017 1797998672735",
+        "         1797998672.736 19209 19242 I ReactNativeJS: FLTRACE gym-card-cached 2018 1797998672736"
+      ]
+    },
+    {
+      "run": 17,
+      "frame": "live",
+      "stages": {
+        "layout-module": 809,
+        "theme-hydrated": 885,
+        "fonts-ready": 1043,
+        "splash-hide": 1043,
+        "cold-start-online": 1247,
+        "session-online": 1253,
+        "gate-ready": 2176,
+        "workspace-mount": 2181,
+        "cache-open": 2325,
+        "store-open": 2645,
+        "gyms-ready": 2717,
+        "navigator-mount": 2723,
+        "gym-card-committed": 2834,
+        "gym-card-cached": 2834
+      },
+      "lines": [
+        "         1797998677.680  2026  2876 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=fitlog://gym/... flg=0x10000000 cmp=com.fitlog.app.journeys/com.fitlog.app.MainActivity mCallingUid=2000} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0",
+        "         1797998678.489 19342 19372 I ReactNativeJS: FLTRACE layout-module 0 1797998678489",
+        "         1797998678.565 19342 19372 I ReactNativeJS: FLTRACE theme-hydrated 76 1797998678565",
+        "         1797998678.723 19342 19372 I ReactNativeJS: FLTRACE fonts-ready 234 1797998678723",
+        "         1797998678.723 19342 19372 I ReactNativeJS: FLTRACE splash-hide 234 1797998678723",
+        "         1797998678.927 19342 19372 I ReactNativeJS: FLTRACE cold-start-online 438 1797998678927",
+        "         1797998678.933 19342 19372 I ReactNativeJS: FLTRACE session-online 444 1797998678933",
+        "         1797998679.857 19342 19372 I ReactNativeJS: FLTRACE gate-ready 1367 1797998679856",
+        "         1797998679.861 19342 19372 I ReactNativeJS: FLTRACE workspace-mount 1372 1797998679861",
+        "         1797998680.005 19342 19372 I ReactNativeJS: FLTRACE cache-open 1516 1797998680005",
+        "         1797998680.325 19342 19372 I ReactNativeJS: FLTRACE store-open 1836 1797998680325",
+        "         1797998680.397 19342 19372 I ReactNativeJS: FLTRACE gyms-ready 1908 1797998680397",
+        "         1797998680.403 19342 19372 I ReactNativeJS: FLTRACE navigator-mount 1914 1797998680403",
+        "         1797998680.514 19342 19372 I ReactNativeJS: FLTRACE gym-card-committed 2025 1797998680514",
+        "         1797998680.514 19342 19372 I ReactNativeJS: FLTRACE gym-card-cached 2025 1797998680514"
+      ]
+    },
+    {
+      "run": 18,
+      "frame": "live",
+      "stages": {
+        "layout-module": 811,
+        "theme-hydrated": 928,
+        "fonts-ready": 1110,
+        "splash-hide": 1110,
+        "cold-start-online": 1285,
+        "session-online": 1292,
+        "gate-ready": 2235,
+        "workspace-mount": 2242,
+        "cache-open": 2352,
+        "store-open": 2668,
+        "gyms-ready": 2750,
+        "navigator-mount": 2752,
+        "gym-card-committed": 2841,
+        "gym-card-cached": 2841
+      },
+      "lines": [
+        "         1797998685.800  2026  6633 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=fitlog://gym/... flg=0x10000000 cmp=com.fitlog.app.journeys/com.fitlog.app.MainActivity mCallingUid=2000} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0",
+        "         1797998686.611 19474 19508 I ReactNativeJS: FLTRACE layout-module 0 1797998686611",
+        "         1797998686.728 19474 19508 I ReactNativeJS: FLTRACE theme-hydrated 117 1797998686728",
+        "         1797998686.910 19474 19508 I ReactNativeJS: FLTRACE fonts-ready 299 1797998686910",
+        "         1797998686.910 19474 19508 I ReactNativeJS: FLTRACE splash-hide 299 1797998686910",
+        "         1797998687.085 19474 19508 I ReactNativeJS: FLTRACE cold-start-online 474 1797998687085",
+        "         1797998687.092 19474 19508 I ReactNativeJS: FLTRACE session-online 481 1797998687092",
+        "         1797998688.035 19474 19508 I ReactNativeJS: FLTRACE gate-ready 1424 1797998688035",
+        "         1797998688.042 19474 19508 I ReactNativeJS: FLTRACE workspace-mount 1431 1797998688042",
+        "         1797998688.152 19474 19508 I ReactNativeJS: FLTRACE cache-open 1541 1797998688152",
+        "         1797998688.468 19474 19508 I ReactNativeJS: FLTRACE store-open 1857 1797998688468",
+        "         1797998688.550 19474 19508 I ReactNativeJS: FLTRACE gyms-ready 1939 1797998688550",
+        "         1797998688.552 19474 19508 I ReactNativeJS: FLTRACE navigator-mount 1941 1797998688552",
+        "         1797998688.641 19474 19508 I ReactNativeJS: FLTRACE gym-card-committed 2030 1797998688641",
+        "         1797998688.642 19474 19508 I ReactNativeJS: FLTRACE gym-card-cached 2030 1797998688641"
+      ]
+    },
+    {
+      "run": 19,
+      "frame": "live",
+      "stages": {
+        "layout-module": 786,
+        "theme-hydrated": 861,
+        "fonts-ready": 1079,
+        "splash-hide": 1079,
+        "cold-start-online": 1248,
+        "session-online": 1255,
+        "gate-ready": 2186,
+        "workspace-mount": 2193,
+        "cache-open": 2304,
+        "store-open": 2620,
+        "gyms-ready": 2682,
+        "navigator-mount": 2684,
+        "gym-card-committed": 2759,
+        "gym-card-cached": 2759
+      },
+      "lines": [
+        "         1797998693.581  2026  3530 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=fitlog://gym/... flg=0x10000000 cmp=com.fitlog.app.journeys/com.fitlog.app.MainActivity mCallingUid=2000} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0",
+        "         1797998694.367 19608 19652 I ReactNativeJS: FLTRACE layout-module 0 1797998694367",
+        "         1797998694.442 19608 19652 I ReactNativeJS: FLTRACE theme-hydrated 75 1797998694442",
+        "         1797998694.660 19608 19652 I ReactNativeJS: FLTRACE fonts-ready 293 1797998694660",
+        "         1797998694.660 19608 19652 I ReactNativeJS: FLTRACE splash-hide 293 1797998694660",
+        "         1797998694.829 19608 19652 I ReactNativeJS: FLTRACE cold-start-online 462 1797998694829",
+        "         1797998694.836 19608 19652 I ReactNativeJS: FLTRACE session-online 469 1797998694836",
+        "         1797998695.767 19608 19652 I ReactNativeJS: FLTRACE gate-ready 1400 1797998695767",
+        "         1797998695.774 19608 19652 I ReactNativeJS: FLTRACE workspace-mount 1407 1797998695774",
+        "         1797998695.885 19608 19652 I ReactNativeJS: FLTRACE cache-open 1518 1797998695885",
+        "         1797998696.201 19608 19652 I ReactNativeJS: FLTRACE store-open 1834 1797998696201",
+        "         1797998696.263 19608 19652 I ReactNativeJS: FLTRACE gyms-ready 1896 1797998696263",
+        "         1797998696.265 19608 19652 I ReactNativeJS: FLTRACE navigator-mount 1898 1797998696265",
+        "         1797998696.340 19608 19652 I ReactNativeJS: FLTRACE gym-card-committed 1973 1797998696340",
+        "         1797998696.340 19608 19652 I ReactNativeJS: FLTRACE gym-card-cached 1973 1797998696340"
+      ]
+    },
+    {
+      "run": 20,
+      "frame": "live",
+      "stages": {
+        "layout-module": 807,
+        "theme-hydrated": 906,
+        "fonts-ready": 1113,
+        "splash-hide": 1113,
+        "cold-start-online": 1285,
+        "session-online": 1292,
+        "gate-ready": 2208,
+        "workspace-mount": 2218,
+        "cache-open": 2325,
+        "store-open": 2621,
+        "gyms-ready": 2674,
+        "navigator-mount": 2676,
+        "gym-card-committed": 2749,
+        "gym-card-cached": 2750
+      },
+      "lines": [
+        "         1797998701.144  2026  6562 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=fitlog://gym/... flg=0x10000000 cmp=com.fitlog.app.journeys/com.fitlog.app.MainActivity mCallingUid=2000} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0",
+        "         1797998701.951 19779 19809 I ReactNativeJS: FLTRACE layout-module 0 1797998701951",
+        "         1797998702.050 19779 19809 I ReactNativeJS: FLTRACE theme-hydrated 99 1797998702050",
+        "         1797998702.257 19779 19809 I ReactNativeJS: FLTRACE fonts-ready 306 1797998702257",
+        "         1797998702.257 19779 19809 I ReactNativeJS: FLTRACE splash-hide 306 1797998702257",
+        "         1797998702.429 19779 19809 I ReactNativeJS: FLTRACE cold-start-online 478 1797998702429",
+        "         1797998702.436 19779 19809 I ReactNativeJS: FLTRACE session-online 485 1797998702436",
+        "         1797998703.352 19779 19809 I ReactNativeJS: FLTRACE gate-ready 1401 1797998703352",
+        "         1797998703.362 19779 19809 I ReactNativeJS: FLTRACE workspace-mount 1411 1797998703362",
+        "         1797998703.469 19779 19809 I ReactNativeJS: FLTRACE cache-open 1518 1797998703469",
+        "         1797998703.765 19779 19809 I ReactNativeJS: FLTRACE store-open 1814 1797998703765",
+        "         1797998703.818 19779 19809 I ReactNativeJS: FLTRACE gyms-ready 1867 1797998703818",
+        "         1797998703.820 19779 19809 I ReactNativeJS: FLTRACE navigator-mount 1869 1797998703820",
+        "         1797998703.893 19779 19809 I ReactNativeJS: FLTRACE gym-card-committed 1942 1797998703893",
+        "         1797998703.894 19779 19809 I ReactNativeJS: FLTRACE gym-card-cached 1943 1797998703894"
+      ]
+    },
+    {
+      "run": 21,
+      "frame": "live",
+      "stages": {
+        "layout-module": 817,
+        "theme-hydrated": 884,
+        "fonts-ready": 1063,
+        "splash-hide": 1063,
+        "cold-start-online": 1281,
+        "session-online": 1288,
+        "gate-ready": 2234,
+        "workspace-mount": 2237,
+        "cache-open": 2367,
+        "store-open": 2687,
+        "gyms-ready": 2754,
+        "navigator-mount": 2757,
+        "gym-card-committed": 2841,
+        "gym-card-cached": 2841
+      },
+      "lines": [
+        "         1797998708.896  2026  6077 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=fitlog://gym/... flg=0x10000000 cmp=com.fitlog.app.journeys/com.fitlog.app.MainActivity mCallingUid=2000} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0",
+        "         1797998709.713 19910 19942 I ReactNativeJS: FLTRACE layout-module 0 1797998709713",
+        "         1797998709.780 19910 19942 I ReactNativeJS: FLTRACE theme-hydrated 67 1797998709780",
+        "         1797998709.959 19910 19942 I ReactNativeJS: FLTRACE fonts-ready 246 1797998709959",
+        "         1797998709.960 19910 19942 I ReactNativeJS: FLTRACE splash-hide 246 1797998709959",
+        "         1797998710.177 19910 19942 I ReactNativeJS: FLTRACE cold-start-online 464 1797998710177",
+        "         1797998710.184 19910 19942 I ReactNativeJS: FLTRACE session-online 471 1797998710184",
+        "         1797998711.130 19910 19942 I ReactNativeJS: FLTRACE gate-ready 1417 1797998711130",
+        "         1797998711.133 19910 19942 I ReactNativeJS: FLTRACE workspace-mount 1420 1797998711133",
+        "         1797998711.263 19910 19942 I ReactNativeJS: FLTRACE cache-open 1550 1797998711263",
+        "         1797998711.583 19910 19942 I ReactNativeJS: FLTRACE store-open 1870 1797998711583",
+        "         1797998711.650 19910 19942 I ReactNativeJS: FLTRACE gyms-ready 1937 1797998711650",
+        "         1797998711.653 19910 19942 I ReactNativeJS: FLTRACE navigator-mount 1940 1797998711653",
+        "         1797998711.737 19910 19942 I ReactNativeJS: FLTRACE gym-card-committed 2024 1797998711737",
+        "         1797998711.737 19910 19942 I ReactNativeJS: FLTRACE gym-card-cached 2024 1797998711737"
+      ]
+    },
+    {
+      "run": 22,
+      "frame": "live",
+      "stages": {
+        "layout-module": 786,
+        "theme-hydrated": 888,
+        "fonts-ready": 1081,
+        "splash-hide": 1081,
+        "cold-start-online": 1237,
+        "session-online": 1244,
+        "gate-ready": 2235,
+        "workspace-mount": 2239,
+        "cache-open": 2348,
+        "store-open": 2660,
+        "gyms-ready": 2741,
+        "navigator-mount": 2743,
+        "gym-card-committed": 2843,
+        "gym-card-cached": 2843
+      },
+      "lines": [
+        "         1797998716.526  2026  3904 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=fitlog://gym/... flg=0x10000000 cmp=com.fitlog.app.journeys/com.fitlog.app.MainActivity mCallingUid=2000} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0",
+        "         1797998717.312 20035 20066 I ReactNativeJS: FLTRACE layout-module 0 1797998717312",
+        "         1797998717.414 20035 20066 I ReactNativeJS: FLTRACE theme-hydrated 102 1797998717414",
+        "         1797998717.607 20035 20066 I ReactNativeJS: FLTRACE fonts-ready 295 1797998717607",
+        "         1797998717.607 20035 20066 I ReactNativeJS: FLTRACE splash-hide 295 1797998717607",
+        "         1797998717.763 20035 20066 I ReactNativeJS: FLTRACE cold-start-online 451 1797998717763",
+        "         1797998717.770 20035 20066 I ReactNativeJS: FLTRACE session-online 458 1797998717770",
+        "         1797998718.762 20035 20066 I ReactNativeJS: FLTRACE gate-ready 1449 1797998718761",
+        "         1797998718.765 20035 20066 I ReactNativeJS: FLTRACE workspace-mount 1453 1797998718765",
+        "         1797998718.874 20035 20066 I ReactNativeJS: FLTRACE cache-open 1562 1797998718874",
+        "         1797998719.186 20035 20066 I ReactNativeJS: FLTRACE store-open 1874 1797998719186",
+        "         1797998719.267 20035 20066 I ReactNativeJS: FLTRACE gyms-ready 1955 1797998719267",
+        "         1797998719.269 20035 20066 I ReactNativeJS: FLTRACE navigator-mount 1957 1797998719269",
+        "         1797998719.369 20035 20066 I ReactNativeJS: FLTRACE gym-card-committed 2057 1797998719369",
+        "         1797998719.369 20035 20066 I ReactNativeJS: FLTRACE gym-card-cached 2057 1797998719369"
+      ]
+    },
+    {
+      "run": 23,
+      "frame": "live",
+      "stages": {
+        "layout-module": 806,
+        "theme-hydrated": 913,
+        "fonts-ready": 1120,
+        "splash-hide": 1120,
+        "cold-start-online": 1295,
+        "session-online": 1297,
+        "gate-ready": 2235,
+        "workspace-mount": 2242,
+        "cache-open": 2356,
+        "store-open": 2686,
+        "gyms-ready": 2750,
+        "navigator-mount": 2753,
+        "gym-card-committed": 2823,
+        "gym-card-cached": 2823
+      },
+      "lines": [
+        "         1797998725.297  2026  3912 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=fitlog://gym/... flg=0x10000000 cmp=com.fitlog.app.journeys/com.fitlog.app.MainActivity mCallingUid=2000} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0",
+        "         1797998726.103 20178 20209 I ReactNativeJS: FLTRACE layout-module 0 1797998726103",
+        "         1797998726.210 20178 20209 I ReactNativeJS: FLTRACE theme-hydrated 107 1797998726210",
+        "         1797998726.417 20178 20209 I ReactNativeJS: FLTRACE fonts-ready 314 1797998726417",
+        "         1797998726.417 20178 20209 I ReactNativeJS: FLTRACE splash-hide 314 1797998726417",
+        "         1797998726.592 20178 20209 I ReactNativeJS: FLTRACE cold-start-online 489 1797998726592",
+        "         1797998726.594 20178 20209 I ReactNativeJS: FLTRACE session-online 491 1797998726594",
+        "         1797998727.532 20178 20209 I ReactNativeJS: FLTRACE gate-ready 1429 1797998727532",
+        "         1797998727.539 20178 20209 I ReactNativeJS: FLTRACE workspace-mount 1436 1797998727539",
+        "         1797998727.653 20178 20209 I ReactNativeJS: FLTRACE cache-open 1550 1797998727653",
+        "         1797998727.983 20178 20209 I ReactNativeJS: FLTRACE store-open 1880 1797998727983",
+        "         1797998728.047 20178 20209 I ReactNativeJS: FLTRACE gyms-ready 1944 1797998728047",
+        "         1797998728.050 20178 20209 I ReactNativeJS: FLTRACE navigator-mount 1947 1797998728050",
+        "         1797998728.120 20178 20209 I ReactNativeJS: FLTRACE gym-card-committed 2017 1797998728120",
+        "         1797998728.120 20178 20209 I ReactNativeJS: FLTRACE gym-card-cached 2017 1797998728120"
+      ]
+    },
+    {
+      "run": 24,
+      "frame": "live",
+      "stages": {
+        "layout-module": 778,
+        "theme-hydrated": 880,
+        "fonts-ready": 1070,
+        "splash-hide": 1070,
+        "cold-start-online": 1242,
+        "session-online": 1247,
+        "gate-ready": 2194,
+        "workspace-mount": 2197,
+        "cache-open": 2324,
+        "store-open": 2649,
+        "gyms-ready": 2729,
+        "navigator-mount": 2731,
+        "gym-card-committed": 2811,
+        "gym-card-cached": 2811
+      },
+      "lines": [
+        "         1797998733.036  2026  3530 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=fitlog://gym/... flg=0x10000000 cmp=com.fitlog.app.journeys/com.fitlog.app.MainActivity mCallingUid=2000} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0",
+        "         1797998733.814 20310 20343 I ReactNativeJS: FLTRACE layout-module 0 1797998733814",
+        "         1797998733.916 20310 20343 I ReactNativeJS: FLTRACE theme-hydrated 102 1797998733916",
+        "         1797998734.106 20310 20343 I ReactNativeJS: FLTRACE fonts-ready 292 1797998734106",
+        "         1797998734.106 20310 20343 I ReactNativeJS: FLTRACE splash-hide 292 1797998734106",
+        "         1797998734.278 20310 20343 I ReactNativeJS: FLTRACE cold-start-online 464 1797998734278",
+        "         1797998734.283 20310 20343 I ReactNativeJS: FLTRACE session-online 469 1797998734283",
+        "         1797998735.230 20310 20343 I ReactNativeJS: FLTRACE gate-ready 1416 1797998735230",
+        "         1797998735.233 20310 20343 I ReactNativeJS: FLTRACE workspace-mount 1419 1797998735233",
+        "         1797998735.360 20310 20343 I ReactNativeJS: FLTRACE cache-open 1546 1797998735360",
+        "         1797998735.685 20310 20343 I ReactNativeJS: FLTRACE store-open 1871 1797998735685",
+        "         1797998735.765 20310 20343 I ReactNativeJS: FLTRACE gyms-ready 1951 1797998735765",
+        "         1797998735.767 20310 20343 I ReactNativeJS: FLTRACE navigator-mount 1953 1797998735767",
+        "         1797998735.847 20310 20343 I ReactNativeJS: FLTRACE gym-card-committed 2033 1797998735847",
+        "         1797998735.847 20310 20343 I ReactNativeJS: FLTRACE gym-card-cached 2033 1797998735847"
+      ]
+    },
+    {
+      "run": 25,
+      "frame": "live",
+      "stages": {
+        "layout-module": 809,
+        "theme-hydrated": 893,
+        "fonts-ready": 1095,
+        "splash-hide": 1095,
+        "cold-start-online": 1267,
+        "session-online": 1269,
+        "gate-ready": 2158,
+        "workspace-mount": 2162,
+        "cache-open": 2271,
+        "store-open": 2572,
+        "gyms-ready": 2622,
+        "navigator-mount": 2625,
+        "gym-card-committed": 2711,
+        "gym-card-cached": 2711
+      },
+      "lines": [
+        "         1797998740.824  2026  6629 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=fitlog://gym/... flg=0x10000000 cmp=com.fitlog.app.journeys/com.fitlog.app.MainActivity mCallingUid=2000} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0",
+        "         1797998741.633 20446 20475 I ReactNativeJS: FLTRACE layout-module 0 1797998741633",
+        "         1797998741.717 20446 20475 I ReactNativeJS: FLTRACE theme-hydrated 84 1797998741717",
+        "         1797998741.919 20446 20475 I ReactNativeJS: FLTRACE fonts-ready 286 1797998741919",
+        "         1797998741.919 20446 20475 I ReactNativeJS: FLTRACE splash-hide 286 1797998741919",
+        "         1797998742.091 20446 20475 I ReactNativeJS: FLTRACE cold-start-online 458 1797998742091",
+        "         1797998742.093 20446 20475 I ReactNativeJS: FLTRACE session-online 460 1797998742093",
+        "         1797998742.982 20446 20475 I ReactNativeJS: FLTRACE gate-ready 1349 1797998742982",
+        "         1797998742.986 20446 20475 I ReactNativeJS: FLTRACE workspace-mount 1353 1797998742986",
+        "         1797998743.095 20446 20475 I ReactNativeJS: FLTRACE cache-open 1462 1797998743095",
+        "         1797998743.396 20446 20475 I ReactNativeJS: FLTRACE store-open 1763 1797998743396",
+        "         1797998743.446 20446 20475 I ReactNativeJS: FLTRACE gyms-ready 1813 1797998743446",
+        "         1797998743.449 20446 20475 I ReactNativeJS: FLTRACE navigator-mount 1816 1797998743449",
+        "         1797998743.535 20446 20475 I ReactNativeJS: FLTRACE gym-card-committed 1902 1797998743535",
+        "         1797998743.535 20446 20475 I ReactNativeJS: FLTRACE gym-card-cached 1902 1797998743535"
+      ]
+    },
+    {
+      "run": 26,
+      "frame": "live",
+      "stages": {
+        "layout-module": 795,
+        "theme-hydrated": 900,
+        "fonts-ready": 1096,
+        "splash-hide": 1096,
+        "cold-start-online": 1281,
+        "session-online": 1286,
+        "gate-ready": 2188,
+        "workspace-mount": 2200,
+        "cache-open": 2313,
+        "store-open": 2634,
+        "gyms-ready": 2677,
+        "navigator-mount": 2678,
+        "gym-card-committed": 2764,
+        "gym-card-cached": 2764
+      },
+      "lines": [
+        "         1797998748.780  2026  3528 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=fitlog://gym/... flg=0x10000000 cmp=com.fitlog.app.journeys/com.fitlog.app.MainActivity mCallingUid=2000} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0",
+        "         1797998749.575 20575 20606 I ReactNativeJS: FLTRACE layout-module 0 1797998749575",
+        "         1797998749.680 20575 20606 I ReactNativeJS: FLTRACE theme-hydrated 105 1797998749680",
+        "         1797998749.876 20575 20606 I ReactNativeJS: FLTRACE fonts-ready 301 1797998749876",
+        "         1797998749.876 20575 20606 I ReactNativeJS: FLTRACE splash-hide 301 1797998749876",
+        "         1797998750.061 20575 20606 I ReactNativeJS: FLTRACE cold-start-online 486 1797998750061",
+        "         1797998750.066 20575 20606 I ReactNativeJS: FLTRACE session-online 491 1797998750066",
+        "         1797998750.968 20575 20606 I ReactNativeJS: FLTRACE gate-ready 1393 1797998750968",
+        "         1797998750.980 20575 20606 I ReactNativeJS: FLTRACE workspace-mount 1405 1797998750980",
+        "         1797998751.093 20575 20606 I ReactNativeJS: FLTRACE cache-open 1518 1797998751093",
+        "         1797998751.414 20575 20606 I ReactNativeJS: FLTRACE store-open 1839 1797998751414",
+        "         1797998751.457 20575 20606 I ReactNativeJS: FLTRACE gyms-ready 1882 1797998751457",
+        "         1797998751.458 20575 20606 I ReactNativeJS: FLTRACE navigator-mount 1883 1797998751458",
+        "         1797998751.544 20575 20606 I ReactNativeJS: FLTRACE gym-card-committed 1969 1797998751544",
+        "         1797998751.544 20575 20606 I ReactNativeJS: FLTRACE gym-card-cached 1969 1797998751544"
+      ]
+    },
+    {
+      "run": 27,
+      "frame": "live",
+      "stages": {
+        "layout-module": 766,
+        "theme-hydrated": 850,
+        "fonts-ready": 1083,
+        "splash-hide": 1084,
+        "cold-start-online": 1250,
+        "session-online": 1259,
+        "gate-ready": 2148,
+        "workspace-mount": 2151,
+        "cache-open": 2261,
+        "store-open": 2579,
+        "gyms-ready": 2645,
+        "navigator-mount": 2649,
+        "gym-card-committed": 2734,
+        "gym-card-cached": 2734
+      },
+      "lines": [
+        "         1797998756.868  2026  3528 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=fitlog://gym/... flg=0x10000000 cmp=com.fitlog.app.journeys/com.fitlog.app.MainActivity mCallingUid=2000} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0",
+        "         1797998757.634 20704 20738 I ReactNativeJS: FLTRACE layout-module 0 1797998757634",
+        "         1797998757.718 20704 20738 I ReactNativeJS: FLTRACE theme-hydrated 84 1797998757718",
+        "         1797998757.951 20704 20738 I ReactNativeJS: FLTRACE fonts-ready 317 1797998757951",
+        "         1797998757.952 20704 20738 I ReactNativeJS: FLTRACE splash-hide 318 1797998757952",
+        "         1797998758.119 20704 20738 I ReactNativeJS: FLTRACE cold-start-online 484 1797998758118",
+        "         1797998758.127 20704 20738 I ReactNativeJS: FLTRACE session-online 493 1797998758127",
+        "         1797998759.016 20704 20738 I ReactNativeJS: FLTRACE gate-ready 1382 1797998759016",
+        "         1797998759.020 20704 20738 I ReactNativeJS: FLTRACE workspace-mount 1385 1797998759019",
+        "         1797998759.129 20704 20738 I ReactNativeJS: FLTRACE cache-open 1495 1797998759129",
+        "         1797998759.447 20704 20738 I ReactNativeJS: FLTRACE store-open 1813 1797998759447",
+        "         1797998759.513 20704 20738 I ReactNativeJS: FLTRACE gyms-ready 1879 1797998759513",
+        "         1797998759.517 20704 20738 I ReactNativeJS: FLTRACE navigator-mount 1883 1797998759517",
+        "         1797998759.602 20704 20738 I ReactNativeJS: FLTRACE gym-card-committed 1968 1797998759602",
+        "         1797998759.602 20704 20738 I ReactNativeJS: FLTRACE gym-card-cached 1968 1797998759602"
+      ]
+    },
+    {
+      "run": 28,
+      "frame": "live",
+      "stages": {
+        "layout-module": 800,
+        "theme-hydrated": 916,
+        "fonts-ready": 1100,
+        "splash-hide": 1100,
+        "cold-start-online": 1273,
+        "session-online": 1279,
+        "gate-ready": 2228,
+        "workspace-mount": 2237,
+        "cache-open": 2366,
+        "store-open": 2681,
+        "gyms-ready": 2742,
+        "navigator-mount": 2744,
+        "gym-card-committed": 2823,
+        "gym-card-cached": 2824
+      },
+      "lines": [
+        "         1797998764.524  2026  2876 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=fitlog://gym/... flg=0x10000000 cmp=com.fitlog.app.journeys/com.fitlog.app.MainActivity mCallingUid=2000} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0",
+        "         1797998765.324 20838 20870 I ReactNativeJS: FLTRACE layout-module 0 1797998765324",
+        "         1797998765.440 20838 20870 I ReactNativeJS: FLTRACE theme-hydrated 116 1797998765440",
+        "         1797998765.624 20838 20870 I ReactNativeJS: FLTRACE fonts-ready 300 1797998765624",
+        "         1797998765.625 20838 20870 I ReactNativeJS: FLTRACE splash-hide 300 1797998765624",
+        "         1797998765.797 20838 20870 I ReactNativeJS: FLTRACE cold-start-online 473 1797998765797",
+        "         1797998765.803 20838 20870 I ReactNativeJS: FLTRACE session-online 479 1797998765803",
+        "         1797998766.752 20838 20870 I ReactNativeJS: FLTRACE gate-ready 1428 1797998766752",
+        "         1797998766.761 20838 20870 I ReactNativeJS: FLTRACE workspace-mount 1437 1797998766761",
+        "         1797998766.890 20838 20870 I ReactNativeJS: FLTRACE cache-open 1566 1797998766890",
+        "         1797998767.205 20838 20870 I ReactNativeJS: FLTRACE store-open 1881 1797998767205",
+        "         1797998767.266 20838 20870 I ReactNativeJS: FLTRACE gyms-ready 1942 1797998767266",
+        "         1797998767.268 20838 20870 I ReactNativeJS: FLTRACE navigator-mount 1944 1797998767268",
+        "         1797998767.348 20838 20870 I ReactNativeJS: FLTRACE gym-card-committed 2023 1797998767347",
+        "         1797998767.348 20838 20870 I ReactNativeJS: FLTRACE gym-card-cached 2024 1797998767348"
+      ]
+    },
+    {
+      "run": 29,
+      "frame": "live",
+      "stages": {
+        "layout-module": 803,
+        "theme-hydrated": 900,
+        "fonts-ready": 1120,
+        "splash-hide": 1120,
+        "cold-start-online": 1298,
+        "session-online": 1304,
+        "gate-ready": 2201,
+        "workspace-mount": 2208,
+        "cache-open": 2311,
+        "store-open": 2632,
+        "gyms-ready": 2695,
+        "navigator-mount": 2699,
+        "gym-card-committed": 2802,
+        "gym-card-cached": 2802
+      },
+      "lines": [
+        "         1797998771.965  2026  3912 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=fitlog://gym/... flg=0x10000000 cmp=com.fitlog.app.journeys/com.fitlog.app.MainActivity mCallingUid=2000} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0",
+        "         1797998772.768 20979 21012 I ReactNativeJS: FLTRACE layout-module 0 1797998772768",
+        "         1797998772.865 20979 21012 I ReactNativeJS: FLTRACE theme-hydrated 97 1797998772865",
+        "         1797998773.085 20979 21012 I ReactNativeJS: FLTRACE fonts-ready 317 1797998773085",
+        "         1797998773.085 20979 21012 I ReactNativeJS: FLTRACE splash-hide 317 1797998773085",
+        "         1797998773.263 20979 21012 I ReactNativeJS: FLTRACE cold-start-online 495 1797998773263",
+        "         1797998773.269 20979 21012 I ReactNativeJS: FLTRACE session-online 501 1797998773269",
+        "         1797998774.166 20979 21012 I ReactNativeJS: FLTRACE gate-ready 1398 1797998774166",
+        "         1797998774.173 20979 21012 I ReactNativeJS: FLTRACE workspace-mount 1405 1797998774173",
+        "         1797998774.276 20979 21012 I ReactNativeJS: FLTRACE cache-open 1508 1797998774276",
+        "         1797998774.597 20979 21012 I ReactNativeJS: FLTRACE store-open 1829 1797998774597",
+        "         1797998774.660 20979 21012 I ReactNativeJS: FLTRACE gyms-ready 1892 1797998774660",
+        "         1797998774.664 20979 21012 I ReactNativeJS: FLTRACE navigator-mount 1896 1797998774664",
+        "         1797998774.767 20979 21012 I ReactNativeJS: FLTRACE gym-card-committed 1999 1797998774767",
+        "         1797998774.767 20979 21012 I ReactNativeJS: FLTRACE gym-card-cached 1999 1797998774767"
+      ]
+    },
+    {
+      "run": 30,
+      "frame": "live",
+      "stages": {
+        "layout-module": 779,
+        "theme-hydrated": 861,
+        "fonts-ready": 1067,
+        "splash-hide": 1068,
+        "cold-start-online": 1235,
+        "session-online": 1240,
+        "gate-ready": 2126,
+        "workspace-mount": 2133,
+        "cache-open": 2242,
+        "store-open": 2555,
+        "gyms-ready": 2616,
+        "navigator-mount": 2622,
+        "gym-card-committed": 2731,
+        "gym-card-cached": 2731
+      },
+      "lines": [
+        "         1797998779.806  2026  3906 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=fitlog://gym/... flg=0x10000000 cmp=com.fitlog.app.journeys/com.fitlog.app.MainActivity mCallingUid=2000} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0",
+        "         1797998780.585 21118 21150 I ReactNativeJS: FLTRACE layout-module 0 1797998780585",
+        "         1797998780.667 21118 21150 I ReactNativeJS: FLTRACE theme-hydrated 82 1797998780667",
+        "         1797998780.873 21118 21150 I ReactNativeJS: FLTRACE fonts-ready 288 1797998780873",
+        "         1797998780.875 21118 21150 I ReactNativeJS: FLTRACE splash-hide 289 1797998780874",
+        "         1797998781.041 21118 21150 I ReactNativeJS: FLTRACE cold-start-online 456 1797998781041",
+        "         1797998781.046 21118 21150 I ReactNativeJS: FLTRACE session-online 461 1797998781046",
+        "         1797998781.932 21118 21150 I ReactNativeJS: FLTRACE gate-ready 1347 1797998781932",
+        "         1797998781.939 21118 21150 I ReactNativeJS: FLTRACE workspace-mount 1354 1797998781939",
+        "         1797998782.048 21118 21150 I ReactNativeJS: FLTRACE cache-open 1463 1797998782048",
+        "         1797998782.361 21118 21150 I ReactNativeJS: FLTRACE store-open 1776 1797998782361",
+        "         1797998782.422 21118 21150 I ReactNativeJS: FLTRACE gyms-ready 1837 1797998782422",
+        "         1797998782.428 21118 21150 I ReactNativeJS: FLTRACE navigator-mount 1843 1797998782428",
+        "         1797998782.537 21118 21150 I ReactNativeJS: FLTRACE gym-card-committed 1952 1797998782537",
+        "         1797998782.537 21118 21150 I ReactNativeJS: FLTRACE gym-card-cached 1952 1797998782537"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="1" failures="0">
+  <testcase name="NF-03: scan to durable result on the phone, 30 check-ins" classname="journeys" time="1016.9" />
+</testsuite>

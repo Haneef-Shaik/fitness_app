@@ -1,0 +1,37 @@
+# G18.join (AC07, AC23): a request the server refuses (REFUSED_TITLE: a minor) links nothing and says why; "Not now" returns to the setup step.
+appId: ${APP_ID}
+name: G18 the request is refused
+---
+- runFlow: common/g18-enter-code.yaml
+- extendedWaitUntil:
+    visible: '${T_PREVIEW_TITLE}'
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element: '${T_CONFIRM}'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: '${T_CONFIRM}'
+- extendedWaitUntil:
+    visible: '${T_ASK_TITLE}'
+    timeout: 60000
+- scrollUntilVisible:
+    element: '${T_ASK_SEND}'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: '${T_ASK_SEND}'
+- extendedWaitUntil:
+    visible: '${REFUSED_TITLE}'
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: g18j-refused
+- scrollUntilVisible:
+    element: '${T_NOT_NOW}'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: '${T_NOT_NOW}'
+- extendedWaitUntil:
+    visible: '${T_HAVE_INVITE}'
+    timeout: 30000

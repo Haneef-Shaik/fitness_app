@@ -1,0 +1,30 @@
+G20.api RED for the hardening block added after the three reviews (2026-12-21): the new checks run on a replay built before the review fixes. Failing checks are the new behaviour; the others in the block pass because the behaviour already existed and the check pins it (its mutation proves the check can fail).
+
+=== verify-gym-renewals ===
+not ok - AC10: a reminder queued earlier is not sent after 20:00 gym time, and the next day it is suppressed, not sent late
+  a deferred reminder leaves the head of the queue, so it cannot starve other messages
+ok - AC10: a reminder is not sent before 09:00 gym time even when its run time has passed
+--
+not ok - AC36: an offset skipped because its day had passed follows a moved end date and is planned again for its new day (version 2)
+  D-7 is due again, in the future
+ok - AC10: the sweep plans a term only from 7 days before its last included date until 3 days after: 8 days out and 4 days back have no reminders
+--
+not ok - AC10: a phone number changed or cleared after the reminder was queued is not sent to the old number (PHONE_CHANGED)
+  Expected values to be strictly deep-equal:
+not ok - AC10: one gym that fails does not stop the sweep of the others: the failure is counted, and the other gyms are still swept
+  fleet sweep failed: HTTP 400 {"code":"22023","message":"time zone \"Not/AZone\" not recognized"} time zone "Not/AZone" not recognized
+ok - the reminder list is for the owner and a manager only, carries no name, number or text, and a sweep is a service-role call
+
+=== verify-gym-retention ===
+not ok - hardening: a counting visit that arrives late inside the evidence period closes the alert (visited_since); an alert keeps its evidence period against a direct edit
+  Expected values to be strictly equal:
+not ok - hardening: a gym with no members, no terms and no alerts answers every read with empty lists and no figure, not an error
+  Expected values to be strictly deep-equal:
+ok - Today's calls: owner and manager only, strict keys, an overdue renewal listed until it is renewed, never for a cancelled or archived term
+
+=== verify-gym-retention-privacy ===
+not ok - gym staff never read private health data through the new routes, whatever a request carries: a consent, sharing or assignment flag is refused before anything is read
+  top-level healthConsent
+not ok - a linked member is refused on every route that reads or writes the lists, and their own card and visits carry nothing about an alert
+  the member card carries a renewal key other than renewalOf
+ok - H1: every new table is closed to every role and invisible to the API (no grant, row security on), a member reads none of them directly, and every function is granted as designed

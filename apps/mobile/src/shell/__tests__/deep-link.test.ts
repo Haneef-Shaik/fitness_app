@@ -559,3 +559,41 @@ describe('route table', () => {
     );
   });
 });
+
+// G19.app: the links kept on the phone open a linked member's own routes while the live answer is not there, and nothing else.
+describe('links kept on this phone (offline cold start)', () => {
+  const kept = new Map([[GYM, MEMBER]]);
+  const without = (status: 'loading' | 'unavailable') =>
+    ctx({ gyms: { status }, cachedLinked: kept });
+
+  it.each(['card', 'checkin', 'permissions'])(
+    'opens /gym/x/%s while the access is loading or unreadable',
+    (screen) => {
+      for (const status of ['loading', 'unavailable'] as const) {
+        expect(resolveDeepLink(`/gym/${GYM}/${screen}`, without(status)).kind).toBe('allow');
+      }
+    },
+  );
+
+  it.each(
+    ROUTES.filter((r) => r.scope === 'gym-staff' || r.scope === 'gym-either').map((r) => r.pattern),
+  )('%s stays closed on the kept links alone', (pattern) => {
+    const link = `${pattern.replace('[gymId]', GYM)}?memberId=${MEMBER}`;
+    expect(resolveDeepLink(link, without('unavailable')).kind).toBe('fallback');
+    expect(resolveDeepLink(link, without('loading')).kind).toBe('pending');
+  });
+
+  it('another gym is not opened', () => {
+    const other = '99999999-9999-4999-8999-999999999999';
+    expect(resolveDeepLink(`/gym/${other}/card`, without('unavailable')).kind).toBe('fallback');
+  });
+
+  it('a live answer wins: without the link the route is denied whatever was kept', () => {
+    expect(resolveDeepLink(`/gym/${GYM}/card`, ctx({ cachedLinked: kept })).kind).toBe('fallback');
+  });
+
+  it('the pilot flag still applies', () => {
+    const off = { ...without('unavailable'), gymPilotEnabled: false };
+    expect(resolveDeepLink('/gym', off).kind).toBe('fallback');
+  });
+});

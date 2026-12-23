@@ -1,0 +1,18 @@
+$ jest gym-provider, gym-linked-cache, deep-link, shell-provider-linked (before the implementation)
+   1     Cannot find module '../gym-linked-cache' from 'src/data/__tests__/gym-linked-cache.test.ts'
+   1   ● GymScreenGate: what a member screen does not wait for › a live answer without the link wins over anything kept
+   1   ● GymScreenGate: what a member screen does not wait for › a screen that uses the gym shows the loading panel while the data is pending, and does not crash
+   1   ● GymScreenGate: what a member screen does not wait for › pushing a gym screen after the card loads the gym then, and the card is not mounted again
+   1   ● GymScreenGate: what a member screen does not wait for › the card screen shows while the gym has not loaded, and no load is started for it
+   1   ● GymScreenGate: what a member screen does not wait for › the card shows, with no error panel, when loadGym would fail
+   1   ● GymScreenGate: what a member screen does not wait for › the checkin screen shows while the gym has not loaded, and no load is started for it
+   1   ● GymScreenGate: what a member screen does not wait for › the permissions screen shows while the gym has not loaded, and no load is started for it
+   1   ● GymScreenGate: what a member screen does not wait for › with the access unreadable and nothing kept, the card shows the retry
+   1   ● GymScreenGate: what a member screen does not wait for › with the gym access loading, a member linked on this phone still opens the card, and no staff screen
+   1   ● GymScreenGate: what a member screen does not wait for › with the gym access unavailable, a member linked on this phone still opens the card, and no staff screen
+   2   ● Test suite failed to run
+   1   ● links kept on this phone (offline cold start) › opens /gym/x/card while the access is loading or unreadable
+   1   ● links kept on this phone (offline cold start) › opens /gym/x/checkin while the access is loading or unreadable
+   1   ● links kept on this phone (offline cold start) › opens /gym/x/permissions while the access is loading or unreadable
+   1 Test Suites: 4 failed, 4 total
+   1 Tests:       13 failed, 115 passed, 128 total

@@ -1,0 +1,544 @@
+TAP version 13
+# (node:98096) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a7a4338dcb34ddaa9/supabase/functions/_shared/push/payload.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /Users/Adya/personals/fitness_app/.claude/worktrees/agent-a7a4338dcb34ddaa9/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a message is the generic copy, the device token and the destination, and nothing else
+not ok 1 - a message is the generic copy, the device token and the destination, and nothing else
+  ---
+  duration_ms: 1.037667
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a7a4338dcb34ddaa9/scripts/backend/push-adapter.test.mjs:50:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   claimId: '00000000-0000-4000-9000-000000000001',
+    +   copyKey: 'push.generic',
+    +   deliveryId: '00000000-0000-4000-8000-000000000001',
+    +   destination: 'account/export/11111111-2222-4333-8444-555555555555',
+    +   token: 'ExponentPushToken[test-device-000001]'
+    -   body: '',
+    -   data: {
+    -     destination: 'account/export/11111111-2222-4333-8444-555555555555'
+    -   },
+    -   title: '',
+    -   to: 'ExponentPushToken[test-device-000001]'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    to: 'ExponentPushToken[test-device-000001]'
+    title: ''
+    body: ''
+    data:
+      destination: 'account/export/11111111-2222-4333-8444-555555555555'
+  actual:
+    deliveryId: '00000000-0000-4000-8000-000000000001'
+    claimId: '00000000-0000-4000-9000-000000000001'
+    token: 'ExponentPushToken[test-device-000001]'
+    copyKey: 'push.generic'
+    destination: 'account/export/11111111-2222-4333-8444-555555555555'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a7a4338dcb34ddaa9/scripts/backend/push-adapter.test.mjs:51:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: nothing else the claim carries reaches the message: no name, meal text, body value or note
+not ok 2 - nothing else the claim carries reaches the message: no name, meal text, body value or note
+  ---
+  duration_ms: 0.181
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a7a4338dcb34ddaa9/scripts/backend/push-adapter.test.mjs:61:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   'Zebulon Quackenbush',
+    +   'paneer-canary-bhurji',
+    +   '87.35',
+    +   'private-note-canary'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'Zebulon Quackenbush'
+    1: 'paneer-canary-bhurji'
+    2: '87.35'
+    3: 'private-note-canary'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a7a4338dcb34ddaa9/scripts/backend/push-adapter.test.mjs:70:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: a destination outside the two inbox screens, an unknown copy key or a malformed token is refused without echoing it
+not ok 3 - a destination outside the two inbox screens, an unknown copy key or a malformed token is refused without echoing it
+  ---
+  duration_ms: 0.103959
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a7a4338dcb34ddaa9/scripts/backend/push-adapter.test.mjs:73:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception: {"destination":"account/export/Zebulon Quackenbush"}'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a7a4338dcb34ddaa9/scripts/backend/push-adapter.test.mjs:84:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: send posts the messages to the Expo push API with the access token and reads each ticket
+not ok 4 - send posts the messages to the Expo push API with the access token and reads each ticket
+  ---
+  duration_ms: 0.402125
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a7a4338dcb34ddaa9/scripts/backend/push-adapter.test.mjs:100:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        {
+    +     kind: 'delivered'
+    -     kind: 'ticket',
+    -     ticketId: 'ticket-1'
+        },
+        {
+    +     kind: 'delivered'
+    -     kind: 'device_gone'
+        },
+        {
+    +     kind: 'delivered'
+    -     code: 'MESSAGE_RATE_EXCEEDED',
+    -     kind: 'retry'
+        },
+        {
+    +     kind: 'delivered'
+    -     code: 'MESSAGE_TOO_BIG',
+    -     kind: 'rejected'
+        },
+        {
+    +     kind: 'delivered'
+    -     code: 'INVALID_CREDENTIALS',
+    -     kind: 'retry'
+        },
+        {
+    +     kind: 'delivered'
+    -     code: 'SOMETHING_NEW_FROM_EXPO',
+    -     kind: 'rejected'
+        }
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      kind: 'ticket'
+      ticketId: 'ticket-1'
+    1:
+      kind: 'device_gone'
+    2:
+      kind: 'retry'
+      code: 'MESSAGE_RATE_EXCEEDED'
+    3:
+      kind: 'rejected'
+      code: 'MESSAGE_TOO_BIG'
+    4:
+      kind: 'retry'
+      code: 'INVALID_CREDENTIALS'
+    5:
+      kind: 'rejected'
+      code: 'SOMETHING_NEW_FROM_EXPO'
+  actual:
+    0:
+      kind: 'delivered'
+    1:
+      kind: 'delivered'
+    2:
+      kind: 'delivered'
+    3:
+      kind: 'delivered'
+    4:
+      kind: 'delivered'
+    5:
+      kind: 'delivered'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a7a4338dcb34ddaa9/scripts/backend/push-adapter.test.mjs:120:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a failed request is retried for every message and never removes a device
+not ok 5 - a failed request is retried for every message and never removes a device
+  ---
+  duration_ms: 0.137542
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a7a4338dcb34ddaa9/scripts/backend/push-adapter.test.mjs:137:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    HTTP_429
+    + actual - expected
+    
+      [
+        {
+    +     kind: 'delivered'
+    -     code: 'HTTP_429',
+    -     kind: 'retry'
+        },
+        {
+    +     kind: 'delivered'
+    -     code: 'HTTP_429',
+    -     kind: 'retry'
+        }
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      kind: 'retry'
+      code: 'HTTP_429'
+    1:
+      kind: 'retry'
+      code: 'HTTP_429'
+  actual:
+    0:
+      kind: 'delivered'
+    1:
+      kind: 'delivered'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a7a4338dcb34ddaa9/scripts/backend/push-adapter.test.mjs:152:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: send splits more than 100 messages into requests of 100 and keeps their order
+not ok 6 - send splits more than 100 messages into requests of 100 and keeps their order
+  ---
+  duration_ms: 0.39375
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a7a4338dcb34ddaa9/scripts/backend/push-adapter.test.mjs:163:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   100,
+    -   100,
+    -   5
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 100
+    1: 100
+    2: 5
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a7a4338dcb34ddaa9/scripts/backend/push-adapter.test.mjs:169:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: receipts report delivery and dead devices; a missing receipt or a failed request leaves the ticket waiting
+not ok 7 - receipts report delivery and dead devices; a missing receipt or a failed request leaves the ticket waiting
+  ---
+  duration_ms: 0.142667
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a7a4338dcb34ddaa9/scripts/backend/push-adapter.test.mjs:179:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + {}
+    - {
+    -   a: {
+    -     kind: 'delivered'
+    -   },
+    -   b: {
+    -     kind: 'device_gone'
+    -   },
+    -   c: {
+    -     code: 'MESSAGE_RATE_EXCEEDED',
+    -     kind: 'retry'
+    -   },
+    -   d: {
+    -     code: 'MISMATCH_SENDER_ID',
+    -     kind: 'rejected'
+    -   }
+    - }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    a:
+      kind: 'delivered'
+    b:
+      kind: 'device_gone'
+    c:
+      kind: 'retry'
+      code: 'MESSAGE_RATE_EXCEEDED'
+    d:
+      kind: 'rejected'
+      code: 'MISMATCH_SENDER_ID'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a7a4338dcb34ddaa9/scripts/backend/push-adapter.test.mjs:193:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: without its environment variables there is no real transport: it fails closed and names what is missing
+not ok 8 - without its environment variables there is no real transport: it fails closed and names what is missing
+  ---
+  duration_ms: 0.07325
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a7a4338dcb34ddaa9/scripts/backend/push-adapter.test.mjs:207:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   true,
+    +   []
+    -   false,
+    -   [
+    -     'PUSH_TRANSPORT=expo',
+    -     'EXPO_PUSH_ACCESS_TOKEN'
+    -   ]
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: false
+    1:
+      0: 'PUSH_TRANSPORT=expo'
+      1: 'EXPO_PUSH_ACCESS_TOKEN'
+  actual:
+    0: true
+    1:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a7a4338dcb34ddaa9/scripts/backend/push-adapter.test.mjs:211:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a dispatch claims, sends to the test transport and reports every answer with its claim
+not ok 9 - a dispatch claims, sends to the test transport and reports every answer with its claim
+  ---
+  duration_ms: 0.329292
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a7a4338dcb34ddaa9/scripts/backend/push-adapter.test.mjs:244:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   'ExponentPushToken[test-device-000001]',
+    -   'ExponentPushToken[test-device-000002]',
+    -   'ExponentPushToken[test-device-000003]'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'ExponentPushToken[test-device-000001]'
+    1: 'ExponentPushToken[test-device-000002]'
+    2: 'ExponentPushToken[test-device-000003]'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a7a4338dcb34ddaa9/scripts/backend/push-adapter.test.mjs:253:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a transport that throws retries the batch, a refused payload is never sent, and one failed report does not stop the rest
+not ok 10 - a transport that throws retries the batch, a refused payload is never sent, and one failed report does not stop the rest
+  ---
+  duration_ms: 0.312459
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a7a4338dcb34ddaa9/scripts/backend/push-adapter.test.mjs:274:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   [
+    -     '00000000-0000-4000-8000-000000000002',
+    -     '00000000-0000-4000-9000-000000000002',
+    -     {
+    -       code: 'PAYLOAD_REFUSED',
+    -       outcome: 'rejected'
+    -     }
+    -   ],
+    -   [
+    -     '00000000-0000-4000-8000-000000000001',
+    -     '00000000-0000-4000-9000-000000000001',
+    -     {
+    -       code: 'TRANSPORT',
+    -       outcome: 'retry'
+    -     }
+    -   ]
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      0: '00000000-0000-4000-8000-000000000002'
+      1: '00000000-0000-4000-9000-000000000002'
+      2:
+        outcome: 'rejected'
+        code: 'PAYLOAD_REFUSED'
+    1:
+      0: '00000000-0000-4000-8000-000000000001'
+      1: '00000000-0000-4000-9000-000000000001'
+      2:
+        outcome: 'retry'
+        code: 'TRANSPORT'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a7a4338dcb34ddaa9/scripts/backend/push-adapter.test.mjs:286:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a dispatch then checks the receipts that are due and removes a dead device found there
+not ok 11 - a dispatch then checks the receipts that are due and removes a dead device found there
+  ---
+  duration_ms: 0.119208
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a7a4338dcb34ddaa9/scripts/backend/push-adapter.test.mjs:299:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   'T1',
+    -   'T2',
+    -   'T3'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'T1'
+    1: 'T2'
+    2: 'T3'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a7a4338dcb34ddaa9/scripts/backend/push-adapter.test.mjs:308:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: the function claims nothing while push is not configured, and says so
+not ok 12 - the function claims nothing while push is not configured, and says so
+  ---
+  duration_ms: 7.27225
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a7a4338dcb34ddaa9/scripts/backend/push-adapter.test.mjs:327:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    200 !== 503
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 503
+  actual: 200
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a7a4338dcb34ddaa9/scripts/backend/push-adapter.test.mjs:331:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: only a service-role POST dispatches
+not ok 13 - only a service-role POST dispatches
+  ---
+  duration_ms: 0.1425
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a7a4338dcb34ddaa9/scripts/backend/push-adapter.test.mjs:339:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    authenticated
+    
+    200 !== 401
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 401
+  actual: 200
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a7a4338dcb34ddaa9/scripts/backend/push-adapter.test.mjs:343:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a configured function runs one dispatch through the real transport, and a database failure answers without details
+not ok 14 - a configured function runs one dispatch through the real transport, and a database failure answers without details
+  ---
+  duration_ms: 0.478917
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a7a4338dcb34ddaa9/scripts/backend/push-adapter.test.mjs:355:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    undefined !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a7a4338dcb34ddaa9/scripts/backend/push-adapter.test.mjs:361:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 0
+# fail 14
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 68.050042

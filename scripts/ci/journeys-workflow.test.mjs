@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import * as guard from './workflow-guard.mjs';
+import { CONTROL_PORT, JOURNEY_PORTS, PROXY_PORT } from '../journeys/config.mjs';
 
 // QA-11 box 2. The journeys workflow is the one optional, non-required workflow the guard admits (PL-1 lane S1).
 // It may never stand in for, or block, a required check: no pull_request or push trigger, no job named like a
@@ -302,4 +303,19 @@ test('the guard command still passes on the repository and names journeys.yml in
     out.join(''),
     /journeys\.yml \(optional, not required, on demand and nightly only\)/,
   );
+});
+
+test('every journey port is reserved from the ephemeral range before the journeys run', () => {
+  const reserve = /^ +run: sudo sysctl -w net\.ipv4\.ip_local_reserved_ports=(\d+)-(\d+)$/m.exec(
+    journeys,
+  );
+  assert.ok(reserve, 'the workflow reserves a port range');
+  assert.ok(reserve.index < journeys.indexOf('script: pnpm journeys'), 'before the journeys start');
+  // The nightly run uses the default block, whatever JOURNEY_PORT_BLOCK is where this test runs.
+  const used = [...Object.values(JOURNEY_PORTS), PROXY_PORT, CONTROL_PORT].map((port) =>
+    Number(`586${String(port).slice(-2)}`),
+  );
+  for (const port of used) {
+    assert.ok(port >= Number(reserve[1]) && port <= Number(reserve[2]), `port ${port} is reserved`);
+  }
 });

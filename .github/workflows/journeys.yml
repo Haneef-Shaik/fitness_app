@@ -35,6 +35,10 @@ jobs:
         with:
           node-version-file: .node-version
           package-manager-cache: false
+      # The suite's replay (58620-58629) and fault proxy (58631, 58632) sit in the Linux ephemeral range, so an
+      # outgoing connection could hold one when it is bound. Reserved before the installs' downloads.
+      - name: Keep the journey ports out of the kernel's ephemeral range
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=58620-58632
       - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
       - run: pnpm install --frozen-lockfile --strict-peer-dependencies
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0

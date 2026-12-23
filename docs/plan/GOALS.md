@@ -1365,6 +1365,7 @@ all use the original day bucket.
 - [ ] AC27: pending, success, cancel, restore, replayed and out-of-order webhooks, and refunds all leave the entitlement equal to the verified store state (tests)
 - [ ] AC40: cancel, permission withdrawal and expiry races reserve, consume or release exactly once in the original bucket (concurrency tests)
 - [ ] The contract is published (SP3), and no legacy 20-total AI quota remains
+- [ ] A verified purchase emits the `purchase_verified` analytics event once through `private.analytics_emit` (test through the command)
 
 ### G15.app · Paywall and guarded Pro flows
 - **Lane:** S6 Food, AI & Pro · **Size:** M · **Milestone:** M4 · **Label:** paywall + ProGate
@@ -1379,6 +1380,7 @@ verifying states.
 - [ ] Every personal AI entry point checks the server-backed entitlement and permission (one test per entry point)
 - [ ] Sandbox purchase and restore work on Android and iOS, including pending verification and conflicts (`docs/evidence/G15.app/`), and the DEC-06 ledger row has a pass result
 - [ ] After Pro ends, a ready proposal can still be confirmed without a new AI call, and nothing is evicted (AC44 Pro part, test)
+- [ ] Opening the paywall records the `paywall_opened` analytics event (test through the screen)
 
 ### OW-20 · Food AI proven with the real provider *(new 23 Dec)*
 - **Lane:** You · **Size:** S · **Milestone:** M4 · **Label:** real food AI
@@ -1491,7 +1493,7 @@ workout, weekly logging, AI confirmation, history retrieval and conversion.
 **PRD.** §§2 (success), 23.3 (events); PD-02 (event catalog).
 
 **Done when.**
-- [ ] Every §23.3 member event is emitted with pseudonymous IDs, a version, a timestamp and the operation ID (one test per event)
+- [ ] Every §23.3 member event has a recorder with pseudonymous IDs, a version, a timestamp and the operation ID (one test per event), and every event whose product flow exists is emitted by it; `paywall_opened` and `purchase_verified` are emitted by G15.app and G15.api (OD23-PL10)
 - [ ] A test fails if a name, phone, meal text, weight, image URL or health value enters an event payload
 - [ ] The event catalog is in `docs/operations/EVENTS.md`, and a checked-in query shows the launch funnel from a test sink; the dashboard on staging is OW-19
 

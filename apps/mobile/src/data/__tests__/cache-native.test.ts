@@ -1195,7 +1195,10 @@ describe('parked gym work (a refused account keeps what it had not sent)', () =>
   });
 
   it('once the same account is admitted again, the queued payment, visit mark and check-in are sent', async () => {
-    await (await filled()).park();
+    const cache = await filled();
+    const visit = command(6, 'pending');
+    await cache.write(emptyMemberData(), [], { ...drafts, 'gym-outbox:v1': [...commands, visit] });
+    await cache.park();
     jest.mocked(gymCommand).mockResolvedValue({ receipt: 'TEST/1' });
     jest.mocked(gymCheckin).mockRejectedValue(new Error('offline'));
     const profile = { id: owner, timezone: 'Asia/Kolkata' };
@@ -1214,9 +1217,10 @@ describe('parked gym work (a refused account keeps what it had not sent)', () =>
     if (opened?.kind !== 'ready') throw new Error('not opened');
     await syncGymOutbox(opened.store);
     await syncCheckins(opened.store);
-    // The pending payment; the rejected and conflicting ones wait for a person, as before the refusal.
+    // The pending payment and visit mark; the rejected and conflicting ones wait for a person, as before the refusal.
     expect(jest.mocked(gymCommand).mock.calls.map((call) => [call[1], call[3], call[4]])).toEqual([
       ['payment.record', uuid(1), owner],
+      ['visit.record', uuid(6), owner],
     ]);
     expect(
       jest.mocked(gymCheckin).mock.calls.map((call) => (call[0] as { id: string }).id),

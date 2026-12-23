@@ -178,6 +178,13 @@ describe('web cache: parking unsent gym work (D17)', () => {
     ]);
   });
 
+  it("another account never reads or restores the first account's parked gym work", async () => {
+    await (await filled()).park();
+    const second = await openCache('00000000-0000-4000-8000-0000000000bb');
+    expect(await second.restoreParked()).toBe(0);
+    expect(await second.read()).toBeNull();
+  });
+
   it('clear removes the parked gym work too (erasure)', async () => {
     const cache = await filled();
     await cache.park();

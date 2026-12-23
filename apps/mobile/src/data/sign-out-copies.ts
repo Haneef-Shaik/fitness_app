@@ -1,7 +1,7 @@
 import { emptyMemberData, type MemberData } from './types';
 import { openCache } from './cache';
 import { COLLECTIONS, type Persisted } from './cache-rows';
-import { QUEUE_KEYS, unsentEntries } from './queued-work';
+import { GYM_OUTBOX_KEY, QUEUE_KEYS, unsentEntries } from './queued-work';
 import { LAST_LOADED_KEY, isUnsynced } from './member-store-support';
 import { afterStoreClosed, rewriteInTurn } from './store-closing';
 import { ROSTER_PREFIX } from '@/features/gym/roster/roster-store';
@@ -59,7 +59,12 @@ function keptAfterSessionEnd({ data, operations, drafts }: Persisted): Persisted
   return {
     data,
     operations,
-    drafts: Object.fromEntries(Object.entries(drafts).filter(([key]) => !isGymCopy(key))),
+    drafts: Object.fromEntries(
+      Object.entries(drafts)
+        .filter(([key]) => !isGymCopy(key))
+        // A sent gym command is about another person; a sent check-in is the member's own and stays with their records.
+        .map(([key, value]) => [key, key === GYM_OUTBOX_KEY ? keptDraft(key, value) : value]),
+    ),
   };
 }
 

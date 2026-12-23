@@ -1,0 +1,4 @@
+$ pnpm exec jest sign-out-copies cache-web cache-native   (before the change in data/sign-out-copies.ts; the other new tests pin guards that already held, see mutation-checks.txt)
+  ● a session that ended without the member asking › drops the gym commands the server has taken, and keeps unsent ones and the member own check-ins
+Test Suites: 1 failed, 2 passed, 3 total
+Tests:       1 failed, 96 passed, 97 total

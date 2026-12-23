@@ -212,3 +212,15 @@ CAUGHT: the offline stretch starts without waiting for the log (scripts/journeys
     failed: starts the offline stretch after the log of the requests cut off by the switch has caught up
 CAUGHT: the mark is taken before the log has caught up (scripts/journeys/steps/airplane.mjs)
     failed: starts the offline stretch after the log of the requests cut off by the switch has caught up
+CAUGHT: a session end keeps the sent gym commands (apps/mobile/src/data/sign-out-copies.ts)
+    failed: a session that ended without the member asking › drops the gym commands the server has taken, and keeps unsent ones and the member own check-ins
+CAUGHT: a session end drops the sent check-ins of the member (apps/mobile/src/data/sign-out-copies.ts)
+    failed: a session that ended without the member asking › drops the gym commands the server has taken, and keeps unsent ones and the member own check-ins
+CAUGHT: clearings of one file do not take turns (apps/mobile/src/data/sign-out-copies.ts)
+    failed: two rewrites of one account file › the two clearings of one account never write back what the other removed
+    failed: two rewrites of one account file › an erasure asked for during a clearing waits for it, so nothing is written back
+CAUGHT: web accounts share one database (apps/mobile/src/data/cache.web.ts)
+    failed: web cache: parking unsent gym work (D17) › another account never reads or restores the first account's parked gym work
+CAUGHT: native erasure keeps the parked queues (apps/mobile/src/data/cache.native.ts)
+    failed: parked operations (a refused account keeps its unsent work) › clear() is the erasure: it removes the parked operations too
+    failed: parked gym work (a refused account keeps what it had not sent) › clear() is the erasure: it removes the parked gym work too

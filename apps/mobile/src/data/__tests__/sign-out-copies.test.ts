@@ -246,6 +246,24 @@ describe('a session that ended without the member asking', () => {
     expect(writes[0]!.drafts).toEqual({ 'gym:g1:member:new': { name: 'Typed' } });
   });
 
+  it('drops the gym commands the server has taken, and keeps unsent ones and the member own check-ins', async () => {
+    const entry = (id: string, status: string) => ({ id, status });
+    const checkins = [entry('c', 'synced'), entry('d', 'needs_attention')];
+    const writes = fileWith(
+      saved({
+        drafts: {
+          'gym-outbox:v1': [entry('a', 'pending'), entry('b', 'confirmed'), entry('e', 'rejected')],
+          'gym-checkin:v1': checkins,
+        },
+      }),
+    );
+    await clearGymCopies(USER);
+    expect(writes[0]!.drafts).toEqual({
+      'gym-outbox:v1': [entry('a', 'pending'), entry('e', 'rejected')],
+      'gym-checkin:v1': checkins,
+    });
+  });
+
   it('leaves the account alone when it has signed in again meanwhile', async () => {
     const writes = fileWith(saved({ drafts: { [roster]: { rows: [] } } }));
     await clearGymCopies(USER, () => true);
@@ -256,5 +274,45 @@ describe('a session that ended without the member asking', () => {
     const writes = fileWith(null);
     await clearGymCopies(USER);
     expect(writes).toEqual([]);
+  });
+});
+
+describe('two rewrites of one account file', () => {
+  const roster = 'gym-roster:v1:g1';
+  const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  /** A file that keeps what was last written, and whose reads answer late, as a database does. */
+  function lateFile(start: Persisted) {
+    let content: Persisted | null = start;
+    jest.mocked(openCache).mockImplementation(
+      async () =>
+        ({
+          read: async () => {
+            const seen = content;
+            await pause(10);
+            return seen;
+          },
+          write: async (...[data, operations, drafts]: Parameters<LocalCache['write']>) => {
+            content = { data, operations, drafts };
+          },
+          close: async () => {},
+        }) as unknown as LocalCache,
+    );
+    return { content: () => content, erase: async () => void (content = null) };
+  }
+
+  it('the two clearings of one account never write back what the other removed', async () => {
+    const file = lateFile(saved({ drafts: { [roster]: { rows: [] } } }));
+    await Promise.all([clearSyncedCopies(USER), clearGymCopies(USER)]);
+    expect(Object.values(file.content()!.data).flat()).toEqual([]);
+    expect(file.content()!.drafts).toEqual({});
+  });
+
+  it('an erasure asked for during a clearing waits for it, so nothing is written back', async () => {
+    const file = lateFile(saved());
+    const clearing = clearSyncedCopies(USER);
+    await pause(3);
+    await Promise.all([clearing, rewriteInTurn(USER, file.erase)]);
+    expect(file.content()).toBeNull();
   });
 });

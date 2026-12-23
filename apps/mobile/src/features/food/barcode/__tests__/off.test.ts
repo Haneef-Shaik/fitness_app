@@ -45,6 +45,7 @@ describe('parseOffProduct', () => {
       pack: '200gm',
       unit: 'g',
       nutrients: { kcal: 724, protein: 1, carbs: 0, fat: 80, fibre: null },
+      micronutrients: {},
       servings: [{ name: '10gm', quantity: 10, unit: 'g' }],
     });
   });
@@ -211,5 +212,58 @@ describe('lookupProduct', () => {
       status: 'unknown',
     });
     expect(send).not.toHaveBeenCalled();
+  });
+});
+
+// AP-12: vitamins and minerals. The database states every `*_100g` mass in grams, whatever unit the pack used
+// (`*_unit` and `*_value` are what the contributor typed), so grams is the unit the figure is in.
+describe('parseOffProduct: vitamins and minerals', () => {
+  const listed = (nutriments: Record<string, unknown>) =>
+    found(butter({}, nutriments)).micronutrients;
+
+  it('takes each listed one in grams, the unit its per-100 figure is in', () => {
+    expect(
+      listed({
+        sodium_100g: 0.255,
+        iron_100g: 0.014,
+        iron_unit: 'mg',
+        iron_value: 14,
+        'vitamin-a_100g': 0.00045,
+        'vitamin-d_100g': 6.7e-6,
+        zinc_100g: '0.0076',
+        'vitamin-b12_100g': 1.2e-6,
+        'vitamin-b9_100g': 0.0002,
+      }),
+    ).toEqual({
+      sodium: { amount: 0.255, unit: 'g' },
+      iron: { amount: 0.014, unit: 'g' },
+      vitaminA: { amount: 0.00045, unit: 'g' },
+      vitaminD: { amount: 6.7e-6, unit: 'g' },
+      zinc: { amount: 0.0076, unit: 'g' },
+      vitaminB12: { amount: 1.2e-6, unit: 'g' },
+      folate: { amount: 0.0002, unit: 'g' },
+    });
+  });
+
+  it('keeps a stated zero, leaves the unlisted unknown and fills nothing in', () => {
+    // Salt is not turned into sodium, and a per-serving figure is not turned into a per-100 one.
+    expect(listed({ 'vitamin-c_100g': 0, salt_100g: 1.2, calcium_serving: 0.1 })).toEqual({
+      vitaminC: { amount: 0, unit: 'g' },
+    });
+    expect(listed({})).toEqual({});
+  });
+
+  it('drops an upper bound and a figure that cannot be', () => {
+    expect(
+      listed({
+        sodium_100g: 0.005,
+        sodium_modifier: '<',
+        calcium_100g: -1,
+        iron_100g: 101,
+        zinc_100g: 'traces',
+        magnesium_100g: 0.01,
+        magnesium_modifier: '~',
+      }),
+    ).toEqual({ magnesium: { amount: 0.01, unit: 'g' } });
   });
 });

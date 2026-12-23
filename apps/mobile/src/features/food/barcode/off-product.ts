@@ -1,5 +1,13 @@
 import { z } from 'zod';
-import { hasEnergyOrMacro, NUTRIENT_KEYS, type NutrientKey, type Nutrients } from '@fitlog/domain';
+import {
+  hasEnergyOrMacro,
+  MICRONUTRIENT_KEYS,
+  NUTRIENT_KEYS,
+  type MicronutrientKey,
+  type Micronutrients,
+  type NutrientKey,
+  type Nutrients,
+} from '@fitlog/domain';
 import { cleanText as text } from './clean-text';
 
 // AP-7: what is taken from an Open Food Facts answer. The database is filled in by the public, so every value is checked
@@ -15,6 +23,8 @@ export interface BarcodeProduct {
   /** What the per-100 values count: grams, or millilitres for a drink. */
   readonly unit: 'g' | 'ml';
   readonly nutrients: Nutrients;
+  /** Only the vitamins and minerals the database lists, each in the unit its figure is in. */
+  readonly micronutrients: Micronutrients;
   readonly servings: readonly { name: string; quantity: number; unit: 'g' | 'ml' }[];
 }
 
@@ -67,6 +77,34 @@ const nutrientsOf = (nutriments: Record<string, unknown>) =>
     }),
   ) as Nutrients;
 
+// The database gives every `_100g` mass in grams, whatever unit the pack printed: `_unit` and `_value` are what the
+// contributor typed and are not read. The figure is kept as given, never rounded (a trace would become zero), and never
+// worked out from another one (sodium from salt).
+const OFF_MICRO_KEYS: Record<MicronutrientKey, string> = {
+  sodium: 'sodium',
+  potassium: 'potassium',
+  calcium: 'calcium',
+  iron: 'iron',
+  magnesium: 'magnesium',
+  zinc: 'zinc',
+  vitaminA: 'vitamin-a',
+  vitaminC: 'vitamin-c',
+  vitaminD: 'vitamin-d',
+  vitaminB12: 'vitamin-b12',
+  folate: 'vitamin-b9',
+};
+
+/** A "less than" figure is a bound, not an amount, so it stays unknown. */
+const micronutrientsOf = (nutriments: Record<string, unknown>): Micronutrients =>
+  Object.fromEntries(
+    MICRONUTRIENT_KEYS.flatMap((name) => {
+      const key = OFF_MICRO_KEYS[name];
+      const value = amount(nutriments[`${key}_100g`]);
+      if (value === null || value > 100 || nutriments[`${key}_modifier`] === '<') return [];
+      return [[name, { amount: value, unit: 'g' as const }]];
+    }),
+  );
+
 const VOLUME_PACK = /(?:\b|\d)(?:ml|cl|dl|l|litres?|liters?|fl\.?\s*oz)\b/i;
 const MASS_PACK = /\d\s*(?:g|gm|gms|grams?|kg)\b/i;
 const DRINKS = /^en:(?:beverages|drinks|juices|waters|sodas|milks|fruit-juices|energy-drinks)$/;
@@ -115,6 +153,7 @@ export function parseOffProduct(code: string, body: unknown): Lookup {
       pack: text(p.quantity, 40) || null,
       unit,
       nutrients,
+      micronutrients: micronutrientsOf(p.nutriments ?? {}),
       servings: servingsOf(p, unit),
     },
   };

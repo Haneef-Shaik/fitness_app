@@ -4,6 +4,7 @@ import { formatMeasure, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, ShapeBadge } from '@/ui';
 import { useAnnouncement } from '@/ui/useAnnouncement';
+import { FoodMicronutrients } from '../micronutrients/MicronutrientViews';
 import { ExternalLink } from './ExternalLink';
 
 const UNIT = { g: 'unitG', ml: 'foodUnitMl', serving: 'foodUnitServing' } as const;
@@ -59,6 +60,7 @@ export function ProductCard({
           </View>
         ))}
       </View>
+      <FoodMicronutrients micronutrients={food.micronutrients} sayNone />
       <AppText variant="caption" tone="muted">
         {mine ? t('barcodeFromMine') : t('barcodeCheckPack')}
       </AppText>

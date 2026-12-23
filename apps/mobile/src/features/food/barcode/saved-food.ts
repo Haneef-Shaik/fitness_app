@@ -38,6 +38,7 @@ export function productFood(product: BarcodeProduct, id: string, ownerId: string
     referenceQuantity: 100,
     referenceUnit: product.unit,
     nutrients: product.nutrients,
+    micronutrients: product.micronutrients,
     servings: [...product.servings],
     source: offSource(product.code),
     sourceVersion: 'member:v1',

@@ -242,3 +242,57 @@ describe('CustomFoodScreen: from a barcode (AP-7)', () => {
     expect(screen.getByDisplayValue('x'.repeat(100))).toBeOnTheScreen();
   });
 });
+
+describe('CustomFoodScreen: vitamins and minerals from the label', () => {
+  const open = () =>
+    fireEvent.press(screen.getByRole('button', { name: 'Add vitamins and minerals' }));
+  const sent = () => mockSend.mock.calls[0]![0].payload.food;
+
+  it('stores what is typed in the unit of its field, a stated zero too, and omits the blank', async () => {
+    await renderKit(<CustomFoodScreen />);
+    type('Name', 'Fortified atta');
+    type('Calories', '340');
+    expect(screen.queryByLabelText('Iron (mg)')).toBeNull();
+    open();
+    type('Iron (mg)', '4.2');
+    type('Vitamin D (µg)', '0');
+    mockSend.mockResolvedValueOnce({});
+    await save();
+    expect(sent().micronutrients).toEqual({
+      iron: { amount: 4.2, unit: 'mg' },
+      vitaminD: { amount: 0, unit: 'ug' },
+    });
+  });
+
+  it('shows a stored value in the label’s unit and keeps its source unit when it is not retyped', async () => {
+    const mine = food({
+      ownerId: OWNER,
+      micronutrients: { sodium: { amount: 0.25, unit: 'g' }, iron: { amount: 0.004, unit: 'g' } },
+    });
+    mockMember = memberFixture({ data: { foods: [mine] } });
+    mockParams = { id: mine.id };
+    await renderKit(<CustomFoodScreen />);
+    expect(screen.getByDisplayValue('250')).toBeOnTheScreen();
+    type('Iron (mg)', '5');
+    mockSend.mockResolvedValueOnce({});
+    await save();
+    expect(sent().micronutrients).toEqual({
+      sodium: { amount: 0.25, unit: 'g' },
+      iron: { amount: 5, unit: 'mg' },
+    });
+  });
+
+  it('removes one the member blanks, and refuses text that is not a number', async () => {
+    const mine = food({ ownerId: OWNER, micronutrients: { iron: { amount: 4, unit: 'mg' } } });
+    mockMember = memberFixture({ data: { foods: [mine] } });
+    mockParams = { id: mine.id };
+    await renderKit(<CustomFoodScreen />);
+    type('Iron (mg)', 'lots');
+    await save();
+    expect(mockSend).not.toHaveBeenCalled();
+    type('Iron (mg)', ' ');
+    mockSend.mockResolvedValueOnce({});
+    await save();
+    expect(sent().micronutrients).toEqual({});
+  });
+});

@@ -16,6 +16,7 @@ import {
   type Operation,
   type RecipeDraft,
   type TargetDraft,
+  type Micronutrients,
 } from '@fitlog/domain';
 import { t } from '@/lib/i18n';
 import { failureCopy } from './food-diary';
@@ -235,6 +236,8 @@ export interface FoodForm {
   fibre: string;
   source: string;
   servings: readonly { name: string; quantity: string }[];
+  /** Left out by a form that has no fields for them: the food keeps what it had. */
+  micronutrients?: Micronutrients | undefined;
 }
 
 /** A custom food from its form. Blank nutrients stay unknown; calories or one macro is required (PRD 9.1). */
@@ -260,6 +263,7 @@ export function foodDraftFrom(id: string, form: FoodForm): FoodDraft {
         return { name: serving.name.trim(), quantity: amount, unit: form.unit };
       }),
     source: form.source.trim(),
+    ...(form.micronutrients ? { micronutrients: form.micronutrients } : {}),
   });
 }
 

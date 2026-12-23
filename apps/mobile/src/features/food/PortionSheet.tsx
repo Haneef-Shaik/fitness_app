@@ -4,6 +4,9 @@ import { View } from 'react-native';
 import {
   instantForDiaryDate,
   scaleNutrients,
+  scaleMicronutrients,
+  type Food,
+  type Micronutrients,
   scalePortion,
   type FoodAmount,
   type Nutrients,
@@ -26,6 +29,7 @@ import {
   submitFoodOperation,
 } from './food-commands';
 import { subjectId, subjectName, type Subject } from './food-search';
+import { FoodMicronutrients } from './micronutrients/MicronutrientViews';
 
 interface Choice {
   key: string;
@@ -87,12 +91,31 @@ export function previewNutrients(
           : (n / recipe.cookedYield.quantity) * recipe.yieldServings;
       return scaleNutrients(recipe.nutrients, servings);
     }
-    const amountOf: FoodAmount = choice.startsWith('portion:')
-      ? { kind: 'portion', name: choice.slice('portion:'.length), count: n }
-      : { kind: 'reference', quantity: n, unit: subject.food.referenceUnit };
-    return scalePortion(subject.food, amountOf).nutrients;
+    return scalePortion(subject.food, amountOfChoice(subject.food, choice, n)).nutrients;
   } catch {
     return null;
+  }
+}
+
+const amountOfChoice = (food: Food, choice: string, count: number): FoodAmount =>
+  choice.startsWith('portion:')
+    ? { kind: 'portion', name: choice.slice('portion:'.length), count }
+    : { kind: 'reference', quantity: count, unit: food.referenceUnit };
+
+/** What the chosen amount of a food states beyond the macros. A recipe's are worked out by the server on Add. */
+function previewMicronutrients(
+  subject: Subject,
+  choice: string,
+  amount: string,
+): Micronutrients | undefined {
+  if (subject.kind === 'recipe' || !subject.food.micronutrients) return undefined;
+  try {
+    const n = parseNumber(amount);
+    if (n === null || n <= 0) return undefined;
+    const { ratio } = scalePortion(subject.food, amountOfChoice(subject.food, choice, n));
+    return scaleMicronutrients(subject.food.micronutrients, ratio);
+  } catch {
+    return undefined;
   }
 }
 
@@ -152,6 +175,7 @@ export function PortionSheet({
   const [busy, setBusy] = useState(false);
   const chosen = choices.find((c) => c.key === draft.value.choice) ?? first;
   const preview = previewNutrients(subject, chosen.key, draft.value.amount);
+  const micros = previewMicronutrients(subject, chosen.key, draft.value.amount);
   const edit = (patch: Partial<typeof draft.value>) =>
     draft.setValue((d) => ({ ...d, ...patch, operation: Crypto.randomUUID() }));
 
@@ -251,6 +275,7 @@ export function PortionSheet({
         ) : (
           <AppText tone="muted">{t('foodPreviewUnavailable')}</AppText>
         )}
+        <FoodMicronutrients micronutrients={micros} />
         <AppText variant="caption" tone="muted">
           {t('foodServerCalc')}
         </AppText>

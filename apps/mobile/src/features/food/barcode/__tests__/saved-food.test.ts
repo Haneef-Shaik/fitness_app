@@ -11,6 +11,7 @@ const product: BarcodeProduct = {
   pack: '200gm',
   unit: 'g',
   nutrients: { kcal: 724, protein: 1, carbs: 0, fat: 80, fibre: null },
+  micronutrients: { sodium: { amount: 0.6, unit: 'g' } },
   servings: [{ name: '10gm', quantity: 10, unit: 'g' }],
 };
 const ID = '00000000-0000-4000-8000-000000000777';
@@ -31,6 +32,12 @@ describe('productFood', () => {
       'Open Food Facts (ODbL) · barcode 8901262010320 · https://world.openfoodfacts.org/product/8901262010320',
     );
     expect(() => foodDraftSchema.parse(productDraft(made))).not.toThrow();
+  });
+
+  it('keeps the listed vitamins and minerals, in their units, on what is saved', () => {
+    const draft = productDraft(productFood(product, ID, OWNER));
+    expect(draft.micronutrients).toEqual({ sodium: { amount: 0.6, unit: 'g' } });
+    expect(productFood({ ...product, micronutrients: {} }, ID, OWNER).micronutrients).toEqual({});
   });
 });
 

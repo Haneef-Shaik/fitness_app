@@ -9,6 +9,7 @@ import { useTheme } from '@/theme';
 import { AppButton, AppText, Chip, Header, ListRow, Screen, StatePanel } from '@/ui';
 import { AddFoodSheet } from './AddFoodSheet';
 import { DiaryCard } from './DiaryCard';
+import { DayMicronutrients } from './micronutrients/MicronutrientViews';
 import { categoryLabel, readCategories } from './food-categories';
 import { dayFigures, groupMeals, mealTotals, shiftDay, type MealGroup } from './food-diary';
 
@@ -126,6 +127,7 @@ export function FoodScreen() {
           })}
         </View>
       </CachedContent>
+      <DayMicronutrients items={items} />
       <AppButton label={t('addFood')} icon="add" onPress={() => setAdding(sheetCategory)} />
       <AddFoodSheet
         visible={adding !== null}

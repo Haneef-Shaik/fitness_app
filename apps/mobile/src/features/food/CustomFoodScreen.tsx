@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 import { View } from 'react-native';
-import { type Food, type FoodUnit } from '@fitlog/domain';
+import { MICRONUTRIENT_KEYS, type Food, type FoodUnit } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { useDraft } from '@/data/useDraft';
 import { sendOperation } from '@/data/api';
@@ -20,6 +20,12 @@ import { FoodManage } from '@/features/manage/FoodManage';
 import { readBarcode } from './barcode/barcode';
 import { cleanText } from './barcode/clean-text';
 import { labelSource, withoutBarcode } from './barcode/saved-food';
+import { MicronutrientFields } from './micronutrients/MicronutrientFields';
+import {
+  micronutrientsFromTexts,
+  micronutrientTexts,
+  type MicronutrientTexts,
+} from './micronutrients/form';
 import { EnergyWarning, NutrientFields, type NutrientValues } from './NutrientFields';
 
 interface FormState extends NutrientValues {
@@ -30,6 +36,7 @@ interface FormState extends NutrientValues {
   unit: FoodUnit;
   source: string;
   servings: { name: string; quantity: string }[];
+  micros: MicronutrientTexts;
 }
 
 const UNITS: readonly FoodUnit[] = ['g', 'ml', 'serving'];
@@ -59,6 +66,13 @@ function parseDraft(raw: unknown, start: FormState): FormState {
     fat: text(r.fat, start.fat),
     fibre: text(r.fibre, start.fibre),
     servings,
+    // A draft saved before AP-12 has no `micros`: each field falls back to the food's own.
+    micros: Object.fromEntries(
+      MICRONUTRIENT_KEYS.map((key) => [
+        key,
+        text((r.micros as Record<string, unknown> | undefined)?.[key], start.micros[key]),
+      ]),
+    ) as MicronutrientTexts,
   };
 }
 
@@ -75,6 +89,7 @@ const startFrom = (food: Food | null, operation: string): FormState => ({
   fat: String(food?.nutrients.fat ?? ''),
   fibre: String(food?.nutrients.fibre ?? ''),
   servings: (food?.servings ?? []).map((s) => ({ name: s.name, quantity: String(s.quantity) })),
+  micros: micronutrientTexts(food?.micronutrients),
 });
 
 /**
@@ -189,7 +204,10 @@ function Form({
     setBusy(true);
     setError('');
     try {
-      const food = foodDraftFrom(id, form as FoodForm);
+      const food = foodDraftFrom(id, {
+        ...form,
+        micronutrients: micronutrientsFromTexts(form.micros, (existing ?? source)?.micronutrients),
+      } as FoodForm);
       await submitFoodOperation(
         store,
         sendOperation,
@@ -241,6 +259,10 @@ function Form({
       <AppText variant="titleMedium">{unit}</AppText>
       <NutrientFields values={form} onChange={(key, value) => set({ [key]: value })} />
       <EnergyWarning values={form} message={t('foodEnergyMismatch')} />
+      <MicronutrientFields
+        values={form.micros}
+        onChange={(key, value) => set({ micros: { ...form.micros, [key]: value } })}
+      />
       <AppText variant="titleMedium">{t('foodServingsHeading')}</AppText>
       {form.servings.map((serving, index) => (
         <Card key={index} tone="high">

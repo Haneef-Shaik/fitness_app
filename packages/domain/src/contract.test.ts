@@ -41,6 +41,7 @@ import {
 } from './contract.ts';
 import { paise } from './finance.ts';
 import { challengeAliasSchema } from './gymChallenges.ts';
+import { aiConfirmItemsSchema, aiSubmitTextSchema, aiUnitSchema } from './foodAi.ts';
 import { bodyEntrySchema, goalSchema, name, prescriptionSchema, timezone } from './models.ts';
 import {
   dashboardOrderSchema,
@@ -876,6 +877,17 @@ const offerRx = {
 const offerDay = { id: offerUuid(12), name: 'Push', notes: '', weekdays: [], exercises: [offerRx] };
 const offerTemplate = { templateId: offerUuid(1), baseVersion: 0, name: 'Block', days: [offerDay] };
 
+const aiRow = (n: number) => ({
+  candidateId: offerUuid(n),
+  mealItemId: offerUuid(30 + n),
+  name: 'Dal',
+  quantity: 1,
+  unit: 'katori',
+  foodId: null,
+  foodVersion: null,
+  nutrients: { kcal: 120, protein: null, carbs: null, fat: null, fibre: null },
+});
+
 const refinementVectors: readonly (readonly [string, z.ZodType, unknown, readonly string[]])[] = [
   // G21.api: the two rules of a gym programme template that JSON Schema cannot express (the server's own checks refuse the same inputs).
   ['offer repsMin equal to repsMax', offerPrescriptionDraftSchema, { ...offerRx, repsMin: 12 }, []],
@@ -952,17 +964,29 @@ const refinementVectors: readonly (readonly [string, z.ZodType, unknown, readonl
     [],
   ],
   ['a programme update that changes nothing', programmeUpdatePayloadSchema, {}, ['custom@']],
+  // AI-3: the unit and the described meal are trimmed, and a confirmation names each suggested row once.
+  ['a unit with spaces around it', aiUnitSchema, ' g ', []],
+  ['a unit of spaces only', aiUnitSchema, '   ', ['too_small@']],
+  ['a described meal with spaces around it', aiSubmitTextSchema, ' dal ', []],
+  ['a described meal of spaces only', aiSubmitTextSchema, '   ', ['too_small@']],
+  ['two different rows confirmed', aiConfirmItemsSchema, [aiRow(1), aiRow(2)], []],
+  ['the same row confirmed twice', aiConfirmItemsSchema, [aiRow(1), aiRow(1)], ['custom@']],
 ];
 
 test('rules JSON Schema cannot express hold at their accept and reject boundaries', () => {
   for (const [label, schema, input, expected] of refinementVectors)
     assert.deepEqual(issues(schema, input), expected, label);
   assert.equal(name.parse(' a '), 'a');
+  assert.equal(aiUnitSchema.parse(' g '), 'g');
+  assert.equal(aiSubmitTextSchema.parse(' dal '), 'dal');
   assert.equal(goalSchema.parse({ ...goal, name: ' Bench ' }).name, 'Bench');
 });
 
 test('the refines and transforms the snapshot drops are exactly the ones the vectors cover', () => {
   assert.deepEqual(dropped(Object.values(contractSchemas).flatMap((schema) => reachable(schema))), [
+    'aiConfirmItemsSchema: custom',
+    'aiSubmitTextSchema: overwrite',
+    'aiUnitSchema: overwrite',
     'bodyEntrySchema: custom',
     'challengeAliasSchema: custom',
     'dashboardOrderSchema: custom',

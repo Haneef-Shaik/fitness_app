@@ -27,7 +27,9 @@ export const isOpenAnalysis = (status: AiAnalysisStatus) =>
   status === 'queued' || status === 'processing';
 
 const amount = finite.positive().max(100_000);
-const unit = z.string().trim().min(1).max(20);
+/** Exported, like the two rules below, so the contract names each rule that JSON Schema cannot express. */
+export const aiUnitSchema = z.string().trim().min(1).max(20);
+export const aiSubmitTextSchema = z.string().trim().min(1).max(AI_TEXT_MAX);
 const confidence = finite.min(0).max(1);
 const assumptions = z.array(z.string().max(200)).max(5);
 
@@ -35,7 +37,7 @@ const assumptions = z.array(z.string().max(200)).max(5);
 export const aiModelItemSchema = z.strictObject({
   name,
   quantity: amount.nullable(),
-  unit: unit.nullable(),
+  unit: aiUnitSchema.nullable(),
   nutrients: nutrientsSchema.strict(),
   confidence: confidence.nullable(),
   assumptions,
@@ -52,7 +54,7 @@ export const aiCandidateSchema = z.strictObject({
   id,
   name,
   quantity: amount.nullable(),
-  unit: unit.nullable(),
+  unit: aiUnitSchema.nullable(),
   foodId: id.nullable(),
   foodVersion: z.number().int().positive().nullable(),
   nutrients: nutrientsSchema,
@@ -111,7 +113,7 @@ export const aiSubmitRequestSchema = z.discriminatedUnion('kind', [
   z.strictObject({
     ...submitCommon,
     kind: z.literal('text'),
-    text: z.string().trim().min(1).max(AI_TEXT_MAX),
+    text: aiSubmitTextSchema,
   }),
   z.strictObject({ ...submitCommon, kind: z.literal('photo'), assetId: id }),
 ]);
@@ -122,22 +124,23 @@ export const aiConfirmItemSchema = z.strictObject({
   mealItemId: id,
   name,
   quantity: amount,
-  unit,
+  unit: aiUnitSchema,
   foodId: id.nullable(),
   foodVersion: z.number().int().positive().nullable(),
   nutrients: nutrientsSchema,
 });
 export type AiConfirmItem = z.infer<typeof aiConfirmItemSchema>;
+export const aiConfirmItemsSchema = z
+  .array(aiConfirmItemSchema)
+  .min(1)
+  .max(AI_MAX_CONFIRM)
+  .refine((rows) => new Set(rows.map((r) => r.candidateId)).size === rows.length, {
+    message: 'Each item is confirmed once',
+  });
 export const aiConfirmCommandSchema = z.strictObject({
   operationId: id,
   analysisId: id,
-  items: z
-    .array(aiConfirmItemSchema)
-    .min(1)
-    .max(AI_MAX_CONFIRM)
-    .refine((rows) => new Set(rows.map((r) => r.candidateId)).size === rows.length, {
-      message: 'Each item is confirmed once',
-    }),
+  items: aiConfirmItemsSchema,
 });
 export type AiConfirmCommand = z.infer<typeof aiConfirmCommandSchema>;
 

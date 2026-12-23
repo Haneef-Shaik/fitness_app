@@ -1,19 +1,28 @@
 import {
+  QUALIFIED_REVIEWS,
+  TARGET_ESTIMATE_RULE,
   estimateTarget,
+  hasQualifiedReview,
   targetStatesAnything,
   type GoalAdjustment,
   type ActivityLevel,
+  type QualifiedReview,
   type Operation,
   type SetupAnswers,
   type TdeeEstimate,
 } from '@fitlog/domain';
 import { targetDraft, targetSaveOperation } from '@/features/food/food-commands';
 
-// A-08 target review (SC-5, PRD 9.3, DEC-14). Manual targets always work. A labelled estimate is offered only while
-// TARGET_ESTIMATES_ENABLED is true, and nothing in a normal build sets it: the formula, activity factors and goal
-// adjustments await the qualified suitability and copy review that DEC-14 names. Turning the flag on is the owner's
-// decision after that review, made by building with EXPO_PUBLIC_TARGET_ESTIMATES=1; a screen never decides it.
-export const TARGET_ESTIMATES_ENABLED = process.env.EXPO_PUBLIC_TARGET_ESTIMATES === '1';
+// A-08 target review (SC-5, PRD 9.3, DEC-14). Manual targets always work. A labelled estimate is offered only when two
+// things hold: the build sets EXPO_PUBLIC_TARGET_ESTIMATES=1, and a qualified review of the current estimate rule is on
+// record (packages/domain/src/suggestions.ts). Neither alone is enough, and a screen never decides it.
+export function estimatesAllowed(
+  flag: string | undefined,
+  reviews: readonly QualifiedReview[] = QUALIFIED_REVIEWS,
+): boolean {
+  return flag === '1' && hasQualifiedReview('target_estimate', TARGET_ESTIMATE_RULE, reviews);
+}
+export const TARGET_ESTIMATES_ENABLED = estimatesAllowed(process.env.EXPO_PUBLIC_TARGET_ESTIMATES);
 
 type SetupGoal = NonNullable<SetupAnswers['goal']>['goal'];
 type SetupActivity = NonNullable<NonNullable<SetupAnswers['body']>['activity']>;

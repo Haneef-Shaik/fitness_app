@@ -1,6 +1,7 @@
-import { estimateTarget } from '@fitlog/domain';
+import { TARGET_ESTIMATE_RULE, estimateTarget } from '@fitlog/domain';
 import {
   TARGET_ESTIMATES_ENABLED,
+  estimatesAllowed,
   manualTargetOperation,
   targetMethodFor,
   targetOffer,
@@ -22,28 +23,46 @@ describe('A-08 target estimates stay behind the DEC-14 flag', () => {
     expect(TARGET_ESTIMATES_ENABLED).toBe(false);
   });
 
+  const reviewed = [
+    {
+      suggestion: 'target_estimate' as const,
+      ruleVersion: TARGET_ESTIMATE_RULE,
+      reviewer: 'A. Reviewer',
+      qualification: 'Registered dietitian',
+      reviewedOn: '2026-01-02',
+      reference: 'review.pdf',
+    },
+  ];
+
   it.each([
     ['0', false],
     ['', false],
     ['true', false],
     ['yes', false],
+    [undefined, false],
     ['1', true],
   ])(
-    'reads the build flag %j as %s: only the exact value 1 turns estimates on',
+    'reads the build flag %j as %s: with a review on record, only the exact value 1 turns estimates on',
     (value, expected) => {
-      const before = process.env.EXPO_PUBLIC_TARGET_ESTIMATES;
-      process.env.EXPO_PUBLIC_TARGET_ESTIMATES = value;
-      try {
-        jest.isolateModules(() => {
-          const flag = jest.requireActual<typeof import('../targets-flow')>('../targets-flow');
-          expect(flag.TARGET_ESTIMATES_ENABLED).toBe(expected);
-        });
-      } finally {
-        if (before === undefined) delete process.env.EXPO_PUBLIC_TARGET_ESTIMATES;
-        else process.env.EXPO_PUBLIC_TARGET_ESTIMATES = before;
-      }
+      expect(estimatesAllowed(value, reviewed)).toBe(expected);
     },
   );
+
+  it('stays off with the flag set while no qualified review is recorded', () => {
+    expect(estimatesAllowed('1')).toBe(false);
+    expect(estimatesAllowed('1', [{ ...reviewed[0]!, ruleVersion: 'an-older-rule' }])).toBe(false);
+    const before = process.env.EXPO_PUBLIC_TARGET_ESTIMATES;
+    process.env.EXPO_PUBLIC_TARGET_ESTIMATES = '1';
+    try {
+      jest.isolateModules(() => {
+        const built = jest.requireActual<typeof import('../targets-flow')>('../targets-flow');
+        expect(built.TARGET_ESTIMATES_ENABLED).toBe(false);
+      });
+    } finally {
+      if (before === undefined) delete process.env.EXPO_PUBLIC_TARGET_ESTIMATES;
+      else process.env.EXPO_PUBLIC_TARGET_ESTIMATES = before;
+    }
+  });
 
   it('offers manual entry only while the flag is off, however complete the answers are', () => {
     expect(targetOffer(FULL, false)).toEqual({ kind: 'manual' });

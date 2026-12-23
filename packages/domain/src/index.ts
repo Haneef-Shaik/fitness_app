@@ -16,6 +16,7 @@ export { weekStart } from './calculations.ts';
 export * from './gymRegister.ts';
 export * from './gymLedger.ts';
 export * from './diary.ts';
+export * from './suggestions.ts';
 export * from './targets.ts';
 export * from './identity.ts';
 export * from './imports.ts';

@@ -115,7 +115,7 @@ describe('the paywall (P-01)', () => {
     await press('Start free trial');
     expect(mockBilling.purchase).not.toHaveBeenCalled();
     expect(
-      screen.getByText(/When the trial ends, STAND-IN 12\.34 is charged a month/),
+      screen.getByText(/When the trial ends, you pay STAND-IN 12\.34 a month/),
     ).toBeOnTheScreen();
     mockClient.verify.mockResolvedValue({ outcome: 'applied', status: proStatus('trial_active') });
     fireEvent.press(screen.getAllByRole('button', { name: 'Start free trial' }).at(-1)!);

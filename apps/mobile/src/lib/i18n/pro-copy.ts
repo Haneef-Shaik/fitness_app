@@ -45,7 +45,7 @@ export const proEn = {
   proStartTrial: 'Start free trial',
   proRenewal: 'Renews automatically until you cancel it in your store account.',
   proTrialSheetBody:
-    'Pro starts today. When the trial ends, {price} is charged {period} until you cancel. To pay nothing, cancel in your store account before the trial ends.',
+    'Pro starts today. When the trial ends, you pay {price} {period} until you cancel. To pay nothing, cancel in your store account before the trial ends.',
   proClose: 'Close',
 
   proRestore: 'Restore purchase',

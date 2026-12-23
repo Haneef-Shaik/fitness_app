@@ -10752,3 +10752,10 @@ None. `scripts/food/ai-eval/photo.mjs` imports `apps/mobile/src/data/jpeg-orient
   (`qlmanage -t`) turns them.
 - The pinned SDK sends the API key as `Authorization: Bearer`, not `x-api-key`.
 - The tests sit in `scripts/food/`, so `content:test` runs them in `pnpm check` with no `package.json` change.
+
+**After the PL-10, AP-12, AP-6, PL-9 and AI-2 merges (24 December 2026).**
+
+- **Staging pending:** Staging deploy still refuses with "the project API did not answer for the staging ref" (the access token is rejected; owner step), so migrations 20270107090000, 20270108090000 and 20270109090000 are not on staging.
+- **OPEN, hosted Backend replay (AP-5):** the check `import: a food file of 2,000 rows is checked and saved in time` passed on 5cbb22f7 and d85b234f and failed with a statement timeout on e9016480, b2c7c3c8 and d591c1b0, all after AP-12. AP-12's trigger on `meal_items` is a plausible but unproven cause, so time the fix on current `main`. `backend:test` stops there, so `verify-micronutrients.mjs` and `verify-ops.mjs`, which run after it, are not yet exercised on hosted CI (both passed locally).
+- The a8e2a911 run failed while starting containers (a Docker networking error on the runner), before any test. The 659fe16c run was still in progress when this was written.
+- **OPEN, restore check (AP-5):** `verify-erasure.mjs` fails one of 11 checks on a replay, because its schema-limited dump omits `extensions`, which `private.import_secret` needs. It is in neither `backend:test` nor hosted CI.

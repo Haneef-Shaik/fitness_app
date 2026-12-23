@@ -38,11 +38,6 @@ export function g15Config(text) {
     .replace(/^(\s*(?:port|shadow_port|inspector_port)\s*=\s*)(\d+)\s*$/gm, (line, key, port) =>
       PORTS[port] ? `${key}${PORTS[port]}` : line,
     );
-  // The store's notification carries no Supabase token (003 4.11). supabase/config.toml is S1's; until it has this block the
-  // replay adds it, so that the webhook is reached as it will be deployed.
-  const withStore = /^\[functions\.billing-webhook-v1\]/m.test(out)
-    ? out
-    : `${out}\n[functions.billing-webhook-v1]\nverify_jwt = false\n`;
   if (projectId(out) !== G15_PROJECT_ID)
     throw new Error('The replay config must name its own project_id');
   if (SHARED_PORT.test(out))
@@ -51,7 +46,7 @@ export function g15Config(text) {
     );
   if (!out.includes(`port = ${new URL(G15_API_URL).port}`))
     throw new Error('The replay API port was not applied');
-  return withStore;
+  return out;
 }
 
 /** The only function setting of the replay. No key: the test provider needs none. */

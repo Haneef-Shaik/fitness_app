@@ -7,7 +7,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 grep -q '^project_id = "fitlog_g15_replay"$' "$R/supabase/config.toml" || { echo 'not the G15 replay; refusing'; exit 1; }
 DB=supabase_db_fitlog_g15_replay
 psql_replay() { docker exec -i "$DB" psql -U postgres -d postgres -X -q -t -A -v ON_ERROR_STOP=1; }
-pnpm exec supabase db reset --workdir "$R" --version 20270110090100 >/dev/null 2>&1
+pnpm exec supabase db reset --workdir "$R" --version 20270111090000 >/dev/null 2>&1
 psql_replay < "$HERE/upgrade-before.sql"
 pnpm exec supabase migration up --workdir "$R" >/dev/null 2>&1
 out=$(psql_replay < "$HERE/upgrade-after.sql")

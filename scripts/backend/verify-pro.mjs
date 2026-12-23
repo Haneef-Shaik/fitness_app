@@ -1,14 +1,12 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { handleVerify, handleWebhook } from '../../supabase/functions/_shared/store/handler.ts';
 import {
   storeVerifyResponseSchema,
   verifiedPurchaseSchema,
 } from '../../packages/domain/src/pro.ts';
 import { okData, serviceRpc } from './account-harness.mjs';
-import { invokedDirectly, REPO_ROOT } from './local-stack.mjs';
+import { invokedDirectly } from './local-stack.mjs';
 import { runPlanSuite } from './plans-harness.mjs';
 import { proSetup } from './pro-harness.mjs';
 import { inDays } from './store-stand-in.mjs';
@@ -26,7 +24,7 @@ const orders = (list) =>
       );
 
 async function suite(context) {
-  const { check, h, target, options } = context;
+  const { check, h, target } = context;
   const pro = await proSetup(context);
   const { ai, store, ports, webhook, verify, status, state, free, queued, events, upload } = pro;
   const { service, sql, ok, rpc, refused, member, describe, request, get, work } = ai;
@@ -426,13 +424,6 @@ async function suite(context) {
         const out = await ask(path, { token: m.token });
         assert.deepEqual([out.status, out.data?.code], [503, 'STORE_NOT_CONFIGURED'], path);
       }
-      // A store's notification carries no token. It reaches the function only where supabase/config.toml says so (S1's file;
-      // the replay adds the block); anywhere else the gateway turns it away.
-      const config = readFileSync(
-        join(options.projectDir ?? REPO_ROOT, 'supabase/config.toml'),
-        'utf8',
-      );
-      const open = /\[functions\.billing-webhook-v1\]\nverify_jwt = false/.test(config);
       // With no header at all, as a store sends it (the harness's own calls add the API key).
       const bare = async (path) =>
         (
@@ -441,7 +432,7 @@ async function suite(context) {
             body: '{}',
           })
         ).status;
-      assert.equal(await bare('billing-webhook-v1'), open ? 503 : 401);
+      assert.equal(await bare('billing-webhook-v1'), 503, 'a store carries no token');
       assert.equal(await bare('store-v1/verify'), 401, 'purchases need a token');
       assert.equal(await count(), before);
     },

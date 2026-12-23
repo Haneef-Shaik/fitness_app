@@ -453,3 +453,8 @@ verify_jwt = true
 # AI-3: worker-v1 trusts the role in its bearer token too, so the gateway's signature check stays on.
 [functions.worker-v1]
 verify_jwt = true
+
+# G15.api: a store's notification carries no Supabase token (003 4.11), so the gateway's check is off for this function alone.
+# The handler authenticates every request by the store's signature.
+[functions.billing-webhook-v1]
+verify_jwt = false

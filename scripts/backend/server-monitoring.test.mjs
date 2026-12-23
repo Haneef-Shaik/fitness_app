@@ -185,9 +185,15 @@ test('an address that holds no id and no token is replaced, in the message and i
     assert.ok(!sent.includes(leak), leak);
 });
 
-test('the gateway verifies the token for monitoring-check-v1, and no function turns that off', () => {
+test('the gateway verifies the token for monitoring-check-v1, and only a signed webhook turns that off', () => {
   const config = readFileSync(new URL('../../supabase/config.toml', import.meta.url), 'utf8');
   // The function trusts the role in a bearer token, which is safe only because the gateway has checked its signature.
   assert.match(config, /^\[functions\.monitoring-check-v1\]\s*\nverify_jwt = true\s*$/m);
-  assert.ok(!/^\s*verify_jwt\s*=\s*false/m.test(config), 'no function sets verify_jwt = false');
+  // 003 4.11 names the only functions without the check: the webhooks, which verify the sender's signature themselves, and
+  // health-v1. Each is listed here when it exists; any other function, or a setting outside a function's block, fails.
+  const off = config
+    .split(/^(?=\[)/m)
+    .filter((block) => /^\s*verify_jwt\s*=\s*false/m.test(block))
+    .map((block) => /^\[(.*)\]/.exec(block)?.[1]);
+  assert.deepEqual(off, ['functions.billing-webhook-v1']);
 });

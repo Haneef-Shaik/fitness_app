@@ -1,4 +1,4 @@
-# Handoff — AP-6 · Offline reads        attempt 1 · plan/ap-6 · code at ce3d8b2a (later commits are docs and evidence only)
+# Handoff — AP-6 · Offline reads        attempt 1 · plan/ap-6 · code at 6d567134 (later commits are docs and evidence only)
 
 **Outcome claimed.** History, analytics and the diary open offline from what the phone last downloaded and say when that was,
 and what is kept on the phone is now bounded: downloads leave at sign-out and account switch, and gym records stay within
@@ -11,6 +11,19 @@ The branch includes `main` at ddc76c0c (AP-4, AP-11, G19.cold). `main` has since
 |-----|-----|----------|
 | History, analytics and the diary open after a cold start in airplane mode with a last-sync time (journey on a release build) | yes | Journey `OFF` on the reference phone (OnePlus CPH2381, Android 14), release APK built from ce3d8b2a (`dirty: false`): `off-1-sign-in.yaml` and `off-2-offline-reads.yaml` passed, `PASS: 1 passed, 0 failed`, no problems. `docs/evidence/AP-6/OFF/` (summary, proxy log, step results, four screenshots) |
 | Gym and staff data are not cached offline beyond PRD §20.1.1 (test) | yes | `offline-cache-inventory.test.ts` (5 tests: the files that write to the phone are a decided list; no gym table is downloaded with the member's records; the roster keeps exactly the listed fields; no undecided gym draft; record fields stay out of form drafts), `features/gym/__tests__/member-form-offline.test.tsx`, `gym-sync-loop.test.ts` (expired rosters), `gym-outbox.test.ts` (reference and note; a refused payment), `sign-out-copies.test.ts` and `use-account-session-sign-out.test.tsx` (logout, account switch, a session that ended on its own). The PRD line: "Purge all downloaded roster after72 hours without successful authorization refresh, logout/account switch, detected revocation or gym offboarding." |
+
+## A fix found during AP-6: a refusal deleted unsent gym work
+`park` (native and web caches) kept only the unsent operations. The queued gym payments, visit marks and check-ins are
+drafts (`gym-outbox:v1`, `gym-checkin:v1`), so refusing an account (banned or disabled, not erased) deleted them. The fault
+predates this goal. Fixed in 6d567134:
+- Both caches park the unsent entries of the two queues with the operations, and put them back when the same account is
+  admitted again, joined with anything queued since, each entry once.
+- They stay in that account's own encrypted store (never read by another account; each entry also carries its owner), and
+  erasure (`clear`) still removes them. Sent entries (`confirmed`, `synced`) are not parked.
+- `data/queued-work.ts` holds the two keys and the "still unsent" rule, shared with sign-out.
+- Tests: `cache-native.test.ts` (8, one going from refusal through re-admission to the send) and `cache-web.test.ts` (4);
+  red run `red-07-parked-queues.txt`; 10 mutants in `mutation-checks.txt`.
+- A phone on which an earlier build already parked a refused account has lost that queue; nothing here can recover it.
 
 ## Acceptance evidence
 No ledger row in `docs/plan/ACCEPTANCE.md` names AP-6, and `status.mjs show AP-6` lists none. None written.
@@ -62,7 +75,7 @@ address or name, so dropping `reference` and `note` on confirm leaves nothing pr
 
 ## Red first
 `docs/evidence/AP-6/red-01-sign-out.txt`, `red-02-gym-leaks.txt`, `red-03-offline-reads.txt`, `red-04-review-findings.txt`,
-`red-05-session-end.txt`, `red-06-merge-review.txt`. The journey and its airplane step have no separate red capture.
+`red-05-session-end.txt`, `red-06-merge-review.txt`, `red-07-parked-queues.txt`. The journey and its airplane step have no separate red capture.
 
 ## Inherited and used
 | From | Claim | Held? |
@@ -71,7 +84,7 @@ address or name, so dropping `reference` and `note` on confirm leaves nothing pr
 | G19.cold (on `main`) | every session end without a refusal drops what a start could open (`dropPhoneCopies`); rewrites of one account's file take turns | yes; its suites pass on the merge. Its `ended` effect now also clears the gym copies, and its open low (a drop lost when the app is killed) is covered by this goal's two retries |
 
 ## Mutation checks
-44 guards broken one at a time, all caught, each with the failing test names: `docs/evidence/AP-6/mutation-checks.txt`.
+54 guards broken one at a time, all caught, each with the failing test names: `docs/evidence/AP-6/mutation-checks.txt`.
 
 ## Reviews
 - `code-reviewer`, `security-reviewer` and `tdd-guide` on the diff before 9d5fee3d. Fixed there: an account switch after a
@@ -82,11 +95,14 @@ address or name, so dropping `reference` and `note` on confirm leaves nothing pr
 - `security-reviewer` on 9d5fee3d and 4b2ab2d8: the session-end clearing deleted a typed new-member form; one failed
   secure-store read could overwrite the owed record. Fixed in 28a90fca.
 - `security-reviewer` on 28a90fca and the merge: no path showing another account's data; two lows (the owed retry missed
-  G19.cold's copies; sign-out still dropped the typed new-member form). Fixed in ce3d8b2a, which no reviewer has seen.
+  G19.cold's copies; sign-out still dropped the typed new-member form). Fixed in ce3d8b2a.
+- `security-reviewer` on ce3d8b2a and 6d567134: no path found that still deletes, doubles or exposes parked work; one high
+  finding about how the queues record a refusal, listed below.
 
 ## Review findings left open
 | Severity | Where | Finding | Why left |
 |----------|-------|---------|----------|
+| high (reviewer's rating; predates this goal) | `data/gym-checkin-outbox.ts`, `data/gym-outbox.ts` | A send that runs after the account is banned but before the app learns of it is refused, so the entry is filed as needing attention. It is kept, parked and restored, but a visit mark or check-in in that state can only be removed, not sent again (a payment can, from Reconcile). | Nothing is deleted. A set sent in the same window is also marked `rejected`, and PRD §20.1.1 keeps refused staff visits and payments as "Needs attention" that staff cannot push through. Telling "account inactive" apart needs a server hint (a contract change) and a resend action (S5). |
 | low | `features/gym/roster/RosterSweeper.tsx` | A revoked staff member who is signed in, never reopens that gym and sends no gym command keeps its roster until the 72 h purge. | The phone has not detected the revocation; a role check outside the gym workspace needs a gym-role read in the sync loop (S5). |
 | low | gym form drafts | Typed payment, freeze, new-member and new-gym drafts survive a sign-out, a lost session and a role revocation. | Unsent input typed on this phone, not downloaded. A new member's form holds that person's contact details, in the staff account's encrypted file. |
 | low | `data/use-account-session.ts` | A session that ends on its own, with nobody signing in afterwards, keeps the member's own encrypted records. | MB-1.offline's rule: only the member or the server ends the cache. |
@@ -97,9 +113,8 @@ address or name, so dropping `reference` and `note` on confirm leaves nothing pr
 Nothing on the card.
 
 ## Found for other goals
-- S8: `park` in `data/cache.native.ts` keeps only operation rows. The gym outbox and the check-in outbox are drafts, so
-  refusing an account (banned or disabled, not erased) deletes queued payments, visit marks and check-ins. PRD §20.1.1 says
-  revoked staff work stays on the phone. It predates this goal and is the most serious item here.
+- S5: a refused visit mark or check-in has no resend or owner-reconciliation action (the high row above; PRD §20.1.1
+  describes an owner or manager reconciliation).
 - S6: food analytics says "1 logged days" (no singular form).
 
 ## Requests for other lanes' files

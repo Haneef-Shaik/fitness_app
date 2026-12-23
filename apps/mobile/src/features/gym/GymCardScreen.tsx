@@ -25,7 +25,8 @@ import {
 import { membershipStanding, type Standing } from './card-standing';
 import { CommunityRows } from './CommunityRows';
 import { useCheckinEntries } from './checkin/use-checkin-entries';
-import { standingKey, standingOfEntry, standingOfVerification } from './visits/visit-standing';
+import { WaitingCheckin } from './checkin/WaitingCheckin';
+import { standingKey, standingOfVerification } from './visits/visit-standing';
 import { useMyGymCard } from './use-my-gym-card';
 
 const FREEZE_STATUS: Readonly<Record<string, CopyKey>> = {
@@ -202,10 +203,7 @@ function CardBody(props: {
         <View style={{ gap: theme.spacing.sm }}>
           <AppText variant="title">{t('cardWaitingTitle')}</AppText>
           {waiting.map((entry) => (
-            <AppText key={entry.id}>
-              {formatDateTime(entry.occurredAt, card.gym.timezone)} ·{' '}
-              {t(standingKey(standingOfEntry(entry)))}
-            </AppText>
+            <WaitingCheckin key={entry.id} entry={entry} timezone={card.gym.timezone} />
           ))}
         </View>
       )}

@@ -3,7 +3,13 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { gymCommand } from '@/data/gym-api';
-import { discardOperation, gymOperations, type GymOperation } from '@/data/gym-outbox';
+import {
+  canResendVisit,
+  discardOperation,
+  gymOperations,
+  resendVisit,
+  type GymOperation,
+} from '@/data/gym-outbox';
 import {
   loadMemberLabels,
   loadStaffVisits,
@@ -160,6 +166,14 @@ export function GymVisitsScreen() {
                 {nameOf(o)} · {formatDateTime(String(o.payload.occurredAt), gym.timezone)}
               </AppText>
               <AppText>{t(REFUSAL[o.reason ?? ''] ?? 'visitRefusedOther')}</AppText>
+              {canResendVisit(o, profile.id) && (
+                <AppButton
+                  label={t('visitSendAgain')}
+                  onPress={() => {
+                    void resendVisit(store, o.id).catch(() => undefined);
+                  }}
+                />
+              )}
               <AppButton
                 label={t('visitRemoveRefused')}
                 variant="outline"

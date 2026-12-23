@@ -292,9 +292,7 @@ describe('N-03: what the answer says, and no more', () => {
     await act(async () => {
       fireEvent.press(screen.getByText(t('visitSendAgain')));
     });
-    await waitFor(() =>
-      expect(screen.getByText(tf('checkinSentTitle', { gym: 'Iron Works' }))).toBeOnTheScreen(),
-    );
+    await waitFor(() => expect(screen.getByText(t('checkinSentUnverified'))).toBeOnTheScreen());
     expect(checkinEntries(mockStore, GYM)).toHaveLength(1);
     expect(mockBack).not.toHaveBeenCalled();
   });

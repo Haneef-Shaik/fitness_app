@@ -260,6 +260,36 @@ export async function resubmitOperation(
 }
 
 /**
+ * A refused visit mark that may be sent again: its refusal named no reason. That is what a send gets after the account is banned
+ * and before the app learns of it (42501, no hint), so a mark kept through a ban would otherwise never reach the gym. Only the
+ * account that queued it may, and a payment has its own review (`resubmitOperation`).
+ */
+export function canResendVisit(operation: GymOperation, accountId: string): boolean {
+  return (
+    operation.kind === 'visit.record' &&
+    operation.status === 'rejected' &&
+    operation.reason === undefined &&
+    (operation.ownerId ?? accountId) === accountId
+  );
+}
+
+/**
+ * Sends the same command again, unchanged, so the server can tell it from a new one. It judges role, link, roster age and an
+ * owner's reconciliation afresh, so asking decides nothing on the phone.
+ */
+export async function resendVisit(store: MemberStore, id: string): Promise<void> {
+  await store.mutateDraft(key, (raw) => {
+    const all = raw ? schema.parse(raw) : [];
+    const target = all.find((o) => o.id === id);
+    if (!target || !canResendVisit(target, store.profile.id)) {
+      throw new Error('Only a refused visit mark of this account can be sent again');
+    }
+    return all.map((o) => (o.id === id ? { ...o, status: 'pending' as const, error: null } : o));
+  });
+  void syncGymOutbox(store).catch(() => {});
+}
+
+/**
  * Removes an operation that needs attention after a person has reviewed it: the payload, with its reference and note,
  * leaves the phone. The server keeps its own record of anything it accepted. A pending or confirmed operation is refused.
  */

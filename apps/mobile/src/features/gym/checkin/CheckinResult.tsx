@@ -8,7 +8,7 @@ import { AppButton, AppText, Card, ShapeBadge } from '@/ui';
 import { standingKey, standingOfEntry } from '../visits/visit-standing';
 import { markCheckinProbe } from './checkin-probe';
 
-const HINT_COPY: Readonly<Record<CheckinHint, CopyKey>> = {
+export const HINT_COPY: Readonly<Record<CheckinHint, CopyKey>> = {
   poster_invalid: 'checkinHintPosterInvalid',
   poster_revoked: 'checkinHintPosterRevoked',
   link_revoked: 'checkinHintLinkRevoked',
@@ -39,8 +39,10 @@ export function CheckinResult(props: {
   readonly timezone: string;
   readonly onDone: () => void;
   readonly onRemove: () => void;
+  /** Given only for a refused check-in this account may send again. */
+  readonly onResend?: (() => void) | undefined;
 }) {
-  const { entry, gymName, timezone, onDone, onRemove } = props;
+  const { entry, gymName, timezone, onDone, onRemove, onResend } = props;
   const { theme } = useTheme();
   const standing = standingOfEntry(entry);
   useEffect(() => {
@@ -57,6 +59,7 @@ export function CheckinResult(props: {
           <AppText>{t(HINT_COPY[entry.hint ?? 'other'])}</AppText>
           <AppText tone="muted">{formatDateTime(entry.occurredAt, timezone)}</AppText>
         </Card>
+        {onResend && <AppButton label={t('visitSendAgain')} onPress={onResend} />}
         <AppButton label={t('checkinRemove')} variant="secondary" onPress={onRemove} />
         <AppButton label={t('checkinDone')} variant="outline" onPress={onDone} />
       </View>

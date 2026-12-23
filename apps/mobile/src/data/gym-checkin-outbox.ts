@@ -263,6 +263,37 @@ async function settle(
   );
 }
 
+/**
+ * A refused check-in that may be sent again: its refusal named no reason, which is what a send gets after the account is banned
+ * and before the app learns of it. Only the account that queued it may.
+ */
+export function canResendCheckin(entry: CheckinEntry, accountId: string): boolean {
+  return (
+    entry.status === 'needs_attention' &&
+    (entry.hint ?? 'other') === 'other' &&
+    entry.ownerId === accountId
+  );
+}
+
+/**
+ * Puts a refused check-in back in the queue with the same visit, time and command id; the server judges it afresh. The new
+ * command ids a lost answer may need (`retries`) are counted from nothing again.
+ */
+export async function resendCheckin(store: MemberStore, id: string): Promise<void> {
+  await store.mutateDraft(key, (raw) => {
+    const all = raw ? listSchema.parse(raw) : [];
+    const target = all.find((e) => e.id === id);
+    if (!target || !canResendCheckin(target, store.profile.id))
+      throw new Error('Only a refused check-in of this account can be sent again');
+    return all.map((e) => {
+      if (e.id !== id) return e;
+      const { hint: _hint, retries: _retries, ...kept } = e;
+      return { ...kept, status: 'pending' as const };
+    });
+  });
+  void syncCheckins(store).catch(() => {});
+}
+
 /** Removes a refused check-in from the phone after the member has seen it. Anything still waiting or answered is kept. */
 export async function dismissCheckin(store: MemberStore, id: string): Promise<void> {
   await store.mutateDraft(key, (raw) => {

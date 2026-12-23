@@ -1,7 +1,13 @@
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { CheckinPosterError, dismissCheckin, queueCheckin } from '@/data/gym-checkin-outbox';
+import {
+  canResendCheckin,
+  CheckinPosterError,
+  dismissCheckin,
+  queueCheckin,
+  resendCheckin,
+} from '@/data/gym-checkin-outbox';
 import { loadCachedCard } from '@/data/gym-card-cache';
 import { useMember } from '@/data/MemberProvider';
 import { t, type CopyKey } from '@/lib/i18n';
@@ -75,6 +81,11 @@ export function GymCheckinScreen() {
           gymName={gymName}
           timezone={timezone}
           onDone={() => router.back()}
+          onResend={
+            canResendCheckin(entry, store.profile.id)
+              ? () => void resendCheckin(store, entry.id).catch(() => undefined)
+              : undefined
+          }
           onRemove={() => {
             void dismissCheckin(store, entry.id).then(
               () => router.back(),

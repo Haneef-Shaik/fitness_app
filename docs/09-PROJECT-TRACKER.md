@@ -9973,3 +9973,8 @@ None outstanding. Shared or other-lane files edited by this branch, for the inte
 
 Attempt 2 added rows for `reschedule_occurrence_v1` and `import_history_v1`, and AP-5 references on changed RPCs, to `docs/evidence/QA-9/rpc-test-inventory.md`, with untested cases named there.
 Only docs changed after `ac5b9107`, the code and test commit the gates above ran on.
+
+**After the AP-5 merge (24 December 2026).**
+
+- **OPEN, main is red (AP-5):** Backend replay fails on 79e1398f, twice ([run 51407327698](https://github.com/Haneef-Shaik/fitness_app/actions/runs/51407327698), attempts 1 and 2), at one check of 44 in `verify-parity.mjs`: `import: a food file of 2,000 rows is checked and saved in time`. A save request returns HTTP 500, `57014 canceling statement due to statement timeout`. It passed on the development Mac, where a request of 400 meals took 2.4 to 3.3 s against the 8 s limit. It needs an implementer (smaller meal requests or a faster insert). CI guard and Mobile foundation passed. Staging deploy shows the expected token refusal: staging pending.
+- **AP-6 not merged:** `pnpm check` fails on the branch once it sits on current main (1 of 6,795 tests): `offline-cache-inventory.test.ts` finds four files from AI-3 that write to the device and have no decided sign-out rule (`features/food/ai/FoodAiDescribeScreen.tsx`, `FoodAiHistoryScreen.tsx`, `ReviewPanel.tsx`, `photo-prepare.ts`). The other gates and `pnpm backend:test` passed. `plan/ap-6` is rebased, linear, at f647332c.

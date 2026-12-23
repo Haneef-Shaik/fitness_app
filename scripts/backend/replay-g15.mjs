@@ -86,11 +86,12 @@ export const start = (dir, run = spawnRunner) => supabase(['start', '-x', EXCLUD
 export const stop = (dir, run = spawnRunner) => supabase(['stop', '--no-backup'], dir, run);
 
 /**
- * G15.api's own suite, then every suite whose behaviour it can change: food AI, the spend ledger, the kill switches, the
+ * G15.api's own suites, then every suite whose behaviour it can change: food AI, the spend ledger, the kill switches, the
  * analytics events, export and erasure, and the photo gate. [script, API URL].
  */
 export const G15_SUITES = [
   'verify-pro',
+  'verify-pro-allowance',
   'verify-ai-jobs',
   'verify-ai-jobs-replay',
   'verify-ai',

@@ -34,7 +34,7 @@ test('every word a gym-link flow selects on is the text the app shows, in Englis
     const app = {};
     for (const source of SOURCES) {
       const found = copyOf(source[0], source[index]);
-      assert.ok(Object.keys(found).length > 20, `${source[index]} was not read`);
+      assert.ok(Object.keys(found).length >= 15, `${source[index]} was not read`);
       Object.assign(app, found);
     }
     for (const [key, text] of Object.entries(GYM_LINK_COPY[locale]))

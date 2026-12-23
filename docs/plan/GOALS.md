@@ -1903,7 +1903,23 @@ From G20.app (added 23 Dec 2026): on Today's calls, drop the loaded lists after 
 **Done when.**
 - [ ] AC26 passes through the UI in English and Hindi and both themes, covering accept, decline, withdrawn and error states
 - [ ] No T-route, trainer roster, coaching dashboard or measurement editor exists (route test)
-- [ ] O-23 and O-24 are built from frames the designer delivered (frames drawn by an agent in the owner's Figma file count, OD23-FR) and captured beside them in `docs/evidence/G21.app/`
+- [ ] O-23 and O-24 are built from frames the designer delivered (frames drawn by an agent in the owner's Figma file count, OD23-FR); the frames exported so far (hub, O-23a/b/c, O-23 empty and error, O-24 and O-24a) are captured beside them in `docs/evidence/G21.app/`, with the four O-24 state captures present and their frames moved to G21.frames (OD23-G21FR)
+
+### G21.frames · Export the four O-24 state frames *(new 23 Dec)*
+- **Lane:** S5 Gym app · **Size:** S · **Milestone:** M6 · **Label:** O-24 state frames
+- **Needs:** G21.app
+
+**Outcome.** The four O-24 state frames sit beside their captures, and any difference in substance is
+fixed or recorded. The Figma Starter plan's monthly tool-call quota refused every read and `use_figma`
+call (tried 23 Dec); upgrading costs money, so this waits for the quota to reset or for the owner to
+export the frames (OD23-G21FR).
+
+**PRD.** §16.2. Screen O-24.
+
+**Done when.**
+- [ ] Frames 112:1267, 112:1284, 112:1301 and 112:1318 (Figma file `wukPwvkAsdpqByti0HNdDs`) are exported to `docs/evidence/G21.app/figma/` and each is compared with its capture
+- [ ] Differences in substance are fixed or recorded (known one: 112:1267 shows each member's eligibility in the list; the app shows it after picking)
+- [ ] The O23-6 archive confirmation, which rests on 112:1284, is closed
 
 ### G22.api · Optional challenges, independent streaks and referrals
 - **Lane:** S2 Backend · **Size:** M · **Milestone:** M6 · **Label:** challenges API
@@ -1933,7 +1949,7 @@ friends.
 
 ### G23 · India five-gym pilot release
 - **Lane:** S7 Quality · **Size:** L · **Milestone:** M6 · **Label:** pilot release
-- **Needs:** G17.app, G17.app.timed, G17.owner, SC-5.staff, G18.app, G18.join, G19.app, G19.cold, G20.app, G21.app, G22.app, OW-6, OW-10, OW-11, MS-5
+- **Needs:** G17.app, G17.app.timed, G17.owner, SC-5.staff, G18.app, G18.join, G19.app, G19.cold, G20.app, G21.app, G21.frames, G22.app, OW-6, OW-10, OW-11, MS-5
 
 **Outcome.** The gym MVP (owner, manager, front desk and member gym) runs in five signed India gyms,
 with complete English and Hindi, clear operational permissions, and no trainer or private-health
@@ -2136,7 +2152,7 @@ AGPL code (openGym).
 **Done when.**
 - [ ] Linear, double progression through a rep range, an AMRAP top set, added time and bodyweight reps have shared vectors that pass in TypeScript and SQL; missed reps never advance the load; a stall proposes a deload
 - [ ] The starter programmes carry structured rules, the logger shows each target and its reason, the member can override it, and performed sets are never rewritten (tests)
-- [ ] The DEC-17 (MS-8) row has a pass result
+- [ ] AP-3's DEC-17 fixtures and results are recorded for the MS-8 row; AP-5, the last prover, closes it
 
 ### AP-4 · Muscle body map
 - **Lane:** S4 Member app · **Size:** M · **Milestone:** M8 · **Label:** body map
@@ -2153,7 +2169,7 @@ body diagram.
 
 ### AP-5 · Small parity wins and imports
 - **Lane:** S3 Design · **Size:** M · **Milestone:** M8 · **Label:** parity wins
-- **Needs:** MS-3
+- **Needs:** MS-3, AP-3
 
 **Outcome.** The small things lifters notice, and a way in from other apps.
 
@@ -2162,6 +2178,7 @@ body diagram.
 **Done when.**
 - [ ] Opt-in keep-awake, one-off date reschedule, and e1RM v2 (no estimate above 12 reps, stored formula versions) each have tests, and old values keep their version
 - [ ] FitNotes, Strong and Hevy workout imports and the food CSV import preview units, timezone and duplicates before saving (tests per format)
+- [ ] The DEC-17 (MS-8) row has a pass result
 
 ### AP-6 · Offline reads
 - **Lane:** S1 Platform · **Size:** M · **Milestone:** M8 · **Label:** offline reads

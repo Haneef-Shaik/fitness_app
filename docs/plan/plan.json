@@ -1541,6 +1541,18 @@
       "doc": "docs/plan/GOALS.md#g21app--programme-template-and-offer-screens"
     },
     {
+      "id": "G21.frames",
+      "title": "Export the four O-24 state frames *(new 23 Dec)*",
+      "owner": "S5 Gym app",
+      "needs": [
+        "G21.app"
+      ],
+      "size": "S",
+      "track": "M6",
+      "label": "O-24 state frames",
+      "doc": "docs/plan/GOALS.md#g21frames--export-the-four-o-24-state-frames-new-23-dec"
+    },
+    {
       "id": "G22.api",
       "title": "Optional challenges, independent streaks and referrals",
       "owner": "S2 Backend",
@@ -1580,6 +1592,7 @@
         "G19.cold",
         "G20.app",
         "G21.app",
+        "G21.frames",
         "G22.app",
         "OW-6",
         "OW-10",
@@ -1781,7 +1794,8 @@
       "title": "Small parity wins and imports",
       "owner": "S3 Design",
       "needs": [
-        "MS-3"
+        "MS-3",
+        "AP-3"
       ],
       "size": "M",
       "track": "M8",

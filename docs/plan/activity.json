@@ -3365,5 +3365,65 @@
     "by": "session:integrator",
     "at": "2026-12-23T07:40:55.681Z",
     "id": "a-1798011655681-oakrch"
+  },
+  {
+    "kind": "update",
+    "goal": "AI-1",
+    "from": "not started",
+    "to": "claimed",
+    "who": "implementer",
+    "ref": "plan/ai-1",
+    "note": "claimed 23 Dec, attempt 1",
+    "by": "session:implementer",
+    "at": "2026-12-23T07:55:53.663Z",
+    "id": "a-1798012553663-86copy"
+  },
+  {
+    "kind": "update",
+    "goal": "AI-1",
+    "from": "claimed",
+    "to": "in review",
+    "who": "integrator",
+    "ref": "5fc5673d",
+    "note": "verifier passed attempt 1; merges after PL-11",
+    "by": "session:integrator",
+    "at": "2026-12-23T07:55:53.710Z",
+    "id": "a-1798012553710-4o9oer"
+  },
+  {
+    "kind": "update",
+    "goal": "AP-3",
+    "from": "not started",
+    "to": "claimed",
+    "who": "implementer",
+    "ref": "plan/ap-3-progression-engine",
+    "note": "claimed 23 Dec",
+    "by": "session:implementer",
+    "at": "2026-12-23T07:55:53.756Z",
+    "id": "a-1798012553756-f1946d"
+  },
+  {
+    "kind": "update",
+    "goal": "G19.cold",
+    "from": "not started",
+    "to": "claimed",
+    "who": "implementer",
+    "ref": "plan/g19-cold",
+    "note": "claimed 23 Dec, attempt 1",
+    "by": "session:implementer",
+    "at": "2026-12-23T07:55:53.806Z",
+    "id": "a-1798012553806-t2uukl"
+  },
+  {
+    "kind": "update",
+    "goal": "G21.frames",
+    "from": "not started",
+    "to": "on hold",
+    "who": "integrator",
+    "ref": "",
+    "note": "OD23-G21FR: the Figma Starter plan's monthly tool-call quota refuses every read and use_figma call (tried 23 Dec); upgrading costs money, so it waits for the quota to reset or the owner to export the frames",
+    "by": "session:integrator",
+    "at": "2026-12-23T07:55:53.854Z",
+    "id": "a-1798012553854-9t5j81"
   }
 ]

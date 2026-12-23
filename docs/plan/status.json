@@ -50,12 +50,12 @@
       "at": "2026-10-25T14:35:15.136Z"
     },
     "AI-1": {
-      "status": "not started",
-      "who": "S6",
-      "ref": "",
-      "note": "25 Oct reconciliation: the rebuild has no AI gateway yet; the v1 config.py note no longer applies.",
-      "by": "session:S6",
-      "at": "2026-10-25T14:35:15.199Z"
+      "status": "in review",
+      "who": "integrator",
+      "ref": "5fc5673d",
+      "note": "verifier passed attempt 1; merges after PL-11",
+      "by": "session:integrator",
+      "at": "2026-12-23T07:55:53.710Z"
     },
     "AR-1": {
       "status": "done",
@@ -632,6 +632,30 @@
       "note": "claimed 23 Dec, attempt 1",
       "by": "session:implementer",
       "at": "2026-12-23T06:12:02.831Z"
+    },
+    "AP-3": {
+      "status": "claimed",
+      "who": "implementer",
+      "ref": "plan/ap-3-progression-engine",
+      "note": "claimed 23 Dec",
+      "by": "session:implementer",
+      "at": "2026-12-23T07:55:53.756Z"
+    },
+    "G19.cold": {
+      "status": "claimed",
+      "who": "implementer",
+      "ref": "plan/g19-cold",
+      "note": "claimed 23 Dec, attempt 1",
+      "by": "session:implementer",
+      "at": "2026-12-23T07:55:53.806Z"
+    },
+    "G21.frames": {
+      "status": "on hold",
+      "who": "integrator",
+      "ref": "",
+      "note": "OD23-G21FR: the Figma Starter plan's monthly tool-call quota refuses every read and use_figma call (tried 23 Dec); upgrading costs money, so it waits for the quota to reset or the owner to export the frames",
+      "by": "session:integrator",
+      "at": "2026-12-23T07:55:53.854Z"
     }
   }
 }

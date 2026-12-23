@@ -2,7 +2,7 @@
 
 import { PROMPT_VERSION } from '../../../supabase/functions/_shared/ai/proposal.ts';
 import { DISH_CLASSES, NUTRIENTS } from './meals.mjs';
-import { predicted, scoreGroup } from './score.mjs';
+import { portionError, predicted, scoreGroup } from './score.mjs';
 
 export const MIN_MEALS = 50;
 
@@ -34,35 +34,49 @@ function groups(models, records) {
   );
 }
 
-/** One nutrient for every model, over only the meals each of them gave a value for. */
-function sharedRow(models, records, key) {
-  const usable = (record) =>
-    record.status === 'answered' &&
-    record.truth[key] !== null &&
-    predicted(record.items, key) !== null;
-  const answeredBy = records.filter(usable).map((record) => record.mealId);
+/** The meal count and one figure per model, over only the meals where every model's answer passes `usable`. */
+function sharedCells(models, records, usable, figure) {
+  const passed = records.filter(usable).map((record) => record.mealId);
   const shared = new Set(
-    answeredBy.filter((id) => answeredBy.filter((other) => other === id).length === models.length),
+    passed.filter((id) => passed.filter((other) => other === id).length === models.length),
   );
-  const cells = models.map(({ id }) => {
-    const own = records.filter((r) => r.model === id && shared.has(r.mealId));
-    return percent(scoreGroup(own).nutrients[key].wape);
-  });
-  return [key, String(shared.size), ...cells];
+  const cells = models.map(({ id }) =>
+    percent(figure(scoreGroup(records.filter((r) => r.model === id && shared.has(r.mealId))))),
+  );
+  return [String(shared.size), ...cells];
 }
 
-/** The models side by side, per dish class. */
+const hasValue = (key) => (record) =>
+  record.status === 'answered' &&
+  record.truth[key] !== null &&
+  predicted(record.items, key) !== null;
+const hasPortion = (record) => record.status === 'answered' && portionError(record) !== null;
+
+/** The models side by side, per dish class: the only figures that rank them. */
 function sideBySide(models, records, kind) {
   const ofKind = records.filter((record) => record.kind === kind);
   if (!ofKind.length) return [];
-  const rows = ['all', ...DISH_CLASSES].flatMap((dishClass) => {
-    const members = ofKind.filter((r) => dishClass === 'all' || r.class === dishClass);
-    return members.length
-      ? NUTRIENTS.map((key) => [dishClass, ...sharedRow(models, members, key)])
-      : [];
-  });
-  const head = ['class', 'nutrient', 'meals', ...models.map(({ id }) => id)];
-  return [`### ${kind}`, table(head, rows)];
+  const classes = ['all', ...DISH_CLASSES]
+    .map((name) => [name, ofKind.filter((r) => name === 'all' || r.class === name)])
+    .filter(([, members]) => members.length);
+  const names = models.map(({ id }) => id);
+  const nutrientRows = classes.flatMap(([name, members]) =>
+    NUTRIENTS.map((key) => [
+      name,
+      key,
+      ...sharedCells(models, members, hasValue(key), (score) => score.nutrients[key].wape),
+    ]),
+  );
+  const portionRows = classes.map(([name, members]) => [
+    name,
+    ...sharedCells(models, members, hasPortion, (score) => score.portion.error),
+  ]);
+  return [
+    `### ${kind}`,
+    table(['class', 'nutrient', 'meals', ...names], nutrientRows),
+    `### ${kind}: portion error`,
+    table(['class', 'meals', ...names], portionRows),
+  ];
 }
 
 const quantile = (values, q) =>
@@ -113,12 +127,20 @@ export function renderReport({ fixture, meals, models, records, spend, capMicros
     `Meals: ${meals.length} (${count('text')} as text, ${count('photo')} as photo). Prompt: ${PROMPT_VERSION}. Spend cap: ${usd(capMicros)}.${dates.length ? ` Answered on: ${dates.join(', ')}.` : ''}`,
     'Errors compare a whole meal with what was weighed. "Scored 5/6" means 5 of 6 attempted meals had a value on both sides; an unknown value is never read as zero.',
     '## Models side by side',
-    'Total absolute error ÷ total weighed, over the meals that every model gave a value for. Lower is closer.',
+    'Rank the models from these tables only. Each row counts the same meals for every model: for a nutrient, total absolute error ÷ total weighed over the meals that every model gave a value for; for portion error, the mean error of the amount over the meals where every model used a unit that can be compared. Lower is closer.',
     ...['text', 'photo'].flatMap((kind) => sideBySide(models, records, kind)),
     '## Failed detection and portion error',
-    "Failed: the model saw no food, or its answer could not be used. Portion error is counted only where the answer used grams or the meal's own count unit.",
+    "Failed: the model saw no food, or its answer could not be used. Portion error is counted only where the answer used grams or the meal's own count unit. From here down each model is scored on its own answers, so the errors do not rank the models.",
     table(
-      ['model', 'input', 'class', 'answered', 'failed', 'not answered', 'portion error (n)'],
+      [
+        'model',
+        'input',
+        'class',
+        'answered',
+        'failed',
+        'not answered',
+        'portion error, own answers (n): not comparable across models',
+      ],
       scored.map(({ labels, score }) => [
         ...labels,
         `${score.answered}/${score.attempted}`,

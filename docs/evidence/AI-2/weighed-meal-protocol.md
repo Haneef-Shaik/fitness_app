@@ -166,6 +166,10 @@ folder at a time. If a run was killed and the next one says another run is using
 
 - `docs/evidence/AI-2/measured/report.md` has the errors per nutrient, per dish class, per model, for text and for photo,
   and the measured cost and time. It holds no meal text or photo, so it can be committed.
+- **To compare models, read only the tables under "Models side by side"**, for the nutrients and for portion error. They
+  count the same meals for every model, and show how many. A `-` with 0 meals means they cannot be compared there. The
+  tables further down score each model on its own answers: a model that answers hard meals in "katori", or not at all,
+  can look better there when it is not.
 - `answers.json` and `review.txt` appear beside your meal file. Keep them there.
 - If the report says **INCOMPLETE**, run the same command again. Only the missing answers are asked (and paid for).
 - If you fix a weight or a nutrient value, run it again: the answers are re-scored free. If you change a meal's text or
@@ -180,6 +184,6 @@ correction rate**. Also count the meals in the report's "failed" column.
 
 ## Step 8: decide (OW-22)
 
-Write in the tracker decision log: the model you choose, its error from the report, its correction rate, its measured
-cost per call and the monthly spend cap. What error is acceptable is your release decision (DEC-08). If you choose a
+Write in the tracker decision log: the model you choose, its error from the "Models side by side" tables (with the meal
+counts), its correction rate, the number of failed meals, its measured cost per call and the monthly spend cap. What error is acceptable is your release decision (DEC-08). If you choose a
 model other than `claude-opus-5-6`, the pin in `supabase/functions/_shared/ai/models.ts` is changed in a reviewed commit.

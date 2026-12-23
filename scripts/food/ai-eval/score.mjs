@@ -36,7 +36,7 @@ function nutrient(answered, key) {
 }
 
 /** The relative error of the amount, where the answer's unit is grams, or the meal's own count unit; else null. */
-function portionError({ items, grams, count }) {
+export function portionError({ items, grams, count }) {
   if (items.some((item) => item.quantity === null)) return null;
   const off = (truth) => Math.abs(sum(items.map((item) => item.quantity)) - truth) / truth;
   if (items.every((item) => GRAM_UNITS.includes(unitOf(item.unit)))) return off(grams);

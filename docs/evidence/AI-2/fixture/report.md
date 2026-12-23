@@ -8,7 +8,7 @@ Errors compare a whole meal with what was weighed. "Scored 5/6" means 5 of 6 att
 
 ## Models side by side
 
-Total absolute error ÷ total weighed, over the meals that every model gave a value for. Lower is closer.
+Rank the models from these tables only. Each row counts the same meals for every model: for a nutrient, total absolute error ÷ total weighed over the meals that every model gave a value for; for portion error, the mean error of the amount over the meals where every model used a unit that can be compared. Lower is closer.
 
 ### text
 
@@ -50,6 +50,18 @@ Total absolute error ÷ total weighed, over the meals that every model gave a va
 | thali | fat | 1 | 10.0% | 20.0% |
 | thali | fibre | 1 | 10.0% | 20.0% |
 
+### text: portion error
+
+| class | meals | stand-in-a | stand-in-b |
+| --- | --- | --- | --- |
+| all | 1 | 0.0% | 0.0% |
+| bread | 1 | 0.0% | 0.0% |
+| rice | 0 | - | - |
+| dal | 0 | - | - |
+| sabzi | 0 | - | - |
+| snack | 0 | - | - |
+| thali | 0 | - | - |
+
 ### photo
 
 | class | nutrient | meals | stand-in-a | stand-in-b |
@@ -65,11 +77,18 @@ Total absolute error ÷ total weighed, over the meals that every model gave a va
 | rice | fat | 1 | 20.0% | 20.0% |
 | rice | fibre | 1 | 20.0% | 20.0% |
 
+### photo: portion error
+
+| class | meals | stand-in-a | stand-in-b |
+| --- | --- | --- | --- |
+| all | 0 | - | - |
+| rice | 0 | - | - |
+
 ## Failed detection and portion error
 
-Failed: the model saw no food, or its answer could not be used. Portion error is counted only where the answer used grams or the meal's own count unit.
+Failed: the model saw no food, or its answer could not be used. Portion error is counted only where the answer used grams or the meal's own count unit. From here down each model is scored on its own answers, so the errors do not rank the models.
 
-| model | input | class | answered | failed | not answered | portion error (n) |
+| model | input | class | answered | failed | not answered | portion error, own answers (n): not comparable across models |
 | --- | --- | --- | --- | --- | --- | --- |
 | stand-in-a | text | all | 6/6 | 0 | 0 | 8.0% (5) |
 | stand-in-a | text | bread | 1/1 | 0 | 0 | 0.0% (1) |

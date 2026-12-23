@@ -1,4 +1,4 @@
-# Handoff — PL-6 · Push notifications switched on        attempt 1 · plan/pl-6 · HEAD: the commit that adds this file
+# Handoff — PL-6 · Push notifications switched on        attempt 1 · plan/pl-6 · HEAD: the branch tip
 
 **Outcome claimed.** The server has a push adapter (device tokens, delivery queue, `push-dispatch-v1`) that builds and sends
 generic pushes to a test transport with retries and dead-token removal; no real push was sent and no external service was
@@ -20,7 +20,8 @@ The push can be shown to fail: mutations `claim-returns-notice-params` and `mess
 - `supabase/functions/_shared/push/` (payload, Expo transport, dispatch, handler) and `supabase/functions/push-dispatch-v1/`.
   Without `PUSH_TRANSPORT=expo` and `EXPO_PUSH_ACCESS_TOKEN` it answers 503 `PUSH_NOT_CONFIGURED` before claiming anything.
 - App: `push-device.ts` and `PushUpkeep.tsx`; off unless the build sets `EXPO_PUBLIC_PUSH_ENABLED=1`; never prompts;
-  registers only with permission granted; sign-out releases the phone.
+  registers only with permission granted. **Not wired in: no phone registers until S3 applies the patch below.** Neither box
+  needs it (sign-out and deletion remove tokens in the database).
 - Reused from MB-7: the inbox, `private.notify`, `private.push_outbox` (unchanged) and the notification primer.
 
 **Contract:** no change. No Zod schema was added or changed, so this branch publishes no version and 0.20.0 is unused.
@@ -36,7 +37,7 @@ listed below.
 ## Gates
 | Gate | Command | Result |
 |------|---------|--------|
-| Standard | `pnpm check` | exit 0: mobile 302 suites, 5367 tests; domain 326 of 326; coverage floors unchanged |
+| Standard | `pnpm check` | exit 0: mobile 302 suites, 5366 tests; domain 326 of 326; coverage floors unchanged |
 | Backend unit tests | `node --test scripts/backend/*.test.mjs` | 293 of 293, 0 skipped |
 | Backend on a replay (instead of `pnpm backend:test`, which targets the shared stack) | `pnpm backend:test:replay-pl6` (push suite, the 28 MB-7 replay suites, SQL lint, contracts) | **exit 1, one known check**: 28 of 29 suites pass (push 13 of 13), lint clean, contract 0.17.0 matches; `verify-account` 12 of 13 (the stale actor-reference count, see Found for other goals) |
 | Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | exit 0, iOS and Android bundled |
@@ -52,12 +53,13 @@ listed below.
 
 ## Mutation checks
 `node scripts/backend/mutate-pl6.mjs <replay dir>`: 36 of 36 caught, every guard restored. Full output, with a green baseline per suite:
-`docs/evidence/PL-6/mutations.txt`. Red runs: `docs/evidence/PL-6/red-*.txt`.
+`docs/evidence/PL-6/mutations.txt`. It predates the last code commit: two of its entries (`sign-out-skips-the-release`,
+`upkeep-not-mounted`) now belong to the S3 patch, leaving 34 in the script. Red runs: `docs/evidence/PL-6/red-*.txt`.
 
 ## Review findings
 `security-reviewer` (after P1 to P5 and P3b; P3 and P3b were run from the worktree against `main`, because the harness
 refuses git in the main checkout), `code-reviewer`, `tdd-guide`, all on sonnet. No critical. Fixed: the code reviewer's high
-(one bad token failing a whole batch), the security mediums (that, and a sign-out the server never hears of), and the
+(one bad token failing a whole batch), the security medium on batches, the other on a sign-out the server never hears of (half: the wiring is in the S3 patch), and the
 reviewers' lows on fan-out locking, lock order, `ttl`, counting unapplied reports, silent provider refusals, env examples,
 and the test gaps. The fixes were not re-reviewed.
 
@@ -69,6 +71,15 @@ and the test gaps. The fixes were not re-reviewed.
   because it would call Expo. Its handler and RPC port are tested; the port also runs against the replay's API.
 - low · `private.push_deliveries` · final rows are kept until the token or account goes; no retention job.
 - low · delivery is at least once: a worker lost after sending can repeat one generic push.
+
+- medium · `scripts/backend/verify-push.mjs` · now in `backend:test`, where its claims take every account's queued pushes on
+  that stack; more than 100 older due rows would starve its own.
+- low · `supabase/migrations/20261227090000_pl6_push.sql` · the `for key share` and token-first lock changes have no test or
+  mutation (they need two concurrent transactions).
+- low · `push_receipts_claim` has no mutation; the canary meal's date has a midnight edge; the first app red run was not saved
+  (`red-app-review.txt` covers only the later one).
+- medium until the patch is applied · `apps/mobile/src/features/auth/session-actions.ts` · an offline sign-out does not release
+  the phone on the device side.
 
 ## Left undone, and why
 - Nothing schedules `push-dispatch-v1` (the repo has no `pg_cron` or `worker-v1`). OW-16 calls it by hand.
@@ -84,22 +95,35 @@ and the test gaps. The fixes were not re-reviewed.
 - `verify-gym` and `verify-freezes` print "Fixture cleanup needs attention" lines on a replay while still passing.
 
 ## For OW-16
+0. Apply S3's patch first; without it the app never asks for a token.
 1. Create the Google/Firebase project and give EAS its FCM key; add `google-services.json` to the build.
-2. Build with `EXPO_PUBLIC_PUSH_ENABLED=1`; set the function secrets `PUSH_TRANSPORT=expo` and `EXPO_PUSH_ACCESS_TOKEN`.
+2. Build with `EXPO_PUBLIC_PUSH_ENABLED=1`; set the function secrets `PUSH_TRANSPORT=expo` and `EXPO_PUSH_ACCESS_TOKEN`
+   **on the hosted project only, never in the local `supabase/functions/.env`**: the last `verify-push` check calls the
+   deployed function, so a configured local stack would send to Expo.
 3. Allow notifications in the app, return to it once, cause a notice (a data export), then `POST
    /functions/v1/push-dispatch-v1` with the service-role key.
 
+## For the integrator
+The shared stack needs `20261227090000_pl6_push.sql` applied, and probably a restart to serve `push-dispatch-v1`, before
+`pnpm backend:test` can pass there.
+
 ## Requests for other lanes' files
-None outstanding. Edited outside S1's files, in the smallest diff:
+**S3, one patch: `docs/evidence/PL-6/s3-request-UNAPPLIED.patch`** (`git apply` from the root; checked to apply at this tip,
+and with it applied the two test files pass, 28 of 28):
+- `apps/mobile/src/app/_layout.tsx`: mount `<PushUpkeep />` beside `<ReminderUpkeep />`;
+- `apps/mobile/src/features/auth/session-actions.ts`: call `releasePushDevice()` on sign-out;
+- `apps/mobile/src/ui/__tests__/root-layout-gate.test.tsx` (mount assertion), with the matching sign-out test in
+  `push-device.test.tsx` and the two mutations.
+
+Edits this branch does make outside its own new files:
 - shared: `package.json` (`backend:test`, `backend:test:replay-pl6`), `apps/mobile/src/data/database.types.ts` (regenerated,
   8 added lines);
-- S3: `apps/mobile/src/app/_layout.tsx` (mounts `PushUpkeep`), `apps/mobile/src/features/auth/session-actions.ts`
-  (releases the phone on sign-out), `apps/mobile/src/ui/__tests__/root-layout-gate.test.tsx`;
-- S5: new files and tests under `apps/mobile/src/features/settings/`;
+- S5's folder: only new files and tests under `apps/mobile/src/features/settings/`;
 - env examples: `apps/mobile/.env.example`, `supabase/functions/.env.example`;
-- `scripts/backend/verify-account.mjs`: adds the two new tables to the list of tables that may reference profiles.
+- S1's own: `supabase/config.toml` (`[functions.push-dispatch-v1] verify_jwt = true`), `scripts/backend/verify-account.mjs`
+  (the two new tables in the list of tables that may reference profiles).
 
-`supabase/config.toml` (S1) gains `[functions.push-dispatch-v1] verify_jwt = true`. Migration names used: `20261227090000`.
+Migration name used: `20261227090000`.
 
 ## Decisions forced (for the tracker decision log)
 - Push provider interface is the Expo push service (003 §3's candidate); adoption stays with OW-16.

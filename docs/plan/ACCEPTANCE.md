@@ -133,7 +133,7 @@ lists what still stands between a gate and its declaration.
 | DEC-14 | — | Estimate formula suitability reviewed before estimates are enabled | SC-5, OW-6 | MS-5 | open |
 | DEC-15 | — | Legacy-user migration approved and verified, only if existing users are redirected | OW-2 | MS-5 | n/a · no legacy-user cutover; owner confirmed fresh launch with no existing users or data redirected on 2026-10-25 (tracker MIG-01) |
 | DEC-16 | — | Font and seed-content rights before the stores | DS-2, CT-1, G14.data, QA-5 | MS-5 | open |
-| DEC-16 | — | Barcode database and body-map licences | AP-4, AP-7 | MS-8 | pass · 2026-12-23 · Android release build of 004d1af5 (journey) and licence screen tests on plan/ap-7 · docs/evidence/AP-7/licence-barcode.md, docs/plan/runs/AP-4/handoff.md |
+| DEC-16 | — | Barcode database and body-map licences | AP-4, AP-7 | MS-8 | pass · 2026-12-23 · Android release build of 345d4369 (journey) and licence screen tests on plan/ap-7 · docs/evidence/AP-7/licence-barcode.md, docs/plan/runs/AP-4/handoff.md |
 | DEC-16 | — | Exercise media licence | OW-14, AP-9 | MS-9 | open |
 | DEC-17 | — | Gym P2 numeric fixtures and implementation verified | G29.app, G24 | MS-7 | open |
 | DEC-17 | — | Member P2 numeric fixtures and implementation verified | AP-3, AP-5 | MS-8 | open |

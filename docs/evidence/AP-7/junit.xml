@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <testsuite name="FitLog journeys" tests="1" failures="0">
-  <testcase name="AP-7 A scanned product is reviewed and logged; an unknown barcode becomes a custom food" classname="journeys" time="426.3" />
+  <testcase name="AP-7 A scanned product is reviewed and logged; an unknown barcode becomes a custom food" classname="journeys" time="466.1" />
 </testsuite>

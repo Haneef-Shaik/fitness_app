@@ -674,12 +674,12 @@
       "at": "2026-12-23T11:45:16.471Z"
     },
     "AP-11": {
-      "status": "claimed",
-      "who": "implementer",
-      "ref": "plan/ap-11",
+      "status": "done",
+      "who": "integrator",
+      "ref": "5bcab4e5",
       "note": "claimed 23 Dec, attempt 1",
-      "by": "session:implementer",
-      "at": "2026-12-23T11:45:16.515Z"
+      "by": "session:integrator",
+      "at": "2026-12-23T11:53:58.302Z"
     },
     "AP-6": {
       "status": "claimed",

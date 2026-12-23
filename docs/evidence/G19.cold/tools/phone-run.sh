@@ -13,7 +13,7 @@ ME=g19-cold-implementer-a7906f4dad25dbb83
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../../../.." && pwd)
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home ANDROID_HOME=$HOME/Library/Android/sdk
-export JOURNEY_PORT_BLOCK=642 JOURNEY_PROJECT_ID=fitlog_g19cold_replay
+export JOURNEY_PORT_BLOCK=642 JOURNEY_PROJECT_ID=fitlog_g19cold_replay JOURNEY_STACK_DIR=$REPLAY
 busy() { (( $(echo "$(uptime | sed 's/.*averages: //' | cut -d' ' -f1 | tr -d ',') >= 8" | bc) )); }
 # The load is waited for before the lock is taken, so a busy host never holds the phone from another agent.
 while busy; do echo "host load too high; waiting"; sleep 20; done

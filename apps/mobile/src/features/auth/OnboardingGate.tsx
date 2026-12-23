@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type PropsWithChildren } from 'react';
+import { useCallback, useEffect, useState, type PropsWithChildren } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import type { SetupStep } from '@fitlog/domain';
 import { resumeStep } from '@/data/onboarding';
-import { confirmedErased } from '@/data/erasure-signal';
 import { discardProfile } from '@/data/profile-prefetch';
 import { discardShellAccess } from '@/shell/access-prefetch';
 import { t } from '@/lib/i18n';
@@ -11,6 +10,7 @@ import { GYM_PILOT_ENABLED } from '@/shell/gym-pilot';
 import { JoinGymFlow } from '@/features/gym/join/JoinGymFlow';
 import { AppButton, Screen, StatePanel } from '@/ui';
 import { AuthFrame } from './AuthParts';
+import { forgetRefused } from './forget-refused';
 import { EligibilityScreen } from './EligibilityScreen';
 import { SetupStepScreen, type ActiveSetupStep } from './SetupStepScreen';
 import { loadAccountSnapshot, type AccountSnapshot } from './onboarding-api';
@@ -45,23 +45,18 @@ type Load =
  */
 export function OnboardingGate({
   session,
-  onErased,
+  onRefused,
   children,
 }: PropsWithChildren<{
   session: Session;
-  /** The server confirmed this account was erased (PL-11): the caller says so and forgets it. */
-  onErased?: () => void;
+  /** The server took the account back: the caller says so (sign in again, or erased) and forgets it. Must be stable. */
+  onRefused?: (userId: string, erased?: boolean) => void;
 }>) {
   const { userId, emailVerified } = identityOf(session);
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   /** G18.app: the member is entering a gym invite code at a setup step (A-13). */
   const [joining, setJoining] = useState(false);
-  // Held in a ref: a new callback each render must not start the account check again.
-  const erasedRef = useRef(onErased);
-  useEffect(() => {
-    erasedRef.current = onErased;
-  });
   const refresh = useCallback(() => {
     setLoad({ status: 'loading' });
     setAttempt((n) => n + 1);
@@ -87,10 +82,10 @@ export function OnboardingGate({
         // A taken-back account (disabled, deletion pending, or no readable profile on an active one) outranks the cache (D17).
         if (step === 'unavailable') {
           dropEarlyReads();
-          const asked = confirmedErased(userId);
+          // Parked, and cleared only if the server says it was erased (PL-11): then the caller says that instead.
           return keep(
-            forgetAccount(userId).finally(async () => {
-              if (await asked) erasedRef.current?.();
+            forgetRefused(userId, false).then((erased) => {
+              if (erased) onRefused?.(userId, true);
             }),
           );
         }
@@ -110,11 +105,9 @@ export function OnboardingGate({
         // A session the server refused (revoked, banned, deleted) takes the account's cache with it; the error panel stays.
         if (isServerRefusal(failure)) {
           dropEarlyReads();
-          const erased = isErasure(failure);
-          const asked = erased ? Promise.resolve(true) : confirmedErased(userId);
-          await forgetAccount(userId, { erased }).catch(() => undefined);
-          // An erased account is told so instead of seeing the error panel (PL-11).
-          if ((await asked) && erasedRef.current) return erasedRef.current();
+          // As for a refusal found anywhere else: the member is told why, and to sign in again or that it is gone (PL-11).
+          if (onRefused) return onRefused(userId, isErasure(failure));
+          await forgetAccount(userId, { erased: isErasure(failure) }).catch(() => undefined);
         }
         const admitted = isNetworkFailure(failure) && (await deviceAdmits(userId));
         const staffStart = admitted && (await firstRun.wasStaffSkip(userId).catch(() => false));
@@ -125,7 +118,7 @@ export function OnboardingGate({
     return () => {
       active = false;
     };
-  }, [userId, emailVerified, attempt]);
+  }, [userId, emailVerified, attempt, onRefused]);
 
   async function saved(next: SetupStep) {
     // The body step is the last the server tracks. The first-run offers (targets, plan, done) start here, on this device.

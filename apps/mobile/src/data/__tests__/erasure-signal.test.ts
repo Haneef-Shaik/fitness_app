@@ -72,7 +72,8 @@ it('gives up after the deadline, even if the request never settles', async () =>
       return new Promise<Response>(() => {});
     }) as unknown as typeof fetch;
     const answer = confirmedErased(USER, send);
-    await jest.advanceTimersByTimeAsync(ERASURE_ASK_TIMEOUT_MS);
+    expect(ERASURE_ASK_TIMEOUT_MS).toBe(5000);
+    await jest.advanceTimersByTimeAsync(5000);
     await expect(answer).resolves.toBe(false);
     expect(signal?.aborted).toBe(true);
   } finally {
@@ -80,9 +81,12 @@ it('gives up after the deadline, even if the request never settles', async () =>
   }
 });
 
-it('asks nobody when no backend is configured', async () => {
-  delete process.env.EXPO_PUBLIC_SUPABASE_URL;
-  const send = reply(200, { status: 'erased' });
-  await expect(confirmedErased(USER, send)).resolves.toBe(false);
-  expect(send).not.toHaveBeenCalled();
-});
+it.each(['EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY'])(
+  'asks nobody when %s is not configured',
+  async (name) => {
+    delete process.env[name];
+    const send = reply(200, { status: 'erased' });
+    await expect(confirmedErased(USER, send)).resolves.toBe(false);
+    expect(send).not.toHaveBeenCalled();
+  },
+);

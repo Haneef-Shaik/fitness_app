@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { signOutIsDeliberate } from '@/lib/sign-out-intent';
 import { takeRefusalDetail } from '@/lib/refusal-evidence';
 import { loadAccountSnapshot } from '@/features/auth/onboarding-api';
-import { forgetRefused } from '@/features/auth/forget-refused';
+import { forgetRefused, retryPendingErasures } from '@/features/auth/forget-refused';
 import { discardAccountSnapshot } from '@/features/auth/snapshot-prefetch';
 import { discardShellAccess } from '@/shell/access-prefetch';
 import { startColdStart, takeColdStart, warmOnline } from './cold-start-session';
@@ -172,6 +172,23 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
         if (erased) setConfirmed(refusedUser);
       });
   }, [refusedUser, refusedErased]);
+
+  // Once a launch, after the start is decided and never awaited by it: a refusal the server had not yet confirmed as an
+  // erasure is asked about again (the deletion may have finished since, or the phone could not ask).
+  const retried = useRef(false);
+  const started = state.phase !== 'starting';
+  useEffect(() => {
+    if (!started || retried.current) return;
+    retried.current = true;
+    void retryPendingErasures().then((userId) => {
+      if (!userId) return;
+      // Told only on the way in: nobody's open account is interrupted by another account's notice.
+      // No account named: it is already forgotten, so the notice has nothing left to do.
+      setState((now) =>
+        now.phase === 'signed_out' ? { phase: 'refused', userId: null, erased: true } : now,
+      );
+    });
+  }, [started]);
 
   return {
     state:

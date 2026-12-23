@@ -109,7 +109,7 @@ function SignedInProvider({ children }: PropsWithChildren) {
   if (recovery) return <NewPasswordScreen onDone={() => setRecovery(false)} />;
   // The gate sends the account to the notices, the next personal setup step or the app (MB-1 resumeStep): the app mounts only at `home`.
   return (
-    <OnboardingGate session={session} onErased={() => refuse(session.user.id, true)}>
+    <OnboardingGate session={session} onRefused={refuse}>
       <MemberWorkspace key={session.user.id} userId={session.user.id} onRefused={refuse}>
         {children}
       </MemberWorkspace>

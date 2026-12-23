@@ -39,13 +39,13 @@ call). Until both secrets are set the deployed function does not start, which is
 | Gate | Command | Result |
 |------|---------|--------|
 | Standard | `pnpm check` | exit 0: mobile 329 suites, 5958 tests; coverage floors unchanged |
-| Backend unit tests | `node --test scripts/backend/*.test.mjs` | 346 of 346, 0 skipped |
+| Backend unit tests and guards | `node --test scripts/backend/*.test.mjs`, `check-sql-sources.mjs`, `check-auth-config.mjs` | 346 of 346, 0 skipped; SQL sources and auth config verified |
 | CI script tests | `node --test scripts/ci/*.test.mjs` | 131 of 131, 0 skipped |
 | Staging script tests | `node --test scripts/staging/*.test.mjs` | 70 of 70, 0 skipped |
 | Backend on a replay (653xx) | `pnpm backend:test:replay-ai1` (ledger, replay-only ledger, deployed function, SQL lint, contracts) | exit 0: 11 + 3 + 3 checks, lint clean, contract 0.19.0 matches |
-| Existing database suites on the same kind of replay | `verify-push.mjs` and the 28 suites of `replay-account.mjs` `REPLAY_SUITES` (identity, plans, food, logging, training, body, photos, account, erasure, inbox among them) | 29 of 29 suites passed (`docs/evidence/AI-1/regression-replay.txt`). In `backend:test` but not run here: `verify-freeze-projection`, `verify-gym-owner`, `verify-fixtures`, `verify-auth-email`, `verify-ac16`, `verify-set-merge`, `verify-body-fixtures` |
+| Every other database suite of `backend:test`, on fresh replays | `verify-push.mjs`, the 28 suites of `replay-account.mjs` `REPLAY_SUITES`, then `verify-freeze-projection`, `verify-gym-owner`, `verify-auth-email`, `verify-ac16`, `verify-set-merge`, `verify-fixtures`, `verify-body-fixtures` | 29 of 29 and 7 of 7 passed (`docs/evidence/AI-1/regression-replay.txt`) |
 | Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android` | exit 0, iOS and Android bundled |
-| `pnpm backend:test` | not run | it targets the shared 55321 stack, which does not have this migration; the replays stand in |
+| `pnpm backend:test` | not run as one command | the chain targets the shared 55321 stack, which does not have this migration; each of its steps ran on replays or from the unit tests, as the rows above list |
 
 ## Inherited and used
 | From | Claim | Held? |

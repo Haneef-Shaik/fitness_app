@@ -29,3 +29,11 @@ PASS scripts/backend/verify-gym-register.mjs
 PASS scripts/backend/verify-gym-import.mjs
 PASS scripts/backend/verify-gym-lifecycle.mjs
 29 of 29 suites passed; failed
+# the other seven database suites of backend:test, on another fresh AI-1 replay
+PASS scripts/backend/verify-freeze-projection.mjs
+PASS scripts/backend/verify-gym-owner.mjs
+PASS scripts/backend/verify-auth-email.mjs
+PASS scripts/backend/verify-ac16.mjs
+PASS scripts/backend/verify-set-merge.mjs
+PASS scripts/backend/verify-fixtures.mjs
+PASS scripts/backend/verify-body-fixtures.mjs

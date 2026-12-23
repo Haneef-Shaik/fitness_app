@@ -6,7 +6,7 @@ Run on 24 December 2026, about 03:05 to 03:28 IST. One phone, one pass; nothing 
 |---|---|
 | Phone | OnePlus CPH2381, Android 14 (Health Connect built in) |
 | App | `com.fitlog.app.journeys`, release build, APK sha256 `4b91f281c8d29e1fcc3a4f738f9cfed338663c8b7f076d4d9d70e05e262fddfc` |
-| Built from | `28449720` with `build-probe-apk.mjs` (this folder). The one later app change, `9f65abd6`, alters the Apple Health adapter and draws the "Open" button only where the store has one; Android draws the same screen |
+| Built from | `6834f68d` (`28449720` before the rebase onto AP-8) with `build-probe-apk.mjs` (this folder), before that rebase. The one later app change of this goal, `206a2d01`, alters the Apple Health adapter and draws the "Open" button only where the store has one; Android draws the same screen |
 | Backend | a disposable local replay with its own project id and ports, stopped afterwards; one synthetic member |
 | Recording | `device-sync.webp` (frames taken from the screen while the app or the permission request was in front; `screenrecord` crashes on this phone). `device-key-moments.webp` is nine of them |
 

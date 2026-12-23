@@ -1,0 +1,19 @@
+unmutated: exit 0
+== a known external id is not recognised: CAUGHT
+    not ok - the same external id is never imported twice, whatever the new values
+    not ok - a deleted import stays deleted: the next sync does not bring it back
+== the duplicate lookup ignores the owner: CAUGHT
+    not ok - the same external id is never imported twice, whatever the new values
+    not ok - a deleted import stays deleted: the next sync does not bring it back
+    not ok - external ids are per source and per member
+    not ok - an edit keeps the provenance, and cannot change or add it
+    not ok - the table itself refuses a second row for one external id
+== a deleted import is taken again: CAUGHT
+    not ok - a deleted import stays deleted: the next sync does not bring it back
+== an edit drops where the entry came from: CAUGHT
+    not ok - an edit keeps the provenance, and cannot change or add it
+== provenance may be changed by an edit: CAUGHT
+    not ok - an edit keeps the provenance, and cannot change or add it
+== the unique index is gone: CAUGHT
+    not ok - the table itself refuses a second row for one external id
+restored: exit 0

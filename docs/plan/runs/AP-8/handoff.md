@@ -22,6 +22,12 @@ Why these roles: the protein figure takes `numberSmall` (22), a figures role as 
 which is a words role. 19 and 15 each sat halfway between two title roles; the workout name takes the smaller one at
 home (16) and on the lock screen (14) so that a one-line name is cut less. How it fits is unproven until OW-17.
 
+**Rebased onto `main` 1fadee70** (old head 46b82698; the commit hashes above and below are from before it). Conflicts in
+`app/_layout.tsx`, `root-shell.test.tsx` and `root-layout-gate.test.tsx` kept both sides. AP-6's
+`offline-cache-inventory.test.ts` then failed until `features/widgets/store.ts` was listed (an S3 edit to another
+goal's test file; one entry added). After that, at 4ccd11e4: `pnpm check` exit 0, 396 suites, 7048 tests; statements
+91.69%, branches 87.99%, functions 87.01%, lines 93.14%. The native export passed on the same tree.
+
 ## Done when
 
 | Box | Met | Evidence |

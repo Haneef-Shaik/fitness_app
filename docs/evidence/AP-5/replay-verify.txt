@@ -1189,9 +1189,10 @@ ok - progression: a decision with an unknown value is refused
 ok - progression: accepting writes the decision and no set and no plan
 ok - progression: the same accept sent twice applies once
 ok - progression: an answer against a stale workout is refused
+ok - progression: two different answers sent at once, exactly one wins
 ok - progression: another member cannot answer for this one
 
-progression passed, 100 checks on http://127.0.0.1:65461
+progression passed, 101 checks on http://127.0.0.1:65461
 ok - e1RM SQL vector v2-single
 ok - e1RM SQL vector v2-eight
 ok - e1RM SQL vector v2-twelve-is-estimated
@@ -1214,6 +1215,7 @@ ok - e1RM: an e1RM goal whose v1 baseline came from 20 reps does not ask for a n
 ok - e1RM: the previous-occurrence read says which version each set is
 ok - reschedule: a moved workout is not generated again, and every other date is unchanged
 ok - reschedule: the same request again changes nothing; a stale revision is refused
+ok - reschedule: two moves of one workout sent at once, exactly one wins
 ok - reschedule: moving back to its own date clears the move
 ok - reschedule: refused for the past, too far ahead, another member, no sign-in and a held workout
 ok - reschedule: saving the schedule again keeps the move; dropping its weekday cancels it
@@ -1221,6 +1223,8 @@ ok - import: a preview writes nothing; applying it saves completed workouts once
 ok - import: a changed workout is shown, never overwritten without the revision the member saw
 ok - import: a workout the member deleted stays deleted, and one at the same time is only offered
 ok - import: only the caller’s own or the catalogue’s exercises, and each member gets their own records
+ok - import: a file imported a second time shows as already imported, whichever app made it
+ok - import: the same save sent twice at once writes one set of records
 ok - import: a bad item refuses the whole request and saves nothing
 ok - import food: once, with unknown values unknown; a change needs the revision; a delete stays
 ok - import food: a row with no nutrition or an unknown zone is refused
@@ -1230,22 +1234,22 @@ ok - import: a FitNotes day already logged at another time is offered, not new, 
 ok - import: a replacement cannot move a workout into the future
 ok - import: a zone in any letter case is stored under its own name
 ok - import: unused, repeated or too many exercises and sets are refused
-    check 2,000 meals: 439 ms
-    save meals 1 to 400: 2544 ms
-    save meals 401 to 800: 2505 ms
-    save meals 801 to 1200: 2478 ms
-    save meals 1201 to 1600: 2328 ms
-    save meals 1601 to 2000: 2372 ms
+    check 2,000 meals: 370 ms
+    save meals 1 to 400: 2090 ms
+    save meals 401 to 800: 2122 ms
+    save meals 801 to 1200: 2127 ms
+    save meals 1201 to 1600: 2173 ms
+    save meals 1601 to 2000: 2151 ms
 ok - import: a food file of 2,000 rows is checked and saved in time
-    check 2,000 sets: 41 ms
-    save workouts 1 to 50: 353 ms
-    save workouts 51 to 100: 416 ms
-    save workouts 101 to 150: 404 ms
-    save workouts 151 to 200: 444 ms
+    check 2,000 sets: 44 ms
+    save workouts 1 to 50: 344 ms
+    save workouts 51 to 100: 349 ms
+    save workouts 101 to 150: 343 ms
+    save workouts 151 to 200: 350 ms
 ok - import: a workout file of 2,000 sets is checked and saved in time
 ok - reschedule: the private functions are closed to the API roles
 
-parity passed, 41 checks on http://127.0.0.1:65461
+parity passed, 44 checks on http://127.0.0.1:65461
 Connecting to local database...
 Linting schema: public
 Linting schema: private

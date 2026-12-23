@@ -136,7 +136,7 @@ lists what still stands between a gate and its declaration.
 | DEC-16 | — | Barcode database and body-map licences | AP-4, AP-7 | MS-8 | pass · 2026-12-23 · Android release build of 345d4369 (journey) and licence screen tests on plan/ap-7 · docs/evidence/AP-7/licence-barcode.md, docs/plan/runs/AP-4/handoff.md |
 | DEC-16 | — | Exercise media licence | OW-14, AP-9 | MS-9 | open |
 | DEC-17 | — | Gym P2 numeric fixtures and implementation verified | G29.app, G24 | MS-7 | open |
-| DEC-17 | — | Member P2 numeric fixtures and implementation verified | AP-3, AP-5 | MS-8 | pass · 2026-12-23 · commit 529e4545 on plan/ap-5, fresh disposable replay fitlog_ap5_replay (all 41 suites) and node:test (138 progression and e1RM tests); no release build or device: progression (84 vectors) and e1RM v2 fixtures agree in TypeScript and SQL · docs/evidence/AP-5/replay-verify.txt, docs/evidence/AP-5/dec17-fixtures.txt |
+| DEC-17 | — | Member P2 numeric fixtures and implementation verified | AP-3, AP-5 | MS-8 | pass · 2026-12-23 · commit ac5b9107 on plan/ap-5, fresh disposable replay fitlog_ap5_replay (all 41 suites) and node:test (138 progression and e1RM tests); no release build or device: progression (84 vectors) and e1RM v2 fixtures agree in TypeScript and SQL, with refused, repeated and concurrent cases for accept, move and import · docs/evidence/AP-5/replay-verify.txt, docs/evidence/AP-5/dec17-fixtures.txt |
 
 ## Supplier deliverables (PRD §26.2)
 

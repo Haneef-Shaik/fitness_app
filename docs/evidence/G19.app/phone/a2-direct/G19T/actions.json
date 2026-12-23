@@ -1,0 +1,179 @@
+{
+  "actions": [],
+  "keyboard": [],
+  "coldStarts": [],
+  "screens": [],
+  "contrasts": [],
+  "steady": [],
+  "modules": [
+    {
+      "name": "g19-timing",
+      "kind": "cold-cards",
+      "link": "fitlog://gym/<gym>/card",
+      "network": "direct",
+      "references": [
+        "live"
+      ],
+      "failures": 0,
+      "tapFailures": 0,
+      "totalTime": {
+        "n": 30,
+        "min": 824,
+        "p50": 863,
+        "p95": 1128,
+        "max": 1141
+      },
+      "drawn": {
+        "n": 30,
+        "min": 3716,
+        "p50": 3910,
+        "p95": 4771,
+        "max": 5052
+      },
+      "tap": {
+        "n": 0,
+        "min": null,
+        "p50": null,
+        "p95": null,
+        "max": null
+      },
+      "phoneClock": {
+        "cached": {
+          "n": 30,
+          "min": 2711,
+          "p50": 2811,
+          "p95": 2871,
+          "max": 2871
+        },
+        "committed": {
+          "n": 30,
+          "min": 2711,
+          "p50": 2811,
+          "p95": 2871,
+          "max": 2871
+        }
+      },
+      "stages": {
+        "layout-module": {
+          "n": 30,
+          "min": 766,
+          "p50": 800,
+          "p95": 857,
+          "max": 885
+        },
+        "theme-hydrated": {
+          "n": 30,
+          "min": 850,
+          "p50": 892,
+          "p95": 938,
+          "max": 982
+        },
+        "fonts-ready": {
+          "n": 30,
+          "min": 1035,
+          "p50": 1094,
+          "p95": 1138,
+          "max": 1183
+        },
+        "splash-hide": {
+          "n": 30,
+          "min": 1035,
+          "p50": 1094,
+          "p95": 1138,
+          "max": 1183
+        },
+        "cold-start-online": {
+          "n": 30,
+          "min": 1235,
+          "p50": 1273,
+          "p95": 1352,
+          "max": 1365
+        },
+        "session-online": {
+          "n": 30,
+          "min": 1240,
+          "p50": 1280,
+          "p95": 1356,
+          "max": 1373
+        },
+        "gate-ready": {
+          "n": 30,
+          "min": 2126,
+          "p50": 2208,
+          "p95": 2264,
+          "max": 2283
+        },
+        "workspace-mount": {
+          "n": 30,
+          "min": 2133,
+          "p50": 2218,
+          "p95": 2268,
+          "max": 2286
+        },
+        "cache-open": {
+          "n": 30,
+          "min": 2242,
+          "p50": 2333,
+          "p95": 2389,
+          "max": 2408
+        },
+        "store-open": {
+          "n": 30,
+          "min": 2555,
+          "p50": 2649,
+          "p95": 2712,
+          "max": 2725
+        },
+        "gyms-ready": {
+          "n": 30,
+          "min": 2616,
+          "p50": 2717,
+          "p95": 2783,
+          "max": 2786
+        },
+        "navigator-mount": {
+          "n": 30,
+          "min": 2622,
+          "p50": 2723,
+          "p95": 2786,
+          "max": 2789
+        },
+        "gym-card-committed": {
+          "n": 30,
+          "min": 2711,
+          "p50": 2811,
+          "p95": 2871,
+          "max": 2871
+        },
+        "gym-card-cached": {
+          "n": 30,
+          "min": 2711,
+          "p50": 2811,
+          "p95": 2871,
+          "max": 2871
+        }
+      }
+    },
+    {
+      "name": "g19-timing",
+      "kind": "checkins",
+      "runs": 30,
+      "failures": 0,
+      "recovered": 9,
+      "durable": {
+        "n": 30,
+        "min": 36,
+        "p50": 53,
+        "p95": 103,
+        "max": 107
+      },
+      "drawn": {
+        "n": 30,
+        "min": 57,
+        "p50": 74,
+        "p95": 119,
+        "max": 127
+      }
+    }
+  ]
+}

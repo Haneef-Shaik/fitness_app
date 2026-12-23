@@ -1,0 +1,15 @@
+{
+  "apk": "/private/tmp/g19app-apk3/fitlog-journeys-arm64-v8a-trace-gympilot-probe.apk",
+  "bytes": 67921641,
+  "sha256": "a55b5f618a1601c3cb532c4b40479ed7fcb939d390884de356512e1a3f203701",
+  "commit": "305870791239490c45a678acde15dca71afc8335",
+  "dirty": false,
+  "abi": "arm64-v8a",
+  "applicationId": "com.fitlog.app.journeys",
+  "variant": "release",
+  "apiUrl": "http://127.0.0.1:65131",
+  "fontScale": null,
+  "startupTrace": true,
+  "gymPilot": true,
+  "checkinProbe": true
+}

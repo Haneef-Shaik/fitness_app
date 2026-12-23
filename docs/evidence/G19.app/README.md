@@ -1,5 +1,49 @@
 # G19.app evidence
 
+## Attempt 2 (23 Dec 2026): NF-04 re-measured. This section replaces attempt 1's NF-04 numbers and its account of their cause
+
+**Corrected cause.** Attempt 1 blamed the card's cold start on the gym access answer. That was wrong. The verifier's trace showed `store-open` to `gyms-ready` took 41 to 65 ms. The wait the card added was `GymProvider`'s `loadGym` (gyms and plans), which held "Loading your workspace" over every route under `/gym/<id>` for 1.5 to 1.9 s. The rest is the account gate and the profile read, both before the gym screens exist. Attempt 1's reference picture was also the server-refreshed card, not the kept one, its phone-clock sample (n=31) included the start that filled the reference, and its "close to 3.1 s" expectation is withdrawn.
+
+**Changed.** A linked member's card, check-in and permissions routes no longer wait for `loadGym`. The gym links of a live answer are kept in the member's encrypted store, so an offline cold start reaches the card.
+
+**Build.** Android release, arm64-v8a, `--gym-pilot --checkin-probe --startup-trace`, commit `30587079` (clean tree). Same phone, application id, replay (`fitlog_g19app_replay`, 651xx) and network profiles as attempt 1. Each run started with a host load average under 6.
+
+| What | Where |
+| ---- | ----- |
+| Offline cold start to the card, a check-in, delivery later (journey G19O, passed) | `phone/a2-offline/` |
+| 30 cold starts and 30 check-ins, reference profile, with every start's stages and log lines | `phone/a2-reference/` |
+| 30 cold starts and 30 check-ins, direct | `phone/a2-direct/` |
+| RED output and mutation checks of this attempt | `red-30-attempt2.txt`, `red-31-attempt2-linked.txt`, `red-32-attempt2-review.txt`, `mutation-checks.txt` |
+
+**Method.** `am start -W` opens the card by its link after a force-stop. Phone clock: the activity manager's launch line to `gym-card-cached` (the kept card committed with its Check in button). Host: a screenshot matching the reference in the header and the Check in band; the reference is the kept card (its read held by the proxy, so the "Showing what this phone saved" line is on it), with the server's card as a second reference. The direct run has no proxy to hold the read, so its host number is measured to the server's card and is an upper bound; its phone-clock number is the same measure as the reference run's. The starts that make the references are not counted.
+
+**Result: box 2 is still not met on the reference profile.** 30 starts each, 0 failures, every start drew the card.
+
+| profile | measure | p50 | p95 | max | attempt 1 p95 |
+| ------- | ------- | --- | --- | --- | ------------- |
+| reference | kept card committed, phone clock | 3715 ms | **3980 ms** | 4002 ms | 6134 ms |
+| reference | card on screen, host screenshot | 4573 ms | **4797 ms** | 4820 ms | 8067 ms |
+| direct | kept card committed, phone clock | 2811 ms | **2871 ms** | 2871 ms | 4004 ms |
+| direct | card on screen, host screenshot (to the server's card) | 3910 ms | **4771 ms** | 5052 ms | 5830 ms |
+
+All 30 reference frames matched the kept card. Budget: p95 under 3.5 s. Under it on the direct profile by the phone's clock only; over it on the reference profile by both measures.
+
+**What remains, from the committed traces** (milliseconds between marks of the same start):
+
+| step | reference p50 / p95 | direct p50 / p95 | owner |
+| ---- | ------------------- | ---------------- | ----- |
+| launch to session (process, bundle, fonts) | 1287 / 1395 | 1280 / 1356 | device start-up |
+| session to account gate ready (`OnboardingGate`, a server round trip) | **1483 / 1672** | 923 / 979 | auth, not this goal's lane |
+| gate to member cache open | 127 / 145 | 118 / 143 | data |
+| cache open to store open (`openMemberStore` reads the profile from the server first) | **640 / 746** | 317 / 335 | data, not this goal's lane |
+| store open to the card with Check in | 142 / 203 | 155 / 187 | this goal |
+
+The gym part is now about 0.15 s. The two server waits cost about 2.1 s at p50 on the reference profile. Taken out of each reference start, the card would be at p50 1568 ms, p95 1648 ms (arithmetic on the traces, not a measurement).
+
+**AC08 again on this build** (30 check-ins each, 0 failed): reference scan to durable p95 95 ms, to result on screen p95 115 ms; direct 103 ms and 119 ms.
+
+## Attempt 1 (21 Dec 2026)
+
 | What                                                                                                          | Where                                                                                           |
 | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | Failing runs captured before each implementation (RED)                                                        | `red-01-data-and-visits.txt`, `red-02-screens.txt`, `red-03-staff-visits.txt`                   |

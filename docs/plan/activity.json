@@ -3161,5 +3161,17 @@
     "by": "session:implementer",
     "at": "2026-12-23T03:13:13.110Z",
     "id": "a-1797995593110-347mm0"
+  },
+  {
+    "kind": "update",
+    "goal": "PL-6",
+    "from": "claimed",
+    "to": "in review",
+    "who": "implementer",
+    "ref": "plan/pl-6@0aaef907",
+    "note": "attempt 1 handed back, 2/2 boxes, ready for verification",
+    "by": "session:implementer",
+    "at": "2026-12-23T03:21:39.002Z",
+    "id": "a-1797996099002-tn5zme"
   }
 ]

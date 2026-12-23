@@ -1,0 +1,126 @@
+# Handoff — AP-8 · Home-screen widgets        attempt 1 · plan/ap-8-home-widgets · code at 5a47c20a
+
+**Outcome claimed.** Android home screen shows today's workout and protein, redraws after a committed set or meal and
+never presents an earlier day as today; the lock-screen choice and the widget's deep links work; the iOS widget is
+written and tested on the Mac but has never run.
+
+## Done when
+
+| Box | Met | Evidence |
+|-----|-----|----------|
+| Android widgets refresh after a committed set or meal and never show stale figures as live (device recording); the iOS widget proof is OW-17 | yes | [device.md](../../../evidence/AP-8/device.md): `set.webp` (1 set, then 2 sets), `meal.webp` (32 g, then 77 g), `midnight.png` (after the member's midnight: the old date and "As of", then "A new day" with no figure, app process started by Android). Tests: `upkeep.test.tsx`, `view.test.ts` "stale figures", `android-widgets.test.tsx` "shows no figure from the day before" and "drops yesterday's figures when Android redraws after midnight" |
+| The lock-screen privacy choice and the deep links work (tests) | yes | `view.test.ts` "lock screen privacy"; `android-widgets.test.tsx` "lock widget" and "draws the lock widget private by default, with the app closed too"; `settings-screen.test.tsx` (starts off, per account, saved, save failure); `links.test.ts` (signed in, offline, signed out then back); `ios.test.ts` "keeps the lock screen private until chosen". Taps also run on the phone (`taps.webp`) |
+
+All tests are under `apps/mobile/src/features/widgets/__tests__/`.
+
+**Read box 1 with this limit.** With the app closed, the day before stays on screen until Android's next half-hourly
+alarm. In the run that was about 8 minutes; the alarm's window allows up to about 52. It is dated "Wed 23 Dec, As of
+11:46 pm" throughout, which is why I count it as not shown "as live". An exact midnight redraw needs an alarm the
+widget library does not offer.
+
+## Acceptance evidence
+
+`status.mjs show AP-8` lists no ledger row. No row written.
+
+## Gates
+
+| Gate | Command | Result |
+|------|---------|--------|
+| Standard | `pnpm check` at `5a47c20a` | exit 0; 386 suites, 6861 tests; statements 91.4%, branches 87.57%, functions 86.59%, lines 92.85%; `plan.json and board.html match GOALS.md` |
+| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` at `5a47c20a` | exit 0, `Exported: .expo/export-native` |
+| Android release build | `node scripts/journeys/build-apk.mjs` at `c3ba4dce` | `BUILD SUCCESSFUL`; installed and driven on the phone |
+| iOS project | `expo prebuild --platform ios --no-install --clean` at `f98ae3ec` | `ExpoWidgetsTarget` with `FitLogWidget.swift` (small, medium, accessory rectangular), app group `group.com.fitlog.app`. Not compiled: no Xcode here |
+| Backend | not run | nothing under `supabase/`, `packages/domain/`, `scripts/backend/` or `src/data/` changed; no SQL, so no contract or migration |
+
+## Inherited and used
+
+| From | Claim | Held? |
+|------|-------|-------|
+| MS-3 | Done | yes (`status.mjs show AP-8`) |
+| QA-11 journeys harness | release APK under `com.fitlog.app.journeys`, fault proxy, seeding on a disposable replay | yes, run as `fitlog_ap8_replay` on ports 628xx; stopped afterwards |
+| Route gate (`shell/deep-link`) | tab routes allow offline and signed-out return | yes (`links.test.ts`) |
+
+## Mutation checks
+
+34 guards broken and caught; the table with each break and failing test is in
+[mutations.md](../../../evidence/AP-8/mutations.md) (33 rows), plus the lock row: restoring `space-between` in
+`LockWidget.tsx` failed `lets only the name give way to a long name, never the figure`.
+
+## Review findings left open
+
+`code-reviewer` (twice), `security-reviewer` and `tdd-guide` ran on Sonnet. Every critical and high finding is fixed.
+
+- low · `android/HomeWidget.tsx` `ringSize` · assumes the normal font size; at about 1.3x system text and a short
+  widget the lines under the ring can clip.
+- low · `WidgetUpkeep.tsx` · an identical update arriving while a failing write is pending is skipped until the next
+  change or app switch.
+- low · `android/HomeWidget.tsx` `ProteinPanel` · longer than 50 lines.
+- low · `features/auth/session-actions.ts` `forgetAccount` · does not clear the widget itself; it relies on
+  `SIGNED_OUT` and on the signed-out screens mounting.
+- low · `task-handler.ts` · draws the stored copy without asking who is signed in; an account disabled remotely while
+  the app is closed keeps today's figures until the app opens or the day ends.
+- low · `ios/timeline.ts` · WidgetKit keeps the timeline in app-group `UserDefaults`, not the keychain (needed for a
+  widget; noted in the code).
+- low · `react-native-android-widget` · exports an image provider with no permission; names are random 256-bit and it
+  lists nothing.
+- low · `publisher.ts` · on Android a failed native draw is swallowed by the library, so a clear cannot see it.
+- low · `use-widget-lock.ts` · the per-account yes/no preference stays after account deletion (no figure in it).
+- low · tests · write-then-notify is proven for sets in the store's tests, not for meals there (the widget side tests
+  both).
+
+## Left undone, and why
+
+- **iOS on a device:** OW-17. Check there that small and medium sizes redact in Today View and StandBy with the
+  choice off, and that the layout fits.
+- **Lock-screen widget on a device:** the phone is Android 14, which has none.
+- **Dark theme, Hindi, account deletion and account switching on the launcher:** tests only.
+- **Widget picker preview image:** none provided; the picker shows the app icon.
+- **Hindi copy:** unreviewed (OW-13).
+
+## Found for other goals
+
+- `apps/mobile/src/features/today/use-local-today.ts` throws on the eve of a day with no midnight (Cairo, 23 April 2026;
+  Santiago, 5 September 2026): `instantAtLocalTime(addDays(date, 1), zone, 0, 0)`. It is on `main` today through the
+  Today screen. `localDayRange(date, zone).end` handles it (as `ios/timeline.ts` now does).
+- The generated Android release manifest declares `SYSTEM_ALERT_WINDOW` (Expo's template, not added by this goal).
+  Worth a `blockedPermissions` entry in a release-hardening goal.
+
+## Requests for other lanes' files
+
+These edits are **in the diff**, because the box cannot work without them. Please judge them at integration.
+
+| File | Lane | Edit and why |
+|------|------|--------------|
+| `features/settings/SettingsScreen.tsx` | S5 | one row opening the widget settings (the privacy choice needs a way in) |
+| `features/settings/account-device.ts` and its test | S5 | account deletion clears the widget |
+| `lib/i18n/en.ts`, `hi.ts`, new `widget-copy.ts` | S4 | the new strings, spread in with one line each |
+| `app.config.ts`, `lib/__tests__/app-config.test.ts` | not listed in §5 | the two widget plugins |
+| `docs/architecture/004-minimum-os-and-native-versions.md` | not listed | regenerated version table (its test requires it) |
+| `apps/mobile/package.json`, `pnpm-lock.yaml` | shared | `react-native-android-widget`, `expo-widgets`, `@expo/ui` declared, `main` is now `index.js`, `expo-widgets` left out of Android autolinking |
+
+Inside S3: `app/_layout.tsx`, `shell/routes.ts`, `features/auth/AuthFlow.tsx`, the new `features/widgets/`,
+`app/widgets.tsx` and `index.js`.
+
+## Decisions forced (for the tracker decision log)
+
+1. Widgets come from two MIT libraries: `react-native-android-widget` 0.26.1 (Android) and `expo-widgets` 57 (iOS).
+   No openGym code.
+2. Android has two widgets: the home one is declared `not_keyguard`; a separate "lock screen" one follows the member's
+   choice, per account, hidden by default. On iOS the accessory size follows the choice and the home sizes are marked
+   for redaction while it is off.
+3. The widget is drawn from a one-day summary in the keystore-backed store, not from the encrypted member store, which
+   cannot be opened with the app closed.
+4. The app entry is `apps/mobile/index.js`, so Android can redraw a widget with no screen mounted.
+5. Freshness: every figure carries its date and time; once the member's date moves on, no figure is drawn. Android
+   redraws on its half-hourly alarm; no exact-alarm permission was added.
+6. A partial protein total is drawn as a floor ("≥42 g") with no ring.
+
+## Traps hit
+
+- `adb shell screenrecord` segfaults on the OnePlus CPH2381; recordings are `screencap` loops.
+- The widget library turns `flex` into an Android weight over the space left after content, and `space-between` into
+  one more weighted child. Give panels explicit widths.
+- `expo prebuild` rewrites `apps/mobile/package.json`; restore it.
+- Under coverage, a serialized `'widget'` function carries `cov_*` counters; the iOS layout test stubs them.
+- Jest resolves `platform.ts` imports to `platform.ios.ts`; test the Android file by name.
+- With a hoisted linker, config plugin font paths are `../../node_modules/...`.

@@ -3233,5 +3233,17 @@
     "by": "session:implementer",
     "at": "2026-12-23T04:06:00.646Z",
     "id": "a-1797998760646-k1ucz7"
+  },
+  {
+    "kind": "update",
+    "goal": "G19.app",
+    "from": "claimed",
+    "to": "in review",
+    "who": "implementer",
+    "ref": "plan/g19-app-visits@d60376b2",
+    "note": "attempt 2 handed back; cold-start box moved to G19.cold (OD23-G19CS), boxes left 2/2",
+    "by": "session:implementer",
+    "at": "2026-12-23T04:26:19.845Z",
+    "id": "a-1797999979845-tq8qrk"
   }
 ]

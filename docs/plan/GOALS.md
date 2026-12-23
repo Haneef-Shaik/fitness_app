@@ -1820,10 +1820,26 @@ freshness, with truthful pending, unverified and Needs attention states.
 
 **PRD.** §§15.1, 20.1.1; AC08, AC13, AC37; NF-03, NF-04. Screens N-02, N-03, O-12, O-13.
 
+The cold-start budget moved to G19.cold on 23 Dec 2026 (OD23-G19CS): what is left of it is outside this goal's lane.
+
 **Done when.**
 - [ ] AC08: scan to durable result p95 is under 3 s on the reference device with the fixed 3G profile (`docs/evidence/G19.app/`)
-- [ ] Gym cold start to a cached, actionable gym card has p95 under 3.5 s over at least 30 cold starts
 - [ ] A stale cache cannot grant staff writes, and the original time and eligibility reasons can be inspected (tests)
+
+### G19.cold · Gym card opens within the cold-start budget *(new 23 Dec)*
+- **Lane:** S1 Platform · **Size:** M · **Milestone:** M6 · **Label:** gym cold start
+- **Needs:** G19.app
+
+**Outcome.** A linked member's cached gym card is actionable quickly even on a slow network. Split
+from G19.app on 23 Dec 2026 with the budget unchanged: after G19.app's work, the reference profile
+reads 3.98 s (direct 2.87 s), and what remains is the account gate and the profile read at store open,
+both before the gym code runs. Opening from the phone's copy needs a security decision.
+
+**PRD.** §§20.1.1, 23.1; NF-03.
+
+**Done when.**
+- [ ] Gym cold start to a cached, actionable gym card has p95 under 3.5 s over at least 30 cold starts on the reference device with the fixed 3G profile, on the phone's own clock (`docs/evidence/G19.cold/`)
+- [ ] Whatever opens from the phone's copy never shows another account's data, is dropped on sign-out, erasure or an auth refusal, and never opens a staff write (tests, security review)
 
 ### G20.api · Attendance-based retention and renewal dispatch
 - **Lane:** S2 Backend · **Size:** M · **Milestone:** M6 · **Label:** retention API
@@ -1912,7 +1928,7 @@ friends.
 
 ### G23 · India five-gym pilot release
 - **Lane:** S7 Quality · **Size:** L · **Milestone:** M6 · **Label:** pilot release
-- **Needs:** G17.app, G17.app.timed, G17.owner, SC-5.staff, G18.app, G18.join, G19.app, G20.app, G21.app, G22.app, OW-6, OW-10, OW-11, MS-5
+- **Needs:** G17.app, G17.app.timed, G17.owner, SC-5.staff, G18.app, G18.join, G19.app, G19.cold, G20.app, G21.app, G22.app, OW-6, OW-10, OW-11, MS-5
 
 **Outcome.** The gym MVP (owner, manager, front desk and member gym) runs in five signed India gyms,
 with complete English and Hindi, clear operational permissions, and no trainer or private-health

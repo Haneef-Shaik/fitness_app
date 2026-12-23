@@ -1478,6 +1478,18 @@
       "doc": "docs/plan/GOALS.md#g19app--check-in-visits-and-offline-operational-review"
     },
     {
+      "id": "G19.cold",
+      "title": "Gym card opens within the cold-start budget *(new 23 Dec)*",
+      "owner": "S1 Platform",
+      "needs": [
+        "G19.app"
+      ],
+      "size": "M",
+      "track": "M6",
+      "label": "gym cold start",
+      "doc": "docs/plan/GOALS.md#g19cold--gym-card-opens-within-the-cold-start-budget-new-23-dec"
+    },
+    {
       "id": "G20.api",
       "title": "Attendance-based retention and renewal dispatch",
       "owner": "S2 Backend",
@@ -1565,6 +1577,7 @@
         "G18.app",
         "G18.join",
         "G19.app",
+        "G19.cold",
         "G20.app",
         "G21.app",
         "G22.app",

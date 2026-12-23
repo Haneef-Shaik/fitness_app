@@ -616,6 +616,22 @@
       "note": "claimed 23 Dec, attempt 1",
       "by": "session:implementer",
       "at": "2026-12-23T03:59:51.506Z"
+    },
+    "G22.app": {
+      "status": "claimed",
+      "who": "implementer",
+      "ref": "plan/g22-app",
+      "note": "claimed 23 Dec, attempt 1",
+      "by": "session:implementer",
+      "at": "2026-12-23T06:12:02.785Z"
+    },
+    "PL-11": {
+      "status": "claimed",
+      "who": "implementer",
+      "ref": "plan/pl-11",
+      "note": "claimed 23 Dec, attempt 1",
+      "by": "session:implementer",
+      "at": "2026-12-23T06:12:02.831Z"
     }
   }
 }

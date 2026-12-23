@@ -1,13 +1,19 @@
-# node scripts/backend/mutate-pl10.mjs <PL-10 replay>   (23 Dec 2026, disposable replay fitlog_pl10_replay, port 64801)
+PL-10 guard mutations, 24 Dec 2026, code at 40000622, on the replay with AI-3's migration.
+node scripts/backend/mutate-pl10.mjs <replay directory>
+
 BASELINE: green before any mutation
 CAUGHT a-fault-reaches-the-caller: raise warning 'analytics: % was not recorded (%)',p_event,sqlstate; -> raise;
     a broken event sink never loses the set, the meal or the sign-up
+CAUGHT a-confirmed-row-is-not-completed: if coalesce(new.email_confirmed_at,new.phone_confirmed_at) is not null then
+ -> if false then
+
+    signup: a row that arrives already confirmed is one of each
 CAUGHT the-pseudonym-is-the-account: insert into private.analytics_subjects(user_id) values(p_user) -> insert into private.analytics_subjects(user_id,subject_id) values(p_user,p_user)
     signup_started: a sign-up request is one event, before the address is confirmed
 CAUGHT deleting-accounts-still-record: or exists(select 1 from public.profiles p where p.id=p_user and p.status<>'active') -> (removed)
     erasure removes the pseudonym and its events, and nothing recreates them
-MISSED erased-and-system-actors-record: (a.kind<>'member' or a.erased_at is not null) -> false
-    erasure removes the pseudonym and its events, and nothing recreates them
+CAUGHT erased-and-system-actors-record: (a.kind<>'member' or a.erased_at is not null) -> false
+    no member, staff or anonymous caller can read events or use the server emitter
 CAUGHT no-future-clamp: least(coalesce(p_at,now()),now()) -> coalesce(p_at,now())
     a time ahead of the server clock is recorded as now
 CAUGHT no-gym-pseudonym: if p_gym is not null then -> if false then
@@ -30,18 +36,18 @@ CAUGHT meals-dated-at-sync: select consumed_at into at_time -> select null::time
     meal_confirmed: logging a meal is one event with its operation id
 CAUGHT an-import-counts-twice: if new.kind='import.commit' and exists( -> if false and exists(
     gym_import_completed: committing a register import is one event; a preview is none
+CAUGHT reconciled-visits-uncounted: drop trigger analytics_gym_command on public.gym_commands; create trigger analytics_gym_command after insert on public.gym_commands for each row when (new.kind in ('import.commit','invite.send','visit.record','visit.checkin','visit.import','payment.record','freeze.approve','freeze.reject')) execute function private.analytics_on_gym_command()
+    visit_saved: an owner accepting a queued visit is one event; a rejection saves none
+CAUGHT imported-visits-uncounted: drop trigger analytics_gym_command on public.gym_commands; create trigger analytics_gym_command after insert on public.gym_commands for each row when (new.kind in ('import.commit','invite.send','visit.record','visit.checkin','visit.reconcile','payment.record','freeze.approve','freeze.reject')) execute function private.analytics_on_gym_command()
+    visit_saved: a device file is one event per command; the same file again saves none
+CAUGHT a-visit-command-always-counts: if new.kind like 'visit.%' and not exists( -> if false and not exists(
+    visit_saved: a visit id sent again under a new command saves no visit and no event
+CAUGHT a-gym-command-fault-reaches-the-caller: exception when others then -> exception when no_data_found then
+    no analytics trigger can fail the write it watches, even on a row without the fields it reads
+CAUGHT a-member-command-fault-reaches-the-caller: exception when others then -> exception when no_data_found then
+    no analytics trigger can fail the write it watches, even on a row without the fields it reads
 CAUGHT a-free-text-column: alter table private.analytics_events add column note text
     the event table has no column a name, meal, weight, picture or health value could go in
 CAUGHT events-readable: grant select on private.analytics_events to authenticated
     no member, staff or anonymous caller can read events or use the server emitter
-16 of 17 mutations caught; after restoring, the suite FAILS: the event table has no column a name, meal, weight, picture or health value could go in
-
-# The one MISSED above was caught by the erasure check, not the check it named, and the last line reported leftover
-# sign-up fixtures. Both were fixed in the suite (the sign-up accounts are now removed; a support actor is asserted).
-# node scripts/backend/mutate-pl10.mjs <replay> erased-and-system-actors-record malformed-derived-id
-BASELINE: green before any mutation
-CAUGHT erased-and-system-actors-record: (a.kind<>'member' or a.erased_at is not null) -> false
-    no member, staff or anonymous caller can read events or use the server emitter
-CAUGHT malformed-derived-id: private.derived_uuid(subject::text||':'||p_event) -> md5(subject::text||':'||p_event)::uuid
-    the event table has no column a name, meal, weight, picture or health value could go in
-2 of 2 mutations caught; after restoring, the suite is green
+23 of 23 mutations caught; after restoring, the suite is green

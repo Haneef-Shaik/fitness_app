@@ -1,0 +1,27 @@
+PL-10 column guard (packages/domain/src/analytics.test.ts). Mutation: a later migration with
+  alter table only private.analytics_events add column weight numeric;
+node --test packages/domain/src/analytics.test.ts
+
+== before the fix, with the verifier's mutation in a later migration (the guard must fail and does not)
+# pass 8
+# fail 0
+
+== after the fix, mutation still in place (must fail)
+not ok 9 - no later migration gives an analytics table another column
+    20270199000000_zz_pl10_mutation.sql: a new column on an analytics table is a privacy change (docs/operations/EVENTS.md)
+# pass 8
+# fail 1
+
+== mutation removed (must pass)
+# pass 9
+# fail 0
+
+== second round: spellings a review found (must fail before the fix)
+not ok 8 - the column guard reads every spelling of an added column, and lets a constraint pass
+    select '/*'; alter table private.analytics_events add column a int; select '*/';
+# pass 8
+# fail 1
+
+== after the fix
+# pass 9
+# fail 0

@@ -1,8 +1,7 @@
-PL-10 analytics suite with AI-3's migration, 23 Dec 2026, code at 26735b8a, AI-3 from main at 78349e58.
+PL-10 analytics suite with AI-3's migration, 24 Dec 2026, code at 40000622, AI-3 from main.
 Replay: node scripts/backend/replay-pl10.mjs create <dir>; add main's 20270102090000_ai3_food_analysis.sql to
 <dir>/supabase/migrations (the file is not on plan/pl-10); start <dir>; node scripts/backend/verify-analytics.mjs <dir> http://127.0.0.1:64801
 
-== with AI-3 ==
 ok - signup_started: a sign-up request is one event, before the address is confirmed
 ok - signup_completed: confirming the address is one event; a later change adds none
 ok - onboarding_completed: finishing onboarding is one event, replayed or not
@@ -16,6 +15,7 @@ ok - analysis_ready: a finished analysis is one event; a cancelled one is none
 ok - analysis_failed: a failed analysis is one event with its operation id
 ok - analysis_confirmed: confirming proposals is one event and one meal_confirmed per operation
 ok - analysis_confirmed through AI-3 itself, where its migration is applied: two items, one event of each
+ok - analysis_failed through AI-3 itself, where its migration is applied: a refused call is one event
 ok - analytics_attach_ai attaches the trigger once the confirmations table exists
 ok - history_previous_opened: a phone records it once per operation id
 ok - paywall_opened: a phone records it (no paywall screen calls it yet)
@@ -37,16 +37,19 @@ ok - a broken event sink never loses the set, the meal or the sign-up
 ok - a refused command records nothing
 ok - erasure removes the pseudonym and its events, and nothing recreates them
 ok - the checked-in query reads the launch funnel from a test sink, with exact numbers
-analytics passed, 34 checks on http://127.0.0.1:64801
+ok - signup: a row that arrives already confirmed is one of each
+ok - signup: an account the admin route creates confirmed is one of each
+ok - visit_saved: an owner accepting a queued visit is one event; a rejection saves none
+ok - visit_saved: a device file is one event per command; the same file again saves none
+ok - visit_saved: a visit id sent again under a new command saves no visit and no event
+ok - payment_recorded: a payment step of a finance group is one event under the step id
+ok - gym_linked: a join request the owner confirms is one event of the member
+ok - no analytics trigger can fail the write it watches, even on a row without the fields it reads
+analytics passed, 43 checks on http://127.0.0.1:64801
 
-== with AI-3, after 'drop trigger analytics_ai_confirmed on private.ai_confirmations' (the check must fail) ==
-not ok - analysis_confirmed: confirming proposals is one event and one meal_confirmed per operation
-  AI-3 is here, so its confirmations must be measured
-not ok - analysis_confirmed through AI-3 itself, where its migration is applied: two items, one event of each
-  analysis_confirmed: 0 events
-2 of 34 analytics checks failed: analysis_confirmed: confirming proposals is one event and one meal_confirmed per operation; analysis_confirmed through AI-3 itself, where its migration is applied: two items, one event of each
+main's scripts/backend/verify-account.mjs on the same replay:
+account passed, 13 checks on http://127.0.0.1:64801
 
-== without AI-3 (this branch as it is; the AI-3 check returns early) ==
-analytics passed, 34 checks on http://127.0.0.1:64801
-
-private.personal_entity_gaps() with both migrations applied: 0 rows.
+With every migration on main at 79e1398f added (AI-3 and the three AP-5 files):
+analytics passed, 43 checks on http://127.0.0.1:64801
+private.personal_entity_gaps(): 0 rows.

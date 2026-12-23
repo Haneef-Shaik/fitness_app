@@ -1,0 +1,7 @@
+PL-10 attempt 2 checks against the attempt 1 migration (with AI-3 applied): the new ones must fail. 24 Dec 2026.
+
+not ok - visit_saved: an owner accepting a queued visit is one event; a rejection saves none
+not ok - visit_saved: a device file is one event per command; the same file again saves none
+not ok - visit_saved: a visit id sent again under a new command saves no visit and no event
+not ok - no analytics trigger can fail the write it watches, even on a row without the fields it reads
+4 of 42 analytics checks failed: visit_saved: an owner accepting a queued visit is one event; a rejection saves none; visit_saved: a device file is one event per command; the same file again saves none; visit_saved: a visit id sent again under a new command saves no visit and no event; no analytics trigger can fail the write it watches, even on a row without the fields it reads

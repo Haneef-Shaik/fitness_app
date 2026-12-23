@@ -68,6 +68,9 @@ What counts, and what does not:
 - `history_previous_opened` is the Previous screen. The previous values shown inside the logger and an exercise page, and the
   comparison of a finished workout with the one before it, are not openings of it.
 - `meal_confirmed` and `analysis_confirmed` are one per command, however many items it saves.
+- An imported history file (`import_history_v1`) records nothing. Workouts and meals brought over from another app were not
+  started, committed, finished or confirmed in FitLog; counting them would report activation and weekly logging that did not
+  happen.
 
 ## Rules
 

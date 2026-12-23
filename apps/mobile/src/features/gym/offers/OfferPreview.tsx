@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import type { PlanDay } from '@fitlog/domain';
+import { localDateAt, type PlanDay } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { acceptOffer, declineOffer } from '@/data/gym-offers-api';
 import { formatDate, t, tf } from '@/lib/i18n';
@@ -26,7 +26,7 @@ export function OfferPreview({
   readonly days: readonly PlanDay[];
   readonly reload: () => void;
 }) {
-  const { store } = useMember();
+  const { store, profile } = useMember();
   const inFlight = useRef(false);
   const [busy, setBusy] = useState(false);
   const [declining, setDeclining] = useState(false);
@@ -65,7 +65,7 @@ export function OfferPreview({
       </AppText>
       <AppText tone="muted">
         {tf('moMeta', {
-          date: formatDate(offer.sentAt.slice(0, 10)),
+          date: formatDate(localDateAt(new Date(offer.sentAt), profile.timezone)),
           version: offer.templateVersion,
           days: days.length,
         })}

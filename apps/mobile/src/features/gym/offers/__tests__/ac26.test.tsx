@@ -173,6 +173,13 @@ describe.each(AXES)('AC26 through the screens, %s %s', (scheme, locale) => {
 });
 
 describe('a state that changed while the member was looking', () => {
+  it('dates the offer and the copy in the member\u2019s own time zone, not UTC', async () => {
+    seed();
+    fake.state.offers[0]!.sentAt = '2026-12-20T20:00:00+00:00';
+    await open();
+    expect(shows(tf('moMeta', { date: formatDate('2026-12-21'), version: 1, days: 1 }))).toBe(true);
+  });
+
   it('a withdrawal that won the race shows the withdrawn screen, not an error', async () => {
     seed();
     await open();

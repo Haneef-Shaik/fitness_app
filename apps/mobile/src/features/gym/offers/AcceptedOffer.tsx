@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
+import { localDateAt } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { listProgrammeSources } from '@/data/gym-offers-api';
 import { formatDate, t, tf } from '@/lib/i18n';
@@ -9,6 +10,7 @@ import type { MemberOffer } from './MemberOfferScreen';
 
 /** N-06a: the member owns a copy. Making it the weekly programme is their own, separate press. */
 export function AcceptedOffer({ offer }: { readonly offer: MemberOffer }) {
+  const { profile } = useMember();
   const { state, reload } = useLoad(listProgrammeSources, [offer.id]);
   return (
     <>
@@ -20,7 +22,9 @@ export function AcceptedOffer({ offer }: { readonly offer: MemberOffer }) {
           template: offer.templateName,
           gym: offer.gymName,
           version: offer.templateVersion,
-          date: formatDate((offer.decidedAt ?? offer.sentAt).slice(0, 10)),
+          date: formatDate(
+            localDateAt(new Date(offer.decidedAt ?? offer.sentAt), profile.timezone),
+          ),
         })}
       </AppText>
       <Card tone="accent">

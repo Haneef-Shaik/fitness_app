@@ -6,7 +6,7 @@ import type { z } from 'zod';
 import { listTemplates } from '@/data/gym-offers-api';
 import { t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Banner, Card, Chip, StatePanel } from '@/ui';
+import { AppButton, AppText, Banner, Card, StatePanel } from '@/ui';
 import { useGym } from '../GymProvider';
 import { LoadGate, useLoad } from '../screens/use-load';
 import { ArchiveSheet } from './ArchiveSheet';
@@ -92,37 +92,37 @@ function TemplateList({
               })
             }
           />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-            {active.length > 1 && (
-              <>
-                <Chip
-                  label={tf('gpMoveUpNamed', { name: template.name })}
-                  disabled={index === 0 || command.busy}
-                  onPress={() => {
-                    void run({
-                      kind: 'template.move',
-                      payload: { templateId: template.id, position: template.position - 1 },
-                    });
-                  }}
-                />
-                <Chip
-                  label={tf('gpMoveDownNamed', { name: template.name })}
-                  disabled={index === active.length - 1 || command.busy}
-                  onPress={() => {
-                    void run({
-                      kind: 'template.move',
-                      payload: { templateId: template.id, position: template.position + 1 },
-                    });
-                  }}
-                />
-              </>
-            )}
-            <Chip
-              label={tf('gpArchiveNamed', { name: template.name })}
-              tone="neutral"
-              onPress={() => setArchiving(template)}
-            />
-          </View>
+          {active.length > 1 && (
+            <>
+              <AppButton
+                label={tf('gpMoveUpNamed', { name: template.name })}
+                variant="secondary"
+                disabled={index === 0 || command.busy}
+                onPress={() => {
+                  void run({
+                    kind: 'template.move',
+                    payload: { templateId: template.id, position: template.position - 1 },
+                  });
+                }}
+              />
+              <AppButton
+                label={tf('gpMoveDownNamed', { name: template.name })}
+                variant="secondary"
+                disabled={index === active.length - 1 || command.busy}
+                onPress={() => {
+                  void run({
+                    kind: 'template.move',
+                    payload: { templateId: template.id, position: template.position + 1 },
+                  });
+                }}
+              />
+            </>
+          )}
+          <AppButton
+            label={tf('gpArchiveNamed', { name: template.name })}
+            variant="secondary"
+            onPress={() => setArchiving(template)}
+          />
         </Card>
       ))}
       {archived.map((template) => (

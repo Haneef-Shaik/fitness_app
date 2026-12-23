@@ -1,0 +1,87 @@
+Database suites with migration 20270102090000 on disposable replays, 23 December 2026 (never the shared stack).
+
+# One fresh fitlog_ai3_replay, every scripts/backend/verify-*.mjs except verify.mjs (bound to the shared stack) and verify-contracts.mjs
+PASS scripts/backend/verify-ai-jobs.mjs
+PASS scripts/backend/verify-ai-jobs-replay.mjs
+PASS scripts/backend/verify-ai.mjs
+PASS scripts/backend/verify-ai-function.mjs
+PASS scripts/backend/verify-ac16.mjs
+FAIL scripts/backend/verify-account.mjs
+FAIL scripts/backend/verify-ai-replay.mjs
+PASS scripts/backend/verify-auth-email.mjs
+FAIL scripts/backend/verify-body-fixtures.mjs
+PASS scripts/backend/verify-body.mjs
+FAIL scripts/backend/verify-catalogue-guards.mjs
+FAIL scripts/backend/verify-catalogue.mjs
+PASS scripts/backend/verify-diary.mjs
+PASS scripts/backend/verify-erasure-status.mjs
+PASS scripts/backend/verify-erasure.mjs
+FAIL scripts/backend/verify-fixtures.mjs
+PASS scripts/backend/verify-food-guards.mjs
+PASS scripts/backend/verify-food.mjs
+PASS scripts/backend/verify-freeze-projection.mjs
+PASS scripts/backend/verify-freezes.mjs
+PASS scripts/backend/verify-gym-challenge-privacy.mjs
+PASS scripts/backend/verify-gym-challenges.mjs
+PASS scripts/backend/verify-gym-finance.mjs
+PASS scripts/backend/verify-gym-import.mjs
+PASS scripts/backend/verify-gym-jobs.mjs
+PASS scripts/backend/verify-gym-join.mjs
+PASS scripts/backend/verify-gym-lifecycle.mjs
+PASS scripts/backend/verify-gym-link.mjs
+PASS scripts/backend/verify-gym-messages.mjs
+PASS scripts/backend/verify-gym-offer-privacy.mjs
+PASS scripts/backend/verify-gym-offers.mjs
+PASS scripts/backend/verify-gym-owner.mjs
+PASS scripts/backend/verify-gym-referrals.mjs
+PASS scripts/backend/verify-gym-register.mjs
+PASS scripts/backend/verify-gym-renewals.mjs
+PASS scripts/backend/verify-gym-retention-privacy.mjs
+PASS scripts/backend/verify-gym-retention.mjs
+PASS scripts/backend/verify-gym-roles.mjs
+PASS scripts/backend/verify-gym-streaks.mjs
+PASS scripts/backend/verify-gym-tenancy.mjs
+PASS scripts/backend/verify-gym-visit-eligibility.mjs
+PASS scripts/backend/verify-gym-visit-history.mjs
+PASS scripts/backend/verify-gym-visits.mjs
+PASS scripts/backend/verify-gym.mjs
+PASS scripts/backend/verify-history.mjs
+PASS scripts/backend/verify-identity-guards.mjs
+FAIL scripts/backend/verify-identity-providers.mjs
+PASS scripts/backend/verify-identity.mjs
+PASS scripts/backend/verify-inbox.mjs
+PASS scripts/backend/verify-logging.mjs
+PASS scripts/backend/verify-manage.mjs
+PASS scripts/backend/verify-onboarding.mjs
+PASS scripts/backend/verify-photos.mjs
+PASS scripts/backend/verify-plans-guards.mjs
+PASS scripts/backend/verify-plans.mjs
+PASS scripts/backend/verify-push.mjs
+PASS scripts/backend/verify-relink.mjs
+PASS scripts/backend/verify-schedule.mjs
+PASS scripts/backend/verify-set-merge.mjs
+PASS scripts/backend/verify-signin.mjs
+PASS scripts/backend/verify-snapshots.mjs
+PASS scripts/backend/verify-timezone.mjs
+FAIL scripts/backend/verify-worker-crash.mjs
+DONE 63 suites; failed: scripts/backend/verify-account.mjs, scripts/backend/verify-ai-replay.mjs, scripts/backend/verify-body-fixtures.mjs, scripts/backend/verify-catalogue-guards.mjs, scripts/backend/verify-catalogue.mjs, scripts/backend/verify-fixtures.mjs, scripts/backend/verify-identity-providers.mjs, scripts/backend/verify-worker-crash.mjs
+
+# The failures that concern this diff, run again. fixtures and body-fixtures had been given the wrong arguments; they run below as library calls.
+# Fresh replay, in replay-account order (verify-account before this goal seeded its AI records):
+FAIL scripts/backend/verify-account.mjs
+PASS scripts/backend/verify-erasure.mjs
+PASS scripts/backend/verify-inbox.mjs
+PASS scripts/backend/verify-timezone.mjs
+PASS scripts/backend/verify-worker-crash.mjs
+training.v1 SQL check passed for packages/domain/fixtures/ac03-training.v1.json (sha256 9a
+body-goals.v1 SQL check passed for packages/domain/fixtures/body-goals.v1.json (sha256 884
+# verify-account after this goal seeded its AI records:
+account passed, 13 checks on http://127.0.0.1:64101
+PASS scripts/backend/verify-account.mjs
+DONE 1 suites; failed: none
+
+# node scripts/backend/replay-ai1.mjs verify
+ai passed, 11 checks on http://127.0.0.1:65301
+ai-replay passed, 3 checks on http://127.0.0.1:65301
+ai-function passed, 3 checks on http://127.0.0.1:65301
+AI-1 replay: all 3 suites, the SQL lint and the contract check passed on a fresh fitlog_ai1_replay (http://127.0.0.1:65301); the replay was stopped

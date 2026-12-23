@@ -1,0 +1,24 @@
+node scripts/backend/mutate-ai3.mjs <disposable AI-3 replay>, 23 December 2026, after the review and database fixes.
+Output lines as printed, gathered from the run.
+
+baseline green: unit
+baseline green: scripts/backend/verify-ai-jobs.mjs
+baseline green: scripts/backend/verify-ai-jobs-replay.mjs
+CAUGHT  member-input-reaches-any-provider: not ok - member input never reaches a real provider until DEC-08 is approved
+CAUGHT  a-large-picture-is-sent: not ok - a photo is sent only when it reads as its type and is at most 2048 px
+CAUGHT  anyone-is-entitled: not ok - food AI needs a listed account and AI permission, and a refusal writes and spends nothing
+CAUGHT  permission-is-assumed: not ok - food AI needs a listed account and AI permission, and a refusal writes and spends nothing
+CAUGHT  a-candidate-is-logged-twice: not ok - AC28: confirmations sent at once create each item exactly once, and a part can be confirmed later
+CAUGHT  anyone-reads-an-analysis: not ok - another member and a signed-out caller reach nothing, and the worker RPCs are the service role alone
+CAUGHT  no-open-job-limit: not ok - at most two analyses run at once, and a replayed submit answers with the first
+CAUGHT  an-unconfigured-ledger-accepts: not ok - a ledger that cannot reserve refuses the request with nothing written
+CAUGHT  the-cap-is-not-named: not ok - AC28: a hit cap, or a cap of zero, refuses the request with nothing written
+CAUGHT  a-withdrawn-member-is-dispatched: not ok - cancel and withdrawal before dispatch forbid the call; after dispatch the result stays private
+CAUGHT  a-lost-call-is-sent-again: not ok - a job ends within five minutes without a worker, and a lost call is never sent again
+CAUGHT  a-stalled-worker-requeues-a-live-call: not ok - a claimed job that was never dispatched is handed out again after its lease
+CAUGHT  temporary-photos-stay: not ok - temporary photos are removed: unsaved ones after 30 days, and a deleted analysis at once
+CAUGHT  the-generic-claim-takes-ai-jobs: not ok - the 30-second tick ends an overdue job with no caller, and the generic job claim never takes an AI job
+CAUGHT  any-member-uploads-a-food-photo: not ok - food AI needs a listed account and AI permission, and a refusal writes and spends nothing
+CAUGHT  the-raw-answer-can-be-edited: not ok - stored proposals and raw output refuse updates and truncation, and the money held cannot be undercut
+CAUGHT  a-member-may-finish-a-job: not ok - another member and a signed-out caller reach nothing, and the worker RPCs are the service role alone
+17 of 17 mutations caught; database guards restored

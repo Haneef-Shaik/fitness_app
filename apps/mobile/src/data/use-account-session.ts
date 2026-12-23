@@ -19,8 +19,8 @@ import { startColdStart, takeColdStart, warmOnline } from './cold-start-session'
 import { discardProfile } from './profile-prefetch';
 import { recheckAdmission } from './recheck-admission';
 import { createRenewal, type Renewal } from './renewal';
-import { noteHolder, noteOwed, owedAccounts, settleOwed } from './copy-owner';
-import { clearSyncedCopies } from './sign-out-copies';
+import { lastHolder, noteHolder, noteOwed, owedAccounts, settleOwed } from './copy-owner';
+import { clearGymCopies, clearSyncedCopies } from './sign-out-copies';
 import { outcomeOf } from './session-outcome';
 
 export type AccountSession =
@@ -78,6 +78,8 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
   const clearFor = useCallback((ids: readonly string[]) => {
     if (ids.length) setOwed(ids);
   }, []);
+  /** The account whose session ended, however it did: its gym copies go (PRD 20.1.1). A new list each time, to run again. */
+  const [ended, setEnded] = useState<readonly string[]>([]);
   /** Records who is signed in; whoever was here before, however that session ended, is cleared. */
   const holds = useCallback((userId: string) => void noteHolder(userId).then(clearFor), [clearFor]);
 
@@ -88,6 +90,8 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
     // One refusal is handled once, whichever of the sign-out event and the renewal reports it first; a new sign-in re-arms it.
     let handled = false;
     const signedOut = () => {
+      const gone = known.current;
+      if (gone) setEnded([gone]);
       known.current = null;
       discardShellAccess();
       discardProfile();
@@ -161,6 +165,8 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
             break;
           case 'signed_out':
             setState({ phase: 'signed_out' });
+            // Nobody is signed in: an end this app never saw, or a clearing that failed, is made good here.
+            void lastHolder().then((holder) => holder && setEnded([holder]));
             break;
           case 'refused':
             known.current = result.userId;
@@ -215,6 +221,12 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
         .then(() => settleOwed(userId))
         .catch(() => undefined);
   }, [owed]);
+
+  // A failure is soft: the next start with nobody signed in runs it again.
+  useEffect(() => {
+    for (const userId of ended)
+      void clearGymCopies(userId, () => known.current === userId).catch(() => undefined);
+  }, [ended]);
 
   // The cache of a refused account goes once the screen that held it has closed its store (forgetAccount waits for that).
   const refusedUser = state.phase === 'refused' ? state.userId : null;

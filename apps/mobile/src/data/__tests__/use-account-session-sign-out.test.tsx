@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { Session } from '@supabase/supabase-js';
 import { useAccountSession } from '../use-account-session';
-import { clearSyncedCopies } from '../sign-out-copies';
+import { clearGymCopies, clearSyncedCopies } from '../sign-out-copies';
 
 // AP-6: a sign-out the member asked for, or another account taking the session, clears the first account's downloaded records.
 
@@ -12,7 +12,10 @@ const mockDetail = jest.fn();
 const mockResolve = jest.fn();
 let mockAuthHandler: ((event: string, session: Session | null) => void) | null = null;
 
-jest.mock('../sign-out-copies', () => ({ clearSyncedCopies: jest.fn(async () => {}) }));
+jest.mock('../sign-out-copies', () => ({
+  clearGymCopies: jest.fn(async () => {}),
+  clearSyncedCopies: jest.fn(async () => {}),
+}));
 const mockValues = new Map<string, string>();
 jest.mock('@/features/auth/device-store', () => ({
   deviceStore: {
@@ -54,11 +57,13 @@ jest.mock('../cold-start', () => ({
 
 const sessionOf = (id: string) => ({ user: { id } }) as unknown as Session;
 const clear = jest.mocked(clearSyncedCopies);
+const clearGym = jest.mocked(clearGymCopies);
 // Stable: a new function on each render would restart the hook's effect.
 const onRecovery = jest.fn();
 
 beforeEach(() => {
   clear.mockClear();
+  clearGym.mockClear();
   mockDeliberate.mockReturnValue(true);
   mockDetail.mockReturnValue({ refused: false, erased: false });
   mockResolve.mockReset();
@@ -176,5 +181,46 @@ describe('clearing on the way out', () => {
     });
     await emit('TOKEN_REFRESHED', sessionOf(USER));
     expect(view.result.current.state.phase).toBe('offline');
+  });
+});
+
+// PRD 20.1.1 "logout": however the session ended, other people's records go. The member's own stay (MB-1.offline).
+describe('the gym copies when a session ends on its own', () => {
+  beforeEach(() => mockDeliberate.mockReturnValue(false));
+
+  it('a session that only ended drops the gym copies of that account', async () => {
+    await signedIn();
+    await emit('SIGNED_IN', sessionOf(USER));
+    await emit('SIGNED_OUT', null);
+    await waitFor(() => expect(clearGym).toHaveBeenCalledTimes(1));
+    expect(clearGym.mock.calls[0]![0]).toBe(USER);
+    expect(clear).not.toHaveBeenCalled();
+  });
+
+  it('a renewal of an offline start that finds the sign-in gone drops them too', async () => {
+    let settle: (answer: unknown) => void = () => {};
+    const view = await signedIn({
+      kind: 'offline',
+      userId: USER,
+      settled: new Promise((resolve) => (settle = resolve)),
+    });
+    await act(async () => settle({ kind: 'signed_out' }));
+    await waitFor(() => expect(view.result.current.state.phase).toBe('signed_out'));
+    await waitFor(() => expect(clearGym).toHaveBeenCalledTimes(1));
+    expect(clearGym.mock.calls[0]![0]).toBe(USER);
+  });
+
+  it('a start that finds nobody signed in drops those of whoever was last here, so a failed or killed try is repeated', async () => {
+    mockValues.set('fitlog.offline-copies', JSON.stringify({ holder: USER, owed: [] }));
+    await signedIn({ kind: 'signed_out' });
+    await waitFor(() => expect(clearGym).toHaveBeenCalledTimes(1));
+    expect(clearGym.mock.calls[0]![0]).toBe(USER);
+    expect(clearGym.mock.calls[0]![1]!()).toBe(false);
+  });
+
+  it('a phone nobody has signed in on clears nothing', async () => {
+    await signedIn({ kind: 'signed_out' });
+    await act(async () => {});
+    expect(clearGym).not.toHaveBeenCalled();
   });
 });

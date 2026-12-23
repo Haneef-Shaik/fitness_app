@@ -1,7 +1,7 @@
 import type { Operation } from '@fitlog/domain';
 import { emptyMemberData, type LocalCache, type MemberData } from '../types';
 import type { Persisted } from '../cache-rows';
-import { clearSyncedCopies, keptAfterSignOut } from '../sign-out-copies';
+import { clearGymCopies, clearSyncedCopies, keptAfterSignOut } from '../sign-out-copies';
 import { afterRewrites, rewriteInTurn, trackClose } from '../store-closing';
 import { openCache } from '../cache';
 
@@ -197,5 +197,44 @@ describe('clearing the file on the phone', () => {
     closed();
     await done;
     expect(cache.write).toHaveBeenCalled();
+  });
+});
+
+// PRD 20.1.1 purges a downloaded roster at any logout; MB-1.offline keeps the member's own records when a session only ends.
+describe('a session that ended without the member asking', () => {
+  const roster = 'gym-roster:v1:g1';
+  const member = 'gym:g1:member:m1';
+
+  function fileWith(content: Persisted | null) {
+    const writes: Persisted[] = [];
+    jest.mocked(openCache).mockResolvedValue({
+      read: async () => content,
+      write: async (...[data, operations, drafts]: Parameters<LocalCache['write']>) =>
+        void writes.push({ data, operations, drafts }),
+      close: async () => {},
+    } as unknown as LocalCache);
+    return writes;
+  }
+
+  it('drops the other people the phone holds (roster, member form) and nothing of the member', async () => {
+    const own = saved({
+      operations: [op('sessions-1', 'pending')],
+      drafts: { [roster]: { rows: [] }, [member]: { phone: '1' }, __lastLoadedAt: 'then' },
+    });
+    const writes = fileWith(own);
+    await clearGymCopies(USER);
+    expect(writes).toEqual([{ ...own, drafts: { __lastLoadedAt: 'then' } }]);
+  });
+
+  it('leaves the account alone when it has signed in again meanwhile', async () => {
+    const writes = fileWith(saved({ drafts: { [roster]: { rows: [] } } }));
+    await clearGymCopies(USER, () => true);
+    expect(writes).toEqual([]);
+  });
+
+  it('writes nothing when the phone holds nothing for the account', async () => {
+    const writes = fileWith(null);
+    await clearGymCopies(USER);
+    expect(writes).toEqual([]);
   });
 });

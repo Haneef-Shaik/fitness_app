@@ -127,3 +127,22 @@ CAUGHT: the member phone is not listed as from the record (apps/mobile/src/featu
 
 Every mutation listed above was caught. (One first-pass pattern matched twice and was not applied; it is the
 'member phone' entry, run again with an exact pattern.)
+
+Added with the session-end and refused-payment changes:
+CAUGHT: a session that ended keeps the gym copies (apps/mobile/src/data/sign-out-copies.ts)
+    failed: a session that ended without the member asking › drops the other people the phone holds (roster, member form) and nothing of the member
+
+CAUGHT: a session end does not clear gym copies (apps/mobile/src/data/use-account-session.ts)
+    failed: the gym copies when a session ends on its own › a session that only ended drops the gym copies of that account
+    failed: the gym copies when a session ends on its own › a renewal of an offline start that finds the sign-in gone drops them too
+
+CAUGHT: a signed-out start does not clear gym copies (apps/mobile/src/data/use-account-session.ts)
+    failed: the gym copies when a session ends on its own › a start that finds nobody signed in drops those of whoever was last here, so a failed or killed try is repeated
+
+CAUGHT: a refused payment keeps the roster (apps/mobile/src/data/gym-outbox.ts)
+    failed: a payment refused with PT404 purges the downloaded roster and stays for a person to review
+    failed: a payment refused with 42501 purges the downloaded roster and stays for a person to review
+
+CAUGHT: any refused payment purges the roster (apps/mobile/src/data/gym-outbox.ts)
+    failed: a payment refused for what it says (PT422) keeps the roster
+

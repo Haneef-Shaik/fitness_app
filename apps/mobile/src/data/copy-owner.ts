@@ -65,3 +65,7 @@ export async function settleOwed(userId: string): Promise<void> {
 
 export const owedAccounts = async (): Promise<readonly string[]> =>
   queue.then(async () => (await read()).owed);
+
+/** The account last signed in on this phone, however its session ended. */
+export const lastHolder = async (): Promise<string | null> =>
+  queue.then(async () => (await read()).holder);

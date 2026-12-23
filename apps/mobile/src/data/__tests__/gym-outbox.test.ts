@@ -157,3 +157,30 @@ test('a confirmed payment keeps the amount and receipt, never the payment refere
   });
   expect(JSON.stringify(gymOperations(store))).not.toContain('SENTINEL');
 });
+
+// AP-6, PRD 20.1.1 "detected revocation": only a visit mark is told `role_revoked`; a payment of a revoked staff member is
+// refused with the codes a register read treats the same way.
+const rosterKey = `gym-roster:v1:${gym}`;
+const refusedWith = (code: string) => Object.assign(new Error('Refused'), { code });
+
+test.each(['PT404', '42501'])(
+  'a payment refused with %s purges the downloaded roster and stays for a person to review',
+  async (code) => {
+    const { store } = fixture();
+    await store.saveDraft(rosterKey, { rows: [] });
+    jest.mocked(gymCommand).mockRejectedValue(refusedWith(code));
+    await queueGymCommand(store, gym, 'payment.record', { amountPaise: 10000 }, mutation);
+    await syncGymOutbox(store);
+    expect(store.getSnapshot().drafts[rosterKey]).toBeFalsy();
+    expect(gymOperations(store)[0]).toMatchObject({ status: 'rejected' });
+  },
+);
+
+test('a payment refused for what it says (PT422) keeps the roster', async () => {
+  const { store } = fixture();
+  await store.saveDraft(rosterKey, { rows: [] });
+  jest.mocked(gymCommand).mockRejectedValue(refusedWith('PT422'));
+  await queueGymCommand(store, gym, 'payment.record', { amountPaise: 10000 }, mutation);
+  await syncGymOutbox(store);
+  expect(store.getSnapshot().drafts[rosterKey]).toEqual({ rows: [] });
+});

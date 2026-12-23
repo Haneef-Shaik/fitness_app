@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import * as Crypto from 'expo-crypto';
-import { assertRosterFresh, purgeRoster } from '@/features/gym/roster/roster-store';
+import { assertRosterFresh, isRoleGone, purgeRoster } from '@/features/gym/roster/roster-store';
 import { gymCommand } from './gym-api';
 import type { MemberStore } from './member-store';
 
@@ -186,7 +186,11 @@ export function syncGymOutbox(store: MemberStore): Promise<void> {
         const reason =
           status === 'rejected' && operation.kind === 'visit.record' ? reasonOf(e) : undefined;
         // The role is gone: what this phone holds of that gym's register is no longer its to keep (PRD 20.1.1).
-        if (reason === 'role_revoked') await purgeRoster(store, operation.gymId);
+        // A payment is refused with no reason (only visit marks are told one), so the codes a register read takes as a lost role
+        // purge it here too. A needless purge costs one download; a missed one leaves other people's records.
+        const gone =
+          operation.kind === 'payment.record' && isRoleGone((e as { code?: unknown }).code);
+        if (reason === 'role_revoked' || gone) await purgeRoster(store, operation.gymId);
         patch = {
           status,
           error: (e as { message?: string }).message ?? 'Could not save',

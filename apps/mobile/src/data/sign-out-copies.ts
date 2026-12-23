@@ -20,9 +20,15 @@ const DONE_STATUS: Readonly<Record<string, string>> = {
 
 const isDownload = (key: string) => key === LAST_LOADED_KEY || key.startsWith(ROSTER_PREFIX);
 
+/** A gym member's form holds that person's contact details. */
+const isMemberForm = (key: string) => /^gym:[^:]+:member:/.test(key);
+
 /** Forms that are filled from a record, so their draft is a copy of it: the edit of a gym member, the targets, a picked exercise. */
 const isFormCopy = (key: string) =>
-  /^gym:[^:]+:member:/.test(key) || key === 'nutrition-targets' || key === 'exercise-detail';
+  isMemberForm(key) || key === 'nutrition-targets' || key === 'exercise-detail';
+
+/** What the phone holds of other people: a downloaded roster and the forms about its members. */
+const isGymCopy = (key: string) => key.startsWith(ROSTER_PREFIX) || isMemberForm(key);
 
 function keptDraft(key: string, value: unknown): unknown {
   const done = DONE_STATUS[key];
@@ -53,10 +59,20 @@ export function keptAfterSignOut({ data, operations, drafts }: Persisted): Persi
   };
 }
 
+/** A session that ended on its own keeps the member's records (MB-1.offline); PRD 20.1.1 still takes other people's. */
+function keptAfterSessionEnd({ data, operations, drafts }: Persisted): Persisted {
+  return {
+    data,
+    operations,
+    drafts: Object.fromEntries(Object.entries(drafts).filter(([key]) => !isGymCopy(key))),
+  };
+}
+
 /** `isBack` is asked once the old store has closed: an account signed in again meanwhile has a new store writing its own. */
-export async function clearSyncedCopies(
+async function reduceFile(
   userId: string,
-  isBack: () => boolean = () => false,
+  isBack: () => boolean,
+  kept: (saved: Persisted) => Persisted,
 ): Promise<void> {
   await afterStoreClosed(userId);
   await rewriteInTurn(userId, async () => {
@@ -65,10 +81,16 @@ export async function clearSyncedCopies(
     try {
       const saved = await cache.read();
       if (!saved) return;
-      const next = keptAfterSignOut(saved);
+      const next = kept(saved);
       await cache.write(next.data, next.operations, next.drafts);
     } finally {
       await cache.close().catch(() => undefined);
     }
   });
 }
+
+export const clearSyncedCopies = (userId: string, isBack: () => boolean = () => false) =>
+  reduceFile(userId, isBack, keptAfterSignOut);
+
+export const clearGymCopies = (userId: string, isBack: () => boolean = () => false) =>
+  reduceFile(userId, isBack, keptAfterSessionEnd);

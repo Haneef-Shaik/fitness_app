@@ -128,6 +128,8 @@ export function assertRosterFresh(store: MemberStore, who: RosterWho, now: numbe
 
 type RosterLoader = (gymId: string, query: GymRegisterQuery) => Promise<GymRegisterPage>;
 const REVOKED = new Set(['PT404', '42501']);
+/** The answers that mean the staff role for a gym is gone (PRD 20.1.1 "detected revocation"). */
+export const isRoleGone = (code: unknown): boolean => typeof code === 'string' && REVOKED.has(code);
 
 /**
  * Downloads the register and replaces the roster. A read that fails leaves the earlier roster alone (its age
@@ -160,7 +162,7 @@ export async function refreshRoster(input: {
     return roster;
   } catch (error) {
     const code = (error as { code?: unknown } | null)?.code;
-    if (typeof code === 'string' && REVOKED.has(code)) await purgeRoster(store, gymId);
+    if (isRoleGone(code)) await purgeRoster(store, gymId);
     throw error;
   }
 }

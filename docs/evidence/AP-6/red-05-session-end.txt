@@ -1,0 +1,13 @@
+AP-6 red run, 2026-12-23: tests for PRD 20.1.1 "logout" (a session that ended on its own) and "detected revocation" (a refused
+payment), run before the change.
+jest gym-outbox.test.ts sign-out-copies.test.ts use-account-session-sign-out.test.tsx
+  x a payment refused with PT404 purges the downloaded roster and stays for a person to review
+  x a payment refused with 42501 purges the downloaded roster and stays for a person to review
+  x a session that ended without the member asking > drops the other people the phone holds (roster, member form) and nothing of the member
+  x a session that ended without the member asking > leaves the account alone when it has signed in again meanwhile
+  x a session that ended without the member asking > writes nothing when the phone holds nothing for the account
+  x the gym copies when a session ends on its own > a session that only ended drops the gym copies of that account
+  x the gym copies when a session ends on its own > a renewal of an offline start that finds the sign-in gone drops them too
+  x the gym copies when a session ends on its own > a start that finds nobody signed in drops those of whoever was last here, so a failed or killed try is repeated
+Test Suites: 3 failed, 3 total
+Tests:       8 failed, 32 passed, 40 total

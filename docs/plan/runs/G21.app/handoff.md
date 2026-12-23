@@ -28,8 +28,9 @@ The owner's attached phone (OnePlus CPH2381, `f24d6dbc`, 1080 x 2412), under `/p
 ## Gates
 | Gate | Command | Result |
 |------|---------|--------|
-| Full check | `pnpm check` at CHECK_HEAD | exit 0: mobile 316 suites, 5641 tests passed (statements 90.01, branches 86.44, functions 84.5, lines 91.47); domain 312 passed; coverage ratchet verified; typecheck, lint, plan build check passed |
-| Native export | `expo export --platform ios --platform android` at `9f9dde6a` | exit 0 |
+| Full check | `pnpm check` at `2b617989` | exit 0: mobile 313 suites, 5636 tests passed (statements 90.1, branches 86.52, functions 84.73, lines 91.44); domain 334 passed |
+| Format of the evidence commits | `node scripts/quality/touched-format.mjs` after the last commit | exit 0: 46 touched files match Prettier |
+| Native export | `expo export --platform ios --platform android` at `2b617989` | exit 0 |
 | Backend tests | `pnpm backend:test` | not run: it targets the shared 55321 stack, which this run may not touch; no SQL or function changed |
 | Security pre-checks | P1, P2, P3, P3b, P4, P5 | as the corrected procedure expects (P1 and P3 find nothing) |
 
@@ -73,6 +74,7 @@ These are in the diff because the screens cannot work without them; the lanes sh
 - A member reaches offers from their gym card ("Programme offers").
 
 ## Traps hit
+- Sibling agents share one scratchpad: another worktree's `pnpm check` overwrote my `check.log`. The counts above come from a log whose every path is this worktree.
 - OnePlus refuses `pm clear` over adb: switch accounts by uninstalling the journeys app.
 - `sips` did not crop on this Mac; `drive.sh` crops with Pillow.
 - Stopping the replay's REST container leaves the screen loading; revoking one function gives a real error state.

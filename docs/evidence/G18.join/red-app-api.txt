@@ -1,0 +1,12 @@
+FAIL src/data/__tests__/gym-join-api.test.ts
+  ● Test suite failed to run
+
+    Cannot find module '../gym-join-api' from 'src/data/__tests__/gym-join-api.test.ts'
+
+    > 1 | import {
+        | ^
+      2 |   confirmJoin,
+      3 |   declineJoin,
+      4 |   hasVerifiedPhone,
+
+      at Resolver._throwModNotFoundError (../../node_modules/jest-resolve/build/resolver.js:427:11)

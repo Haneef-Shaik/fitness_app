@@ -1,0 +1,2 @@
+Test Suites: 1 failed, 1 passed, 2 total
+Tests:       24 failed, 12 passed, 36 total

@@ -19,8 +19,8 @@ import {
   type CheckinEntry,
 } from '../gym-checkin-outbox';
 
-// A send that runs after an account is banned but before the app learns of it is refused with 42501 and no reason. The visit mark or
-// check-in is kept (and parked and restored), and the same account can send it again: the same command, which the server judges
+// A send that runs after an account is banned but before the app learns of it is refused with no reason (PT404 for a staff visit
+// mark, 42501 for a check-in). The visit mark or check-in is kept (and parked and restored), and the same account can send it again: the same command, which the server judges
 // afresh. A refusal that named its reason, another account's entry and anything not refused can not be sent this way.
 jest.mock('../gym-api', () => ({ gymCommand: jest.fn() }));
 jest.mock('../gym-visits-api', () => ({ gymCheckin: jest.fn() }));
@@ -64,7 +64,8 @@ function newStore() {
 }
 const refusal = (code: string, hint?: string) =>
   Object.assign(new Error('words from the server'), { code, hint });
-const banned = () => refusal('42501');
+const bannedMark = () => refusal('PT404');
+const bannedCheckin = () => refusal('42501');
 const payload = { memberId: MEMBER, visitId: VISIT, occurredAt: AT };
 const checkinAnswer = {
   eventId: VISIT,
@@ -110,7 +111,7 @@ beforeEach(() => jest.resetAllMocks());
 describe('a refused visit mark', () => {
   async function refusedMark() {
     const store = newStore();
-    jest.mocked(gymCommand).mockRejectedValueOnce(banned());
+    jest.mocked(gymCommand).mockRejectedValueOnce(bannedMark());
     await queueGymCommand(store, GYM, 'visit.record', payload, CMD);
     await syncGymOutbox(store);
     expect(gymOperations(store)[0]).toMatchObject({ status: 'rejected' });
@@ -128,9 +129,34 @@ describe('a refused visit mark', () => {
     expect(gymCommand).toHaveBeenLastCalledWith(GYM, 'visit.record', payload, CMD, USER);
   });
 
+  it('is sent without waiting for the next sync', async () => {
+    const store = await refusedMark();
+    jest.mocked(gymCommand).mockResolvedValue({ ok: true });
+    await resendVisit(store, CMD);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(gymCommand).toHaveBeenCalledTimes(2);
+  });
+
+  it('is the only entry put back in the queue', async () => {
+    const other = (n: string, over: Partial<GymOperation>) =>
+      operation({ id: `00000000-0000-4000-8000-0000000000${n}`, ...over });
+    const rest = [
+      other('c1', { kind: 'payment.record' }),
+      other('c2', { reason: 'role_revoked' }),
+      other('c3', { status: 'conflict' }),
+    ];
+    const store = newStore();
+    await store.saveDraft(OUTBOX, [...rest, operation()]);
+    jest.mocked(gymCommand).mockResolvedValue({ ok: true });
+    await resendVisit(store, CMD);
+    await syncGymOutbox(store);
+    expect(gymOperations(store).slice(0, 3)).toEqual(rest);
+    expect(gymCommand).toHaveBeenCalledTimes(1);
+  });
+
   it('goes back to Needs attention when refused again, and is not sent on its own', async () => {
     const store = await refusedMark();
-    jest.mocked(gymCommand).mockRejectedValue(banned());
+    jest.mocked(gymCommand).mockRejectedValue(bannedMark());
     await resendVisit(store, CMD);
     await syncGymOutbox(store);
     await syncGymOutbox(store);
@@ -184,7 +210,7 @@ describe('a refused visit mark', () => {
 describe('a refused check-in', () => {
   async function refusedCheckin() {
     const store = newStore();
-    jest.mocked(gymCheckin).mockRejectedValueOnce(banned());
+    jest.mocked(gymCheckin).mockRejectedValueOnce(bannedCheckin());
     await queueCheckin(store, {
       gymId: GYM,
       id: CMD,
@@ -215,12 +241,33 @@ describe('a refused check-in', () => {
 
   it('goes back to Needs attention when refused again, and is not sent on its own', async () => {
     const store = await refusedCheckin();
-    jest.mocked(gymCheckin).mockRejectedValue(banned());
+    jest.mocked(gymCheckin).mockRejectedValue(bannedCheckin());
     await resendCheckin(store, CMD);
     await syncCheckins(store);
     await syncCheckins(store);
     expect(checkinEntries(store)[0]).toMatchObject({ status: 'needs_attention' });
     expect(gymCheckin).toHaveBeenCalledTimes(2);
+  });
+
+  it('is sent without waiting for the next sync', async () => {
+    const store = await refusedCheckin();
+    jest.mocked(gymCheckin).mockResolvedValue(checkinAnswer);
+    await resendCheckin(store, CMD);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(gymCheckin).toHaveBeenCalledTimes(2);
+  });
+
+  it('is the only entry put back in the queue', async () => {
+    const other = (n: string, over: Partial<CheckinEntry>) =>
+      entry({ id: `00000000-0000-4000-8000-0000000000${n}`, ...over });
+    const rest = [other('c1', { hint: 'link_revoked' }), other('c2', { ownerId: OTHER_USER })];
+    const store = newStore();
+    await store.saveDraft(CHECKINS, [...rest, entry()]);
+    jest.mocked(gymCheckin).mockResolvedValue(checkinAnswer);
+    await resendCheckin(store, CMD);
+    await syncCheckins(store);
+    expect(checkinEntries(store).slice(0, 2)).toEqual(rest);
+    expect(gymCheckin).toHaveBeenCalledTimes(1);
   });
 
   it('that had used all its new command ids gets them again', async () => {

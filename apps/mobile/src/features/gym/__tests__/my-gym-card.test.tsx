@@ -7,7 +7,6 @@ import { GymCardScreen } from '../GymCardScreen';
 // N-01, N-04 and N-10 for a linked member (G18.app): the card reads my_gym_card_v1 only; money, receipts, freezes and visits are
 // the member's own; the check-in starts here (G19.app), there is no trainer, body-sharing or diet control, and no staff-only text.
 import { dismissCheckin, resendCheckin } from '@/data/gym-checkin-outbox';
-import { useMember } from '@/data/MemberProvider';
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
 );
@@ -318,15 +317,17 @@ describe('a check-in refused earlier, found again on the card', () => {
     result: null,
     ...over,
   });
+  const member = () =>
+    jest
+      .requireMock<{
+        useMember: () => { store: { snapshot: { drafts: object } } };
+      }>('@/data/MemberProvider')
+      .useMember();
   const keep = (entry: Record<string, unknown>) => {
-    const { store } = useMember() as unknown as {
-      store: { snapshot: { drafts: Record<string, unknown> } };
-    };
-    store.snapshot = { drafts: { 'gym-checkin:v1': [entry] } };
+    member().store.snapshot = { drafts: { 'gym-checkin:v1': [entry] } };
   };
   afterEach(() => {
-    const { store } = useMember() as unknown as { store: { snapshot: { drafts: object } } };
-    store.snapshot = { drafts: {} };
+    member().store.snapshot = { drafts: {} };
   });
 
   it('can be sent again or removed, with its reason in words', async () => {
@@ -341,6 +342,13 @@ describe('a check-in refused earlier, found again on the card', () => {
       fireEvent.press(screen.getByText(t('checkinRemove')));
     });
     expect(dismissCheckin).toHaveBeenCalledWith(expect.anything(), ENTRY);
+  });
+
+  it('a named reason is said on the card', async () => {
+    keep(stored({ hint: 'link_revoked' }));
+    await show();
+    expect(screen.getByText(t('checkinHintLinkRevoked'))).toBeOnTheScreen();
+    expect(screen.getByText(t('visitStandingAttention'), { exact: false })).toBeOnTheScreen();
   });
 
   it.each([

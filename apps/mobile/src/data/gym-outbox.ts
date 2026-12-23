@@ -261,7 +261,7 @@ export async function resubmitOperation(
 
 /**
  * A refused visit mark that may be sent again: its refusal named no reason. That is what a send gets after the account is banned
- * and before the app learns of it (42501, no hint), so a mark kept through a ban would otherwise never reach the gym. Only the
+ * and before the app learns of it (for a mark, PT404 with no hint), so a mark kept through a ban would otherwise never reach the gym. Only the
  * account that queued it may, and a payment has its own review (`resubmitOperation`).
  */
 export function canResendVisit(operation: GymOperation, accountId: string): boolean {

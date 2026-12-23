@@ -1,0 +1,52 @@
+PL-10 analytics suite with AI-3's migration, 23 Dec 2026, code at 26735b8a, AI-3 from main at 78349e58.
+Replay: node scripts/backend/replay-pl10.mjs create <dir>; add main's 20270102090000_ai3_food_analysis.sql to
+<dir>/supabase/migrations (the file is not on plan/pl-10); start <dir>; node scripts/backend/verify-analytics.mjs <dir> http://127.0.0.1:64801
+
+== with AI-3 ==
+ok - signup_started: a sign-up request is one event, before the address is confirmed
+ok - signup_completed: confirming the address is one event; a later change adds none
+ok - onboarding_completed: finishing onboarding is one event, replayed or not
+ok - workout_started: the start command is one event with its operation id
+ok - set_committed: a set is one event with its operation id; a replay adds none
+ok - workout_finished: finishing is one event; a discarded workout finishes nothing
+ok - a time ahead of the server clock is recorded as now
+ok - meal_confirmed: logging a meal is one event with its operation id
+ok - analysis_started: queueing an analysis is one event with its operation id
+ok - analysis_ready: a finished analysis is one event; a cancelled one is none
+ok - analysis_failed: a failed analysis is one event with its operation id
+ok - analysis_confirmed: confirming proposals is one event and one meal_confirmed per operation
+ok - analysis_confirmed through AI-3 itself, where its migration is applied: two items, one event of each
+ok - analytics_attach_ai attaches the trigger once the confirmations table exists
+ok - history_previous_opened: a phone records it once per operation id
+ok - paywall_opened: a phone records it (no paywall screen calls it yet)
+ok - purchase_verified: the server-only emitter records it (the entitlement goal calls it)
+ok - a send for another account, a server event and an unknown name record nothing
+ok - a phone is limited to 200 of its own events a day, per account
+ok - payment_recorded: recording a payment is one event with its operation id
+ok - visit_saved: a visit staff record is one event with its operation id
+ok - freeze_decided: approving and rejecting a freeze are each one event; asking is none
+ok - gym_import_completed: committing a register import is one event; a preview is none
+ok - invite_sent: sending a real invite is one event with its operation id
+ok - gym_linked: the member claiming the invite is one event of their own
+ok - visit_saved: a member checking in is one event of their own
+ok - programme_offer_accepted: accepting a gym programme is one event
+ok - the event table has no column a name, meal, weight, picture or health value could go in
+ok - nothing a member or a gym typed or measured, and no account or gym id, is in any event
+ok - no member, staff or anonymous caller can read events or use the server emitter
+ok - a broken event sink never loses the set, the meal or the sign-up
+ok - a refused command records nothing
+ok - erasure removes the pseudonym and its events, and nothing recreates them
+ok - the checked-in query reads the launch funnel from a test sink, with exact numbers
+analytics passed, 34 checks on http://127.0.0.1:64801
+
+== with AI-3, after 'drop trigger analytics_ai_confirmed on private.ai_confirmations' (the check must fail) ==
+not ok - analysis_confirmed: confirming proposals is one event and one meal_confirmed per operation
+  AI-3 is here, so its confirmations must be measured
+not ok - analysis_confirmed through AI-3 itself, where its migration is applied: two items, one event of each
+  analysis_confirmed: 0 events
+2 of 34 analytics checks failed: analysis_confirmed: confirming proposals is one event and one meal_confirmed per operation; analysis_confirmed through AI-3 itself, where its migration is applied: two items, one event of each
+
+== without AI-3 (this branch as it is; the AI-3 check returns early) ==
+analytics passed, 34 checks on http://127.0.0.1:64801
+
+private.personal_entity_gaps() with both migrations applied: 0 rows.

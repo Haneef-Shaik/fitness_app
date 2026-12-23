@@ -168,6 +168,90 @@
                     }
                   ]
                 },
+                "progression": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "increment": {
+                      "anyOf": [
+                        {
+                          "exclusiveMinimum": 0,
+                          "maximum": 100,
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "incrementUnit": {
+                      "enum": [
+                        "kg",
+                        "lb"
+                      ],
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": [
+                        "linear",
+                        "double",
+                        "amrap",
+                        "timed",
+                        "bodyweight"
+                      ],
+                      "type": "string"
+                    },
+                    "maxSeconds": {
+                      "anyOf": [
+                        {
+                          "maximum": 86400,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "step": {
+                      "anyOf": [
+                        {
+                          "exclusiveMinimum": 0,
+                          "maximum": 100,
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "threshold": {
+                      "anyOf": [
+                        {
+                          "maximum": 1000,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "version": {
+                      "const": 1,
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "version",
+                    "increment",
+                    "step",
+                    "incrementUnit",
+                    "threshold",
+                    "maxSeconds"
+                  ],
+                  "type": "object"
+                },
                 "repsMax": {
                   "maximum": 1000,
                   "minimum": 1,
@@ -1029,6 +1113,90 @@
                       }
                     ]
                   },
+                  "progression": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "increment": {
+                        "anyOf": [
+                          {
+                            "exclusiveMinimum": 0,
+                            "maximum": 100,
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "incrementUnit": {
+                        "enum": [
+                          "kg",
+                          "lb"
+                        ],
+                        "type": "string"
+                      },
+                      "kind": {
+                        "enum": [
+                          "linear",
+                          "double",
+                          "amrap",
+                          "timed",
+                          "bodyweight"
+                        ],
+                        "type": "string"
+                      },
+                      "maxSeconds": {
+                        "anyOf": [
+                          {
+                            "maximum": 86400,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "step": {
+                        "anyOf": [
+                          {
+                            "exclusiveMinimum": 0,
+                            "maximum": 100,
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "threshold": {
+                        "anyOf": [
+                          {
+                            "maximum": 1000,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "version": {
+                        "const": 1,
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "version",
+                      "increment",
+                      "step",
+                      "incrementUnit",
+                      "threshold",
+                      "maxSeconds"
+                    ],
+                    "type": "object"
+                  },
                   "repsMax": {
                     "maximum": 1000,
                     "minimum": 1,
@@ -1080,6 +1248,198 @@
                 "type": "null"
               }
             ]
+          },
+          "progression": {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "enum": [
+                  "start",
+                  "increase",
+                  "hold",
+                  "deload"
+                ],
+                "type": "string"
+              },
+              "amrapSetId": {
+                "anyOf": [
+                  {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "base": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "durationSeconds": {
+                        "anyOf": [
+                          {
+                            "maximum": 86400,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "loadKg": {
+                        "anyOf": [
+                          {
+                            "maximum": 2000,
+                            "minimum": 0,
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "reps": {
+                        "anyOf": [
+                          {
+                            "maximum": 1000,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "loadKg",
+                      "reps",
+                      "durationSeconds"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "decision": {
+                "enum": [
+                  "pending",
+                  "accepted",
+                  "overridden"
+                ],
+                "type": "string"
+              },
+              "evidenceSessionIds": {
+                "items": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "type": "array"
+              },
+              "evidenceSetIds": {
+                "items": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              "proposed": {
+                "additionalProperties": false,
+                "properties": {
+                  "durationSeconds": {
+                    "anyOf": [
+                      {
+                        "maximum": 86400,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "loadKg": {
+                    "anyOf": [
+                      {
+                        "maximum": 2000,
+                        "minimum": 0,
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "reps": {
+                    "anyOf": [
+                      {
+                        "maximum": 1000,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "loadKg",
+                  "reps",
+                  "durationSeconds"
+                ],
+                "type": "object"
+              },
+              "reason": {
+                "enum": [
+                  "no_history",
+                  "met_all",
+                  "add_reps",
+                  "below_minimum",
+                  "missed_sets",
+                  "load_short",
+                  "mixed_loads",
+                  "no_load",
+                  "no_top_set",
+                  "top_short",
+                  "confirm_step",
+                  "increment_unsupported",
+                  "at_maximum",
+                  "no_target_time",
+                  "assistance",
+                  "not_applicable",
+                  "stall",
+                  "deload_floor"
+                ],
+                "type": "string"
+              },
+              "ruleVersion": {
+                "const": 1,
+                "type": "number"
+              }
+            },
+            "required": [
+              "ruleVersion",
+              "action",
+              "reason",
+              "proposed",
+              "base",
+              "decision",
+              "evidenceSessionIds",
+              "evidenceSetIds",
+              "amrapSetId"
+            ],
+            "type": "object"
           },
           "skipped": {
             "type": "boolean"
@@ -14177,6 +14537,90 @@
                             }
                           ]
                         },
+                        "progression": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "increment": {
+                              "anyOf": [
+                                {
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 100,
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "incrementUnit": {
+                              "enum": [
+                                "kg",
+                                "lb"
+                              ],
+                              "type": "string"
+                            },
+                            "kind": {
+                              "enum": [
+                                "linear",
+                                "double",
+                                "amrap",
+                                "timed",
+                                "bodyweight"
+                              ],
+                              "type": "string"
+                            },
+                            "maxSeconds": {
+                              "anyOf": [
+                                {
+                                  "maximum": 86400,
+                                  "minimum": 1,
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "step": {
+                              "anyOf": [
+                                {
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 100,
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "threshold": {
+                              "anyOf": [
+                                {
+                                  "maximum": 1000,
+                                  "minimum": 1,
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "version": {
+                              "const": 1,
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "version",
+                            "increment",
+                            "step",
+                            "incrementUnit",
+                            "threshold",
+                            "maxSeconds"
+                          ],
+                          "type": "object"
+                        },
                         "repsMax": {
                           "maximum": 1000,
                           "minimum": 1,
@@ -16664,6 +17108,90 @@
                   }
                 ]
               },
+              "progression": {
+                "additionalProperties": false,
+                "properties": {
+                  "increment": {
+                    "anyOf": [
+                      {
+                        "exclusiveMinimum": 0,
+                        "maximum": 100,
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "incrementUnit": {
+                    "enum": [
+                      "kg",
+                      "lb"
+                    ],
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "linear",
+                      "double",
+                      "amrap",
+                      "timed",
+                      "bodyweight"
+                    ],
+                    "type": "string"
+                  },
+                  "maxSeconds": {
+                    "anyOf": [
+                      {
+                        "maximum": 86400,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "step": {
+                    "anyOf": [
+                      {
+                        "exclusiveMinimum": 0,
+                        "maximum": 100,
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "threshold": {
+                    "anyOf": [
+                      {
+                        "maximum": 1000,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "version": {
+                    "const": 1,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "version",
+                  "increment",
+                  "step",
+                  "incrementUnit",
+                  "threshold",
+                  "maxSeconds"
+                ],
+                "type": "object"
+              },
               "repsMax": {
                 "maximum": 1000,
                 "minimum": 1,
@@ -17477,6 +18005,90 @@
             }
           ]
         },
+        "progression": {
+          "additionalProperties": false,
+          "properties": {
+            "increment": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0,
+                  "maximum": 100,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "incrementUnit": {
+              "enum": [
+                "kg",
+                "lb"
+              ],
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "linear",
+                "double",
+                "amrap",
+                "timed",
+                "bodyweight"
+              ],
+              "type": "string"
+            },
+            "maxSeconds": {
+              "anyOf": [
+                {
+                  "maximum": 86400,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "step": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0,
+                  "maximum": 100,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "threshold": {
+              "anyOf": [
+                {
+                  "maximum": 1000,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "version": {
+              "const": 1,
+              "type": "number"
+            }
+          },
+          "required": [
+            "kind",
+            "version",
+            "increment",
+            "step",
+            "incrementUnit",
+            "threshold",
+            "maxSeconds"
+          ],
+          "type": "object"
+        },
         "repsMax": {
           "maximum": 1000,
           "minimum": 1,
@@ -17640,6 +18252,90 @@
                   "type": "null"
                 }
               ]
+            },
+            "progression": {
+              "additionalProperties": false,
+              "properties": {
+                "increment": {
+                  "anyOf": [
+                    {
+                      "exclusiveMinimum": 0,
+                      "maximum": 100,
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "incrementUnit": {
+                  "enum": [
+                    "kg",
+                    "lb"
+                  ],
+                  "type": "string"
+                },
+                "kind": {
+                  "enum": [
+                    "linear",
+                    "double",
+                    "amrap",
+                    "timed",
+                    "bodyweight"
+                  ],
+                  "type": "string"
+                },
+                "maxSeconds": {
+                  "anyOf": [
+                    {
+                      "maximum": 86400,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "step": {
+                  "anyOf": [
+                    {
+                      "exclusiveMinimum": 0,
+                      "maximum": 100,
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "threshold": {
+                  "anyOf": [
+                    {
+                      "maximum": 1000,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "version": {
+                  "const": 1,
+                  "type": "number"
+                }
+              },
+              "required": [
+                "kind",
+                "version",
+                "increment",
+                "step",
+                "incrementUnit",
+                "threshold",
+                "maxSeconds"
+              ],
+              "type": "object"
             },
             "repsMax": {
               "maximum": 1000,
@@ -17855,6 +18551,90 @@
               "type": "null"
             }
           ]
+        },
+        "progression": {
+          "additionalProperties": false,
+          "properties": {
+            "increment": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0,
+                  "maximum": 100,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "incrementUnit": {
+              "enum": [
+                "kg",
+                "lb"
+              ],
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "linear",
+                "double",
+                "amrap",
+                "timed",
+                "bodyweight"
+              ],
+              "type": "string"
+            },
+            "maxSeconds": {
+              "anyOf": [
+                {
+                  "maximum": 86400,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "step": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0,
+                  "maximum": 100,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "threshold": {
+              "anyOf": [
+                {
+                  "maximum": 1000,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "version": {
+              "const": 1,
+              "type": "number"
+            }
+          },
+          "required": [
+            "kind",
+            "version",
+            "increment",
+            "step",
+            "incrementUnit",
+            "threshold",
+            "maxSeconds"
+          ],
+          "type": "object"
         },
         "repsMax": {
           "maximum": 1000,
@@ -18120,6 +18900,90 @@
                         }
                       ]
                     },
+                    "progression": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "increment": {
+                          "anyOf": [
+                            {
+                              "exclusiveMinimum": 0,
+                              "maximum": 100,
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "incrementUnit": {
+                          "enum": [
+                            "kg",
+                            "lb"
+                          ],
+                          "type": "string"
+                        },
+                        "kind": {
+                          "enum": [
+                            "linear",
+                            "double",
+                            "amrap",
+                            "timed",
+                            "bodyweight"
+                          ],
+                          "type": "string"
+                        },
+                        "maxSeconds": {
+                          "anyOf": [
+                            {
+                              "maximum": 86400,
+                              "minimum": 1,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "step": {
+                          "anyOf": [
+                            {
+                              "exclusiveMinimum": 0,
+                              "maximum": 100,
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "threshold": {
+                          "anyOf": [
+                            {
+                              "maximum": 1000,
+                              "minimum": 1,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "version": {
+                          "const": 1,
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "version",
+                        "increment",
+                        "step",
+                        "incrementUnit",
+                        "threshold",
+                        "maxSeconds"
+                      ],
+                      "type": "object"
+                    },
                     "repsMax": {
                       "maximum": 1000,
                       "minimum": 1,
@@ -18316,6 +19180,332 @@
           "type": "string"
         }
       },
+      "type": "object"
+    },
+    "progressionRuleSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "increment": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 100,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "incrementUnit": {
+          "enum": [
+            "kg",
+            "lb"
+          ],
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "linear",
+            "double",
+            "amrap",
+            "timed",
+            "bodyweight"
+          ],
+          "type": "string"
+        },
+        "maxSeconds": {
+          "anyOf": [
+            {
+              "maximum": 86400,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "step": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 100,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "version": {
+          "const": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "kind",
+        "version",
+        "increment",
+        "step",
+        "incrementUnit",
+        "threshold",
+        "maxSeconds"
+      ],
+      "type": "object"
+    },
+    "progressionStateSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "start",
+            "increase",
+            "hold",
+            "deload"
+          ],
+          "type": "string"
+        },
+        "amrapSetId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "base": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "durationSeconds": {
+                  "anyOf": [
+                    {
+                      "maximum": 86400,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "loadKg": {
+                  "anyOf": [
+                    {
+                      "maximum": 2000,
+                      "minimum": 0,
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reps": {
+                  "anyOf": [
+                    {
+                      "maximum": 1000,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "loadKg",
+                "reps",
+                "durationSeconds"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "decision": {
+          "enum": [
+            "pending",
+            "accepted",
+            "overridden"
+          ],
+          "type": "string"
+        },
+        "evidenceSessionIds": {
+          "items": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "maxItems": 10,
+          "type": "array"
+        },
+        "evidenceSetIds": {
+          "items": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "maxItems": 200,
+          "type": "array"
+        },
+        "proposed": {
+          "additionalProperties": false,
+          "properties": {
+            "durationSeconds": {
+              "anyOf": [
+                {
+                  "maximum": 86400,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "loadKg": {
+              "anyOf": [
+                {
+                  "maximum": 2000,
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reps": {
+              "anyOf": [
+                {
+                  "maximum": 1000,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "loadKg",
+            "reps",
+            "durationSeconds"
+          ],
+          "type": "object"
+        },
+        "reason": {
+          "enum": [
+            "no_history",
+            "met_all",
+            "add_reps",
+            "below_minimum",
+            "missed_sets",
+            "load_short",
+            "mixed_loads",
+            "no_load",
+            "no_top_set",
+            "top_short",
+            "confirm_step",
+            "increment_unsupported",
+            "at_maximum",
+            "no_target_time",
+            "assistance",
+            "not_applicable",
+            "stall",
+            "deload_floor"
+          ],
+          "type": "string"
+        },
+        "ruleVersion": {
+          "const": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "ruleVersion",
+        "action",
+        "reason",
+        "proposed",
+        "base",
+        "decision",
+        "evidenceSessionIds",
+        "evidenceSetIds",
+        "amrapSetId"
+      ],
+      "type": "object"
+    },
+    "progressionTargetSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "durationSeconds": {
+          "anyOf": [
+            {
+              "maximum": 86400,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "loadKg": {
+          "anyOf": [
+            {
+              "maximum": 2000,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reps": {
+          "anyOf": [
+            {
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "loadKg",
+        "reps",
+        "durationSeconds"
+      ],
       "type": "object"
     },
     "recipeArchivePayloadSchema": {
@@ -19906,6 +21096,90 @@
                     }
                   ]
                 },
+                "progression": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "increment": {
+                      "anyOf": [
+                        {
+                          "exclusiveMinimum": 0,
+                          "maximum": 100,
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "incrementUnit": {
+                      "enum": [
+                        "kg",
+                        "lb"
+                      ],
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": [
+                        "linear",
+                        "double",
+                        "amrap",
+                        "timed",
+                        "bodyweight"
+                      ],
+                      "type": "string"
+                    },
+                    "maxSeconds": {
+                      "anyOf": [
+                        {
+                          "maximum": 86400,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "step": {
+                      "anyOf": [
+                        {
+                          "exclusiveMinimum": 0,
+                          "maximum": 100,
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "threshold": {
+                      "anyOf": [
+                        {
+                          "maximum": 1000,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "version": {
+                      "const": 1,
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "version",
+                    "increment",
+                    "step",
+                    "incrementUnit",
+                    "threshold",
+                    "maxSeconds"
+                  ],
+                  "type": "object"
+                },
                 "repsMax": {
                   "maximum": 1000,
                   "minimum": 1,
@@ -19957,6 +21231,198 @@
               "type": "null"
             }
           ]
+        },
+        "progression": {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "enum": [
+                "start",
+                "increase",
+                "hold",
+                "deload"
+              ],
+              "type": "string"
+            },
+            "amrapSetId": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "base": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "durationSeconds": {
+                      "anyOf": [
+                        {
+                          "maximum": 86400,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "loadKg": {
+                      "anyOf": [
+                        {
+                          "maximum": 2000,
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "reps": {
+                      "anyOf": [
+                        {
+                          "maximum": 1000,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "loadKg",
+                    "reps",
+                    "durationSeconds"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "decision": {
+              "enum": [
+                "pending",
+                "accepted",
+                "overridden"
+              ],
+              "type": "string"
+            },
+            "evidenceSessionIds": {
+              "items": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              },
+              "maxItems": 10,
+              "type": "array"
+            },
+            "evidenceSetIds": {
+              "items": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              },
+              "maxItems": 200,
+              "type": "array"
+            },
+            "proposed": {
+              "additionalProperties": false,
+              "properties": {
+                "durationSeconds": {
+                  "anyOf": [
+                    {
+                      "maximum": 86400,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "loadKg": {
+                  "anyOf": [
+                    {
+                      "maximum": 2000,
+                      "minimum": 0,
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reps": {
+                  "anyOf": [
+                    {
+                      "maximum": 1000,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "loadKg",
+                "reps",
+                "durationSeconds"
+              ],
+              "type": "object"
+            },
+            "reason": {
+              "enum": [
+                "no_history",
+                "met_all",
+                "add_reps",
+                "below_minimum",
+                "missed_sets",
+                "load_short",
+                "mixed_loads",
+                "no_load",
+                "no_top_set",
+                "top_short",
+                "confirm_step",
+                "increment_unsupported",
+                "at_maximum",
+                "no_target_time",
+                "assistance",
+                "not_applicable",
+                "stall",
+                "deload_floor"
+              ],
+              "type": "string"
+            },
+            "ruleVersion": {
+              "const": 1,
+              "type": "number"
+            }
+          },
+          "required": [
+            "ruleVersion",
+            "action",
+            "reason",
+            "proposed",
+            "base",
+            "decision",
+            "evidenceSessionIds",
+            "evidenceSetIds",
+            "amrapSetId"
+          ],
+          "type": "object"
         },
         "skipped": {
           "type": "boolean"
@@ -20300,6 +21766,90 @@
                           }
                         ]
                       },
+                      "progression": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "increment": {
+                            "anyOf": [
+                              {
+                                "exclusiveMinimum": 0,
+                                "maximum": 100,
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "incrementUnit": {
+                            "enum": [
+                              "kg",
+                              "lb"
+                            ],
+                            "type": "string"
+                          },
+                          "kind": {
+                            "enum": [
+                              "linear",
+                              "double",
+                              "amrap",
+                              "timed",
+                              "bodyweight"
+                            ],
+                            "type": "string"
+                          },
+                          "maxSeconds": {
+                            "anyOf": [
+                              {
+                                "maximum": 86400,
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "step": {
+                            "anyOf": [
+                              {
+                                "exclusiveMinimum": 0,
+                                "maximum": 100,
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "threshold": {
+                            "anyOf": [
+                              {
+                                "maximum": 1000,
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "version": {
+                            "const": 1,
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "version",
+                          "increment",
+                          "step",
+                          "incrementUnit",
+                          "threshold",
+                          "maxSeconds"
+                        ],
+                        "type": "object"
+                      },
                       "repsMax": {
                         "maximum": 1000,
                         "minimum": 1,
@@ -20351,6 +21901,198 @@
                     "type": "null"
                   }
                 ]
+              },
+              "progression": {
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "enum": [
+                      "start",
+                      "increase",
+                      "hold",
+                      "deload"
+                    ],
+                    "type": "string"
+                  },
+                  "amrapSetId": {
+                    "anyOf": [
+                      {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "base": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "durationSeconds": {
+                            "anyOf": [
+                              {
+                                "maximum": 86400,
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "loadKg": {
+                            "anyOf": [
+                              {
+                                "maximum": 2000,
+                                "minimum": 0,
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "reps": {
+                            "anyOf": [
+                              {
+                                "maximum": 1000,
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "loadKg",
+                          "reps",
+                          "durationSeconds"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "decision": {
+                    "enum": [
+                      "pending",
+                      "accepted",
+                      "overridden"
+                    ],
+                    "type": "string"
+                  },
+                  "evidenceSessionIds": {
+                    "items": {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    },
+                    "maxItems": 10,
+                    "type": "array"
+                  },
+                  "evidenceSetIds": {
+                    "items": {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    },
+                    "maxItems": 200,
+                    "type": "array"
+                  },
+                  "proposed": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "durationSeconds": {
+                        "anyOf": [
+                          {
+                            "maximum": 86400,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "loadKg": {
+                        "anyOf": [
+                          {
+                            "maximum": 2000,
+                            "minimum": 0,
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "reps": {
+                        "anyOf": [
+                          {
+                            "maximum": 1000,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "loadKg",
+                      "reps",
+                      "durationSeconds"
+                    ],
+                    "type": "object"
+                  },
+                  "reason": {
+                    "enum": [
+                      "no_history",
+                      "met_all",
+                      "add_reps",
+                      "below_minimum",
+                      "missed_sets",
+                      "load_short",
+                      "mixed_loads",
+                      "no_load",
+                      "no_top_set",
+                      "top_short",
+                      "confirm_step",
+                      "increment_unsupported",
+                      "at_maximum",
+                      "no_target_time",
+                      "assistance",
+                      "not_applicable",
+                      "stall",
+                      "deload_floor"
+                    ],
+                    "type": "string"
+                  },
+                  "ruleVersion": {
+                    "const": 1,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "ruleVersion",
+                  "action",
+                  "reason",
+                  "proposed",
+                  "base",
+                  "decision",
+                  "evidenceSessionIds",
+                  "evidenceSetIds",
+                  "amrapSetId"
+                ],
+                "type": "object"
               },
               "skipped": {
                 "type": "boolean"
@@ -21616,6 +23358,90 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "progression": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "increment": {
+                          "anyOf": [
+                            {
+                              "exclusiveMinimum": 0,
+                              "maximum": 100,
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "incrementUnit": {
+                          "enum": [
+                            "kg",
+                            "lb"
+                          ],
+                          "type": "string"
+                        },
+                        "kind": {
+                          "enum": [
+                            "linear",
+                            "double",
+                            "amrap",
+                            "timed",
+                            "bodyweight"
+                          ],
+                          "type": "string"
+                        },
+                        "maxSeconds": {
+                          "anyOf": [
+                            {
+                              "maximum": 86400,
+                              "minimum": 1,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "step": {
+                          "anyOf": [
+                            {
+                              "exclusiveMinimum": 0,
+                              "maximum": 100,
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "threshold": {
+                          "anyOf": [
+                            {
+                              "maximum": 1000,
+                              "minimum": 1,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "version": {
+                          "const": 1,
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "version",
+                        "increment",
+                        "step",
+                        "incrementUnit",
+                        "threshold",
+                        "maxSeconds"
+                      ],
+                      "type": "object"
                     },
                     "repsMax": {
                       "maximum": 1000,

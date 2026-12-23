@@ -224,3 +224,28 @@ describe('the gym copies when a session ends on its own', () => {
     expect(clearGym).not.toHaveBeenCalled();
   });
 });
+
+// The owed record is what survives a kill or a failed write, so what it repeats must be both clearings (AP-6 and G19.cold).
+describe('a clearing that is still owed', () => {
+  it('drops the start copies too, before it is settled', async () => {
+    mockValues.set('fitlog.offline-copies', JSON.stringify({ holder: OTHER, owed: [USER] }));
+    mockResolve.mockResolvedValue({ kind: 'online', session: sessionOf(OTHER) });
+    dropStart.mockRejectedValueOnce(new Error('disk full'));
+    renderHook(() => useAccountSession(onRecovery));
+    await waitFor(() => expect(dropStart).toHaveBeenCalledTimes(1));
+    expect(dropStart.mock.calls[0]![0]).toBe(USER);
+    await act(async () => {});
+    expect(JSON.parse(mockValues.get('fitlog.offline-copies')!).owed).toEqual([USER]);
+  });
+
+  it('leaves an account that is signed in again alone', async () => {
+    await signedIn();
+    clear.mockImplementationOnce(async () => {
+      mockAuthHandler!('SIGNED_IN', sessionOf(USER));
+    });
+    await emit('SIGNED_OUT', null);
+    await act(async () => {});
+    // Once, for the session that ended; the owed clearing does not add a second drop of an account that is back.
+    expect(dropStart).toHaveBeenCalledTimes(1);
+  });
+});

@@ -124,6 +124,17 @@ describe('what stays after a sign-out', () => {
   });
 });
 
+describe('a member not yet added', () => {
+  it('survives a sign-out like other typed work, while the edit forms of members go', () => {
+    const kept = keptAfterSignOut(
+      saved({
+        drafts: { 'gym:g1:member:new': { name: 'Typed' }, 'gym:g1:member:m1': { name: 'Read' } },
+      }),
+    );
+    expect(kept.drafts).toEqual({ 'gym:g1:member:new': { name: 'Typed' } });
+  });
+});
+
 describe('clearing the file on the phone', () => {
   const cacheOf = (content: Persisted | null) => ({
     read: jest.fn(async () => content),

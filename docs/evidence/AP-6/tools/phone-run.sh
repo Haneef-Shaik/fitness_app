@@ -1,6 +1,6 @@
 #!/bin/zsh
 # AP-6 (after the G19.cold tools/phone-run.sh): builds nothing; runs the offline reads journey (OFF) on the shared phone under the
-# phone lock, against this goal's replay (fitlog_ap6_replay, 618xx), with the suite's own application id (com.fitlog.app.journeys;
+# phone lock, against this goal's replay (fitlog_ap6_replay, 637xx), with the suite's own application id (com.fitlog.app.journeys;
 # never com.fitlog.app). The journey turns airplane mode on and puts it back; this wrapper also turns it off on the way out when it
 # was off at the start. Google Play Protect's "Send app for a security check?" is answered "Don't send". The app is uninstalled
 # afterwards and the lock released.
@@ -10,7 +10,7 @@ ME=ap-6-implementer
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../../../.." && pwd)
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home ANDROID_HOME=$HOME/Library/Android/sdk
-export JOURNEY_PORT_BLOCK=618 JOURNEY_PROJECT_ID=fitlog_ap6_replay
+export JOURNEY_PORT_BLOCK=637 JOURNEY_PROJECT_ID=fitlog_ap6_replay
 mkdir -p $RESULTS
 # The lock is waited for, never removed when it is someone else's.
 until mkdir /private/tmp/fitlog-phone.lock 2>/dev/null; do echo "phone lock held by $(cat /private/tmp/fitlog-phone.lock/owner 2>/dev/null); retrying in 240 s"; sleep 240; done

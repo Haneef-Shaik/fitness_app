@@ -216,10 +216,14 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
   // Runs after those accounts' screens have unmounted, so their store's last write is already being waited for. A clearing
   // that fails, or that the app is killed during, stays owed and is done at the next start.
   useEffect(() => {
-    for (const userId of owed)
-      void clearSyncedCopies(userId, () => known.current === userId)
+    for (const userId of owed) {
+      const isBack = () => known.current === userId;
+      void clearSyncedCopies(userId, isBack)
+        // G19.cold's start copies are owed with the records: a drop that failed, or that the app was killed during, is here.
+        .then(() => (isBack() ? undefined : dropPhoneCopies(userId, isBack)))
         .then(() => settleOwed(userId))
         .catch(() => undefined);
+    }
   }, [owed]);
 
   // A failure is soft: the next start with nobody signed in runs it again.

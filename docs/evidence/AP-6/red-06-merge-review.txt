@@ -1,0 +1,5 @@
+AP-6 red run, 2026-12-23: two tests from the review of the merge with G19.cold, run before the change.
+jest sign-out-copies.test.ts use-account-session-sign-out.test.tsx
+  x a clearing that is still owed > drops the start copies too, before it is settled
+  x a member not yet added > survives a sign-out like other typed work, while the edit forms of members go
+Tests: 2 failed, 32 passed, 34 total

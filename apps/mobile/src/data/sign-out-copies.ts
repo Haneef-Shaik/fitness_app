@@ -20,16 +20,19 @@ const DONE_STATUS: Readonly<Record<string, string>> = {
 
 const isDownload = (key: string) => key === LAST_LOADED_KEY || key.startsWith(ROSTER_PREFIX);
 
-/** A gym member's form holds that person's contact details. */
-const isMemberForm = (key: string) => /^gym:[^:]+:member:/.test(key);
+/**
+ * The edit form of a gym member was filled from that person's record. The form of a member not yet added was typed here and is
+ * nowhere else, so it stays like any other unsent work.
+ */
+const isMemberEdit = (key: string) =>
+  /^gym:[^:]+:member:/.test(key) && !key.endsWith(':member:new');
 
 /** Forms that are filled from a record, so their draft is a copy of it: the edit of a gym member, the targets, a picked exercise. */
 const isFormCopy = (key: string) =>
-  isMemberForm(key) || key === 'nutrition-targets' || key === 'exercise-detail';
+  isMemberEdit(key) || key === 'nutrition-targets' || key === 'exercise-detail';
 
 /** What the phone holds of other people from the server: a downloaded roster and the edit forms of its members. */
-const isGymCopy = (key: string) =>
-  key.startsWith(ROSTER_PREFIX) || (isMemberForm(key) && !key.endsWith(':member:new'));
+const isGymCopy = (key: string) => key.startsWith(ROSTER_PREFIX) || isMemberEdit(key);
 
 function keptDraft(key: string, value: unknown): unknown {
   const done = DONE_STATUS[key];

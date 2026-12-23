@@ -17,8 +17,9 @@ reserved. No billing provider is chosen and no price or SKU exists; the real sto
 ## Acceptance evidence
 
 G15.api is not the last goal in "Proved by" for AC12, AC27, AC28, AC40 or AC44 (each also lists QA-4), so no ledger row was
-written. What this goal proves toward them is in the boxes above; AC44's Pro part is in the `AC12: after Pro ends` check
-(existing records and photo storage stay usable).
+written. What this goal proves toward them is in the boxes above. Of AC44's Pro part it shows only that, after Pro ends, a member's
+analyses are still readable (`AC12: after Pro ends`); keeping stored photos, exporting and deleting them after expiry is not
+exercised here.
 
 ## Gates
 

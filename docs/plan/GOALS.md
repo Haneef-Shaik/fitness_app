@@ -2205,7 +2205,7 @@ body diagram.
 **PRD.** §24 (barcode row); DEC-16. Screen H-17.
 
 **Done when.**
-- [ ] Permission, scan, product, portion review and a normal confirmed item work, and an unknown product offers custom or manual entry (journey)
+- [ ] Permission, product, portion review and a normal confirmed item work, an unknown product offers custom or manual entry (journey on the phone; the code may be typed), and a scanned code reaches the same product path (tests); the optical scan of a real packet is OW-21
 - [ ] The database licence and attribution are recorded and shown in K-10, and the DEC-16 (MS-8) row has a pass result
 
 ### AP-8 · Home-screen widgets
@@ -2258,6 +2258,7 @@ explained and approved.
 **Done when.**
 - [ ] Available micronutrients carry their source units and nullability, and unknowns never become zero (tests)
 - [ ] Any personalised suggestion needs explicit inputs, an explanation, the user's approval and a recorded qualified review
+- [ ] The AI permission screen (K-08) matches the shipped food AI and offers withdrawal (AI-3 follow-up)
 
 ### QA-8 · Close the accessibility findings deferred at launch
 - **Lane:** S7 Quality · **Size:** S · **Milestone:** M8 · **Label:** a11y follow-up
@@ -2286,9 +2287,18 @@ explained and approved.
 **Done when.**
 - [ ] Device recordings on iOS show the widgets refreshing after a committed set or meal and a weight sync with Apple Health
 
+### OW-21 · Scan one real packet on the phone *(new 23 Dec)*
+- **Lane:** You · **Size:** XS · **Milestone:** M8 · **Label:** real barcode scan
+- **Needs:** AP-7
+
+**Outcome.** The camera reads a physical barcode. Split from AP-7: nobody can hold a packet in front of the test phone during an agent run.
+
+**Done when.**
+- [ ] A build containing AP-7 scans one real packaged food and the product card appears, with a capture in `docs/evidence/AP-7/`
+
 ### MS-8 · Depth and polish
 - **Lane:** Milestones · **Size:** S · **Milestone:** M8 · **Label:** M8 depth
-- **Needs:** AP-3, AP-4, AP-5, AP-6, AP-7, AP-8, AP-10, AP-11, AP-12, OW-17, QA-8, QA-10
+- **Needs:** AP-3, AP-4, AP-5, AP-6, AP-7, AP-8, AP-10, AP-11, AP-12, OW-17, OW-21, QA-8, QA-10
 
 **Exit.** Progression by rule, the body map, parity wins and imports, offline reads, barcode,
 widgets, health apps, substitution, nutrition depth and the coverage target have all shipped.

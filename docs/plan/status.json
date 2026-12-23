@@ -669,9 +669,9 @@
       "status": "claimed",
       "who": "implementer",
       "ref": "plan/ai-3",
-      "note": "claimed 23 Dec, attempt 1",
+      "note": "claimed 23 Dec; attempt 2 is fixing a claim race (not merged)",
       "by": "session:implementer",
-      "at": "2026-12-23T11:45:16.471Z"
+      "at": "2026-12-23T16:47:24.466Z"
     },
     "AP-11": {
       "status": "done",

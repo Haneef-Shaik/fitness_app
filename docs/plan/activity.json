@@ -3653,5 +3653,17 @@
     "by": "session:implementer",
     "at": "2026-12-23T15:49:27.395Z",
     "id": "a-1798040967395-csegu5"
+  },
+  {
+    "kind": "update",
+    "goal": "AI-3",
+    "from": "claimed",
+    "to": "claimed",
+    "who": "implementer",
+    "ref": "plan/ai-3",
+    "note": "claimed 23 Dec; attempt 2 is fixing a claim race (not merged)",
+    "by": "session:implementer",
+    "at": "2026-12-23T16:47:24.466Z",
+    "id": "a-1798044444466-6zegc1"
   }
 ]

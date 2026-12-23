@@ -1913,6 +1913,18 @@
       "doc": "docs/plan/GOALS.md#ow-17--ios-proof-for-widgets-and-apple-health-new-23-dec"
     },
     {
+      "id": "OW-21",
+      "title": "Scan one real packet on the phone *(new 23 Dec)*",
+      "owner": "You",
+      "needs": [
+        "AP-7"
+      ],
+      "size": "XS",
+      "track": "M8",
+      "label": "real barcode scan",
+      "doc": "docs/plan/GOALS.md#ow-21--scan-one-real-packet-on-the-phone-new-23-dec"
+    },
+    {
       "id": "MS-8",
       "title": "Depth and polish",
       "owner": "Milestones",
@@ -1927,6 +1939,7 @@
         "AP-11",
         "AP-12",
         "OW-17",
+        "OW-21",
         "QA-8",
         "QA-10"
       ],

@@ -1,6 +1,6 @@
 /** AP-7 (H-17): permission, scan, product, portion review and a confirmed item; and the ways on when there is no product. */
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import { Linking } from 'react-native';
+import { AppState, Linking } from 'react-native';
 import { renderKit, words } from '@/ui/__tests__/kit-harness';
 import { food, memberFixture, OWNER } from '../../__tests__/food-fixtures';
 import { BarcodeScreen } from '../BarcodeScreen';
@@ -34,12 +34,13 @@ let mockPermission: { granted: boolean; canAskAgain: boolean } | null = {
   canAskAgain: true,
 };
 const mockRequest = jest.fn();
+const mockGet = jest.fn();
 jest.mock('expo-camera', () => ({
   CameraView: (props: object) => {
     const { View } = jest.requireActual('react-native');
     return <View {...props} testID="camera" />;
   },
-  useCameraPermissions: () => [mockPermission, mockRequest],
+  useCameraPermissions: () => [mockPermission, mockRequest, mockGet],
 }));
 const mockBack = jest.fn();
 const mockPush = jest.fn();
@@ -114,6 +115,7 @@ const sent = () => mockSend.mock.calls.map(([operation]) => operation);
 beforeEach(() => {
   mockReaders.clear();
   mockPermission = { granted: true, canAskAgain: true };
+  mockGet.mockReset();
   for (const mock of [mockRequest, mockBack, mockPush, mockReplace, mockSend, mockFetch])
     mock.mockReset();
   mockParams = { category: 'dinner', date: '2026-12-05' };
@@ -159,6 +161,24 @@ describe('camera permission', () => {
     expect(text).toContain('Opening the camera');
     expect(text).toContain('The barcode number is sent to Open Food Facts');
     expect(text).toContain('Adding food needs a connection');
+  });
+
+  it('reads the permission again when the member comes back from Settings', async () => {
+    mockPermission = { granted: false, canAskAgain: false };
+    const listeners: ((state: string) => void)[] = [];
+    const remove = jest.fn();
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+      listeners.push(listener as (state: string) => void);
+      return { remove } as unknown as ReturnType<typeof AppState.addEventListener>;
+    });
+    const view = await renderKit(<ScanViewfinder onRead={jest.fn()} />);
+    listeners.forEach((listener) => listener('background'));
+    expect(mockGet).not.toHaveBeenCalled();
+    listeners.forEach((listener) => listener('active'));
+    expect(mockGet).toHaveBeenCalledTimes(1);
+    view.unmount();
+    expect(remove).toHaveBeenCalled();
+    jest.restoreAllMocks();
   });
 
   it('reads product barcodes only, never QR codes', async () => {

@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { Linking, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AppState, Linking, View } from 'react-native';
 import { CameraView, useCameraPermissions, type BarcodeType } from 'expo-camera';
 import { t } from '@/lib/i18n';
 import { useTheme } from '@/theme';
@@ -16,10 +16,18 @@ const TYPES: BarcodeType[] = ['ean13', 'ean8', 'upc_a', 'upc_e'];
  * check digit, once: the scanner calls back many times a second while a pack is in view.
  */
 export function ScanViewfinder({ onRead }: { readonly onRead: (barcode: Barcode) => void }) {
-  const [permission, request] = useCameraPermissions();
+  const [permission, request, refresh] = useCameraPermissions();
   const { theme } = useTheme();
   const [settingsFailed, setSettingsFailed] = useState(false);
   const done = useRef(false);
+
+  // The hook reads the permission once; a member who turned the camera on in Settings comes back to this same screen.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void refresh();
+    });
+    return () => subscription.remove();
+  }, [refresh]);
 
   if (permission === null) return <StatePanel kind="loading" title={t('barcodeCameraLoading')} />;
   if (!permission.granted) {

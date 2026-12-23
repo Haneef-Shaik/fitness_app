@@ -24,24 +24,11 @@ export function deletionApi(send, api, key) {
     }
     return { ok: response.ok, status: response.status, data };
   };
-  const isPhone = (address) => /^\+[1-9][0-9]{7,14}$/.test(address);
   return {
     signInWithPassword: (email, password) =>
       call('/auth/v1/token?grant_type=password', { email, password }),
-    sendCode: (address) =>
-      call(
-        '/auth/v1/otp',
-        isPhone(address)
-          ? { phone: address, create_user: false }
-          : { email: address, create_user: false },
-      ),
-    verifyCode: (address, token) =>
-      call(
-        '/auth/v1/verify',
-        isPhone(address)
-          ? { type: 'sms', phone: address, token }
-          : { type: 'email', email: address, token },
-      ),
+    sendCode: (email) => call('/auth/v1/otp', { email, create_user: false }),
+    verifyCode: (email, token) => call('/auth/v1/verify', { type: 'email', email, token }),
     preview: (token) => call('/rest/v1/rpc/account_deletion_preview_v1', {}, token),
     request: (token, operationId) =>
       call(

@@ -81,12 +81,7 @@ interface Failure {
   readonly message?: unknown;
 }
 
-const RATE_LIMITED = new Set([
-  'over_request_rate_limit',
-  'over_email_send_rate_limit',
-  'over_sms_send_rate_limit',
-]);
-const PHONE_OFF = new Set(['phone_provider_disabled', 'sms_provider_disabled']);
+const RATE_LIMITED = new Set(['over_request_rate_limit', 'over_email_send_rate_limit']);
 // What a fetch that never got an HTTP answer says, by runtime: Expo's native fetch on Android ("fetch failed: java.net.…",
 // the one this app's release build really throws), undici ("fetch failed"), React Native's XHR fetch ("Network request
 // failed"), a browser ("Failed to fetch"), and the app's own wait running out ("timed out"). Only a fallback for an error
@@ -112,17 +107,13 @@ export function isNetworkFailure(error: unknown): boolean {
 }
 
 /** The copy for a failed auth or onboarding call. Unknown failures get the generic line and never show their own text. */
-export function authFailureKey(error: unknown, identity: 'email' | 'phone' = 'email'): CopyKey {
+export function authFailureKey(error: unknown): CopyKey {
   if (typeof error !== 'object' || error === null) return 'authErrGeneric';
   const { code, status, message } = error as Failure;
   const text = typeof message === 'string' ? message : '';
-  if (code === 'invalid_credentials')
-    return identity === 'phone' ? 'authErrBadPhoneLogin' : 'authErrBadLogin';
+  if (code === 'invalid_credentials') return 'authErrBadLogin';
   // Auth answers a wrong code and an old one alike (403 otp_expired), so the screen says "wrong or expired".
   if (code === 'otp_expired') return 'authErrCodeWrong';
-  if (code === 'sms_send_failed') return 'authErrSmsFailed';
-  if (code === 'phone_not_confirmed') return 'authErrPhoneNotVerified';
-  if (typeof code === 'string' && PHONE_OFF.has(code)) return 'authErrPhoneOff';
   if (code === 'email_not_confirmed') return 'authErrNotVerified';
   if (typeof code === 'string' && RATE_LIMITED.has(code)) return 'authErrRateLimited';
   if (status === 429) return 'authErrRateLimited';

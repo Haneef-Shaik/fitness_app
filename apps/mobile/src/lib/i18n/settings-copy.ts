@@ -43,7 +43,6 @@ export const settingsEn = {
   // K-02
   setAccountTitle: 'Account and security',
   setEmail: 'Email',
-  setPhone: 'Phone',
   setNotAdded: 'Not added',
   setVerified: 'Verified',
   setUnverified: 'Not verified',
@@ -64,7 +63,6 @@ export const settingsEn = {
   setLinkGoogleNoAccount:
     'No Google account was found on this phone. Add one in the phone settings, then try again.',
   setProviderApple: 'Apple',
-  setProviderPhone: 'a phone code',
   setProviderOther: 'another sign-in method',
   setSignedInOn: 'Signed in on',
   setDeviceApp: 'FitLog app',
@@ -281,7 +279,6 @@ export const settingsHi = {
   setProfileTitle: 'प्रोफ़ाइल बदलें',
   setAccountTitle: 'खाता और सुरक्षा',
   setEmail: 'ईमेल',
-  setPhone: 'फ़ोन',
   setNotAdded: 'नहीं जोड़ा गया',
   setVerified: 'सत्यापित',
   setUnverified: 'सत्यापित नहीं',
@@ -301,7 +298,6 @@ export const settingsHi = {
   setLinkGoogleNoAccount:
     'इस फ़ोन पर कोई Google खाता नहीं मिला। फ़ोन की सेटिंग में एक जोड़ें, फिर दोबारा कोशिश करें।',
   setProviderApple: 'Apple',
-  setProviderPhone: 'फ़ोन कोड',
   setProviderOther: 'दूसरे साइन-इन तरीके',
   setSignedInOn: 'इन पर साइन इन है',
   setDeviceApp: 'FitLog ऐप',

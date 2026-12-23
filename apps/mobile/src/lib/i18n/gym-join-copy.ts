@@ -27,14 +27,13 @@ export const gymJoinEn = {
     'Your workouts, food, body measurements, goals and photos. The gym’s staff can never see them.',
   joinAdultNote:
     'Joining is for adults, 18 and over. Your age comes from the date of birth in your account.',
-  joinPhoneNote:
-    'If your account has no verified mobile number, the gym confirms it is you before anything is linked.',
+  joinPhoneNote: 'Your gym may confirm it is you before anything is linked.',
   joinConfirm: 'Join {gym}',
   joinJoining: 'Joining',
   joinTryAnother: 'Try another code',
   joinRefusedMismatchTitle: 'This invite is for a different number',
   joinRefusedMismatchBody:
-    'The verified phone on your account is not the one your gym has on file. Ask the gym to correct it, or sign in with that number.',
+    'The verified phone on your account is not the one your gym has on file. Ask the gym to correct it.',
   joinRefusedAdultTitle: 'Joining is for adults',
   joinRefusedAdultBody:
     'Gym membership through FitLog is for people 18 and over. Your own FitLog stays just as it is.',
@@ -89,7 +88,7 @@ export const gymJoinEn = {
   paymentNoteStaffOnly: 'Staff only. The member never sees this note.',
   joinAskTitle: 'Ask {gym} to confirm you',
   joinAskBody:
-    'Your account has no verified mobile number, so the gym checks that it is you before anything is linked. An owner or manager confirms it with a code shown on your phone.',
+    'The gym checks that it is you before anything is linked. An owner or manager confirms it with a code shown on your phone.',
   joinAskShare: 'Let the gym see my email',
   joinAskShareBody: 'Off unless you turn it on. It helps the gym recognise your request.',
   joinAskSend: 'Send request',
@@ -170,14 +169,13 @@ export const gymJoinHi = {
     'आपकी वर्कआउट, खाना, शरीर की माप, लक्ष्य और फ़ोटो। जिम का स्टाफ़ इन्हें कभी नहीं देख सकता।',
   joinAdultNote:
     'जुड़ना केवल वयस्कों, यानी 18 और उससे ऊपर के लिए है। आपकी उम्र आपके खाते की जन्मतिथि से ली जाती है।',
-  joinPhoneNote:
-    'आपके खाते पर सत्यापित मोबाइल नंबर न हो तो कुछ भी जोड़ने से पहले जिम पुष्टि करता है कि यह आप ही हैं।',
+  joinPhoneNote: 'कुछ भी जोड़ने से पहले जिम पुष्टि कर सकता है कि यह आप ही हैं।',
   joinConfirm: '{gym} से जुड़ें',
   joinJoining: 'जोड़ा जा रहा है',
   joinTryAnother: 'दूसरा कोड आज़माएँ',
   joinRefusedMismatchTitle: 'यह इनवाइट किसी दूसरे नंबर के लिए है',
   joinRefusedMismatchBody:
-    'आपके खाते का सत्यापित फ़ोन वह नहीं है जो जिम के पास दर्ज है। जिम से उसे ठीक करने को कहें, या उसी नंबर से साइन इन करें।',
+    'आपके खाते का सत्यापित फ़ोन वह नहीं है जो जिम के पास दर्ज है। जिम से उसे ठीक करने को कहें।',
   joinRefusedAdultTitle: 'जुड़ना केवल वयस्कों के लिए है',
   joinRefusedAdultBody:
     'FitLog से जिम की सदस्यता 18 और उससे ऊपर के लोगों के लिए है। आपका अपना FitLog जैसा है वैसा ही रहेगा।',
@@ -232,7 +230,7 @@ export const gymJoinHi = {
   paymentNoteStaffOnly: 'केवल स्टाफ़ के लिए। सदस्य यह नोट कभी नहीं देखता।',
   joinAskTitle: '{gym} से पुष्टि करने को कहें',
   joinAskBody:
-    'आपके खाते पर कोई सत्यापित मोबाइल नंबर नहीं है, इसलिए कुछ भी जोड़ने से पहले जिम जाँचता है कि यह आप ही हैं। मालिक या मैनेजर आपके फ़ोन पर दिखे कोड से पुष्टि करता है।',
+    'कुछ भी जोड़ने से पहले जिम जाँचता है कि यह आप ही हैं। मालिक या मैनेजर आपके फ़ोन पर दिखे कोड से पुष्टि करता है।',
   joinAskShare: 'जिम को मेरा ईमेल देखने दें',
   joinAskShareBody: 'आप चालू करें तभी। इससे जिम को आपका अनुरोध पहचानने में मदद मिलती है।',
   joinAskSend: 'अनुरोध भेजें',

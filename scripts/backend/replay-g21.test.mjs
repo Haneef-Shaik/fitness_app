@@ -3,14 +3,8 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import {
-  G21_API_URL,
-  G21_PROJECT_ID,
-  G21_SUITES,
-  G21_TEST_NUMBERS,
-  g21Config,
-  verify,
-} from './replay-g21.mjs';
+import { localConfigProblems } from './auth-config.mjs';
+import { G21_API_URL, G21_PROJECT_ID, G21_SUITES, g21Config, verify } from './replay-g21.mjs';
 import { assertEveryMutationExpects, MUTATIONS } from './mutate-g21.mjs';
 import { REPO_ROOT } from './local-stack.mjs';
 
@@ -38,21 +32,8 @@ test('the replay refuses a config that keeps a shared-stack port or uses another
     );
 });
 
-test('the extra test numbers are valid register phones with the fixed code, and exist only in the replay copy', () => {
-  const text = g21Config(shared);
-  const code = /^\d{12}\s*=\s*"(\d{6})"\s*$/m.exec(
-    shared.slice(shared.search(/^\[auth\.sms\.test_otp\]$/m)),
-  )[1];
-  assert.equal(G21_TEST_NUMBERS.length, 6);
-  for (const number of G21_TEST_NUMBERS) {
-    assert.match(`+${number}`, /^\+91[6-9][0-9]{9}$/);
-    assert.match(text, new RegExp(`^${number} = "${code}"$`, 'm'));
-    assert.equal(shared.includes(number), false, 'the committed config does not list it');
-  }
-  assert.throws(
-    () => g21Config(shared.replace(/^\[auth\.sms\.test_otp\]$/m, '[auth.sms.other]')),
-    /no fixed test code/,
-  );
+test('the replay copy keeps sign-in by mobile number off', () => {
+  assert.deepEqual(localConfigProblems(g21Config(shared)), []);
 });
 
 test('the suite list holds every suite that sends a gym command and the G21.api suites, bound to this replay', () => {

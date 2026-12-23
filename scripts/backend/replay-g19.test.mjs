@@ -3,14 +3,8 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import {
-  G19_API_URL,
-  G19_PROJECT_ID,
-  G19_SUITES,
-  G19_TEST_NUMBERS,
-  g19Config,
-  verify,
-} from './replay-g19.mjs';
+import { localConfigProblems } from './auth-config.mjs';
+import { G19_API_URL, G19_PROJECT_ID, G19_SUITES, g19Config, verify } from './replay-g19.mjs';
 import { assertEveryMutationExpects, MUTATIONS } from './mutate-g19.mjs';
 import { REPO_ROOT } from './local-stack.mjs';
 
@@ -38,21 +32,8 @@ test('the replay refuses a config that keeps a shared-stack port or uses another
     );
 });
 
-test('the extra test numbers are valid register phones with the fixed code, and exist only in the replay copy', () => {
-  const text = g19Config(shared);
-  const code = /^\d{12}\s*=\s*"(\d{6})"\s*$/m.exec(
-    shared.slice(shared.search(/^\[auth\.sms\.test_otp\]$/m)),
-  )[1];
-  assert.equal(G19_TEST_NUMBERS.length, 6);
-  for (const number of G19_TEST_NUMBERS) {
-    assert.match(`+${number}`, /^\+91[6-9][0-9]{9}$/);
-    assert.match(text, new RegExp(`^${number} = "${code}"$`, 'm'));
-    assert.equal(shared.includes(number), false, 'the committed config does not list it');
-  }
-  assert.throws(
-    () => g19Config(shared.replace(/^\[auth\.sms\.test_otp\]$/m, '[auth.sms.other]')),
-    /no fixed test code/,
-  );
+test('the replay copy keeps sign-in by mobile number off', () => {
+  assert.deepEqual(localConfigProblems(g19Config(shared)), []);
 });
 
 test('the suite list holds every suite that sends a gym command and the three G19.api suites, bound to this replay', () => {

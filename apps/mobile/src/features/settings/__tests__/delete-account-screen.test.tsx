@@ -55,8 +55,6 @@ jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
 const identity = {
   email: 'asha@example.test',
   emailVerified: true,
-  phone: null,
-  phoneVerified: false,
   hasPassword: true,
   provider: 'email',
 };

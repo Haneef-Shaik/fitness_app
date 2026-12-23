@@ -13,8 +13,7 @@ import { G20_PORT_BASE, G20_SUITES, g20Config } from './replay-g20.mjs';
 //   node scripts/backend/replay-g22.mjs create|start|stop <empty directory>
 //   node scripts/backend/replay-g22.mjs verify [empty directory]   (pnpm backend:test:replay-g22)
 //
-// The config is G20.api's replay config (which adds the extra fixed test numbers to this disposable copy only) with this replay's project
-// id and ports.
+// The config is G20.api's replay config with this replay's project id and ports.
 
 export const G22_PROJECT_ID = 'fitlog_g22_replay';
 export const G22_PORT_BASE = 65510;

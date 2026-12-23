@@ -1,28 +1,12 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { testOtps } from './auth-config.mjs';
 import { brief } from './identity-harness.mjs';
 import { REPO_ROOT, localDatabase, LOCAL_API_URL } from './local-stack.mjs';
 import { ok } from './gym-fixtures.mjs';
 import { nextPhone } from './g17-fixtures.mjs';
 
 // Helpers for the G18.api suites (verify-gym-link, verify-gym-messages). Everything is synthetic: example.invalid accounts, made-up
-// names, numbers from the replay's own reserved test block, and a fixed code that exists only in the replay's copy of config.toml.
-// Nothing here prints a code or a token.
-
-/** The replay's own phone test numbers (the block replay-g18.mjs adds to its config copy) and its fixed code. */
-export function replayNumbers(projectDir = REPO_ROOT) {
-  const entries = testOtps(readFileSync(join(projectDir, 'supabase/config.toml'), 'utf8')).filter(
-    (entry) => entry.table === 'auth.sms.test_otp' && /^916000000\d{3}$/.test(entry.number),
-  );
-  assert.ok(
-    entries.length >= 4,
-    'the replay config has no 916000000xxx test numbers: run it through replay-g18.mjs',
-  );
-  return { numbers: entries.map((e) => e.number), code: entries[0].code };
-}
+// names and made-up numbers. Nothing here prints a code or a token.
 
 /** A psql helper on the target: `sql(text)` returns the trimmed -At output and throws on an error. */
 export function sqlOn(options) {
@@ -50,29 +34,34 @@ export const yearsAgo = (years, extraDays = 0) => {
   return date.toISOString().slice(0, 10);
 };
 
-/** An account whose phone was verified by the real sign-in code flow (the replay's fixed test code), then onboarded as an adult. */
-export async function otpAccount(
+/**
+ * An account that holds a phone number (verified or not), made through the admin API, signed in by EMAIL and password (there is no
+ * sign-in by mobile number, OD23-PH), then onboarded. A verified number is what the gym claim route reads.
+ */
+export async function adminPhoneAccount(
   h,
-  number,
-  code,
   notices,
-  { dob = '1990-05-01', name = 'Link fixture' } = {},
+  {
+    phone = nextPhone(),
+    confirmed = true,
+    dob = '1990-05-01',
+    onboard = true,
+    name = 'Phone fixture',
+  } = {},
 ) {
-  const phone = `+${number}`;
-  const asked = await h.call('/auth/v1/otp', {
+  const email = h.email('phoned');
+  const password = `${randomUUID()}aA1!`;
+  const created = await h.call('/auth/v1/admin/users', {
     method: 'POST',
-    body: { phone, create_user: true },
+    admin: true,
+    body: { email, email_confirm: true, phone, phone_confirm: confirmed, password },
   });
-  assert.equal(asked.status, 200, brief(asked));
-  const done = await h.call('/auth/v1/verify', {
-    method: 'POST',
-    body: { type: 'sms', phone, token: code },
-  });
-  assert.equal(done.status, 200, brief(done));
-  assert.ok(done.data.user.phone_confirmed_at, 'the phone is not marked verified');
-  h.track(done.data.user.id);
-  const token = done.data.access_token;
-  if (dob) {
+  assert.equal(created.ok, true, brief(created));
+  h.track(created.data.id);
+  const login = await h.signIn(email, password);
+  assert.equal(login.ok, true, brief(login));
+  const token = login.data.access_token;
+  if (onboard && dob) {
     const out = await h.rpc(
       'complete_onboarding_v1',
       {
@@ -87,48 +76,7 @@ export async function otpAccount(
     );
     assert.equal(out.ok, true, `onboarding failed: ${brief(out)}`);
   }
-  return { id: done.data.user.id, token, phone, e164: phone };
-}
-
-/** A phone account made through the admin API (phone confirmed or not), signed in by phone and password, then onboarded. */
-export async function adminPhoneAccount(
-  h,
-  notices,
-  { phone = nextPhone(), confirmed = true, dob = '1990-05-01', onboard = true } = {},
-) {
-  const password = `${randomUUID()}aA1!`;
-  const created = await h.call('/auth/v1/admin/users', {
-    method: 'POST',
-    admin: true,
-    body: { phone, phone_confirm: confirmed, password },
-  });
-  assert.equal(created.ok, true, brief(created));
-  h.track(created.data.id);
-  let token = null;
-  if (confirmed) {
-    const login = await h.call('/auth/v1/token?grant_type=password', {
-      method: 'POST',
-      body: { phone, password },
-    });
-    assert.equal(login.ok, true, brief(login));
-    token = login.data.access_token;
-    if (onboard && dob) {
-      const out = await h.rpc(
-        'complete_onboarding_v1',
-        {
-          p_name: 'Phone fixture',
-          p_dob: dob,
-          p_timezone: 'Asia/Kolkata',
-          p_locale: 'en',
-          p_terms: notices.terms,
-          p_privacy: notices.privacy,
-        },
-        token,
-      );
-      assert.equal(out.ok, true, `onboarding failed: ${brief(out)}`);
-    }
-  }
-  return { id: created.data.id, token, phone, password };
+  return { id: created.data.id, token, phone, email, password };
 }
 
 /** An adult profile that bypasses onboarding's age check, for the refusal of a minor: the claim must not trust onboarding alone. */

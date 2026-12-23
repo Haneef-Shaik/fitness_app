@@ -400,7 +400,7 @@ describe('currentIdentity', () => {
   const withUser = (user: unknown, error: unknown = null) =>
     ({ auth: { getUser: jest.fn(async () => ({ data: { user }, error })) } }) as unknown as Backend;
 
-  it('reads email, phone, verification and whether a password exists from the signed-in user', async () => {
+  it('reads email, verification and whether a password exists, and no phone number', async () => {
     await expect(
       currentIdentity(
         withUser({
@@ -415,8 +415,6 @@ describe('currentIdentity', () => {
     ).resolves.toEqual({
       email: 'a@example.test',
       emailVerified: true,
-      phone: '+919845024521',
-      phoneVerified: false,
       hasPassword: true,
       provider: 'email',
       providers: ['email', 'google'],
@@ -435,7 +433,6 @@ describe('currentIdentity', () => {
     ).resolves.toMatchObject({
       hasPassword: false,
       provider: 'google',
-      phone: null,
       emailVerified: false,
     });
   });

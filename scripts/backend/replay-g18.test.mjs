@@ -3,14 +3,8 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import {
-  G18_API_URL,
-  G18_PROJECT_ID,
-  G18_SUITES,
-  G18_TEST_NUMBERS,
-  g18Config,
-  verify,
-} from './replay-g18.mjs';
+import { localConfigProblems } from './auth-config.mjs';
+import { G18_API_URL, G18_PROJECT_ID, G18_SUITES, g18Config, verify } from './replay-g18.mjs';
 import { MUTATIONS } from './mutate-g18.mjs';
 import { REPO_ROOT } from './local-stack.mjs';
 
@@ -38,21 +32,8 @@ test('the replay refuses a config that keeps a shared-stack port or uses another
     );
 });
 
-test('the extra test numbers are valid register phones with the fixed code, and exist only in the replay copy', () => {
-  const text = g18Config(shared);
-  const code = /^\d{12}\s*=\s*"(\d{6})"\s*$/m.exec(
-    shared.slice(shared.search(/^\[auth\.sms\.test_otp\]$/m)),
-  )[1];
-  assert.equal(G18_TEST_NUMBERS.length, 6);
-  for (const number of G18_TEST_NUMBERS) {
-    assert.match(`+${number}`, /^\+91[6-9][0-9]{9}$/);
-    assert.match(text, new RegExp(`^${number} = "${code}"$`, 'm'));
-    assert.equal(shared.includes(number), false, 'the committed config does not list it');
-  }
-  assert.throws(
-    () => g18Config(shared.replace(/^\[auth\.sms\.test_otp\]$/m, '[auth.sms.other]')),
-    /no fixed test code/,
-  );
+test('the replay copy keeps sign-in by mobile number off', () => {
+  assert.deepEqual(localConfigProblems(g18Config(shared)), []);
 });
 
 test('the suite list holds every suite that sends a gym command and both G18.api suites, bound to this replay', () => {

@@ -67,22 +67,25 @@ test('the request is the app request with source web, signed with the fresh sess
   assert.ok(calls.every((c) => c.headers.apikey === 'pk' && c.method === 'POST'));
 });
 
-test('a one-time code goes to a phone in E.164 or to an email, and never creates an account', async () => {
+test('a one-time code goes to an email only, never creates an account, and nothing is sent as a phone', async () => {
   const { calls, send } = recorder();
   const api = deletionApi(send, 'https://api.example', 'pk');
-  await api.sendCode('+919876543210');
   await api.sendCode('a@example.invalid');
-  await api.verifyCode('+919876543210', '123456');
   await api.verifyCode('a@example.invalid', '654321');
+  await api.sendCode('+910000000000');
   assert.deepEqual(
     calls.map((c) => c.body),
     [
-      { phone: '+919876543210', create_user: false },
       { email: 'a@example.invalid', create_user: false },
-      { type: 'sms', phone: '+919876543210', token: '123456' },
       { type: 'email', email: 'a@example.invalid', token: '654321' },
+      { email: '+910000000000', create_user: false },
     ],
   );
+});
+
+test('the page asks for an email address and offers no phone or SMS sign-in', () => {
+  assert.doesNotMatch(html, /\bSMS\b|phone/i);
+  assert.match(html, /<input id="address" type="email"/);
 });
 
 test('failures are worded for people and never echo the server', () => {

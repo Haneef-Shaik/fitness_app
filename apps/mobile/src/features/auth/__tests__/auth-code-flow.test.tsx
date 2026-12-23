@@ -98,8 +98,8 @@ describe('the method choice on the sign-up and log-in screens', () => {
         false,
       );
       expect(screen.getByLabelText(t('authEmail'))).toBeTruthy();
-      expect(screen.queryByLabelText(t('authMethodPhone'))).toBeNull();
-      expect(screen.queryByLabelText(t('authPhone'))).toBeNull();
+      expect(screen.queryByText(/phone|mobile/i)).toBeNull();
+      expect(screen.queryByLabelText(/phone|mobile/i)).toBeNull();
     },
   );
 

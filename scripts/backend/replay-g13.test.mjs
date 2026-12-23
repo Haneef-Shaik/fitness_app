@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { localConfigProblems } from './auth-config.mjs';
 import { projectId, REPO_ROOT } from './local-stack.mjs';
 import {
   REPLAY_API_URL,
@@ -38,9 +39,9 @@ test('any port of five digits outside 607xx that the replay does not map is refu
   assert.throws(() => replayConfig(`${shared}\n[future]\nport = 60021\n`), /another replay's port/);
 });
 
-test('the replay keeps the test numbers and the placeholder provider, which is what it exists to test', () => {
+test('the replay keeps sign-in by mobile number off, and the email templates it exists to test', () => {
   const replay = replayConfig(shared);
-  assert.match(replay, /^\[auth\.sms\.test_otp\]$/m);
+  assert.deepEqual(localConfigProblems(replay), []);
   assert.match(replay, /^\[auth\.email\.template\.magic_link\]$/m);
 });
 

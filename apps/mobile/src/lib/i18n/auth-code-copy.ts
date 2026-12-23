@@ -1,10 +1,8 @@
-/** Copy for sign-in by phone and by one-time code (G13.test, D24): the method choice, A-11 phone and A-12 code. The Hindi is unreviewed (OW-13). */
+/** Copy for sign-in by a one-time code sent to an email address (G13.test, D24): the method choice and A-12 code. The Hindi is unreviewed (OW-13). */
 export const authCodeEn = {
   authMethodCredentialTitle: 'Password or code?',
-  authMethodPhone: 'Use phone',
   authMethodPassword: 'Use a password',
   authMethodCode: 'Use a code',
-  authPhone: 'Phone number',
   authCodeCreateTitle: 'Create your account',
   authCodeCreateSub: 'We will send you a code. No password to remember.',
   authCodeLoginTitle: 'Welcome back',
@@ -18,24 +16,16 @@ export const authCodeEn = {
   authCodeResend: 'Send a new code',
   authCodeResent: 'A new code is on its way. The earlier one no longer works.',
   authCodeTriesLeft: '{count} tries left',
-  authErrInvalidPhone: 'Enter your 10-digit mobile number.',
   authErrCodeFormat: 'Enter the 6 digits of the code.',
   authErrCodeWrong: 'That code is wrong or has expired. Check it, or send a new code.',
   authErrCodeExpired: 'This code has expired. Send a new one.',
   authErrCodeLocked: 'Too many wrong codes. Send a new code to try again.',
-  authErrSmsFailed:
-    'We could not send a code to that number. Check the number, or sign in with email.',
-  authErrPhoneNotVerified: 'Verify your phone first. We are sending you a code.',
-  authErrBadPhoneLogin: 'That number and password do not match. Check them and try again.',
-  authErrPhoneOff: 'Phone sign-in is not available right now. Use email instead.',
 } as const;
 
 export const authCodeHi = {
   authMethodCredentialTitle: 'पासवर्ड या कोड?',
-  authMethodPhone: 'फ़ोन से',
   authMethodPassword: 'पासवर्ड से',
   authMethodCode: 'वन-टाइम कोड से',
-  authPhone: 'फ़ोन नंबर',
   authCodeCreateTitle: 'अपना खाता बनाएँ',
   authCodeCreateSub: 'हम आपको एक कोड भेजेंगे। कोई पासवर्ड याद रखने की ज़रूरत नहीं।',
   authCodeLoginTitle: 'वापसी पर स्वागत है',
@@ -49,13 +39,8 @@ export const authCodeHi = {
   authCodeResend: 'नया कोड भेजें',
   authCodeResent: 'नया कोड आ रहा है। पुराना कोड अब नहीं चलेगा।',
   authCodeTriesLeft: '{count} कोशिशें बाकी',
-  authErrInvalidPhone: 'अपना 10 अंकों का मोबाइल नंबर लिखें।',
   authErrCodeFormat: 'कोड के 6 अंक लिखें।',
   authErrCodeWrong: 'वह कोड ग़लत है या पुराना हो गया है। जाँचें, या नया कोड भेजें।',
   authErrCodeExpired: 'इस कोड का समय पूरा हो गया। नया कोड भेजें।',
   authErrCodeLocked: 'बहुत ग़लत कोड डाले गए। दोबारा कोशिश के लिए नया कोड भेजें।',
-  authErrSmsFailed: 'हम उस नंबर पर कोड नहीं भेज सके। नंबर जाँचें, या ईमेल से साइन इन करें।',
-  authErrPhoneNotVerified: 'पहले अपना फ़ोन पक्का करें। हम आपको कोड भेज रहे हैं।',
-  authErrBadPhoneLogin: 'वह नंबर और पासवर्ड मेल नहीं खाते। जाँचकर फिर कोशिश करें।',
-  authErrPhoneOff: 'फ़ोन से साइन-इन अभी उपलब्ध नहीं है। ईमेल इस्तेमाल करें।',
 } as const satisfies Record<keyof typeof authCodeEn, string>;

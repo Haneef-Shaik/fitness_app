@@ -336,20 +336,16 @@ export interface Identity {
   readonly email: string | null;
   readonly emailVerified: boolean;
   /** E.164 with the plus sign, as the member reads it. */
-  readonly phone: string | null;
-  readonly phoneVerified: boolean;
   /** An email identity means the account has a password (PRD 5.1). */
   readonly hasPassword: boolean;
   readonly provider: string;
-  /** Every sign-in method linked to the account (email, phone, google, apple), in Auth's order. */
+  /** Every sign-in method linked to the account (email, google, apple), in Auth's order. */
   readonly providers: readonly string[];
 }
 
 interface AuthUser {
   email?: string | null;
   email_confirmed_at?: string | null;
-  phone?: string | null;
-  phone_confirmed_at?: string | null;
   identities?: { provider?: string }[] | null;
   app_metadata?: { provider?: string } | null;
 }
@@ -360,12 +356,9 @@ export async function currentIdentity(backend: Backend = requireBackend()): Prom
   if (error) fail(error);
   const user = (data?.user ?? null) as AuthUser | null;
   if (!user) throw new SettingsFailure('denied');
-  const phone = user.phone ? `+${user.phone.replace(/^\+/, '')}` : null;
   return {
     email: user.email || null,
     emailVerified: Boolean(user.email && user.email_confirmed_at),
-    phone,
-    phoneVerified: Boolean(phone && user.phone_confirmed_at),
     hasPassword: (user.identities ?? []).some((identity) => identity.provider === 'email'),
     provider: user.app_metadata?.provider ?? 'email',
     providers: (user.identities ?? []).flatMap((identity) =>

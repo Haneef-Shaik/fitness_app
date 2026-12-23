@@ -23,27 +23,18 @@ import {
   inviteCmd,
   invitePreview,
   minorAccount,
-  otpAccount,
-  replayNumbers,
   sendInvite,
   sqlOn,
 } from './g18-fixtures.mjs';
 
 // G18.api: adult gym linking (PRD 14.1, 16.1, 22; AC07, AC23) and H1 (a linked member never reads the staff-only notes, tags or external ID of
-// their own register row). Every account, gym and message is synthetic. Phone accounts are verified by the replay's real sign-in code flow
-// (the fixed test code in the replay's own config.toml) or made through the admin API; the code is never printed.
+// their own register row). Every account, gym and message is synthetic. Accounts with a verified number are made through the
+// admin API and sign in by email: there is no sign-in by mobile number (OD23-PH).
 
 export async function suite({ h, check, options }) {
   const notices = await noticeVersions(h);
   const gyms = [];
   const sql = sqlOn(options);
-  const { numbers, code: fixedCode } = replayNumbers(options.projectDir);
-  const pool = [...numbers];
-  const nextNumber = () => {
-    const n = pool.shift();
-    assert.ok(n, 'the replay ran out of test numbers');
-    return n;
-  };
   const run = randomUUID().slice(0, 8);
   try {
     const make = (label) => activeAccount(h, label, notices);
@@ -423,10 +414,9 @@ export async function suite({ h, check, options }) {
     // ---------------------------------------------------------------- claims: AC07 and AC23
     const linkedCard = {};
     await check(
-      'AC07: an adult verifies the addressed phone by the fixed test code, claims the invite and reaches the right gym card',
+      'AC07: an adult whose account holds the addressed verified phone claims the invite and reaches the right gym card',
       async () => {
-        const number = nextNumber();
-        const acct = await otpAccount(h, number, fixedCode, notices, {
+        const acct = await adminPhoneAccount(h, notices, {
           name: `SENTINEL-NAME-${run}`,
         });
         const m = await addMember(acct.phone);
@@ -1655,8 +1645,7 @@ export async function suite({ h, check, options }) {
     await check(
       "a link exposes no personal health data to staff: after a real claim every staff role reads none of the member's records or profile",
       async () => {
-        const number = nextNumber();
-        const acct = await otpAccount(h, number, fixedCode, notices, {
+        const acct = await adminPhoneAccount(h, notices, {
           name: `SENTINEL-PROFILE-${run}`,
         });
         const m = await addMember(acct.phone, { name: 'Privacy fixture' });

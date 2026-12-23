@@ -57,8 +57,6 @@ jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
 const identity = {
   email: 'asha@example.test',
   emailVerified: true,
-  phone: null,
-  phoneVerified: false,
   hasPassword: true,
   provider: 'email',
   providers: ['email'],
@@ -98,7 +96,7 @@ describe('deviceName', () => {
 });
 
 describe('AccountSecurityScreen (K-02)', () => {
-  it('shows the email and phone with their verification, and this phone first', async () => {
+  it('shows the email with its verification and no phone number row, and this phone first', async () => {
     mockSessions.mockResolvedValueOnce([
       session(1, { userAgent: 'Mozilla/5.0 Chrome' }),
       session(2, { current: true }),
@@ -107,7 +105,8 @@ describe('AccountSecurityScreen (K-02)', () => {
     await flush();
     expect(screen.getByText('asha@example.test')).toBeOnTheScreen();
     expect(screen.getByText('Verified')).toBeOnTheScreen();
-    expect(screen.getByText('Not added')).toBeOnTheScreen();
+    expect(screen.queryByText('Phone')).toBeNull();
+    expect(screen.queryByText('Not added')).toBeNull();
     const devices = screen.getAllByTestId(/^device-/);
     expect(devices[0]!.props.testID).toBe(`device-${uuid(2)}`);
     expect(screen.getByText('FitLog app · this phone')).toBeOnTheScreen();

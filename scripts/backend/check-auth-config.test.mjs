@@ -1,134 +1,84 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { testOtps } from './auth-config.mjs';
+import { phoneSignInProblems } from './auth-config.mjs';
 import { checkAuthConfig, main, repoFiles } from './check-auth-config.mjs';
 import { REPO_ROOT } from './local-stack.mjs';
 
-// G13.test: the CI step that refuses a test number or test code in production, or anywhere but supabase/config.toml.
+// Mobile-number sign-in is off (owner, 21 Dec 2026, OD23-PH): the CI step that keeps it off in supabase/config.toml and in the
+// hosted production settings.
 const config = readFileSync(join(REPO_ROOT, 'supabase/config.toml'), 'utf8');
-const [first] = testOtps(config);
-const repo = (extra = {}) => ({
-  read: (path) => ({ 'supabase/config.toml': config, ...extra })[path],
-  list: () => ['supabase/config.toml', ...Object.keys(extra)],
-});
+const reading = (text) => ({ read: () => text });
+const problemsOf = (text) => checkAuthConfig(reading(text)).join('\n');
+/** The committed config with one `key = value` line of one table replaced. */
+const set = (table, key, value) => {
+  const start = config.indexOf(`[${table}]\n`);
+  assert.ok(start >= 0, `config.toml has no [${table}]`);
+  const head = config.slice(0, start);
+  const rest = config.slice(start);
+  return head + rest.replace(new RegExp(`^${key} = .*$`, 'm'), `${key} = ${value}`);
+};
 
-test('the repository as committed passes: numbers only in config.toml, none in the production settings', () => {
-  assert.deepEqual(checkAuthConfig(repo()), []);
-});
-
-test('a test number or code committed anywhere else fails the check, naming the file and not the value', () => {
-  const problems = checkAuthConfig(
-    repo({
-      'apps/mobile/src/x.ts': `const n = '${first.number}';`,
-      'docs/y.md': `code ${first.code}`,
-    }),
-  );
-  assert.equal(problems.length, 2);
-  assert.match(problems.join('\n'), /apps\/mobile\/src\/x\.ts/);
-  assert.doesNotMatch(problems.join('\n'), new RegExp(`${first.number}|${first.code}`));
-});
-
-test('a production configuration file with a test number is refused (negative control: the guard still bites)', () => {
-  const out = [];
-  const io = { stdout: { write: (s) => out.push(s) }, stderr: { write: (s) => out.push(s) } };
-  assert.equal(main(['--production', 'supabase/config.toml'], { ...io, ...repo() }), 1);
-  assert.match(out.join(''), /test number/);
-});
-
-test('a broken local config (a number outside the reserved block) fails the check', () => {
-  const bad = config.replace(/^(\[auth\.sms\.test_otp\]\n)/m, `$1919876543210 = "${first.code}"\n`);
-  assert.match(
-    checkAuthConfig({ read: () => bad, list: () => ['supabase/config.toml'] }).join('\n'),
-    /outside the reserved test block/,
-  );
-});
-
-test('the command reports one result line and a zero exit code when everything holds', () => {
-  const out = [];
-  const code = main([], {
-    stdout: { write: (s) => out.push(s) },
-    stderr: { write: (s) => out.push(s) },
-    ...repo(),
-  });
-  assert.equal(code, 0);
-  assert.match(out.join(''), /auth config ok: \d+ test numbers, only in supabase\/config\.toml/);
-});
-
-test('the real tree as committed passes (the repository check run with the real file reader, not a stub)', () => {
+test('the repository as committed keeps phone sign-in off', () => {
   assert.deepEqual(checkAuthConfig(repoFiles), []);
 });
 
-test('a binary file is not read, and --production without a file is a usage error', () => {
-  assert.deepEqual(checkAuthConfig(repo({ 'docs/x.png': first.number })), []);
-  const out = [];
-  assert.equal(
-    main(['--production'], {
-      stdout: { write: (s) => out.push(s) },
-      stderr: { write: (s) => out.push(s) },
-      ...repo(),
-    }),
-    2,
+test('turning phone sign-up on is refused', () => {
+  assert.match(
+    problemsOf(set('auth.sms', 'enable_signup', 'true')),
+    /\[auth\.sms\] enable_signup must be false/,
   );
 });
 
-test('--production reads an absolute path as given, a clean file passes and a file with a number is refused', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'g13-prod-'));
-  try {
-    const clean = join(dir, 'clean.toml');
-    const dirty = join(dir, 'dirty.toml');
-    writeFileSync(clean, '[auth]\nsite_url = "https://example.invalid"\n');
-    writeFileSync(dirty, config);
-    const run = (file) => {
-      const out = [];
-      const io = { stdout: { write: (s) => out.push(s) }, stderr: { write: (s) => out.push(s) } };
-      return { code: main(['--production', file], io), text: out.join('') };
-    };
-    assert.equal(run(clean).code, 0);
-    const refused = run(dirty);
-    assert.equal(refused.code, 1);
-    assert.match(refused.text, /test number/);
-    assert.doesNotMatch(refused.text, new RegExp(`${first.number}|${first.code}`));
-    const missing = run(join(dir, 'none.toml'));
-    assert.equal(missing.code, 2);
-    assert.match(missing.text, /cannot read/);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+test('confirmations must stay on: with them off Auth marks a phone added to an account as verified without any code', () => {
+  assert.match(
+    problemsOf(set('auth.sms', 'enable_confirmations', 'false')),
+    /enable_confirmations must be true/,
+  );
 });
 
-test('the allow-list is supabase/config.toml and nothing else: its neighbours and look-alikes are scanned', () => {
-  const holder = `n=+${first.number}`;
-  const files = {
-    'supabase/config.toml': holder,
-    'supabase/seed.sql': holder,
-    'supabase/templates/x.html': holder,
-    'supabase/config.toml.bak': holder,
-    'apps/supabase/config.toml': holder,
+test('a missing [auth.sms] table fails closed', () => {
+  assert.match(problemsOf('[auth]\nenabled = true\n'), /enable_signup must be false/);
+});
+
+test('an SMS provider, a send-SMS hook and fixed test numbers are refused', () => {
+  assert.match(problemsOf(`${config}\n[auth.sms.vonage]\nenabled = true\n`), /SMS provider/);
+  assert.match(problemsOf(`${config}\n[auth.hook.send_sms]\nenabled = true\n`), /send_sms/);
+  const numbers = `${config}\n[auth.sms.test_otp]\n919000000000 = "000000"\n`;
+  assert.match(problemsOf(numbers), /test number/);
+  assert.doesNotMatch(problemsOf(numbers), /919000000000|000000/);
+});
+
+test('a test number written in a form the reader cannot parse is still refused', () => {
+  assert.match(problemsOf(`${config}\n[auth.sms]\ntest_otp = { a = "1" }\n`), /test number/);
+});
+
+test('a remote block may not turn phone sign-in back on', () => {
+  assert.match(
+    problemsOf(`${config}\n[remotes.x.auth.sms]\nenable_signup = true\n`),
+    /\[remotes\.x\.auth\.sms\] enable_signup must be false/,
+  );
+});
+
+test('the hosted production settings keep the phone provider off', () => {
+  const off = { external_phone_enabled: false, sms_autoconfirm: false };
+  assert.deepEqual(phoneSignInProblems(off), []);
+  assert.match(phoneSignInProblems({ ...off, sms_autoconfirm: true }).join(), /sms_autoconfirm/);
+  assert.match(phoneSignInProblems({ external_phone_enabled: true }).join(), /phone sign-in/);
+  assert.match(phoneSignInProblems({}).join(), /phone sign-in/);
+  assert.match(phoneSignInProblems({ ...off, sms_test_otp: '1=2' }).join(), /sms_test_otp/);
+});
+
+test('the command prints one result line, and exit 1 names the rule', () => {
+  const run = (text) => {
+    const out = [];
+    const io = { stdout: { write: (s) => out.push(s) }, stderr: { write: (s) => out.push(s) } };
+    return { code: main([], { ...io, ...reading(text) }), text: out.join('') };
   };
-  const flagged = checkAuthConfig({
-    read: (path) => (path === 'supabase/config.toml' ? config : files[path]),
-    list: () => Object.keys(files),
-  }).join('\n');
-  for (const path of Object.keys(files).slice(1))
-    assert.ok(flagged.includes(path), `${path} is flagged`);
-  assert.ok(
-    !flagged.split('\n').some((line) => line.trim().startsWith('supabase/config.toml holds')),
-  );
-});
-
-test('M8: the negative control fires when the production guard would accept config.toml', () => {
-  // A config with no test numbers and no placeholder provider is one the production guard accepts, so the control must say it is dead.
-  const clean = config
-    .replace(/^\[auth\.sms\.test_otp\][\s\S]*?(?=^\[)/m, '')
-    .replace(/(\[auth\.sms\.twilio\]\s*\nenabled = )true/, '$1false');
-  const problems = checkAuthConfig({ read: () => clean, list: () => ['supabase/config.toml'] });
-  assert.ok(
-    problems.some((line) => /production guard did not refuse supabase\/config\.toml/.test(line)),
-    problems.join('\n'),
-  );
-  // and with the real config the control is satisfied
-  assert.ok(!checkAuthConfig(repo()).some((line) => /did not refuse/.test(line)));
+  assert.equal(run(config).code, 0);
+  assert.match(run(config).text, /phone sign-in is off/);
+  const refused = run(set('auth.sms', 'enable_signup', 'true'));
+  assert.equal(refused.code, 1);
+  assert.match(refused.text, /enable_signup/);
 });

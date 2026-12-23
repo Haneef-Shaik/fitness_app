@@ -1,38 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { testOtps } from './auth-config.mjs';
 import { localDatabase, projectId, REPO_ROOT, spawnRunner } from './local-stack.mjs';
 
-// G13.test: helpers for the sign-in suite (verify-signin.mjs) on top of identity-harness.mjs. The test numbers and the code
-// are read from the project's own config.toml, never written here. Nothing here prints a code or a password.
+// Helpers for the sign-in suite (verify-signin.mjs) on top of identity-harness.mjs. Nothing here prints a code or a password.
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-/** A number as the API takes it (with the plus) and as the database stores it (without). */
-export const plus = (number) => `+${number}`;
-
-/** The project's test numbers and its fixed code, from its own config.toml. */
-export function testNumbers(projectDir = REPO_ROOT) {
-  const entries = testOtps(readFileSync(join(projectDir, 'supabase/config.toml'), 'utf8')).filter(
-    (entry) => entry.table === 'auth.sms.test_otp',
-  );
-  if (entries.length < 6)
-    throw new Error('supabase/config.toml lists too few test numbers for the sign-in suite');
-  const codes = new Set(entries.map((entry) => entry.code));
-  if (codes.size !== 1)
-    throw new Error('the sign-in suite expects one fixed code for every test number');
-  return { numbers: entries.map((entry) => entry.number), code: entries[0].code };
-}
-
-/** Hands out each test number once per suite run, so one scenario never meets another's account. */
-export function numberPool(numbers) {
-  const queue = [...numbers];
-  return () => {
-    const next = queue.shift();
-    if (!next)
-      throw new Error('the sign-in suite ran out of test numbers; add more to [auth.sms.test_otp]');
-    return next;
-  };
-}
 
 /** Everything the suite must never find in a log: codes and passwords it has used. */
 export function secretRegistry() {
@@ -93,21 +63,3 @@ export const logContainers = (dbContainer) =>
   );
 
 export { projectId };
-
-/** A digit string as it may be typed or shown: its digits with spaces or dashes between, not inside a longer run of digits. */
-const spaced = (digits) => new RegExp(`(?<!\\d)${[...digits].join('[\\s-]?')}(?!\\d)`);
-
-/**
- * What a screen's texts give away: 'a test number' or 'the test code' when any text holds a number (with or without the country
- * code, spaces or dashes) or the code. The evidence captures are images and are never scanned, so a capture is taken only when
- * this finds nothing in the screen's own text.
- */
-export function screenLeaks(texts, { numbers, code }) {
-  const forms = numbers.flatMap((number) => [number, number.slice(-10)]);
-  const found = new Set();
-  for (const text of texts) {
-    if (forms.some((form) => spaced(form).test(text))) found.add('a test number');
-    if (spaced(code).test(text)) found.add('the test code');
-  }
-  return [...found];
-}

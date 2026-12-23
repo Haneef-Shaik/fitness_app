@@ -39,7 +39,6 @@ export function deviceName(agent: string | null): string {
 const PROVIDERS: Readonly<Record<string, CopyKey>> = {
   google: 'setProviderGoogle',
   apple: 'setProviderApple',
-  phone: 'setProviderPhone',
 };
 
 interface Loaded {
@@ -56,7 +55,7 @@ const loadAll = async (): Promise<Loaded> => {
   return { identity, sessions: ordered };
 };
 
-/** K-02 (PRD 5.1): the verified email and phone, the password, and every signed-in device with sign-out. */
+/** K-02 (PRD 5.1): the verified email, the password, and every signed-in device with sign-out. */
 export function AccountSecurityScreen() {
   const { profile } = useMember();
   const remote = useRemote(loadAll);
@@ -195,11 +194,6 @@ function AccountBody({
           title={t('setEmail')}
           value={identity.email}
           verified={identity.emailVerified}
-        />
-        <VerifiedRow
-          title={t('setPhone')}
-          value={identity.phone}
-          verified={identity.phoneVerified}
         />
       </Card>
       <Card>

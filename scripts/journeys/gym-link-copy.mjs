@@ -4,16 +4,8 @@
 
 /** Flow variable -> [copy key, kind]. `gym`: the text has `{gym}`, given the gym's name. `number`: the text has `{number}`, matched by any. */
 export const GYM_LINK_WORDS = Object.freeze({
-  // The sign-in by phone code the journeys do first (A-11, A-12), in the language chosen on the welcome screen.
+  // The welcome screen, in the language chosen there.
   T_GET_STARTED: ['authGetStarted', 'plain'],
-  T_CREATE_TITLE: ['authCreateTitle', 'plain'],
-  T_METHOD_MOBILE: ['authMethodPhone', 'plain'],
-  T_METHOD_ONETIME: ['authMethodCode', 'plain'],
-  T_MOBILE_LABEL: ['authPhone', 'plain'],
-  T_SEND_ONETIME: ['authSendCode', 'plain'],
-  T_ENTER_ONETIME: ['authCodeTitle', 'plain'],
-  T_ONETIME_LABEL: ['authCodeLabel', 'plain'],
-  T_VERIFY: ['authCodeVerify', 'plain'],
   // The sign-in by email and password (G18.join).
   T_HAVE_ACCOUNT: ['authHaveAccount', 'plain'],
   T_EMAIL: ['authEmail', 'plain'],
@@ -37,21 +29,12 @@ export const GYM_LINK_WORDS = Object.freeze({
   T_PERM_GYM_TITLE: ['permGymTitle', 'plain'],
   T_PERM_PRIVATE_TITLE: ['permPrivateTitle', 'plain'],
   T_PERM_MESSAGES_TITLE: ['permMessagesTitle', 'plain'],
-  T_REFUSED_MISMATCH: ['joinRefusedMismatchTitle', 'plain'],
   T_REFUSED_ADULT: ['joinRefusedAdultTitle', 'plain'],
 });
 
 export const GYM_LINK_COPY = Object.freeze({
   en: Object.freeze({
     authGetStarted: 'Get started',
-    authCreateTitle: 'Create your account',
-    authMethodPhone: 'Use phone',
-    authMethodCode: 'Use a code',
-    authPhone: 'Phone number',
-    authSendCode: 'Send me a code',
-    authCodeTitle: 'Enter your code',
-    authCodeLabel: 'Code',
-    authCodeVerify: 'Verify',
     authHaveAccount: 'I already have an account',
     authEmail: 'Email',
     authPassword: 'Password',
@@ -74,19 +57,10 @@ export const GYM_LINK_COPY = Object.freeze({
     permGymTitle: 'The gym’s records',
     permPrivateTitle: 'Your private data',
     permMessagesTitle: 'Gym messages',
-    joinRefusedMismatchTitle: 'This invite is for a different number',
     joinRefusedAdultTitle: 'Joining is for adults',
   }),
   hi: Object.freeze({
     authGetStarted: 'शुरू करें',
-    authCreateTitle: 'अपना खाता बनाएँ',
-    authMethodPhone: 'फ़ोन से',
-    authMethodCode: 'वन-टाइम कोड से',
-    authPhone: 'फ़ोन नंबर',
-    authSendCode: 'मुझे कोड भेजें',
-    authCodeTitle: 'अपना कोड डालें',
-    authCodeLabel: 'कोड',
-    authCodeVerify: 'जाँचें',
     authHaveAccount: 'मेरे पास पहले से खाता है',
     authEmail: 'ईमेल',
     authPassword: 'पासवर्ड',
@@ -109,7 +83,6 @@ export const GYM_LINK_COPY = Object.freeze({
     permGymTitle: 'जिम के रिकॉर्ड',
     permPrivateTitle: 'आपका निजी डेटा',
     permMessagesTitle: 'जिम के संदेश',
-    joinRefusedMismatchTitle: 'यह इनवाइट किसी दूसरे नंबर के लिए है',
     joinRefusedAdultTitle: 'जुड़ना केवल वयस्कों के लिए है',
   }),
 });

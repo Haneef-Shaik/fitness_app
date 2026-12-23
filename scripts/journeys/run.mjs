@@ -36,7 +36,7 @@ import { keyboardGeometry, keyboardProblems } from './keyboard-check.mjs';
 import { createFaultProxy } from './fault-proxy.mjs';
 import { BREAKS, JOURNEYS, selectJourneys } from './journeys.mjs';
 import { exitCode, junitXml, runDirectory, summarize } from './results.mjs';
-import { scrubDirectory, scrubMarks, testPhoneEnv, testSecrets } from './scrub.mjs';
+import { scrubDirectory, scrubMarks } from './scrub.mjs';
 
 export { scrubMarks };
 import { seeder } from './seed.mjs';
@@ -72,7 +72,6 @@ export const directProxy = () => ({
 });
 
 /** The local config that holds the fixed test number and code; read at run time so no flow or tracked file carries them. */
-const readLocalConfig = () => readFileSync(join(REPO_ROOT, 'supabase/config.toml'), 'utf8');
 
 export function parseOptions(argv) {
   const { values } = parseArgs({
@@ -160,7 +159,7 @@ function runAsync(command, args, options) {
 
 /** Runs one Maestro flow, then scrubs its output folder of the password, email and device id. */
 export async function runFlow(
-  { serial, device, flow, account, broken, out, flowEnv = {}, secrets = {} },
+  { serial, device, flow, account, broken, out, flowEnv = {} },
   { run: execute = runAsync, scrub = scrubDirectory } = {},
 ) {
   const name = flow.replace(/\.yaml$/, '');
@@ -180,7 +179,6 @@ export async function runFlow(
   scrub(
     out,
     {
-      ...secrets,
       ...scrubMarks(flowEnv),
       [account.password]: '<password>',
       [account.email]: '<email>',
@@ -247,7 +245,6 @@ const realDeps = {
   checkApk,
   runFlow,
   readServer,
-  readConfig: readLocalConfig,
 };
 
 /**
@@ -329,10 +326,7 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
       : null;
     // A step module reads what the journey seeded (G19.app: the gym id its timing runs open the card of).
     moduleState.prepared = prepared;
-    const configText = deps.readConfig ? deps.readConfig() : '';
-    // The test phone reaches the flows as TEST_PHONE (from the config, never from a file in the repository).
-    const flowEnv = { ...testPhoneEnv(configText), ...prepared?.flowEnv };
-    const secrets = testSecrets(configText);
+    const flowEnv = { ...prepared?.flowEnv };
     resetApp(options.serial, apk, deps);
     const flowsStartedAt = Date.now();
     for (const step of journey.steps) {
@@ -486,7 +480,7 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
       } else if (step.flow) {
         const ran = await deps.runFlow({
           ...{ serial: options.serial, device, flow: step.flow, account },
-          ...{ broken: options.break, out: dir, flowEnv, secrets },
+          ...{ broken: options.break, out: dir, flowEnv },
         });
         flows.push(ran);
         if (ran.status !== 0) break;

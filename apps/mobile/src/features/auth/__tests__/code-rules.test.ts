@@ -7,50 +7,9 @@ import {
   codeDigits,
   codeProblem,
   codeStatus,
-  maskPhone,
   newChallenge,
-  phoneProblem,
-  toE164,
 } from '../code-rules';
 import { authFailureKey } from '../auth-rules';
-
-describe('phone numbers (PRD 5.1: stored as E.164, default country India)', () => {
-  it.each([
-    ['98765 43210', '+919876543210'],
-    ['9876543210', '+919876543210'],
-    ['098765 43210', '+919876543210'],
-    ['+91 98765 43210', '+919876543210'],
-    ['91 9876543210', '+919876543210'],
-    ['(98765) 43-210', '+919876543210'],
-    ['  98765.43210 ', '+919876543210'],
-  ])('reads %s as %s', (typed, expected) => {
-    expect(toE164(typed)).toBe(expected);
-    expect(phoneProblem(typed)).toBeNull();
-  });
-
-  it.each([
-    '',
-    '12345',
-    '98765 4321',
-    '98765 432101',
-    '+44 7700 900123',
-    'abcdefghij',
-    '+91 98765',
-    '++919876543210',
-  ])('refuses %p', (typed) => {
-    expect(toE164(typed)).toBeNull();
-    expect(phoneProblem(typed)).toBe('authErrInvalidPhone');
-  });
-
-  it('does not judge the first digit: the carrier ranges are the SMS provider’s business', () => {
-    expect(toE164('5550199999')).toBe('+915550199999');
-  });
-
-  it('shows only the last four digits of a number', () => {
-    expect(maskPhone('+919876543210')).toBe('+91 ••••••3210');
-    expect(maskPhone('+919876543210')).not.toContain('98765');
-  });
-});
 
 describe('the one-time code (PRD 5.1: six digits, five minutes, five attempts)', () => {
   it('uses the specified defaults', () => {
@@ -103,7 +62,7 @@ describe('the one-time code (PRD 5.1: six digits, five minutes, five attempts)',
   });
 });
 
-describe('what Auth says when a code or a phone goes wrong', () => {
+describe('what Auth says when a code goes wrong', () => {
   const failure = (code: string, status = 400) => ({
     code,
     status,
@@ -111,19 +70,10 @@ describe('what Auth says when a code or a phone goes wrong', () => {
   });
   it.each([
     ['otp_expired', 403, 'authErrCodeWrong'],
-    ['sms_send_failed', 422, 'authErrSmsFailed'],
-    ['phone_not_confirmed', 400, 'authErrPhoneNotVerified'],
-    ['over_sms_send_rate_limit', 429, 'authErrRateLimited'],
     ['over_email_send_rate_limit', 429, 'authErrRateLimited'],
-    ['phone_provider_disabled', 400, 'authErrPhoneOff'],
-    ['sms_provider_disabled', 400, 'authErrPhoneOff'],
     ['weak_password', 422, 'authErrWeakPassword'],
+    ['invalid_credentials', 400, 'authErrBadLogin'],
   ])('maps %s to %s', (code, status, key) => {
     expect(authFailureKey(failure(code, status))).toBe(key);
-  });
-
-  it('words a wrong password for a phone account as a number, not an email', () => {
-    expect(authFailureKey(failure('invalid_credentials'))).toBe('authErrBadLogin');
-    expect(authFailureKey(failure('invalid_credentials'), 'phone')).toBe('authErrBadPhoneLogin');
   });
 });

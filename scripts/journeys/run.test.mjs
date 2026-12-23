@@ -99,35 +99,6 @@ const deps = (flowStatus, calls) => ({
   readServer: async () => ({ sessions: [], sets: [] }),
 });
 
-test('every flow gets the test phone from the config text, and the scrub gets its forms', async () =>
-  inTemp(async (out) => {
-    const seen = [];
-    const real = deps(() => 0, []);
-    const config = '[auth.sms.test_otp]\n919990000007 = "246801"';
-    const spy = {
-      ...real,
-      readConfig: () => config,
-      runFlow: async (args) => {
-        seen.push(args);
-        return real.runFlow(args);
-      },
-    };
-    await runJourney(
-      {
-        id: 'AC14',
-        options: { serial: 's' },
-        device: {},
-        keys: {},
-        proxy: fakeProxy([{ outcome: 'lost' }]),
-        out,
-      },
-      spy,
-    );
-    assert.equal(seen[0].flowEnv.TEST_PHONE, '9990000007');
-    assert.equal(seen[0].flowEnv.TEST_PHONE_GROUPED, '999 000 0007');
-    assert.equal(seen[0].secrets['246801'], '<test-code>');
-  }));
-
 test('a failed flow stops the journey, the proxy goes back to pass, and the journey fails', async () =>
   inTemp(async (out) => {
     const calls = [];
@@ -288,7 +259,7 @@ test('flow variables that are credentials are scrubbed from the results; dates a
   assert.deepEqual(scrubMarks({}), {});
 });
 
-test('runFlow scrubs the configured test number and code as well as the flow variables', async () =>
+test('runFlow scrubs the flow variables that are credentials', async () =>
   inTemp(async (out) => {
     const seen = [];
     await runFlow(
@@ -298,14 +269,11 @@ test('runFlow scrubs the configured test number and code as well as the flow var
         flow: 'kb-6-code.yaml',
         account: { email: 'a@b.invalid', password: 'Secret123Aa1' },
         out,
-        flowEnv: { TEST_PHONE: '9990000007', TEST_PHONE_GROUPED: '999 000 0007' },
-        secrets: { 919990000007: '<test-phone>' },
+        flowEnv: { MEMBER_PASSWORD: 'Journey9aa' },
       },
       { run: async () => ({ status: 0, output: '' }), scrub: (_dir, marks) => seen.push(marks) },
     );
-    assert.equal(seen[0]['9990000007'], '<test_phone>');
-    assert.equal(seen[0]['999 000 0007'], '<test_phone_grouped>');
-    assert.equal(seen[0]['919990000007'], '<test-phone>');
+    assert.equal(seen[0].Journey9aa, '<member_password>');
   }));
 
 test('a thrown step is recorded as the journey error, never as a pass', async () =>

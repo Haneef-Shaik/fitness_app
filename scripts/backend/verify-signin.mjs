@@ -6,29 +6,25 @@ import {
   containerLogs,
   database,
   logContainers,
-  numberPool,
-  plus,
   secretRegistry,
-  testNumbers,
 } from './signin-harness.mjs';
 
-// G13.test box 2 (D24, PRD 5.1): sign-in by email or phone, each by password or by a one-time code, against local Supabase Auth
-// and its local mail catcher. Phone codes are the FIXED codes of the test numbers in config.toml (read from the project's own
-// copy); email codes are random and come from the catcher. Wrong and expired codes, the resend wait, activation refusing under
-// 18, and a scan that no code or password reached a log. Every account is synthetic and removed afterwards. Nothing is sent to
-// a real number or address, and a number that is not a test number is never used (it would reach the placeholder provider).
+// Sign-in by email, with a password or a one-time code, against local Supabase Auth and its local mail catcher; and no sign-in
+// by mobile number (owner, 21 Dec 2026, OD23-PH): every phone route Auth offers is refused. Email codes are random and come
+// from the catcher. Wrong and expired codes, the resend wait, activation refusing under 18, and a scan that no code or
+// password reached a log. Every account is synthetic and removed afterwards.
 //
-// What local Auth does NOT do is in NOTES below and in the handoff; the app caps wrong codes itself (features/auth/code-rules.ts)
-// and the provider must cap them for real SMS (G13).
+// What local Auth does NOT do is in NOTES below; the app caps wrong codes itself (features/auth/code-rules.ts).
 
-/** What local Auth does not do, so this suite cannot test it. Each is in the handoff with its consequence. */
+/** What local Auth does not do, so this suite cannot test it. */
 const NOTES = [
   'not enforced by local Auth: a cap on wrong codes per challenge (the right code still works after any number of wrong ones) and the per-IP limits (GOTRUE_RATE_LIMIT_HEADER is unset locally); the app caps attempts itself',
-  "a test number's fixed code never expires in Auth (only the hosted expiry date ends it), so an expired phone code is shown for email here; the app enforces the five-minute life itself",
-  'Auth answers a code request for an existing number with a message_id and a new number with none: an account-existence signal in the body that the app never shows',
 ];
+/** Synthetic numbers, written without the plus sign. With phone sign-in off nothing is ever sent to them. */
+const NUMBERS = { signup: '915550100001', existing: '915550100002', attach: '915550100003' };
 const PASSWORD = 'a long journey phrase 1';
 const NEW_PASSWORD = 'a different journey phrase 2';
+const plus = (number) => `+${number}`;
 const spaced = (ms = 1100) => new Promise((resolve) => setTimeout(resolve, ms));
 const fragment = (location) => new URLSearchParams(new URL(location).hash.slice(1));
 
@@ -57,12 +53,8 @@ async function userIdByPhone(h, number) {
 }
 
 export async function suite({ target, h, check, io, options }) {
-  const { numbers, code } = testNumbers(options.projectDir);
-  const nextNumber = numberPool(numbers);
   const secrets = secretRegistry();
-  secrets.add(code);
   secrets.add(PASSWORD);
-  secrets.add(NEW_PASSWORD);
   const database_ = database({
     projectDir: options.projectDir,
     expectedApiUrl: options.expectedApiUrl,
@@ -72,24 +64,11 @@ export async function suite({ target, h, check, io, options }) {
   const terms = await current(h, 'terms');
   const privacy = await current(h, 'privacy');
 
-  const phoneOn = (await settings(h)).external?.phone === true;
-  assert.ok(
-    phoneOn,
-    "phone sign-in is OFF on this stack: it was started before G13.test's supabase/config.toml. The owner must restart it (`pnpm exec supabase stop` then `start`), never this suite. Run the suite on the replay: pnpm backend:test:replay:g13",
-  );
-
-  // Every number starts free: an account left by an aborted run would answer as an existing one.
-  for (const number of numbers) {
+  // A number left by an aborted run would answer as an existing one.
+  for (const number of Object.values(NUMBERS)) {
     const left = await userIdByPhone(h, number);
     if (left) await h.call(`/auth/v1/admin/users/${left}`, { method: 'DELETE', admin: true });
   }
-  const send = (phone, body = {}) =>
-    h.call('/auth/v1/otp', {
-      method: 'POST',
-      body: { phone: plus(phone), create_user: true, ...body },
-    });
-  const verifyPhone = (phone, token) =>
-    h.call('/auth/v1/verify', { method: 'POST', body: { type: 'sms', phone: plus(phone), token } });
   const verifyEmail = (email, token) =>
     h.call('/auth/v1/verify', { method: 'POST', body: { type: 'email', email, token } });
   const activate = (token, dob) =>
@@ -249,190 +228,78 @@ export async function suite({ target, h, check, io, options }) {
     },
   );
 
-  // ---- phone and code: sign-up ----
-  const signup = nextNumber();
+  // ---- no sign-in by mobile number ----
+  const refused = (out, what) => {
+    assert.equal(out.ok, false, `${what} was accepted: ${brief(out)}`);
+    assert.ok(out.status >= 400 && out.status < 500, brief(out));
+    assert.equal(out.data?.access_token, undefined);
+  };
+  await check('phone: Auth reports the phone provider off', async () => {
+    assert.equal((await settings(h)).external?.phone, false);
+  });
+  await check('phone: asking for a code by number is refused and no account is made', async () => {
+    const asked = await h.call('/auth/v1/otp', {
+      method: 'POST',
+      body: { phone: plus(NUMBERS.signup), create_user: true },
+    });
+    h.track(await userIdByPhone(h, NUMBERS.signup));
+    refused(asked, 'a phone code request');
+    assert.equal(await userIdByPhone(h, NUMBERS.signup), null);
+  });
+  await check('phone: signing up with a number and a password is refused', async () => {
+    const created = await h.call('/auth/v1/signup', {
+      method: 'POST',
+      body: { phone: plus(NUMBERS.signup), password: PASSWORD },
+    });
+    h.track(await userIdByPhone(h, NUMBERS.signup));
+    refused(created, 'a phone sign-up');
+    assert.equal(await userIdByPhone(h, NUMBERS.signup), null);
+  });
   await check(
-    'phone + code (sign-up): a test number is sent a code, answers 200 and gets no session until the code is entered',
-    async () => {
-      const asked = await send(signup);
-      assert.equal(asked.status, 200, brief(asked));
-      assert.equal(asked.data?.access_token, undefined);
-      h.track(await userIdByPhone(h, signup));
-    },
-  );
-  await check(
-    'phone + code: a wrong code is refused (403 otp_expired) with no session',
-    async () => {
-      const wrong = await verifyPhone(signup, '000000');
-      assert.equal(wrong.status, 403, brief(wrong));
-      assert.equal(wrong.data?.error_code, 'otp_expired');
-      assert.equal(wrong.data?.access_token, undefined);
-    },
-  );
-  await check(
-    'phone + code: the resend wait is 60 seconds: a second request is refused with 429 and says how long to wait',
-    async () => {
-      const second = await send(signup);
-      assert.equal(second.status, 429, brief(second));
-      assert.equal(second.data?.error_code, 'over_sms_send_rate_limit');
-      assert.match(String(second.data?.msg), /\b(?:5\d|60) seconds\b/);
-    },
-  );
-  let phoneToken;
-  await check(
-    'phone + code: the fixed code signs the new member in, and the phone is marked verified',
-    async () => {
-      const done = await verifyPhone(signup, code);
-      assert.equal(done.status, 200, brief(done));
-      assert.ok(done.data.access_token);
-      assert.ok(done.data.user.phone_confirmed_at, 'the phone is not marked verified');
-      assert.equal(done.data.user.phone, signup);
-      assert.equal(done.data.user.email, '');
-      phoneToken = done.data.access_token;
-    },
-  );
-  await check(
-    'phone + code: a phone-verified member can activate (adult) and is refused under 18 with the profile left unwritten',
-    async () => {
-      const minor = await activate(phoneToken, yearsAgo(18, 1));
-      assert.equal(minor.ok, false, brief(minor));
-      assert.match(JSON.stringify(minor.data), /at least 18/);
-      const before = await h.call(`/rest/v1/profiles?select=id`, { token: phoneToken });
-      assert.deepEqual(before.data, [], 'a refused activation must not write a profile');
-      const adult = await activate(phoneToken, yearsAgo(18));
-      assert.equal(adult.ok, true, brief(adult));
-    },
-  );
-  // ---- phone and code: sign-in ----
-  const existing = nextNumber();
-  await check(
-    'phone + code (sign-in): an existing member asks for a code and the fixed code signs them in on a new session',
+    'phone: an account that already holds a verified number and a password cannot sign in with them',
     async () => {
       const created = await h.call('/auth/v1/admin/users', {
         method: 'POST',
         admin: true,
-        body: { phone: plus(existing), phone_confirm: true },
+        body: { phone: plus(NUMBERS.existing), phone_confirm: true, password: PASSWORD },
       });
       assert.equal(created.ok, true, brief(created));
       h.track(created.data.id);
-      const asked = await send(existing);
-      assert.equal(asked.status, 200, brief(asked));
-      const done = await verifyPhone(existing, code);
-      assert.equal(done.status, 200, brief(done));
-      assert.equal(done.data.user.id, created.data.id, 'the same member, not a new account');
-    },
-  );
-  await check(
-    'phone + code: after the wait, a new code can be requested (the resend works again)',
-    async () => {
-      const number = nextNumber();
-      await send(number);
-      h.track(await userIdByPhone(h, number));
-      assert.equal((await send(number)).status, 429);
-      database_.ageCodes(await userIdByPhone(h, number), '120 seconds');
-      assert.equal(
-        (await send(number)).status,
-        200,
-        'the resend is still blocked after the 60 seconds',
-      );
-    },
-  );
-  await check(
-    'phone + code: asking for a code gives a new and an existing number the same status and no session',
-    async () => {
-      const fresh = nextNumber();
-      const known = nextNumber();
-      const made = await h.call('/auth/v1/admin/users', {
+      const login = await h.call('/auth/v1/token?grant_type=password', {
         method: 'POST',
-        admin: true,
-        body: { phone: plus(known), phone_confirm: true },
+        body: { phone: plus(NUMBERS.existing), password: PASSWORD },
       });
-      h.track(made.data.id);
-      const a = await send(fresh);
-      h.track(await userIdByPhone(h, fresh));
-      const b = await send(known);
-      assert.equal(a.status, b.status, `${brief(a)} vs ${brief(b)}`);
-      assert.equal(a.data?.access_token, undefined);
-      assert.equal(b.data?.access_token, undefined);
+      refused(login, 'a phone and password sign-in');
+      const asked = await h.call('/auth/v1/otp', {
+        method: 'POST',
+        body: { phone: plus(NUMBERS.existing), create_user: false },
+      });
+      refused(asked, 'a phone code request for an existing number');
+      const verified = await h.call('/auth/v1/verify', {
+        method: 'POST',
+        body: { type: 'sms', phone: plus(NUMBERS.existing), token: '000000' },
+      });
+      refused(verified, 'a phone code');
     },
   );
   await check(
-    'phone + code: sign-in without sign-up is refused for a number with no account (shouldCreateUser false)',
+    'phone: a signed-in email account cannot give itself a verified number (gym linking trusts that mark)',
     async () => {
-      const none = nextNumber();
-      const asked = await send(none, { create_user: false });
-      assert.equal(asked.ok, false, brief(asked));
-      assert.equal(asked.data?.error_code, 'otp_disabled');
+      const member = await h.confirmedAccount('attach');
+      const token = await h.token(member);
+      await h.call('/auth/v1/user', {
+        method: 'PUT',
+        token,
+        body: { phone: plus(NUMBERS.attach) },
+      });
+      const stored = database_.query(
+        `select (phone_confirmed_at is not null)::text || '|' || coalesce(phone,'') from auth.users where id='${member.id}'`,
+      );
+      assert.equal(stored, 'false|', 'the number was stored or marked verified');
     },
   );
 
-  // ---- phone and password ----
-  const withPassword = nextNumber();
-  await check('phone + password (sign-up): a password under 12 characters is refused', async () => {
-    const weak = await h.call('/auth/v1/signup', {
-      method: 'POST',
-      body: { phone: plus(withPassword), password: 'aA1!short' },
-    });
-    assert.equal(weak.status, 422, brief(weak));
-    assert.equal(weak.data?.error_code, 'weak_password');
-  });
-  await check(
-    'phone + password (sign-up): the account exists, but cannot sign in by password until the phone is verified',
-    async () => {
-      const created = await h.call('/auth/v1/signup', {
-        method: 'POST',
-        body: { phone: plus(withPassword), password: PASSWORD },
-      });
-      assert.equal(created.status, 200, brief(created));
-      assert.equal(created.data?.access_token, undefined);
-      h.track(await userIdByPhone(h, withPassword));
-      const early = await h.call('/auth/v1/token?grant_type=password', {
-        method: 'POST',
-        body: { phone: plus(withPassword), password: PASSWORD },
-      });
-      assert.equal(early.status, 400, brief(early));
-      assert.equal(early.data?.error_code, 'phone_not_confirmed');
-    },
-  );
-  await check(
-    'phone + password: once the phone is verified by code, the password signs in; a wrong password does not',
-    async () => {
-      const verified = await verifyPhone(withPassword, code);
-      assert.equal(verified.status, 200, brief(verified));
-      const ok = await h.call('/auth/v1/token?grant_type=password', {
-        method: 'POST',
-        body: { phone: plus(withPassword), password: PASSWORD },
-      });
-      assert.equal(ok.status, 200, brief(ok));
-      assert.equal(ok.data.user.phone, withPassword);
-      const wrong = await h.call('/auth/v1/token?grant_type=password', {
-        method: 'POST',
-        body: { phone: plus(withPassword), password: `${PASSWORD}x` },
-      });
-      assert.equal(wrong.status, 400, brief(wrong));
-      assert.equal(wrong.data?.error_code, 'invalid_credentials');
-    },
-  );
-  await check(
-    'phone + password: signing up again with a number that has an account answers like a new sign-up and never signs anyone in',
-    async () => {
-      const again = await h.call('/auth/v1/signup', {
-        method: 'POST',
-        body: { phone: plus(withPassword), password: NEW_PASSWORD },
-      });
-      assert.equal(again.status, 200, brief(again));
-      assert.equal(again.data?.access_token, undefined);
-      const still = await h.call('/auth/v1/token?grant_type=password', {
-        method: 'POST',
-        body: { phone: plus(withPassword), password: NEW_PASSWORD },
-      });
-      assert.equal(
-        still.status,
-        400,
-        "the second sign-up must not change the first account's password",
-      );
-    },
-  );
+  // ---- under 18 ----
   await check(
     'under 18: an email-code account is refused at activation too, whatever way it signed in',
     async () => {

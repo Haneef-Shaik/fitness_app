@@ -274,33 +274,12 @@ content_path = "./supabase/templates/magic_link.html"
 # content_path = "./supabase/templates/password_changed_notification.html"
 
 [auth.sms]
-# G13.test (D24, 16 Dec 2026): phone sign-up and sign-in are on, with a PLACEHOLDER SMS provider (below). No SMS is delivered:
-# only the fixed test numbers in [auth.sms.test_otp] get a code, and they skip the provider. A request for any OTHER number is
-# sent to the Twilio API with the placeholder account, which rejects it (the app shows "could not send"): that number and the
-# code Auth generated for it do leave the machine in that one case. Real delivery (OW-5, G13) replaces the placeholder.
-enable_signup = true
-# A member must confirm the phone with a code before signing in, as for email (PRD 5.1).
+# No sign-in by mobile number (owner, 21 Dec 2026, OD23-PH). Phone sign-up, phone codes and phone passwords are all off;
+# scripts/backend/check-auth-config.mjs (in `pnpm backend:test`) refuses turning them on.
+enable_signup = false
+# Keep this TRUE. With it off, Auth marks a phone added to an account as verified without any code, and gym linking trusts
+# that mark.
 enable_confirmations = true
-# Template for sending OTP to users. The code is the only variable; nothing else about the member goes in it.
-template = "Your FitLog code is {{ .Code }}"
-# PRD 5.1: 60-second resend delay.
-max_frequency = "60s"
-
-# FIXED TEST NUMBERS AND CODES (D24). LOCAL ONLY: these live here and, with an expiry date before launch, in the staging
-# project's settings (scripts/backend/hosted-auth.mjs prints how). They must never reach production: `pnpm backend:test` runs
-# scripts/backend/check-auth-config.mjs, which refuses a test number outside this reserved block, one anywhere else in the
-# repository, and any test number or test code in the production settings. Never `supabase config push` this file to the
-# production project. Numbers are written without the plus sign; the code is the same for every number.
-[auth.sms.test_otp]
-915550100001 = "482913"
-915550100002 = "482913"
-915550100003 = "482913"
-915550100004 = "482913"
-915550100005 = "482913"
-915550100006 = "482913"
-915550100007 = "482913"
-915550100008 = "482913"
-915550100009 = "482913"
 
 # Configure logged in session timeouts.
 # [auth.sessions]
@@ -320,14 +299,12 @@ max_frequency = "60s"
 # uri = "pg-functions://<database>/<schema>/<hook_name>"
 
 # Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.
-# G13.test: Twilio is the PLACEHOLDER provider, turned on only so that phone sign-up can be enabled. Its values are not
-# credentials and no real Twilio account exists (OW-5 is deferred). G13 replaces them with the approved provider's settings,
-# the token coming from an environment variable, never from this file.
 [auth.sms.twilio]
-enabled = true
-account_sid = "AC00000000000000000000000000000000"
-message_service_sid = "MG00000000000000000000000000000000"
-auth_token = "placeholder-not-a-credential-no-sms-is-sent"
+enabled = false
+account_sid = ""
+message_service_sid = ""
+# DO NOT commit your Twilio auth token to git. Use environment variable substitution instead:
+auth_token = "env(SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN)"
 
 # Multi-factor-authentication is available to Supabase Pro plan.
 [auth.mfa]

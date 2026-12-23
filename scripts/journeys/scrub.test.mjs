@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { APP_ID } from './config.mjs';
 import { checkApk, sha256 } from './apk-check.mjs';
-import { scrubDirectory, scrubMarks, testPhoneEnv, testSecrets } from './scrub.mjs';
+import { scrubDirectory, scrubMarks } from './scrub.mjs';
 
 function folder(run) {
   const dir = mkdtempSync(join(tmpdir(), 'qa11-scrub-'));
@@ -85,33 +85,6 @@ test('only the unchanged journey build with its record is accepted for --apk', (
       () => checkApk(apk, { readPackage: journeyPackage }),
       /not the file its \.json describes/,
     );
-  }));
-
-// A made-up test number and code (not the repository's): the unit tests must never hold the real ones.
-const CONFIG = ['[auth.sms.test_otp]', '919990000007 = "246801"', '919990000008 = "246801"'].join(
-  '\n',
-);
-
-test('the first test number in the config becomes the national number the flows type, never a file value', () => {
-  assert.deepEqual(testPhoneEnv(CONFIG), {
-    TEST_PHONE: '9990000007',
-    TEST_PHONE_GROUPED: '999 000 0007',
-  });
-  assert.deepEqual(testPhoneEnv('[auth]\nenabled = true'), {});
-});
-
-test('the test number (every written form) and the test code are scrubbed from results', () =>
-  folder((dir) => {
-    const secrets = testSecrets(CONFIG);
-    writeFileSync(
-      join(dir, 'commands.json'),
-      '{"a":"9990000007","b":"+91 999 000 0007","c":"919990000007","d":"999 000 0007","e":"246801"}',
-    );
-    assert.deepEqual(scrubDirectory(dir, secrets), { changed: 1, removed: 0 });
-    const text = readFileSync(join(dir, 'commands.json'), 'utf8');
-    assert.doesNotMatch(text, /9990000007|999 000 0007|246801/);
-    assert.match(text, /<test-phone>/);
-    assert.match(text, /<test-code>/);
   }));
 
 test('flow variables named for a phone, code or one-time code are credentials too', () => {

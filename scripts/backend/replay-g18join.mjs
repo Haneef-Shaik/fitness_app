@@ -13,17 +13,10 @@ import { G22_OWN_SUITES } from './replay-g22.mjs';
 // and the SQL lint, and always stops it and removes its containers and volumes. Usage:
 //   node scripts/backend/replay-g18join.mjs create|start|stop <empty directory>
 //   node scripts/backend/replay-g18join.mjs verify [empty directory]   (pnpm backend:test:replay-g18join)
-//
-// The replay's copy of config.toml also lists fixed test numbers (916000000101 to 916000000112) with the SAME fixed code as
-// G13.test's block, for the phone route that must keep working. Nothing outside this disposable copy is changed.
 
 export const G18JOIN_PROJECT_ID = 'fitlog_g18join_replay';
 export const G18JOIN_PORT_BASE = 64820;
 export const G18JOIN_API_URL = `http://127.0.0.1:${G18JOIN_PORT_BASE + 1}`;
-/** The extra fixed test numbers of this replay only: valid register phones (+91, then 6 to 9), written without the plus sign. */
-export const G18JOIN_TEST_NUMBERS = [
-  101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112,
-].map((n) => `916000000${n}`);
 const PORTS = {
   55321: G18JOIN_PORT_BASE + 1,
   55322: G18JOIN_PORT_BASE + 2,
@@ -44,20 +37,11 @@ const EXCLUDED = 'imgproxy,studio,logflare,vector,supavisor,realtime,postgres-me
 
 /** The replay's config.toml text from the repository's. Throws if any shared-stack port or the shared project_id survives. */
 export function g18JoinConfig(text) {
-  let out = text
+  const out = text
     .replace(/^project_id = .*$/m, `project_id = "${G18JOIN_PROJECT_ID}"`)
     .replace(/^(\s*(?:port|shadow_port|inspector_port)\s*=\s*)(\d+)\s*$/gm, (line, key, port) =>
       PORTS[port] ? `${key}${PORTS[port]}` : line,
     );
-  const header = /^\[auth\.sms\.test_otp\]$/m;
-  const at = out.search(header);
-  const code = at < 0 ? undefined : /^\d{12}\s*=\s*"(\d{6})"\s*$/m.exec(out.slice(at))?.[1];
-  if (!code)
-    throw new Error('supabase/config.toml lists no fixed test code to reuse for the replay block');
-  out = out.replace(
-    header,
-    `[auth.sms.test_otp]\n# G18.join replay only: valid gym register phones, same fixed code (see scripts/backend/replay-g18join.mjs).\n${G18JOIN_TEST_NUMBERS.map((n) => `${n} = "${code}"`).join('\n')}`,
-  );
   if (projectId(out) !== G18JOIN_PROJECT_ID)
     throw new Error('The replay config must name its own project_id');
   if (SHARED_PORT.test(out))

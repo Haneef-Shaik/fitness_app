@@ -256,7 +256,7 @@ describe('the sign-in form, redesigned', () => {
     expect(screen.getByLabelText(t('authMethodCredentialTitle')).props.accessibilityRole).toBe(
       'radiogroup',
     );
-    expect(screen.queryByLabelText(t('authMethodPhone'))).toBeNull();
+    expect(screen.queryByLabelText(/phone|mobile/i)).toBeNull();
   });
 
   it('shows and hides the password from an eye button inside the field, and says which it will do', async () => {

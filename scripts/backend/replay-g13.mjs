@@ -11,7 +11,7 @@ import {
   spawnRunner,
 } from './local-stack.mjs';
 
-// A disposable local Supabase project for G13.test (email and phone sign-in by password or code): the sign-in suite, the identity
+// A disposable local Supabase project for sign-in (email, by password or code; no mobile number): the sign-in suite, the identity
 // suites it must not break, and the device journeys. It is a copy of supabase/ with its own project_id and 607xx ports, so it never shares a
 // container, volume or port with the shared stack at 55321 or with any other replay. Usage:
 //   node scripts/backend/replay-g13.mjs create|start|stop <empty directory>

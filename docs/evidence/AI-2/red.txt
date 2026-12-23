@@ -1,0 +1,17 @@
+AI-2 red runs: the tests committed before the code they test.
+
+2b872f12, first tests, before the harness existed: the file failed to load (ERR_MODULE_NOT_FOUND).
+
+de4fa2de, tests for the review findings, against 96cc2aa5:
+not ok 21 - an answer to an earlier version of a meal is never scored against the new one
+not ok 24 - an answers file that cannot be trusted stops the run and is left alone
+not ok 25 - a second run is refused while one is using the same answers file
+not ok 27 - a rejected call costs nothing, the rest go on, and it is asked again
+not ok 28 - six outages in a row stop the run, so an outage cannot use up the cap
+not ok 29 - a run stopped part way by the cap keeps what was answered
+not ok 31 - meals inside any Git checkout are refused, also through a link to one
+not ok 34 - a photo stored sideways is refused, since removing its rotation note would send it turned
+not ok 36 - the models are compared per dish class over only the meals all of them answered
+not ok 37 - the review sheet shows every number, and keeps what the owner marked
+# pass 28
+# fail 10

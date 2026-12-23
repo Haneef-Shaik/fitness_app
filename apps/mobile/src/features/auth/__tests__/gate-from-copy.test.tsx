@@ -100,7 +100,10 @@ let mounts = 0;
 let unmounts = 0;
 let admission: Admission | null = null;
 function Home() {
-  admission = useContext(AdmissionContext);
+  const held = useContext(AdmissionContext);
+  useEffect(() => {
+    admission = held;
+  }, [held]);
   useEffect(() => {
     mounts += 1;
     return () => {

@@ -1,0 +1,45 @@
+# AP-7: a real product (Amul Butter), looked up live in Open Food Facts from the phone, reviewed on the portion sheet and
+# logged. A flow cannot put a packet in front of the camera, so the number is typed: it takes the same path as a scan from
+# there on. Needs the phone to have internet access.
+appId: ${APP_ID}
+name: AP7 Product, portion review and confirmed item
+---
+- scrollUntilVisible:
+    element: 'Barcode number'
+    timeout: 60000
+    visibilityPercentage: 100
+- tapOn: 'Barcode number'
+- waitForAnimationToEnd:
+    timeout: 1500
+- inputText: '8901262010320'
+- waitForAnimationToEnd:
+    timeout: 1000
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Look up number'
+    timeout: 30000
+    visibilityPercentage: 100
+- tapOn: 'Look up number'
+- extendedWaitUntil:
+    visible: 'Amul Butter'
+    timeout: 45000
+- assertVisible: 'From Open Food Facts.*'
+- takeScreenshot: ap7-5-product
+- scrollUntilVisible:
+    element: 'Review portion'
+    timeout: 30000
+    visibilityPercentage: 100
+- tapOn: 'Review portion'
+- extendedWaitUntil:
+    visible: 'Quantity'
+    timeout: 20000
+- takeScreenshot: ap7-6-portion
+- scrollUntilVisible:
+    element: 'Add to (Breakfast|Lunch|Dinner|Snack|Snacks)'
+    timeout: 30000
+    visibilityPercentage: 100
+- tapOn: 'Add to (Breakfast|Lunch|Dinner|Snack|Snacks)'
+- extendedWaitUntil:
+    visible: 'Meals'
+    timeout: 60000
+- takeScreenshot: ap7-7-diary

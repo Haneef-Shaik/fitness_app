@@ -8,6 +8,7 @@ import {
   checkAc01,
   checkAc14,
   checkAc38,
+  checkBarcode,
   checkBody,
   checkConflict,
   checkSnapshots,
@@ -175,6 +176,20 @@ export const JOURNEYS = Object.freeze({
     prepare: ({ keys, account }) => seedRelink(keys, account),
     steps: [{ proxy: { mode: 'pass' } }, { flow: 'ac38-relink.yaml' }],
     check: ({ server, proxyLog }) => checkAc38({ ...server, proxyLog }),
+  },
+  // AP-7: permission, product, portion review and a confirmed item, then an unknown barcode. On request only: the product is
+  // looked up live in Open Food Facts from the phone.
+  AP7: {
+    onRequest: true,
+    title:
+      'AP-7 A scanned product is reviewed and logged; an unknown barcode becomes a custom food',
+    steps: [
+      { proxy: { mode: 'pass' } },
+      { flow: 'ap7-1-permission.yaml' },
+      { flow: 'ap7-2-product.yaml' },
+      { flow: 'ap7-3-unknown.yaml' },
+    ],
+    check: ({ server, proxyLog }) => checkBarcode({ ...server, proxyLog }),
   },
   // QA-3 member scenarios: each seeds one member (scripts/journeys/seed-scenarios.mjs), then the phone reads and changes it.
   D17: {

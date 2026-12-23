@@ -9,6 +9,7 @@ import {
   checkLargeText,
   checkPermissions,
   checkSwitchUser,
+  checkBarcode,
   checkFood,
   checkConflict,
   checkSnapshots,
@@ -443,6 +444,79 @@ test('food: an unknown macro stored as zero, a missing or twice-sent manual meal
   const silent = foodServer();
   silent.proxyLog = [];
   assert.match(checkFood(silent).join('\n'), /never sent an accepted meal.log/);
+});
+
+// ---- AP-7 barcode on the phone
+
+const scanned = 'Open Food Facts (ODbL) · barcode 8901262010320 · https://example.invalid/p';
+const sent = (kind, entityId) => ({
+  outcome: 'passed',
+  status: 200,
+  operation: { kind, entityId, id: `${kind}-${entityId}` },
+});
+const barcodeServer = () => ({
+  foods: [
+    { id: 'f1', name: 'Amul Butter', source: scanned },
+    { id: 'f2', name: 'AP7 shop ladoo', source: 'Pack label · barcode 2000000000008' },
+  ],
+  mealItems: [
+    { id: 'm1', kcal: '724', food_id: 'f1', deleted_at: null },
+    { id: 'm2', kcal: '200', food_id: 'f2', deleted_at: null },
+  ],
+  proxyLog: [
+    sent('food.save', 'f1'),
+    sent('meal.log', 'm1'),
+    sent('food.save', 'f2'),
+    sent('meal.log', 'm2'),
+  ],
+});
+
+test('barcode: the scanned product and the typed-in one are each the member’s food, logged once, passes', () => {
+  assert.deepEqual(checkBarcode(barcodeServer()), []);
+});
+
+test('barcode: a missing, doubled, unlinked, unattributed or never-sent item fails', () => {
+  const broken = (change) => {
+    const server = barcodeServer();
+    change(server);
+    return checkBarcode(server).join('\n');
+  };
+  assert.match(
+    broken((s) => s.mealItems.pop()),
+    /expected one meal/,
+  );
+  assert.match(
+    broken((s) => s.mealItems.push({ ...s.mealItems[0], id: 'm3' })),
+    /expected one meal/,
+  );
+  assert.match(
+    broken((s) => (s.mealItems[0].food_id = null)),
+    /expected one meal/,
+  );
+  assert.match(
+    broken((s) => (s.mealItems[1].kcal = null)),
+    /no calories/,
+  );
+  assert.match(
+    broken((s) => (s.foods[0].source = 'barcode 8901262010320')),
+    /Open Food Facts/,
+  );
+  assert.match(
+    broken((s) => s.foods.push({ ...s.foods[0], id: 'f3' })),
+    /expected one food/,
+  );
+  assert.match(
+    broken((s) => s.foods.pop()),
+    /expected one food/,
+  );
+  assert.match(
+    broken((s) => (s.proxyLog = s.proxyLog.slice(1))),
+    /accepted food.save/,
+  );
+  assert.match(
+    broken((s) => (s.proxyLog = s.proxyLog.slice(0, 3))),
+    /accepted meal.log/,
+  );
 });
 
 // ---- D17 on the phone

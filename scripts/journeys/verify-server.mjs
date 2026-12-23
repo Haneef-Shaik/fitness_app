@@ -216,7 +216,7 @@ export async function readServer({ apiUrl, secretKey }, ownerId, send = globalTh
       get(
         `/rest/v1/exercises?owner_id=eq.${ownerId}&select=id,version,name,multiplier&order=version`,
       ),
-      get(`/rest/v1/foods?owner_id=eq.${ownerId}&select=id,version,name,nutrients`),
+      get(`/rest/v1/foods?owner_id=eq.${ownerId}&select=id,version,name,nutrients,source`),
     ]);
   return { sessions, sets, occurrences, bodyEntries, goals, mealItems, profiles, exercises, foods };
 }
@@ -423,6 +423,42 @@ export function checkFood({ mealItems, proxyLog }) {
       problems.push('the app never sent an accepted meal.log for the manual meal');
     if (new Set(sent.map((entry) => entry.operation.id)).size !== 1)
       problems.push('the manual meal was sent under more than one operation id');
+  }
+  return problems;
+}
+
+/**
+ * AP-7: a scanned product and a typed-in one. Each became one food of the member's own, carrying its barcode (and, for the
+ * scanned one, the database's licence), and each was logged as one confirmed item through food.save and meal.log.
+ */
+export function checkBarcode({ foods, mealItems, proxyLog }) {
+  const problems = [];
+  const live = alive(mealItems);
+  for (const [barcode, credit] of [
+    ['8901262010320', 'Open Food Facts (ODbL)'],
+    ['2000000000008', 'Pack label'],
+  ]) {
+    const made = foods.filter((food) => food.source?.includes(`barcode ${barcode}`));
+    if (made.length !== 1) {
+      problems.push(`expected one food for barcode ${barcode}, found ${made.length}`);
+      continue;
+    }
+    const [food] = made;
+    if (!food.source.startsWith(credit))
+      problems.push(`the food for barcode ${barcode} does not say it came from ${credit}`);
+    const logged = live.filter((row) => row.food_id === food.id);
+    if (logged.length !== 1) {
+      problems.push(`expected one meal of the food for barcode ${barcode}, found ${logged.length}`);
+      continue;
+    }
+    const [item] = logged;
+    if (!(Number(item.kcal) > 0)) problems.push(`the meal for barcode ${barcode} has no calories`);
+    for (const [kind, entity] of [
+      ['food.save', food.id],
+      ['meal.log', item.id],
+    ])
+      if (accepted(proxyLog, entity, new RegExp(`^${kind.replace('.', '\\.')}$`)).length < 1)
+        problems.push(`the app never sent an accepted ${kind} for barcode ${barcode}`);
   }
   return problems;
 }

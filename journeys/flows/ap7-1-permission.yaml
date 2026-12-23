@@ -1,0 +1,33 @@
+# AP-7 (H-17): a member opens the scanner for the first time. The screen says why before Android asks, then the camera opens.
+# Granting this runtime permission belongs to the journey app alone and goes with it when the runner removes it.
+appId: ${APP_ID}
+name: AP7 Camera permission
+---
+- runFlow: common/sign-in.yaml
+- tapOn: 'Food'
+- scrollUntilVisible:
+    element: 'Add food'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Add food'
+- extendedWaitUntil:
+    visible: 'Scan a barcode.*'
+    timeout: 15000
+- takeScreenshot: ap7-1-add-food
+- tapOn: 'Scan a barcode.*'
+- extendedWaitUntil:
+    visible: 'Scan it, check it, log it'
+    timeout: 20000
+- takeScreenshot: ap7-2-primer
+- tapOn: 'Allow camera'
+- extendedWaitUntil:
+    visible: '(While using the app|Allow only while using the app|Only while using the app)'
+    timeout: 20000
+- takeScreenshot: ap7-3-system-prompt
+- tapOn: '(While using the app|Allow only while using the app|Only while using the app)'
+- extendedWaitUntil:
+    visible: 'Point at the barcode on the pack'
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ap7-4-viewfinder

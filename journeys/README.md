@@ -9,6 +9,7 @@ tool choice and the shape of a run are in `docs/evidence/QA-11/tool-choice.md`; 
 | AC01 Chest day planned, logged, finished and reloaded | `flows/ac01-chest-day.yaml` | one completed "Chest day" on its start-local date with exactly the three logged sets (8 × 60, 8 × 60, 8 × 20); no pending prescribed set invented |
 | AC14 Double tap, lost response, kill after local feedback | `flows/ac14-1…4-*.yaml`, with proxy steps between them (`scripts/journeys/journeys.mjs`) | exactly two sets; one row per operation; the lost reply's operation was replayed; the app really was offline in part 2 |
 | AC38 (relink half) A finished workout moves to the planned day it belonged to | `flows/ac38-relink.yaml`, data seeded first by `scripts/journeys/seed-relink.mjs` | the workout counts toward the earlier free day it was moved to; the later day is Missed and free; the workout's own date did not move; the app sent exactly one accepted `session.relink` |
+| AP-7 (on request) A scanned product is reviewed and logged; an unknown barcode becomes a custom food | `flows/ap7-1-permission.yaml`, `ap7-2-product.yaml`, `ap7-3-unknown.yaml` | one food per barcode with its source line, each logged once through `food.save` and `meal.log`. The product is looked up live in Open Food Facts, so the phone needs internet; the flows type the number, so the camera's decoding is not exercised |
 
 ## Run it
 

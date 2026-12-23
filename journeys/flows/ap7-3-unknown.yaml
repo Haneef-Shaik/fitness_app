@@ -1,0 +1,84 @@
+# AP-7: a barcode no database can have (a shop's own number, so no request is made) offers a custom food or a quick add.
+# The food created from it is found by the same number and logged through the same portion sheet.
+appId: ${APP_ID}
+name: AP7 Unknown product, custom food
+---
+- scrollUntilVisible:
+    element: 'Add food'
+    timeout: 60000
+    visibilityPercentage: 50
+    direction: UP
+- tapOn: 'Add food'
+- extendedWaitUntil:
+    visible: 'Scan a barcode.*'
+    timeout: 15000
+- tapOn: 'Scan a barcode.*'
+- extendedWaitUntil:
+    visible: 'Point at the barcode on the pack'
+    timeout: 20000
+- scrollUntilVisible:
+    element: 'Barcode number'
+    timeout: 60000
+    visibilityPercentage: 100
+- tapOn: 'Barcode number'
+- waitForAnimationToEnd:
+    timeout: 1500
+- inputText: '2000000000008'
+- waitForAnimationToEnd:
+    timeout: 1000
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Look up number'
+    timeout: 30000
+    visibilityPercentage: 100
+- tapOn: 'Look up number'
+- extendedWaitUntil:
+    visible: 'This one is not in the database'
+    timeout: 20000
+- assertVisible: 'Create this food'
+- assertVisible: 'Quick add instead'
+- takeScreenshot: ap7-8-unknown
+- tapOn: 'Create this food'
+- extendedWaitUntil:
+    visible: 'Name'
+    timeout: 20000
+- tapOn: 'Name'
+- waitForAnimationToEnd:
+    timeout: 1500
+- inputText: 'AP7 shop ladoo'
+- waitForAnimationToEnd:
+    timeout: 1000
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Calories'
+    timeout: 30000
+    visibilityPercentage: 100
+- tapOn: 'Calories'
+- waitForAnimationToEnd:
+    timeout: 1500
+- inputText: '200'
+- waitForAnimationToEnd:
+    timeout: 1000
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Save'
+    timeout: 60000
+    visibilityPercentage: 100
+- tapOn: 'Save'
+- extendedWaitUntil:
+    visible: 'From your foods'
+    timeout: 45000
+- takeScreenshot: ap7-9-found-again
+- tapOn: 'Review portion'
+- extendedWaitUntil:
+    visible: 'Quantity'
+    timeout: 20000
+- scrollUntilVisible:
+    element: 'Add to (Breakfast|Lunch|Dinner|Snack|Snacks)'
+    timeout: 30000
+    visibilityPercentage: 100
+- tapOn: 'Add to (Breakfast|Lunch|Dinner|Snack|Snacks)'
+- extendedWaitUntil:
+    visible: 'Meals'
+    timeout: 60000
+- takeScreenshot: ap7-10-diary

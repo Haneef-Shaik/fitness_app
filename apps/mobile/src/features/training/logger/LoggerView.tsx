@@ -52,6 +52,7 @@ import { useClockAt, useTick } from './use-tick';
 import { WorkoutComplete } from './WorkoutComplete';
 import { FinishSheet } from '../session/FinishSheet';
 import { SessionListSheet } from '../session/SessionListSheet';
+import { useFollowSwap } from '../session/follow-swap';
 import { indexAfter } from '../session/session-model';
 
 /** What the logger reads from the member workspace (`useMember()` gives all of it). */
@@ -139,6 +140,7 @@ export function LoggerView({
     null,
   );
   const celebrated = useRef(new Set<string>());
+  useFollowSwap(workout?.instances, index, setIndex);
   const instance = workout?.instances[index];
   const liveSets = workout && instance ? liveSetsOf(workout, instance.id) : [];
   const draftKey = `${instance?.id ?? ''}:${liveSets.length}`;

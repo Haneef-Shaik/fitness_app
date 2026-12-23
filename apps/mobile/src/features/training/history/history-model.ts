@@ -169,8 +169,9 @@ const key = (e: Exercise, n: number) => `${e.id}\u0000${e.version}\u0000${e.load
 
 function keyed(session: WorkoutSession) {
   const seen = new Map<string, number>();
+  // Performed work counts even on a skipped exercise: a swap skips the old one after its sets were logged.
   return session.instances
-    .filter((i) => !i.skipped)
+    .filter((i) => !i.skipped || liveSets(session, i).length > 0)
     .map((instance) => {
       const base = `${instance.exercise.id}\u0000${instance.exercise.version}\u0000${instance.exercise.loadBasis}`;
       const n = (seen.get(base) ?? 0) + 1;

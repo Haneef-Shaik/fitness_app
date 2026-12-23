@@ -1,16 +1,19 @@
 CAUGHT request-gate-removed: the eleventh in fifteen minutes
     not ok - request: a minor is refused, including three days short of 18, and an account that never onboarded gets 403
     not ok - request: refused attempts are counted and the eleventh in fifteen minutes answers 429, sharing the claim budget
-MISSED request-refusals-uncounted: the eleventh in fifteen minutes
+CAUGHT request-refusals-uncounted: the eleventh in fifteen minutes
+    not ok - request: refused attempts are counted and the eleventh in fifteen minutes answers 429, sharing the claim budget
 CAUGHT request-adult-check-removed: a minor is refused
     not ok - request: a minor is refused, including three days short of 18, and an account that never onboarded gets 403
 CAUGHT request-verified-phone-allowed: an account with a verified phone
     not ok - request: an account with a verified phone is sent to the phone claim, and a mismatching number never falls through to staff
 CAUGHT request-register-phone-unchecked: an archived row, an offboarded gym
     not ok - request: an archived row, an offboarded gym and a register phone changed after the invite are invalid
+    not ok - request: refused attempts are counted and the eleventh in fifteen minutes answers 429, sharing the claim budget
 CAUGHT request-archived-allowed: an archived row, an offboarded gym
     not ok - request: an archived row, an offboarded gym and a register phone changed after the invite are invalid
-MISSED request-offboarded-allowed: an archived row, an offboarded gym
+CAUGHT request-offboarded-allowed: an archived row, an offboarded gym
+    not ok - request: an archived row, an offboarded gym and a register phone changed after the invite are invalid
 CAUGHT request-revoked-code-allowed: an expired code is refused
     not ok - request: an expired code is refused and marked expired; revoked, replaced and unknown codes are invalid
     not ok - decline: the invite is revoked so the code is dead, the member sees declined and the gym can invite again at once
@@ -30,9 +33,11 @@ CAUGHT request-second-account-shares-code: a leaked or guessed code
     not ok - request: parallel requests on one code make exactly one pending request and the other account is refused
 CAUGHT request-not-idempotent: the same account and code
     not ok - request: the same account and code answers the same pending request and makes no second row
+    not ok - request: asking again with email sharing off stops showing the email to staff
 CAUGHT list-open-to-front-desk: staff roles:
     not ok - staff roles: only owner and manager list and decide; front desk 403, a stranger and another gym 404, the requester cannot confirm themselves
 CAUGHT list-email-without-consent: staff list: pinned keys
+    not ok - request: asking again with email sharing off stops showing the email to staff
     not ok - staff list: pinned keys with a masked phone, never the match code, the invite code or the account id, and no email unless shared
 CAUGHT list-unconfirmed-email: staff list: pinned keys
     not ok - staff list: pinned keys with a masked phone, never the match code, the invite code or the account id, and no email unless shared
@@ -42,6 +47,20 @@ CAUGHT list-shows-match-code: staff list: pinned keys
     not ok - staff list: pinned keys with a masked phone, never the match code, the invite code or the account id, and no email unless shared
 CAUGHT list-shows-expired: status: an account sees only its own
     not ok - status: an account sees only its own requests with pinned keys, and the match code only while pending
+CAUGHT again-keeps-old-email-choice: asking again with email sharing off
+    not ok - request: asking again with email sharing off stops showing the email to staff
+CAUGHT ask-uncapped: at most five times on one invite
+    not ok - request: one account asks at most five times on one invite and wrong codes carry over to the next request
+CAUGHT wrong-tries-not-carried: at most five times on one invite
+    not ok - request: one account asks at most five times on one invite and wrong codes carry over to the next request
+CAUGHT expired-request-keeps-slot: no longer holds the slot
+    not ok - request: a request whose time has passed no longer holds the slot of that account
+CAUGHT list-shows-closed-accounts: staff list: a requester who is banned
+    not ok - staff list: a requester who is banned or deleting their account is not shown
+CAUGHT unlink-crosses-gyms: unlink: owner or manager
+    not ok - unlink: owner or manager removes a wrong link with the current revision; access ends at once and the used code cannot link again
+CAUGHT command-id-reused: a wrong code links nothing
+    not ok - confirm: a wrong code links nothing; a replayed command is counted once; the fifth wrong code closes the request and kills the invite
 CAUGHT command-open-to-front-desk: staff roles:
     not ok - staff roles: only owner and manager list and decide; front desk 403, a stranger and another gym 404, the requester cannot confirm themselves
     not ok - unlink: owner or manager removes a wrong link with the current revision; access ends at once and the used code cannot link again
@@ -68,14 +87,18 @@ CAUGHT confirm-account-unchecked: a requester who is banned
 CAUGHT account-check-minor: a requester who is banned
     not ok - confirm: a requester who is banned, deleting their account or no longer adult is refused without saying why
 CAUGHT account-check-banned: a requester who is banned
+    not ok - staff list: a requester who is banned or deleting their account is not shown
     not ok - confirm: a requester who is banned, deleting their account or no longer adult is refused without saying why
 CAUGHT account-check-status: a requester who is banned
+    not ok - staff list: a requester who is banned or deleting their account is not shown
     not ok - confirm: a requester who is banned, deleting their account or no longer adult is refused without saying why
 CAUGHT confirm-any-code: a wrong code links nothing
+    not ok - request: one account asks at most five times on one invite and wrong codes carry over to the next request
     not ok - confirm: a wrong code links nothing; a replayed command is counted once; the fifth wrong code closes the request and kills the invite
 CAUGHT confirm-unlimited-tries: a wrong code links nothing
     not ok - confirm: a wrong code links nothing; a replayed command is counted once; the fifth wrong code closes the request and kills the invite
 CAUGHT confirm-tries-uncounted: a wrong code links nothing
+    not ok - request: one account asks at most five times on one invite and wrong codes carry over to the next request
     not ok - confirm: a wrong code links nothing; a replayed command is counted once; the fifth wrong code closes the request and kills the invite
 CAUGHT confirm-fifth-keeps-code: a wrong code links nothing
     not ok - confirm: a wrong code links nothing; a replayed command is counted once; the fifth wrong code closes the request and kills the invite
@@ -122,4 +145,4 @@ CAUGHT rls-off: grants:
 CAUGHT erasure-registry-keeps: erasure:
     not ok - erasure: the request rows are registered to be purged with the account and the purge removes them
 
-54 of 56 mutations caught; every guard was restored (fingerprint equal)
+63 of 63 mutations caught; every guard was restored (fingerprint equal)

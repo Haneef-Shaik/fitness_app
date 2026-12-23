@@ -682,12 +682,12 @@
       "at": "2026-12-23T11:53:58.302Z"
     },
     "AP-6": {
-      "status": "claimed",
-      "who": "implementer",
-      "ref": "plan/ap-6",
+      "status": "done",
+      "who": "integrator",
+      "ref": "77ea4ecb",
       "note": "claimed 23 Dec, attempt 1",
-      "by": "session:implementer",
-      "at": "2026-12-23T11:50:35.173Z"
+      "by": "session:integrator",
+      "at": "2026-12-23T19:43:06.747Z"
     },
     "AP-5": {
       "status": "done",

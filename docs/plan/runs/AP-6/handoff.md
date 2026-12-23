@@ -4,7 +4,8 @@
 and what is kept on the phone is now bounded: downloads leave at sign-out and account switch, and gym records stay within
 PRD §20.1.1.
 
-The branch includes `main` at ddc76c0c (AP-4, AP-11, G19.cold). `main` has since added only plan commits.
+The branch includes `main` at ddc76c0c (AP-4, AP-11, G19.cold). `main` has since added AP-7 (at 16e14085) and plan commits. `git merge-tree` of this
+branch with it reports no conflict; no gate or journey was run on that combination.
 
 ## Done when
 | Box | Met | Evidence |

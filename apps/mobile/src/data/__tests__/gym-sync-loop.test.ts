@@ -62,3 +62,62 @@ test('stopping ends the timer and removes the listener', () => {
   expect(checkins).toHaveBeenCalledTimes(1);
   expect(removed).toHaveBeenCalled();
 });
+
+// AP-6, PRD 20.1.1: a roster 72 hours old is deleted even when no staff screen is ever opened again, from the same beat.
+test('drops an expired roster when the store opens, on the timer and at the foreground', async () => {
+  const drafts: Record<string, unknown> = {};
+  const member = {
+    profile: { id: '00000000-0000-4000-8000-000000000001' },
+    getSnapshot: () => ({ drafts }),
+    mutateDraft: jest.fn(async (key: string) => void (drafts[key] = null)),
+  } as unknown as MemberStore;
+  const roster = (hoursOld: number) => ({
+    userId: '00000000-0000-4000-8000-000000000001',
+    gymId: 'gym-a',
+    role: 'owner',
+    syncedAt: new Date(Date.now() - hoursOld * 3_600_000).toISOString(),
+    rows: [],
+  });
+  drafts['gym-roster:v1:gym-a'] = roster(71);
+  let foreground = () => {};
+  const stop = startGymSync(member, {
+    outbox: async () => {},
+    checkins: async () => {},
+    onForeground: (listener) => {
+      foreground = listener;
+      return () => {};
+    },
+  });
+  await jest.advanceTimersByTimeAsync(0);
+  expect(drafts['gym-roster:v1:gym-a']).not.toBeNull();
+  drafts['gym-roster:v1:gym-a'] = roster(73);
+  foreground();
+  await jest.advanceTimersByTimeAsync(0);
+  expect(drafts['gym-roster:v1:gym-a']).toBeNull();
+  stop();
+});
+
+test('an expired roster already on the phone goes as soon as the store opens', async () => {
+  const drafts: Record<string, unknown> = {
+    'gym-roster:v1:gym-b': {
+      userId: '00000000-0000-4000-8000-000000000001',
+      gymId: 'gym-b',
+      role: 'manager',
+      syncedAt: '2020-01-01T00:00:00.000Z',
+      rows: [],
+    },
+  };
+  const member = {
+    profile: { id: '00000000-0000-4000-8000-000000000001' },
+    getSnapshot: () => ({ drafts }),
+    mutateDraft: async (key: string) => void (drafts[key] = null),
+  } as unknown as MemberStore;
+  const stop = startGymSync(member, {
+    outbox: async () => {},
+    checkins: async () => {},
+    onForeground: () => () => {},
+  });
+  await jest.advanceTimersByTimeAsync(0);
+  expect(drafts['gym-roster:v1:gym-b']).toBeNull();
+  stop();
+});

@@ -32,20 +32,27 @@ function ExistingMemberForm({ memberId }: { memberId: string }) {
     </Screen>
   );
 }
+/** What the form takes from the member's record: never kept on the phone unless staff change it (PRD 20.1.1). */
+const FROM_RECORD = ['name', 'phone', 'email', 'notes'] as const;
 function GymMemberForm({ member }: { member?: GymMember }) {
   const { gym, role } = useGym();
   const router = useRouter();
   const { theme } = useTheme();
-  const draft = useDraft(`gym:${gym.id}:member:${member?.id ?? 'new'}`, {
-    id: member?.id ?? Crypto.randomUUID(),
-    operation: Crypto.randomUUID(),
-    name: member?.name ?? '',
-    phone: member?.phone ?? '',
-    email: member?.email ?? '',
-    joinedOn: member?.joined_on ?? localDateAt(new Date(), gym.timezone),
-    notes: member?.notes ?? '',
-    age: member?.age_status ?? 'unknown',
-  });
+  const draft = useDraft(
+    `gym:${gym.id}:member:${member?.id ?? 'new'}`,
+    {
+      id: member?.id ?? Crypto.randomUUID(),
+      operation: Crypto.randomUUID(),
+      name: member?.name ?? '',
+      phone: member?.phone ?? '',
+      email: member?.email ?? '',
+      joinedOn: member?.joined_on ?? localDateAt(new Date(), gym.timezone),
+      notes: member?.notes ?? '',
+      age: member?.age_status ?? 'unknown',
+    },
+    undefined,
+    { fromServer: FROM_RECORD },
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function save() {

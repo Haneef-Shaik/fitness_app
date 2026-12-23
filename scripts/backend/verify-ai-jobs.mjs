@@ -260,6 +260,31 @@ async function suite(context) {
         [roti.resolution, roti.foodId, roti.nutrients.kcal],
         ['catalog', foodId, 100],
       );
+      // Another member's food is not found, whatever the client sends, and nothing is added.
+      const theirs = await saveFood(h, await member(), {
+        name: 'Their food',
+        aliases: [],
+        referenceQuantity: 40,
+        referenceUnit: 'g',
+        nutrients: { kcal: 500, protein: 3, carbs: 20, fat: 1, fibre: 2 },
+        servings: [{ name: 'piece', quantity: 40, unit: 'g' }],
+      });
+      await refused(
+        m,
+        'ai_confirm_v1',
+        {
+          p_command: {
+            operationId: randomUUID(),
+            analysisId: sent.id,
+            items: [confirmRow(roti, { foodId: theirs, foodVersion: null })],
+          },
+        },
+        403,
+      );
+      assert.equal(
+        await sql(`select count(*) from public.meal_items where owner_id='${m.id}'`),
+        '0',
+      );
       // The client's numbers are ignored for a catalogue food: the server computes them from the food.
       await confirm(m, sent.id, [
         confirmRow(roti, { quantity: 2, nutrients: { ...roti.nutrients, kcal: 9999 } }),
@@ -390,6 +415,31 @@ async function suite(context) {
         assert.deepEqual(await ok(m, 'ai_analyses_v1'), []);
         assert.equal(await sql(`select count(*) from private.jobs where user_id='${m.id}'`), '0');
         assert.equal(await ai.spent(), before);
+      } finally {
+        await ai.cap(1_000_000_000_000);
+      }
+    },
+  );
+
+  await check(
+    'AC28: a retry under a hit cap is refused and keeps the failed analysis',
+    async () => {
+      const m = await member();
+      const sent = describe(m, 'lunch test:malformed');
+      await submit(m, sent);
+      await work();
+      await ai.cap(await ai.spent());
+      try {
+        await refused(
+          m,
+          'ai_retry_v1',
+          { p_id: sent.id, p_new_id: randomUUID(), p_operation_id: randomUUID() },
+          429,
+          'AI_CAP',
+        );
+        assert.equal(await sql(`select count(*) from private.jobs where user_id='${m.id}'`), '1');
+        const kept = await get(m, sent.id);
+        assert.deepEqual([kept.status, kept.text], ['failed', 'lunch test:malformed']);
       } finally {
         await ai.cap(1_000_000_000_000);
       }

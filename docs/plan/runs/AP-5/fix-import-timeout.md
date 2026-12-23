@@ -56,27 +56,25 @@ check (no table), and the long diary at 4,858 ms.
 
 ## Runs
 
-Before merging `main` (the code is the same; the migration was then numbered `20270105100000`):
+At the final code (`main` merged in at e9016480, AP-12):
 
-- `node scripts/backend/mutate-ap5.mjs <replay>`: 28 of 28 mutations caught.
+- `node --test scripts/backend/*.test.mjs`: 356 of 356. `check-sql-sources` and `check-auth-config`: passed.
+- Every database suite in `backend:test` (39), in its order, on one disposable stack (the PL-10 replay project, which has
+  storage), then the SQL lint: none failed. `verify.mjs` has the shared stack's URL written into it, so a temporary copy
+  with that URL changed was run; the contract and fixture checks were called with the replay's directory.
 
-After merging `main` (d85b234f, PL-10), with the migration renumbered `20270107100000`:
+Earlier, at the same function and test code:
 
-- `node scripts/backend/replay-ap5.mjs verify`: all 41 suites on a fresh `fitlog_ap5_replay`, SQL lint clean, contract
-  0.30.0 matches. This is the replay that holds the failing check.
-- `node scripts/backend/replay-pl10.mjs verify`: every suite but `verify-erasure.mjs`, which fails one check (below).
-- `pnpm check`: passed.
+- `node scripts/backend/mutate-ap5.mjs <replay>`: 28 of 28 mutations caught (before `main` was merged).
+- `node scripts/backend/replay-ap5.mjs verify`: all 41 suites, with AP-12 merged.
+- `node scripts/backend/replay-pl10.mjs verify` (before AP-12): every suite but `verify-erasure.mjs` (below).
+- `pnpm check`: passed with AP-12 merged.
 
-After merging `main` again (e9016480, AP-12, which adds another per-row trigger on `meal_items`):
+AP-6 reached `main` after the last merge. It changes nothing under `supabase/` or `scripts/backend/` and merges cleanly.
+No app code differs from `main` in this branch, so no export was run.
 
-- `replay-ap5.mjs verify`: all 41 suites on a fresh replay, contract 0.31.0 matches; 400 meals saved in 111 to 175 ms,
-  500 one-set workouts in 867 ms.
-- `pnpm check`: passed.
-- AP-6 reached `main` during that run. It changes nothing under `supabase/` or `scripts/backend/` and merges cleanly; it was
-  not merged here. No app code differs from `main` in this branch, so no export was run.
-
-The migration is numbered after PL-10's (and before AP-12's) so that a database that already applied `20270107090000` takes it in order.
-A database that already applied AP-12's `20270108090000` needs `supabase db push --include-all`.
+The migration is `20270108100000`. It was asked to sit before `20270108`, but AP-12's `20270108090000` reached `main`
+first, and `check-sql-sources` refuses a new migration that sorts before the latest one there.
 
 ## Found, not fixed: the restore drill fails on `main`
 

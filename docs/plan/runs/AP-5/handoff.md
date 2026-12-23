@@ -90,3 +90,6 @@ None outstanding. Shared or other-lane files edited by this branch, for the inte
 - Two mutation runs against one replay at once break a check in each other. The first rerun here overlapped; the replay was reset and `sql-mutations.txt` is from a later run on its own.
 - A guard can be hidden by a later, stricter one: the 2,000-row mutation was first missed because the 1,000-set cap refused the same request. The check now spreads the rows and pins the message.
 - `jsonb` `null` is not SQL `NULL` (`replaceRevision`).
+
+Attempt 2 added rows for `reschedule_occurrence_v1` and `import_history_v1`, and AP-5 references on changed RPCs, to `docs/evidence/QA-9/rpc-test-inventory.md`, with untested cases named there.
+Only docs changed after `ac5b9107`, the code and test commit the gates above ran on.

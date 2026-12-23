@@ -59,6 +59,7 @@ Test references are `file:line` in `scripts/backend/`. They run in `pnpm backend
   | A reused ID with changed input is refused | 48–49 |
   | A second active workout is refused | 50 |
   | `set.commit` | 51–54 |
+  | `set.commit`, the e1RM version (AP-5): no version is stored v1, v1 and v2 are kept, v3 is refused with 22023, and `set.edit` keeps the version | `verify-parity.mjs:731`. It adds no replay, concurrency, stale-revision, other-member or no-sign-in case |
   | A stale base revision is refused | 55 |
   | `session.finish` | 58–59 |
   | `set.edit` | 60–63 |
@@ -211,7 +212,7 @@ disposable replay).
 
 | RPC or kind | Defined | Tested (verify-history.mjs) |
 |---|---|---|
-| `training_records_v1(uuid)` | :234 | AC03 read and repeat read (:168); AC17 next-best record after a delete and an edit (:364); isolation and `anon` refusal with 42501 (:706) |
+| `training_records_v1(uuid)` | :234 | AC03 read and repeat read (:168); AC17 next-best record after a delete and an edit (:364); isolation and `anon` refusal with 42501 (:706). AP-5 e1RM versions: `verify-parity.mjs:140`, `verify-parity.mjs:153` (the correction there is an admin table update, not this RPC or `set.edit`) |
 | `training_summary_v1(date,date)` | :238 | AC03 volume and frequency (:168); AC17 summaries recompute (:364); a missing, reversed or over-long range (:756); adherence through today (:773); isolation and `anon` refusal (:706) |
 | `previous_session_v1(timestamptz,uuid,uuid,uuid,text)` | :242 | AC02 last chest session, draft, discarded and deleted excluded, strictly before, every criterion at once (:231); plan-day lineage (:333); input refusals (:344); isolation and `anon` refusal (:706) |
 | `apply_operation_v1` kind `session.correct` | :256, routed at :343 | Success, session-only history row, replay, reused id, another member replaying the id (:447); stale base, active or deleted workout, non-ISO, reversed or future times, pauses outside, another member, each with its message (:521); the occurrence window, both bounds (:659) |
@@ -234,6 +235,41 @@ with guard mutations in `scripts/backend/mutate-pl11.mjs`.
 | RPC | Tested (verify-erasure-status.mjs) |
 |---|---|
 | `account_erasure_status_v1(uuid)` | live, revoked, never-existing, null and non-member ids are `unknown`; requested but unconfirmed is `unknown`; register-confirmed, purged and restore-imported ids are `erased`; POST only; per-caller (IPv4 address or IPv6 /64) and overall rate limits with one refusal for every id; counters unreadable and pruned |
+
+### 1.12 AP-5: reschedule and history import (23 December 2026)
+
+Added by `20270105090100_ap5_reschedule.sql` and `20270105090200_ap5_history_import.sql`. Each public
+function is a `security invoker` SQL wrapper over a `private` definer that requires an active member.
+Grants: `authenticated` only; `public` and `anon` are revoked (`…090100:113–114`, `…090200:335–336`).
+Tests are in `scripts/backend/verify-parity.mjs` (`pnpm backend:test`, and
+`pnpm backend:test:replay-ap5` on a disposable replay).
+
+| Case | `reschedule_occurrence_v1(uuid,integer,date)` (public :111, private :79) | `import_history_v1(jsonb,boolean)` (public :333, private :270) |
+|---|---|---|
+| Success | a move that the generator keeps (:255); a move back (:309); a re-saved schedule or programme keeps or cancels it (:357) | preview writes nothing, apply saves once (:433); a changed workout is replaced (:480); food (:662) |
+| Replay | the same request again changes nothing (:273) | the same workout file again (:433, :571 for Hevy, FitNotes and Strong); the same food row again (:662) |
+| Concurrency | two moves to different dates at once, one wins with 40001 for the other (:291) | the same new workout sent twice at once writes once (:590). **No test:** two replacements at once, or any concurrent food save |
+| Stale revision | 40001 (:273) | 40001 for a workout (:480) and a meal (:662). Both send a wrong, higher revision; **no test** sends one that was once current |
+| Another member | 42501 (:322) | another member's exercise is refused with 42501, and the same file gives each member their own workout (:543). **No test** of this for meals |
+| No sign-in | refused (:322); the SQLSTATE is not asserted | a preview is refused (:566); the SQLSTATE is not asserted. **No test** with `p_apply` true |
+
+Other checks:
+- `reschedule_occurrence_v1`: a past date, more than a year ahead, no date and a completed workout are
+  refused (:322). **No test:** an archived programme, moving a `missed` workout, or a move racing a
+  refresh or a programme edit.
+- `import_history_v1`: what is refused (:601, :709, :840, :863); deleted and overlapping records
+  (:518, :821); record ids cannot be guessed (:810); zone names (:854); time at the row limit (:901,
+  :915, which do not assert that every row was stored). The over-2,000-row refusal is tried with sets
+  only (:601).
+
+AP-5 also changed private functions behind these other RPCs:
+
+| RPC | AP-5 checks (verify-parity.mjs) |
+|---|---|
+| `previous_session_v1` (§1.10) | each set names its e1RM version (:210) |
+| `schedule_programme_v1` (§1.3) | saving again keeps a moved workout (:357) |
+| `refresh_schedules_v1` (§1.4) | a moved workout is not generated again (:255, :309) |
+| `goal_progress_v1` (no row in this file) | a v1 baseline from 20 reps still reads as progress (:170) |
 
 **Gaps that cut across every RPC:**
 - at the phase 1 head no suite called any RPC without a session, so none of the `anon` revocations was tested (later suites do call without one, for example §1.11);

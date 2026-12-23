@@ -11,7 +11,10 @@ import { CHALLENGE, MEMBER, list, listed, staffStandings } from './fixtures';
 beforeEach(() => {
   reset();
   gymState.role = 'owner';
-  jest.useFakeTimers({ now: new Date('2026-12-23T06:00:00Z'), doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+  jest.useFakeTimers({
+    now: new Date('2026-12-23T06:00:00Z'),
+    doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
+  });
 });
 afterEach(() => jest.useRealTimers());
 
@@ -92,18 +95,21 @@ describe('O-18 set up', () => {
     ['2026-12-01', '2027-04-01', '12', 'chlErrDates'],
     ['2026-12-28', '2026-12-31', '5', 'chlErrTarget'],
     ['2026-12-28', '2027-01-31', '0', 'chlErrTarget'],
-  ] as const)('refuses %s to %s with target %s before sending', async (first, last, target, key) => {
-    answer(reads());
-    await show(<StaffChallengesScreen />);
-    await press(t('chlNew'));
-    fireEvent.press(screen.getByRole('radio', { name: t('chlDatesCustom') }));
-    fireEvent.changeText(screen.getByLabelText(t('chlFirstDay')), first);
-    fireEvent.changeText(screen.getByLabelText(t('chlLastDay')), last);
-    fireEvent.changeText(screen.getByLabelText(t('chlTargetLabel')), target);
-    await press(t('chlCreate'));
-    expect(screen.getByText(t(key))).toBeTruthy();
-    expect(sent('gym_challenge_command_v1')).toEqual([]);
-  });
+  ] as const)(
+    'refuses %s to %s with target %s before sending',
+    async (first, last, target, key) => {
+      answer(reads());
+      await show(<StaffChallengesScreen />);
+      await press(t('chlNew'));
+      fireEvent.press(screen.getByRole('radio', { name: t('chlDatesCustom') }));
+      fireEvent.changeText(screen.getByLabelText(t('chlFirstDay')), first);
+      fireEvent.changeText(screen.getByLabelText(t('chlLastDay')), last);
+      fireEvent.changeText(screen.getByLabelText(t('chlTargetLabel')), target);
+      await press(t('chlCreate'));
+      expect(screen.getByText(t(key))).toBeTruthy();
+      expect(sent('gym_challenge_command_v1')).toEqual([]);
+    },
+  );
 
   it('says why the gym refused a challenge', async () => {
     answer({

@@ -1,5 +1,5 @@
 import { account, answer, gymState, mockRpc, reset, sent, settle, show } from './harness';
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 import { formatDate, t, tf } from '@/lib/i18n';
 import { flat, schemes, words } from '@/ui/__tests__/kit-harness';
 import { MemberChallengeScreen } from '../MemberChallengeScreen';
@@ -22,7 +22,10 @@ import {
 
 beforeEach(() => {
   reset();
-  jest.useFakeTimers({ now: new Date('2026-12-23T06:00:00Z'), doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+  jest.useFakeTimers({
+    now: new Date('2026-12-23T06:00:00Z'),
+    doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
+  });
 });
 afterEach(() => jest.useRealTimers());
 
@@ -96,17 +99,23 @@ describe('N-07 dates', () => {
   it('shows the last day of an end-exclusive challenge', async () => {
     answer(joined());
     await show(<MemberChallengeScreen />);
-    const range = tf('chlDates', { first: formatDate('2026-12-01'), last: formatDate('2026-12-31') });
+    const range = tf('chlDates', {
+      first: formatDate('2026-12-01'),
+      last: formatDate('2026-12-31'),
+    });
     expect(screen.getByText(range)).toBeTruthy();
     expect(screen.getByText(tf('chlDaysLeft', { count: 9 }))).toBeTruthy();
   });
 
   it('says when a challenge has not started', async () => {
-    const next = listed({ startsOn: '2027-01-01', endsOn: '2027-02-01' }, {
-      enrolled: false,
-      joinedAt: null,
-      alias: null,
-    });
+    const next = listed(
+      { startsOn: '2027-01-01', endsOn: '2027-02-01' },
+      {
+        enrolled: false,
+        joinedAt: null,
+        alias: null,
+      },
+    );
     answer({ ...notJoined(), gym_challenges_v1: list([next]) });
     await show(<MemberChallengeScreen />);
     expect(screen.getByText(tf('chlStarts', { date: formatDate('2027-01-01') }))).toBeTruthy();
@@ -127,7 +136,10 @@ describe('N-07 dates', () => {
   });
 
   it('prefers the challenge I am in, and lets me look at another', async () => {
-    const other = listed({ id: OTHER_CHALLENGE, title: 'winter' }, { ...enrolled, enrolled: false, joinedAt: null });
+    const other = listed(
+      { id: OTHER_CHALLENGE, title: 'winter' },
+      { ...enrolled, enrolled: false, joinedAt: null },
+    );
     answer({ ...joined(), gym_challenges_v1: list([other, listed({}, enrolled)]) });
     await show(<MemberChallengeScreen />);
     expect(screen.getByText(tf('chlToFinish', { count: 3 }))).toBeTruthy();
@@ -221,7 +233,12 @@ describe('N-07 opting in and out', () => {
     const answers = [
       { refused: { message: 'TypeError: Network request failed', code: '' } },
       { refused: { message: 'closed', code: 'PT422', hint: 'challenge_closed' } },
-      { challengeId: CHALLENGE, enrolled: true, joinedAt: '2026-12-23T06:00:00+00:00', alias: null },
+      {
+        challengeId: CHALLENGE,
+        enrolled: true,
+        joinedAt: '2026-12-23T06:00:00+00:00',
+        alias: null,
+      },
     ];
     answer({ ...notJoined(), gym_challenge_member_v1: () => answers.shift() });
     await show(<MemberChallengeScreen />);
@@ -265,7 +282,12 @@ describe('N-07 opting in and out', () => {
     answer({ ...joined(), gym_challenge_standings_v1: adjusted });
     await show(<MemberChallengeScreen />);
     expect(
-      screen.getByText(tf('chlAdjustedFreeze', { date: formatDate('2026-12-11') })),
+      screen.getByText(
+        tf('chlAdjusted', {
+          date: formatDate('2026-12-11'),
+          cause: t('visitCauseBackdatedFreeze'),
+        }),
+      ),
     ).toBeTruthy();
   });
 

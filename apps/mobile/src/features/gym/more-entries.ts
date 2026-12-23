@@ -3,6 +3,8 @@ import { canDo, type StaffAction } from '@/shell/staff-actions';
 import type { StaffRole } from '@/shell/workspace';
 
 export type MorePath =
+  | '/gym/[gymId]/challenges'
+  | '/gym/[gymId]/referrals'
   | '/gym/[gymId]/plans'
   | '/gym/[gymId]/staff'
   | '/gym/[gymId]/coverage'
@@ -14,6 +16,8 @@ export type MorePath =
 
 export interface MoreEntry {
   readonly id:
+    | 'challenges'
+    | 'referrals'
     | 'plans'
     | 'staff'
     | 'coverage'
@@ -60,6 +64,18 @@ const ENTRIES: readonly MoreEntry[] = [
     labelKey: 'ownMoreReconcile',
     pathname: '/gym/[gymId]/reconcile',
     action: 'payment.record',
+  },
+  {
+    id: 'challenges',
+    labelKey: 'chlStaffTitle',
+    pathname: '/gym/[gymId]/challenges',
+    action: 'challenge.setup',
+  },
+  {
+    id: 'referrals',
+    labelKey: 'chlReferrals',
+    pathname: '/gym/[gymId]/referrals',
+    action: 'member.edit',
   },
 ];
 

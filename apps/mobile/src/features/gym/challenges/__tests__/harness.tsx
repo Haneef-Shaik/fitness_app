@@ -69,7 +69,7 @@ function mockSvgState() {
   return svgState;
 }
 
-export const written: { uri: string; content: string; encoding?: string }[] = [];
+export const written: { uri: string; content: string; encoding: string | undefined }[] = [];
 export const removed: string[] = [];
 jest.mock('expo-file-system', () => {
   class File {
@@ -187,9 +187,7 @@ function mockTable() {
   return chain;
 }
 
-type Answer =
-  | unknown
-  | ((args: Record<string, unknown>) => unknown | Promise<unknown>);
+type Answer = unknown | ((args: Record<string, unknown>) => unknown | Promise<unknown>);
 /** Answers each RPC by name; a function answers from its arguments. An unexpected RPC fails the test. */
 export function answer(table: Record<string, Answer>) {
   mockRpc.mockImplementation(async (name: string, args: Record<string, unknown>) => {

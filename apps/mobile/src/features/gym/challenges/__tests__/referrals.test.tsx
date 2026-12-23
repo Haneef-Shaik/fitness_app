@@ -27,8 +27,12 @@ describe.each(['en', 'hi'] as const)('N-08 in %s', (locale) => {
     answer({ gym_my_referrals_v1: mine() });
     await show(<ReferScreen />, { scheme, locale });
     expect(screen.getByText('ABCDE-FGHJK')).toBeTruthy();
-    expect(screen.getByLabelText(tf('chlReferStat', { label: t('chlStageLead'), count: 2 }))).toBeTruthy();
-    expect(screen.getByLabelText(tf('chlReferStat', { label: t('chlStageLinked'), count: 3 }))).toBeTruthy();
+    expect(
+      screen.getByLabelText(tf('chlStat', { label: t('chlStageLead'), count: 2 })),
+    ).toBeTruthy();
+    expect(
+      screen.getByLabelText(tf('chlStat', { label: t('chlStageLinked'), count: 3 })),
+    ).toBeTruthy();
     expect(screen.getByText(t('chlReferNoReward'))).toBeTruthy();
     expect(screen.queryByRole('textbox')).toBeNull();
   });
@@ -58,7 +62,10 @@ describe('N-08 actions', () => {
     });
     await show(<ReferScreen />);
     await press(t('chlReferGet'));
-    expect(sent('gym_challenge_member_v1')[0]).toMatchObject({ kind: 'referral.code', payload: {} });
+    expect(sent('gym_challenge_member_v1')[0]).toMatchObject({
+      kind: 'referral.code',
+      payload: {},
+    });
     expect(screen.getByText('ABCDE-FGHJK')).toBeTruthy();
   });
 
@@ -109,14 +116,19 @@ const fillRecord = async () => {
 };
 
 describe('staff referrals', () => {
-  it.each(['en', 'hi'] as const)('lists attribution with register names for the owner (%s)', async (locale) => {
-    gymState.role = 'owner';
-    register();
-    answer({ gym_referrals_v1: { referrals: [referral()] } });
-    await show(<StaffReferralsScreen />, { locale });
-    expect(screen.getByText(tf('chlReferredBy', { name: 'Ravi Nair', by: 'Asha Verma' }))).toBeTruthy();
-    expect(screen.getByText(t('chlStageJoined'))).toBeTruthy();
-  });
+  it.each(['en', 'hi'] as const)(
+    'lists attribution with register names for the owner (%s)',
+    async (locale) => {
+      gymState.role = 'owner';
+      register();
+      answer({ gym_referrals_v1: { referrals: [referral()] } });
+      await show(<StaffReferralsScreen />, { locale });
+      expect(
+        screen.getByText(tf('chlReferredBy', { name: 'Ravi Nair', by: 'Asha Verma' })),
+      ).toBeTruthy();
+      expect(screen.getByText(t('chlStageJoined'))).toBeTruthy();
+    },
+  );
 
   it('gives the front desk the record form and never asks for the list', async () => {
     gymState.role = 'front_desk';
@@ -134,7 +146,7 @@ describe('staff referrals', () => {
     expect(mockRpc.mock.calls.map(([name]) => name)).toEqual(['gym_referral_command_v1']);
     expect(sent('gym_referral_command_v1')[0]).toMatchObject({
       kind: 'referral.record',
-      payload: { code: 'abcde fghjk', memberId: OTHER, referralId: expect.any(String) },
+      payload: { code: 'ABCDEFGHJK', memberId: OTHER, referralId: expect.any(String) },
     });
     expect(screen.getByText(t('chlRecorded'))).toBeTruthy();
   });
@@ -198,7 +210,7 @@ describe('staff referrals', () => {
         referralId: referral().id,
         action: 'reassign',
         reason: 'wrong_code',
-        code: 'KJHGF-EDCBA',
+        code: 'KJHGFEDCBA',
         replacementId: expect.any(String),
       },
     });

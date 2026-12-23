@@ -1,3 +1,4 @@
+import '@/features/gym/challenges/__tests__/harness';
 import { resolveDeepLink, type AccessContext, type Source } from '../deep-link';
 import { ROUTES } from '../routes';
 import { moreEntries } from '@/features/gym/more-entries';
@@ -23,7 +24,8 @@ const opens = (route: string, context: AccessContext) =>
 describe('G22 routes', () => {
   it.each(['challenge', 'refer'])('/%s is a linked member’s own screen only', (route) => {
     expect(opens(route, member())).toBe(true);
-    for (const role of ['owner', 'manager', 'front_desk']) expect(opens(route, staff(role))).toBe(false);
+    for (const role of ['owner', 'manager', 'front_desk'])
+      expect(opens(route, staff(role))).toBe(false);
     expect(opens(route, ctx([], []))).toBe(false);
   });
 
@@ -57,6 +59,11 @@ describe('G22 routes', () => {
         jest.requireActual('@/app/gym/[gymId]/challenges'),
         jest.requireActual('@/app/gym/[gymId]/referrals'),
       ].map((file) => (file as { default: { name: string } }).default.name),
-    ).toEqual(['MemberChallengeScreen', 'ReferScreen', 'StaffChallengesScreen', 'StaffReferralsScreen']);
+    ).toEqual([
+      'MemberChallengeScreen',
+      'ReferScreen',
+      'StaffChallengesScreen',
+      'StaffReferralsScreen',
+    ]);
   });
 });

@@ -175,6 +175,11 @@ export const ROUTES: readonly RouteRule[] = [
   { pattern: '/gym/[gymId]/permissions', scope: 'gym-linked' },
   // G19.app: N-02 and N-03, a linked member's own check-in. It names no staff action.
   { pattern: '/gym/[gymId]/checkin', scope: 'gym-linked' },
+  // G22.app: N-07 and N-08, a linked member's own challenge, streak and referral code; O-18 and referrals for staff.
+  { pattern: '/gym/[gymId]/challenge', scope: 'gym-linked' },
+  { pattern: '/gym/[gymId]/refer', scope: 'gym-linked' },
+  staff('/gym/[gymId]/challenges', 'challenge.setup'),
+  staff('/gym/[gymId]/referrals', 'member.edit'),
   either('/gym/[gymId]/member'),
   either('/gym/[gymId]/receipt'),
   either('/gym/[gymId]/freezes'),

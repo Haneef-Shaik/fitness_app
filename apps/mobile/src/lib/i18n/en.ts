@@ -10,6 +10,7 @@ import { authCodeEn } from './auth-code-copy';
 import { workspaceEn } from './workspace-copy';
 import { gymOwnerEn } from './gym-owner-copy';
 import { gymJoinEn } from './gym-join-copy';
+import { gymChallengeEn } from './gym-challenge-copy';
 import { gymVisitEn } from './gym-visit-copy';
 import { settingsEn } from './settings-copy';
 import { manageEn } from './manage-copy';
@@ -25,6 +26,7 @@ export const en = {
   ...gymOwnerEn,
   ...gymJoinEn,
   ...gymVisitEn,
+  ...gymChallengeEn,
   ...foodEn,
   ...loggerEn,
   ...trainingEn,

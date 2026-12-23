@@ -16,6 +16,7 @@ import { fireEvent, screen } from '@testing-library/react-native';
 import { setCurrentLocale, t, tf } from '@/lib/i18n';
 import { schemes } from '@/ui/__tests__/kit-harness';
 import { MemberChallengeScreen } from '../MemberChallengeScreen';
+import { wrapText } from '../share-card';
 import { CHALLENGE, enrolled, list, listed, standings, streak } from './fixtures';
 
 // G22.app box 2 (PRD 17): a share card shows the gym's name, and leaves it out when the member opts out of gym branding. The
@@ -117,8 +118,10 @@ describe('share card', () => {
     await flip(t('chlShareGym'));
     await press(t('chlShareSend'));
     expect((native.mock.calls.at(-1)![0] as { message: string }).message).toContain('Iron Works');
+    // A card that cannot draw itself as a picture (the next render is what the sheet holds).
     svgState.exportable = false;
     sharing.available = true;
+    await flip(t('chlShareName'));
     await press(t('chlShareSend'));
     expect(written).toEqual([]);
     expect(native).toHaveBeenCalledTimes(3);
@@ -161,5 +164,21 @@ describe('share card', () => {
     await press(t('chlLeaveConfirm'));
     expect(screen.queryByRole('button', { name: t('chlShare') })).toBeNull();
     expect(screen.queryByTestId('share-card')).toBeNull();
+  });
+});
+
+describe('the gym name on the card', () => {
+  it.each([
+    ['Iron Works', ['Iron Works']],
+    ['Iron Works Fitness Club Indiranagar', ['Iron Works Fitness', 'Club Indiranagar']],
+    ['Supercalifragilisticexpialidocious', ['Supercalifragilisti…']],
+    [
+      'one two three four five six seven eight nine ten',
+      ['one two three four', 'five six seven eigh…'],
+    ],
+  ])('wraps or cuts %s', (name, lines) => {
+    const out = wrapText(name, 20, 2);
+    expect(out).toEqual(lines);
+    for (const line of out) expect([...line].length).toBeLessThanOrEqual(20);
   });
 });

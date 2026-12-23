@@ -365,6 +365,9 @@ describe('what needs a connection, on the kept card', () => {
     fireEvent.press(screen.getByText(/R-1/));
     expect(mockPush).not.toHaveBeenCalled();
     expect(screen.queryByText(t('requestFreeze'))).toBeNull();
+    // G22.app: the challenge and referral screens need the gym, so their rows wait for it too.
+    expect(screen.queryByText(t('chlCardRow'))).toBeNull();
+    expect(screen.queryByText(t('chlReferRow'))).toBeNull();
   });
 
   it('with the access read, they are there and no note shows', async () => {

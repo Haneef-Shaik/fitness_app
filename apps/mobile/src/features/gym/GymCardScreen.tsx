@@ -23,6 +23,7 @@ import {
   StatePanel,
 } from '@/ui';
 import { membershipStanding, type Standing } from './card-standing';
+import { CommunityRows } from './CommunityRows';
 import { useCheckinEntries } from './checkin/use-checkin-entries';
 import { standingKey, standingOfEntry, standingOfVerification } from './visits/visit-standing';
 import { useMyGymCard } from './use-my-gym-card';
@@ -220,6 +221,8 @@ function CardBody(props: {
           </AppText>
         )}
       </Card>
+
+      {!offline && <CommunityRows gymId={gymId} open={open} />}
 
       <View style={{ gap: theme.spacing.sm }}>
         <AppText variant="title">{t('receipts')}</AppText>

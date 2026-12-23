@@ -11,28 +11,12 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 const stack = await import('../../../../scripts/journeys/stack.mjs');
 
-// The gym seed wants valid register phones (+91 then 6 to 9) in the replay's OWN COPY of config.toml, as G19.app's replay added
-// them: the same fixed code as the committed test numbers, never written to a tracked file.
-const NUMBERS = Array.from({ length: 40 }, (_, i) => `916000000${String(101 + i)}`);
-const HEADER = /^\[auth\.sms\.test_otp\]$/m;
-function withPhoneBlock(text) {
-  const at = text.search(HEADER);
-  const code = at < 0 ? undefined : /^\d{12}\s*=\s*"(\d{6})"\s*$/m.exec(text.slice(at))?.[1];
-  if (!code) throw new Error('config.toml lists no fixed test code to reuse for the phone block');
-  const block = NUMBERS.map((n) => `${n} = "${code}"`).join('\n');
-  return text.replace(HEADER, `[auth.sms.test_otp]\n${block}`);
-}
-
 const [action, dir, seconds] = process.argv.slice(2);
 if (!['create', 'start', 'keys', 'stop', 'jwt'].includes(action) || !dir) {
   process.stderr.write('usage: replay.mjs create|start|keys|stop <dir> | jwt <dir> <seconds>\n');
   process.exit(2);
 }
-if (action === 'create') {
-  stack.create(dir);
-  const config = join(dir, 'supabase', 'config.toml');
-  writeFileSync(config, withPhoneBlock(readFileSync(config, 'utf8')));
-}
+if (action === 'create') stack.create(dir);
 if (action === 'jwt') {
   if (!/^\d{2,5}$/.test(seconds ?? '')) throw new Error('jwt needs the access token life in seconds');
   const config = join(dir, 'supabase', 'config.toml');

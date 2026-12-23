@@ -3,6 +3,7 @@ import { useContext, useEffect } from 'react';
 import { AppState, Text } from 'react-native';
 import { AdmissionContext, type Admission } from '@/data/admission';
 import { noteRemoval } from '@/data/copy-removals';
+import { createErasurePending } from '../erasure-pending';
 import { OnboardingGate } from '../OnboardingGate';
 import { discardAccountSnapshot } from '../snapshot-prefetch';
 import { CONFIRMED_MAX_AGE_MS, createFirstRun } from '../first-run';
@@ -397,5 +398,53 @@ describe('the server answering before the phone’s record is read', () => {
     await release();
     await settle();
     expect(home()).toBeNull();
+  });
+});
+
+describe('the erasure record (PL-11) and the open app', () => {
+  const pending = createErasurePending(mockDevice);
+  const listed = async () => (await pending.list()).map((entry) => entry.id);
+  beforeEach(async () => {
+    await pending.add(OWNER, {});
+  });
+
+  it('an active answer drops an old record, though a staff start cannot read its roles', async () => {
+    await record.markStaffSkip(OWNER);
+    mockAccess.mockRejectedValue(new Error('no roles'));
+    const server = held();
+    await open();
+    await server.answer(snapshot('active', 'units'));
+    expect(await listed()).toEqual([]);
+  });
+
+  it('an account read as active with no profile keeps its record', async () => {
+    const server = held();
+    await open();
+    await server.answer(snapshot('active', null));
+    expect(await listed()).toEqual([OWNER]);
+  });
+
+  it('an answer that arrives after the copies were removed keeps the record', async () => {
+    const server = held();
+    await open();
+    noteRemoval(OWNER);
+    await server.answer(snapshot());
+    expect(await listed()).toEqual([OWNER]);
+  });
+});
+
+describe('an open app with nobody to tell', () => {
+  it('still closes on a refusal of the server, and forgets the account', async () => {
+    const server = held();
+    await renderThemed(
+      <OnboardingGate session={session()}>
+        <Home />
+      </OnboardingGate>,
+    );
+    await settle();
+    expect(home()).toBeTruthy();
+    await server.fail({ status: 403, code: '42501', message: 'permission denied' });
+    expect(home()).toBeNull();
+    expect(await record.wasRefused(OWNER)).toBe(true);
   });
 });

@@ -1,5 +1,6 @@
 import { localDayRange } from '@fitlog/domain';
 import type { Locale } from '@/lib/i18n';
+import { typeScale } from '@/theme/tokens';
 import { WIDGET_PALETTES, type WidgetPalette } from '../android/palette';
 import { WIDGET_LINKS } from '../links';
 import type { WidgetSnapshot } from '../snapshot';
@@ -9,6 +10,17 @@ import { widgetView, type WidgetView } from '../view';
 // the widget extension decides nothing about privacy or staleness: it picks the surface it is on. WidgetKit keeps the
 // timeline in the app group, outside the encrypted store: one day's words, replaced on sign-out like the widget itself.
 
+// The extension cannot import the theme, so the layout is handed its type sizes with the words.
+const TYPE_SIZES = {
+  title: typeScale.titleMedium.fontSize,
+  body: typeScale.bodySmall.fontSize,
+  label: typeScale.labelSmall.fontSize,
+  workout: typeScale.titleMedium.fontSize,
+  lockWorkout: typeScale.titleSmall.fontSize,
+  amount: typeScale.numberSmall.fontSize,
+  lockAmount: typeScale.numberXS.fontSize,
+} as const;
+
 export interface IosWidgetProps {
   readonly home: WidgetView;
   readonly lock: WidgetView;
@@ -16,6 +28,7 @@ export interface IosWidgetProps {
   readonly redact: boolean;
   readonly links: typeof WIDGET_LINKS;
   readonly colors: { readonly light: WidgetPalette; readonly dark: WidgetPalette };
+  readonly sizes: { readonly [Name in keyof typeof TYPE_SIZES]: number };
 }
 
 export interface IosTimelineEntry {
@@ -30,6 +43,7 @@ function propsAt(snapshot: WidgetSnapshot | null, at: Date, locale: Locale): Ios
     redact: !snapshot?.lockDetails,
     links: WIDGET_LINKS,
     colors: WIDGET_PALETTES,
+    sizes: TYPE_SIZES,
   };
 }
 

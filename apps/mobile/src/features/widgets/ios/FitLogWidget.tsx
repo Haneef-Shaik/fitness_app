@@ -28,10 +28,16 @@ export function fitLogWidgetLayout(props: IosWidgetProps, environment: WidgetEnv
   if (view.kind !== 'figures')
     return (
       <VStack alignment="leading" modifiers={[...ground, widgetURL(props.links.today)]}>
-        <Text modifiers={[font({ size: 17, weight: 'bold' }), ...ink]}>{view.title}</Text>
-        <Text modifiers={[font({ size: 12 }), lineLimit(2), ...ink]}>{view.hint}</Text>
+        <Text modifiers={[font({ size: props.sizes.title, weight: 'bold' }), ...ink]}>
+          {view.title}
+        </Text>
+        <Text modifiers={[font({ size: props.sizes.body }), lineLimit(2), ...ink]}>
+          {view.hint}
+        </Text>
         {view.kind === 'stale' ? (
-          <Text modifiers={[font({ size: 11 }), lineLimit(2), ...ink]}>{view.updated}</Text>
+          <Text modifiers={[font({ size: props.sizes.label }), lineLimit(2), ...ink]}>
+            {view.updated}
+          </Text>
         ) : null}
       </VStack>
     );
@@ -41,14 +47,23 @@ export function fitLogWidgetLayout(props: IosWidgetProps, environment: WidgetEnv
   const secret = privacySensitive(props.redact);
   const training = workout ? (
     <VStack alignment="leading">
-      <Text modifiers={[font({ size: 11, weight: 'bold' }), secret, ...ink]}>{workout.label}</Text>
+      <Text modifiers={[font({ size: props.sizes.label, weight: 'bold' }), secret, ...ink]}>
+        {workout.label}
+      </Text>
       <Text
-        modifiers={[font({ size: locked ? 15 : 19, weight: 'bold' }), lineLimit(1), secret, ...ink]}
+        modifiers={[
+          font({ size: locked ? props.sizes.lockWorkout : props.sizes.workout, weight: 'bold' }),
+          lineLimit(1),
+          secret,
+          ...ink,
+        ]}
       >
         {workout.title}
       </Text>
       {workout.detail && !locked ? (
-        <Text modifiers={[font({ size: 12 }), lineLimit(1), secret, ...ink]}>{workout.detail}</Text>
+        <Text modifiers={[font({ size: props.sizes.body }), lineLimit(1), secret, ...ink]}>
+          {workout.detail}
+        </Text>
       ) : null}
     </VStack>
   ) : null;
@@ -56,23 +71,29 @@ export function fitLogWidgetLayout(props: IosWidgetProps, environment: WidgetEnv
     <VStack alignment="leading">
       <Text
         modifiers={[
-          font({ size: locked ? 15 : 24, weight: 'bold', design: 'rounded' }),
+          font({
+            size: locked ? props.sizes.lockAmount : props.sizes.amount,
+            weight: 'bold',
+            design: 'rounded',
+          }),
           secret,
           ...ink,
         ]}
       >
         {protein.amount}
       </Text>
-      <Text modifiers={[font({ size: 11 }), lineLimit(1), secret, ...ink]}>
+      <Text modifiers={[font({ size: props.sizes.label }), lineLimit(1), secret, ...ink]}>
         {protein.target ? protein.label + ' ' + protein.target : protein.label}
       </Text>
       {protein.note && !locked ? (
-        <Text modifiers={[font({ size: 10 }), lineLimit(2), secret, ...ink]}>{protein.note}</Text>
+        <Text modifiers={[font({ size: props.sizes.label }), lineLimit(2), secret, ...ink]}>
+          {protein.note}
+        </Text>
       ) : null}
     </VStack>
   ) : null;
   const stamp = (
-    <Text modifiers={[font({ size: 10 }), lineLimit(1), ...ink]}>
+    <Text modifiers={[font({ size: props.sizes.label }), lineLimit(1), ...ink]}>
       {view.date + ' · ' + view.asOf}
     </Text>
   );

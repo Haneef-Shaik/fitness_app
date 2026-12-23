@@ -2,7 +2,8 @@
  * The iOS widget on the Mac: the timeline it is given, and the layout the extension runs. No iPhone and no Xcode here,
  * so how WidgetKit draws it is OW-17.
  */
-import { iosTimeline } from '../ios/timeline';
+import { typeScale } from '@/theme/tokens';
+import { iosTimeline, type IosWidgetProps } from '../ios/timeline';
 import type { WidgetSnapshot } from '../snapshot';
 import { NOW, TODAY, USER, ZONE } from './fixtures';
 
@@ -47,6 +48,21 @@ describe('iosTimeline', () => {
     );
     expect(end?.date.toISOString()).toBe('2026-04-23T22:00:00.000Z');
     expect(end?.props.home.kind).toBe('stale');
+  });
+
+  // The extension cannot import the theme, so the sizes travel with the words.
+  it('takes every type size from the theme’s scale', () => {
+    const entries = iosTimeline(snapshot, NOW, 'en');
+    const sizes = {
+      title: typeScale.titleMedium.fontSize,
+      body: typeScale.bodySmall.fontSize,
+      label: typeScale.labelSmall.fontSize,
+      workout: typeScale.titleMedium.fontSize,
+      lockWorkout: typeScale.titleSmall.fontSize,
+      amount: typeScale.numberSmall.fontSize,
+      lockAmount: typeScale.numberXS.fontSize,
+    };
+    expect(entries.map((entry) => entry.props.sizes)).toEqual([sizes, sizes]);
   });
 
   it('has one entry when there is nothing saved or it is already old', () => {
@@ -113,6 +129,72 @@ describe('the iOS layout', () => {
     const element = node as Node;
     return [element, ...walk(element.props.children)];
   };
+  // Sizes no theme has: a size written into the layout cannot pass for one of them.
+  const marked: IosWidgetProps['sizes'] = {
+    title: 101,
+    body: 102,
+    label: 103,
+    workout: 104,
+    lockWorkout: 105,
+    amount: 106,
+    lockAmount: 107,
+  };
+  const sizesDrawn = (
+    widgetFamily: string,
+    over: Partial<WidgetSnapshot> = {},
+    later?: 'midnight',
+  ) => {
+    const [now, midnight] = iosTimeline({ ...snapshot, ...over }, NOW, 'en');
+    const { props } = later ? midnight! : now!;
+    const nodes = walk(
+      runLayout(source, { ...props, sizes: marked }, { widgetFamily, colorScheme: 'light' }),
+    );
+    return Object.fromEntries(
+      nodes
+        .filter((n) => n.type === 'Text')
+        .map((n) => [
+          String(n.props.children),
+          (n.props.modifiers?.find((m) => m.name === 'font')?.value as { size: number }).size,
+        ]),
+    );
+  };
+
+  it.each(['systemSmall', 'systemMedium'])(
+    'sets every line on %s in a size it was given',
+    (family) => {
+      const protein = { grams: 42, target: 150, incomplete: true };
+      const drawn = sizesDrawn(family, { protein });
+      expect(drawn).toEqual({
+        Planned: marked.label,
+        'Leg day': marked.workout,
+        '3 exercises': marked.body,
+        '≥42 g': marked.amount,
+        'Protein of 150 g': marked.label,
+        'At least; some food has no protein': marked.label,
+        'Thu 24 Dec · As of 9:40 pm': marked.label,
+      });
+    },
+  );
+
+  it('sets the lock screen’s lines in the sizes it was given', () => {
+    expect(sizesDrawn('accessoryRectangular', { lockDetails: true })).toEqual({
+      Planned: marked.label,
+      'Leg day': marked.lockWorkout,
+      '86 g': marked.lockAmount,
+      'Protein of 140 g': marked.label,
+      'Thu 24 Dec · As of 9:40 pm': marked.label,
+    });
+  });
+
+  it('sets a notice in the sizes it was given', () => {
+    expect(Object.values(sizesDrawn('accessoryRectangular'))).toEqual([marked.title, marked.body]);
+    expect(Object.values(sizesDrawn('systemSmall', {}, 'midnight'))).toEqual([
+      marked.title,
+      marked.body,
+      marked.label,
+    ]);
+  });
+
   const draw = (widgetFamily: string, over: Partial<WidgetSnapshot> = {}) => {
     const [entry] = iosTimeline({ ...snapshot, ...over }, NOW, 'en');
     return walk(runLayout(source, entry!.props, { widgetFamily, colorScheme: 'light' }));

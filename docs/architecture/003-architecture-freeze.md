@@ -873,7 +873,7 @@ PostgREST's `response.status` setting (check in AI-3). Today there is no asynchr
 - **One database RPC answers without a session** (PL-11): `account_erasure_status_v1(p_user)`, because
   an erased account has no session left to ask with. The only input is an account UUID (random, not
   enumerable); the only output is `{status: erased | unknown}`, the same shape for every id. It is
-  limited per caller address (30 a minute, stored as a hash) and over all callers (600 a minute),
+  limited per caller (30 a minute; an IPv4 address or an IPv6 /64, stored as a hash) and over all callers (600 a minute),
   checked before the id is read, so a refusal says nothing about it (§4.12). No other function is
   executable by `anon`, and the standing SQL guards name this one signature. Accepted residual: an
   account id is not secret from gym staff, who can read `gym_members.linked_user_id` of their own
@@ -945,9 +945,13 @@ PostgREST's `response.status` setting (check in AI-3). Today there is no asynchr
 - §12 holds the executable check for all of this.
 - One active export, one import and one erasure per account are job limits, separate from traffic.
 - The sessionless erasure signal (§4.11) has no account to count against: it has its own windows in
-  `private.erasure_status_windows` (`UNLOGGED`, pruned by the calls themselves). The per-address limit
-  trusts the proxy's address header; the overall limit trusts nothing. Stated residual: a caller who
-  fills the overall window delays other phones' answers, which only keeps their unsent sets parked.
+  `private.erasure_status_windows` (`UNLOGGED`, pruned by the calls themselves). The per-caller limit
+  trusts the proxy's address header; the overall limit trusts nothing. A caller is an IPv4 address
+  (an IPv4-mapped IPv6 address counts as its IPv4 form) or an IPv6 /64; a missing or unreadable
+  header value shares one caller's limit. **What remains:** callers spread over many networks can
+  still fill the overall window, and so can one subscriber who holds a /56 or a /48, which contains
+  many /64s. That delays other phones' answers, which only keeps their unsent sets parked until a
+  later start.
 - Gym budgets and provider caps are separate again. Today there are none (MB-1, PL-9).
 
 ### 4.13 Shared fixture vectors

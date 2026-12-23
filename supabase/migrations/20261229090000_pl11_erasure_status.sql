@@ -10,8 +10,9 @@
 -- This is the only function a signed-out caller may run (the plans and food guards name it and nothing else). It is one
 -- security definer in public, not an invoker wrapper over private: anon keeps no usage on the private schema.
 
--- Rate counters: a fixed clock-minute window per caller address and one over all callers. The address is stored only as a
--- hash and old windows are pruned. UNLOGGED: a crash only resets the counters (architecture 003 4.12).
+-- Rate counters: a fixed clock-minute window per caller and one over all callers. A caller is an IPv4 address or an IPv6
+-- /64 (one subscriber holds a whole /64 at least, so single IPv6 addresses cost nothing to change). The caller is stored
+-- only as a hash and old windows are pruned. UNLOGGED: a crash only resets the counters (architecture 003 4.12).
 create unlogged table private.erasure_status_windows(
  bucket text not null check(bucket='all' or bucket ~ '^src:[0-9a-f]{64}$'),
  window_start timestamptz not null,
@@ -27,12 +28,22 @@ declare
  ceiling constant integer:=600;
  headers json:=nullif(current_setting('request.headers',true),'')::json;
  minute_start timestamptz:=date_trunc('minute',now());
- source text;
+ raw text;
+ address inet;
+ source text:='unreadable';
  n integer;
 begin
  -- The hosted edge overwrites cf-connecting-ip. Without it, only the last X-Forwarded-For entry (appended by the nearest
  -- proxy) is used. A caller who forges an address still meets the ceiling over all callers.
- source:=coalesce(nullif(headers->>'cf-connecting-ip',''),nullif(btrim(regexp_replace(headers->>'x-forwarded-for','^.*,','')),''),'unknown');
+ raw:=coalesce(nullif(headers->>'cf-connecting-ip',''),nullif(btrim(regexp_replace(headers->>'x-forwarded-for','^.*,','')),''));
+ -- A missing or unreadable value shares one caller's limit; it is never an error. An IPv4-mapped IPv6 address is its IPv4
+ -- address, or every mapped caller would share the /64 they all sit in.
+ if pg_input_is_valid(raw,'inet') then
+  address:=raw::inet;
+  address:=set_masklen(address,case family(address) when 4 then 32 else 128 end);
+  if address<<=inet '::ffff:0:0/96' then address:=inet '0.0.0.0'+(address-inet '::ffff:0:0'); end if;
+  source:=case family(address) when 4 then host(address) else network(set_masklen(address,64))::text end;
+ end if;
  -- Both limits are checked before the id is looked at. A refusal raises, so its own increment is rolled back: the count
  -- stays at the limit and a refused address does not use up the ceiling.
  insert into private.erasure_status_windows as w values('src:'||encode(sha256(convert_to(source,'UTF8')),'hex'),minute_start,1)

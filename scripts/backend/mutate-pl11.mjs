@@ -63,6 +63,24 @@ export const MUTATIONS = [
   ),
   // `$$` because the text is applied with String.replace, where `$'` alone would mean "the rest of the string".
   fn('first-forwarded-entry', 'X-Forwarded-For does not reset', "'^.*,'", "',.*$$'"),
+  fn(
+    'ipv6-keyed-on-the-full-address',
+    'one IPv6 /64 shares one limit',
+    'set_masklen(address,64)',
+    'set_masklen(address,128)',
+  ),
+  fn(
+    'mapped-ipv4-left-as-ipv6',
+    'an IPv4-mapped address counts as its IPv4 address',
+    "if address<<=inet '::ffff:0:0/96' then",
+    'if false then',
+  ),
+  fn(
+    'unreadable-value-keyed-on-itself',
+    'an unreadable address header joins one shared limit',
+    "if pg_input_is_valid(raw,'inet') then",
+    "source:=coalesce(raw,source);\n if pg_input_is_valid(raw,'inet') then",
+  ),
   fn('no-ceiling', 'a ceiling over all addresses', 'if n>ceiling then', 'if false then'),
   fn(
     'no-pruning',

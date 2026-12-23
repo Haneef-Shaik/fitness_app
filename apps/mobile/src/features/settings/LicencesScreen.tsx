@@ -99,7 +99,10 @@ function SourceCard({ source }: { source: SeedSource }) {
   );
 }
 
-/** K-10 licences: every bundled font and the body diagram with their licence texts, and every content seed source. */
+/**
+ * K-10 licences: every bundled font and the body diagram with their licence texts, every content seed source, and the
+ * database scanned barcodes are looked up in.
+ */
 export function LicencesScreen() {
   const { theme } = useTheme();
   return (
@@ -138,6 +141,12 @@ export function LicencesScreen() {
       {sourcesOf('food').map((source) => (
         <SourceCard key={source.id} source={source} />
       ))}
+      <AppText variant="title" accessibilityRole="header">
+        {t('setBarcodeSection')}
+      </AppText>
+      <Card>
+        <AppText selectable>{t('setBarcodeNotice')}</AppText>
+      </Card>
     </Screen>
   );
 }

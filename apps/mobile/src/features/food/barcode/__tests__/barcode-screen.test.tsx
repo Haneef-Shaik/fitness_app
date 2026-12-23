@@ -1,0 +1,302 @@
+/** AP-7 (H-17): permission, scan, product, portion review and a confirmed item; and the ways on when there is no product. */
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Linking } from 'react-native';
+import { renderKit, words } from '@/ui/__tests__/kit-harness';
+import { food, memberFixture, OWNER } from '../../__tests__/food-fixtures';
+import { BarcodeScreen } from '../BarcodeScreen';
+
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: jest.fn(() => ({ width: 411, height: 914, scale: 2.625, fontScale: 1 })),
+}));
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  getItem: jest.fn(async () => null),
+  setItem: jest.fn(async () => {}),
+}));
+jest.mock('react-native-safe-area-context', () => ({
+  SafeAreaView: jest.requireActual('react-native').View,
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+jest.mock('expo-crypto', () => {
+  let n = 0;
+  return { randomUUID: () => `00000000-0000-4000-8000-${String(++n + 7000).padStart(12, '0')}` };
+});
+let mockPermission: { granted: boolean; canAskAgain: boolean } | null = {
+  granted: true,
+  canAskAgain: true,
+};
+const mockRequest = jest.fn();
+jest.mock('expo-camera', () => ({
+  CameraView: (props: object) => {
+    const { View } = jest.requireActual('react-native');
+    return <View {...props} testID="camera" />;
+  },
+  useCameraPermissions: () => [mockPermission, mockRequest],
+}));
+const mockBack = jest.fn();
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ back: mockBack, push: mockPush, canGoBack: () => true, replace: jest.fn() }),
+  useLocalSearchParams: () => ({ category: 'dinner', date: '2026-12-05' }),
+}));
+const mockSend = jest.fn();
+jest.mock('@/data/api', () => ({ sendOperation: (...args: unknown[]) => mockSend(...args) }));
+let mockMember = memberFixture();
+// Stands in for the provider's context: telling the readers re-renders them, as a reload of the member's data does.
+const mockReaders = new Set<(n: number) => void>();
+jest.mock('@/data/MemberProvider', () => ({
+  useMember: () => {
+    const { useState } = jest.requireActual('react');
+    const [, set] = useState(0);
+    mockReaders.add(set);
+    return mockMember;
+  },
+}));
+
+const BUTTER = '8901262010320';
+const reply = (status: number, body: unknown) => ({
+  status,
+  ok: status >= 200 && status < 300,
+  json: async () => body,
+});
+const butter = reply(200, {
+  status: 1,
+  product: {
+    product_name: 'Amul Butter',
+    brands: 'Amul',
+    quantity: '200gm',
+    product_quantity_unit: 'g',
+    serving_size: '10gm',
+    serving_quantity: 10,
+    serving_quantity_unit: 'g',
+    nutriments: {
+      'energy-kcal_100g': 724,
+      proteins_100g: 1,
+      carbohydrates_100g: 0,
+      fat_100g: 80,
+    },
+  },
+});
+const mockFetch = jest.fn();
+const realFetch = globalThis.fetch;
+
+const scan = (data: string, type = 'ean13') =>
+  act(async () => {
+    screen.getByTestId('camera').props.onBarcodeScanned({ data, type });
+  });
+const type = async (digits: string) => {
+  fireEvent.changeText(screen.getByLabelText('Barcode number'), digits);
+  await act(async () => {
+    fireEvent.press(screen.getByRole('button', { name: 'Look up number' }));
+  });
+};
+const press = (name: string) =>
+  act(async () => {
+    fireEvent.press(screen.getByRole('button', { name }));
+  });
+const sent = () => mockSend.mock.calls.map(([operation]) => operation);
+
+beforeEach(() => {
+  mockReaders.clear();
+  mockPermission = { granted: true, canAskAgain: true };
+  for (const mock of [mockRequest, mockBack, mockPush, mockSend, mockFetch]) mock.mockReset();
+  mockFetch.mockResolvedValue(butter);
+  globalThis.fetch = mockFetch as unknown as typeof fetch;
+  mockMember = memberFixture();
+});
+afterAll(() => {
+  globalThis.fetch = realFetch;
+});
+
+describe('camera permission', () => {
+  it('says why before asking, and lets the number be typed without the camera', async () => {
+    mockPermission = { granted: false, canAskAgain: true };
+    await renderKit(<BarcodeScreen />);
+    expect(screen.queryByTestId('camera')).toBeNull();
+    expect(words().join(' ')).toContain('nothing is photographed or recorded');
+    expect(mockRequest).not.toHaveBeenCalled();
+    await press('Allow camera');
+    expect(mockRequest).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText('Barcode number')).toBeOnTheScreen();
+  });
+
+  it('sends a member who refused for good to Settings', async () => {
+    mockPermission = { granted: false, canAskAgain: false };
+    const open = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
+    await renderKit(<BarcodeScreen />);
+    expect(screen.queryByRole('button', { name: 'Allow camera' })).toBeNull();
+    await press('Open Settings');
+    expect(open).toHaveBeenCalled();
+  });
+
+  it('reads product barcodes only, never QR codes', async () => {
+    await renderKit(<BarcodeScreen />);
+    expect(screen.getByTestId('camera').props.barcodeScannerSettings).toEqual({
+      barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e'],
+    });
+    await scan('https://example.invalid/poster', 'qr');
+    expect(mockFetch).not.toHaveBeenCalled();
+    expect(screen.getByTestId('camera')).toBeOnTheScreen();
+  });
+});
+
+describe('a product in the database', () => {
+  it('is looked up once, reviewed, then saved as the member’s food and logged', async () => {
+    await renderKit(<BarcodeScreen />);
+    const camera = screen.getByTestId('camera');
+    await act(async () => {
+      camera.props.onBarcodeScanned({ data: BUTTER, type: 'ean13' });
+      camera.props.onBarcodeScanned({ data: BUTTER, type: 'ean13' });
+    });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('camera')).toBeNull();
+    const text = words().join(' | ');
+    expect(text).toContain('Amul Butter');
+    expect(text).toContain('724 kcal');
+    expect(text).toContain('From Open Food Facts · ODbL');
+    // Nothing is written by the scan itself: the member reviews and confirms first.
+    expect(mockSend).not.toHaveBeenCalled();
+
+    await press('Review portion');
+    expect(screen.queryByRole('button', { name: /favourite/i })).toBeNull();
+    await act(async () => {
+      fireEvent.press(screen.getByRole('checkbox', { name: '10gm' }));
+    });
+    await press('Add to Dinner');
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    const [save, log] = sent();
+    expect(save).toMatchObject({ kind: 'food.save', baseRevision: 0 });
+    expect(save.payload.food).toMatchObject({
+      name: 'Amul Butter',
+      brand: 'Amul',
+      referenceQuantity: 100,
+      referenceUnit: 'g',
+      source: expect.stringContaining(`barcode ${BUTTER}`),
+    });
+    expect(log.kind).toBe('meal.log');
+    expect(log.payload.meal).toMatchObject({
+      source: 'food',
+      foodId: save.payload.food.id,
+      foodVersion: 1,
+      category: 'dinner',
+      localDate: '2026-12-05',
+      amount: { kind: 'portion', name: '10gm', count: 1 },
+    });
+  });
+
+  it('retries a failed log with the same food and the same save, so nothing doubles', async () => {
+    mockSend.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('lost'));
+    await renderKit(<BarcodeScreen />);
+    await scan(BUTTER);
+    await press('Review portion');
+    await press('Add to Dinner');
+    expect(mockBack).not.toHaveBeenCalled();
+    await press('Add to Dinner');
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    const [firstSave, firstLog, secondSave, secondLog] = sent();
+    expect(secondSave.id).toBe(firstSave.id);
+    expect(secondSave.payload).toEqual(firstSave.payload);
+    expect(secondLog.id).toBe(firstLog.id);
+  });
+
+  it('logs the food it already saved when the retry comes after the app has read it back', async () => {
+    mockSend.mockImplementation(async (operation) => {
+      if (operation.kind !== 'meal.log' || mockMember.data.foods.length) return {};
+      const saved = sent()[0].payload.food;
+      mockMember = memberFixture({
+        data: { foods: [food({ ...saved, ownerId: OWNER, version: 1 })] },
+      });
+      mockReaders.forEach((reader) => reader(Math.random()));
+      throw new Error('lost');
+    });
+    await renderKit(<BarcodeScreen />);
+    await scan(BUTTER);
+    await press('Review portion');
+    await press('Add to Dinner');
+    await press('Add to Dinner');
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(sent().map((o) => o.kind)).toEqual(['food.save', 'meal.log', 'meal.log']);
+  });
+
+  it('uses the member’s own saved food for the barcode, with no lookup and no second copy', async () => {
+    const mine = food({ name: 'My butter', ownerId: OWNER, source: `x · barcode ${BUTTER}` });
+    mockMember = memberFixture({ data: { foods: [mine] } });
+    await renderKit(<BarcodeScreen />);
+    await scan(BUTTER);
+    expect(mockFetch).not.toHaveBeenCalled();
+    expect(words().join(' | ')).toContain('From your foods');
+    await press('Review portion');
+    expect(screen.getByRole('button', { name: /favourite/i })).toBeOnTheScreen();
+    await press('Add to Dinner');
+    expect(sent().map((o) => o.kind)).toEqual(['meal.log']);
+  });
+
+  it('can be left for another scan', async () => {
+    await renderKit(<BarcodeScreen />);
+    await scan(BUTTER);
+    await press('Scan another');
+    expect(screen.getByTestId('camera')).toBeOnTheScreen();
+    await scan('3017620422003');
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('no product to log', () => {
+  const createParams = (extra: object) => ({
+    pathname: '/food-custom',
+    params: { category: 'dinner', date: '2026-12-05', ...extra },
+  });
+
+  it('offers a custom food or quick add for an unknown barcode', async () => {
+    mockFetch.mockResolvedValue(reply(404, { status: 0 }));
+    await renderKit(<BarcodeScreen />);
+    await type('301 762 042 2003');
+    expect(words().join(' ')).toContain('Barcode 3017620422003 has no product yet');
+    await press('Create this food');
+    expect(mockPush).toHaveBeenLastCalledWith(createParams({ barcode: '3017620422003' }));
+    await press('Quick add instead');
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/food-quick',
+      params: { category: 'dinner', date: '2026-12-05' },
+    });
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it('asks no one about a shop’s own barcode', async () => {
+    await renderKit(<BarcodeScreen />);
+    await type('2000000000008');
+    expect(mockFetch).not.toHaveBeenCalled();
+    expect(words().join(' ')).toContain('was printed by the shop');
+    expect(screen.getByRole('button', { name: 'Create this food' })).toBeOnTheScreen();
+  });
+
+  it('carries the name into the custom food when the database has no nutrition', async () => {
+    mockFetch.mockResolvedValue(reply(200, { status: 1, product: { product_name: 'Masala Mix' } }));
+    await renderKit(<BarcodeScreen />);
+    await scan(BUTTER);
+    expect(screen.getByText('Masala Mix has no nutrition facts yet')).toBeOnTheScreen();
+    await press('Create this food');
+    expect(mockPush).toHaveBeenCalledWith(createParams({ barcode: BUTTER, name: 'Masala Mix' }));
+  });
+
+  it('keeps a failed lookup apart from an unknown product, and can retry it', async () => {
+    mockFetch.mockRejectedValueOnce(new TypeError('Network request failed'));
+    await renderKit(<BarcodeScreen />);
+    await scan(BUTTER);
+    expect(screen.getByText('Could not look it up')).toBeOnTheScreen();
+    expect(words().join(' ')).not.toContain('not in the database');
+    expect(screen.getByRole('button', { name: 'Quick add instead' })).toBeOnTheScreen();
+    await press('Try again');
+    expect(screen.getByText('Amul Butter')).toBeOnTheScreen();
+  });
+
+  it('says so when the number typed is not a barcode, and sends nothing', async () => {
+    await renderKit(<BarcodeScreen />);
+    await type('3017620422004');
+    expect(words().join(' ')).toContain('That is not a barcode number');
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+});

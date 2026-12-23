@@ -174,3 +174,28 @@ describe('CustomFoodScreen: edit (AC15 through the UI)', () => {
     });
   });
 });
+
+describe('CustomFoodScreen: from a barcode (AP-7)', () => {
+  const BARCODE = '8901262010320';
+
+  it('starts with the name the database had and keeps the barcode, so the next scan finds the food', async () => {
+    mockParams = { barcode: BARCODE, name: 'Masala Mix' };
+    await renderKit(<CustomFoodScreen />);
+    expect(screen.getByDisplayValue('Masala Mix')).toBeOnTheScreen();
+    expect(screen.getByDisplayValue(`Pack label · barcode ${BARCODE}`)).toBeOnTheScreen();
+    type('Calories', '320');
+    mockSend.mockResolvedValueOnce({});
+    await save();
+    expect(mockSend.mock.calls[0]![0].payload.food).toMatchObject({
+      name: 'Masala Mix',
+      source: `Pack label · barcode ${BARCODE}`,
+    });
+  });
+
+  it('ignores a barcode parameter that is not a barcode', async () => {
+    mockParams = { barcode: '8901262010321 and more', name: 'x'.repeat(300) };
+    await renderKit(<CustomFoodScreen />);
+    expect(screen.queryByDisplayValue(/barcode/)).toBeNull();
+    expect(screen.getByDisplayValue('x'.repeat(100))).toBeOnTheScreen();
+  });
+});

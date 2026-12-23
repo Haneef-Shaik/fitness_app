@@ -118,7 +118,7 @@ describe('FoodScreen states and navigation', () => {
       params: { category: 'lunch', date: TODAY },
     });
     fireEvent.press(screen.getByRole('button', { name: 'Add food' }));
-    for (const label of ['Search foods', 'Quick add', 'Recipes', 'New food'])
+    for (const label of ['Search foods', 'Scan a barcode', 'Quick add', 'Recipes', 'New food'])
       expect(screen.getByRole('button', { name: new RegExp(label) })).toBeOnTheScreen();
     expect(text()).not.toMatch(/Snap|Describe|Pro\b/);
   });

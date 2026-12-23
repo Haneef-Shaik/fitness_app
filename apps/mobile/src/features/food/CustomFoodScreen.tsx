@@ -17,6 +17,8 @@ import {
   type FoodForm,
 } from './food-commands';
 import { FoodManage } from '@/features/manage/FoodManage';
+import { readBarcode } from './barcode/barcode';
+import { labelSource } from './barcode/saved-food';
 import { EnergyWarning, NutrientFields, type NutrientValues } from './NutrientFields';
 
 interface FormState extends NutrientValues {
@@ -83,7 +85,12 @@ export function CustomFoodScreen() {
   const { data, profile, store, offline } = useMember();
   const router = useRouter();
   const { theme } = useTheme();
-  const { id: editId, copyOf } = useLocalSearchParams<{ id?: string; copyOf?: string }>();
+  const {
+    id: editId,
+    copyOf,
+    barcode,
+    name,
+  } = useLocalSearchParams<{ id?: string; copyOf?: string; barcode?: string; name?: string }>();
   const existing = editId ? (data.foods.find((f) => f.id === editId) ?? null) : null;
   // A copy starts from one of the member's own foods as a new food with its own id (AP-1).
   const source = !editId && copyOf ? (data.foods.find((f) => f.id === copyOf) ?? null) : null;
@@ -101,6 +108,7 @@ export function CustomFoodScreen() {
     <Form
       existing={existing}
       source={source}
+      fromPack={existing || source ? null : packStart(barcode, name)}
       foodId={existing?.id ?? null}
       offline={offline}
       store={store}
@@ -111,9 +119,22 @@ export function CustomFoodScreen() {
   );
 }
 
+/**
+ * A new food for a barcode the database could not supply (AP-7): the name it did have, and the source line that lets the
+ * next scan find the food. The parameters can come from a link, so only a real barcode is kept and the name is cut to fit.
+ */
+function packStart(barcode: string | undefined, name: string | undefined) {
+  if (!barcode || readBarcode(barcode)?.code !== barcode) {
+    return name ? { name: name.slice(0, 100) } : null;
+  }
+  return { source: labelSource(barcode), ...(name ? { name: name.slice(0, 100) } : {}) };
+}
+
 interface FormProps {
   existing: Food | null;
   source: Food | null;
+  /** Starting values for a food typed in from a scanned pack. */
+  fromPack: { name?: string; source?: string } | null;
   foodId: string | null;
   offline: boolean;
   store: ReturnType<typeof useMember>['store'];
@@ -122,13 +143,27 @@ interface FormProps {
   spacing: number;
 }
 
-function Form({ existing, source, foodId, offline, store, profileId, router, spacing }: FormProps) {
+function Form({
+  existing,
+  source,
+  fromPack,
+  foodId,
+  offline,
+  store,
+  profileId,
+  router,
+  spacing,
+}: FormProps) {
   const [newId] = useState(() => Crypto.randomUUID());
   const id = foodId ?? newId;
-  const start = startFrom(
-    existing ?? (source ? { ...source, name: tf('manageCopyName', { name: source.name }) } : null),
-    Crypto.randomUUID(),
-  );
+  const start = {
+    ...startFrom(
+      existing ??
+        (source ? { ...source, name: tf('manageCopyName', { name: source.name }) } : null),
+      Crypto.randomUUID(),
+    ),
+    ...fromPack,
+  };
   const draft = useDraft<FormState>(`food:${id}`, start, (raw) => parseDraft(raw, start));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);

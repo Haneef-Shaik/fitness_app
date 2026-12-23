@@ -50,8 +50,7 @@ export function readBarcode(raw: string, type = ''): Barcode | null {
   if (!/^\d{6,14}$/.test(digits) || /^0+$/.test(digits)) return null;
   const kind = kindOf(type);
   // A typed 8-digit number starting 0 or 1 is read as UPC-E first: such an EAN-8 is only ever a shop's own number.
-  const upcE =
-    kind.endsWith('upce') || (!kind && digits.length === 8) ? expandUpcE(digits) : null;
+  const upcE = kind.endsWith('upce') || (!kind && digits.length === 8) ? expandUpcE(digits) : null;
   if (upcE) return product(`0${upcE}`);
   if (kind.endsWith('upce')) return null;
   if (![8, 12, 13, 14].includes(digits.length) || !checks(digits)) return null;

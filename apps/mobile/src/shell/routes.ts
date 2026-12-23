@@ -113,6 +113,7 @@ export const ROUTES: readonly RouteRule[] = [
   personal('/plates'),
   personal('/food-quick'),
   personal('/food-search'),
+  personal('/food-barcode'),
   personal('/food-custom'),
   personal('/food-meal'),
   personal('/food-recipes'),

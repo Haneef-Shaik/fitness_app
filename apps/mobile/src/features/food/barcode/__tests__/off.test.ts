@@ -4,7 +4,10 @@ import { parseOffProduct } from '../off-product';
 
 const CODE = '8901262010320';
 
-const butter = (product: Record<string, unknown> = {}, nutriments: Record<string, unknown> = {}) => ({
+const butter = (
+  product: Record<string, unknown> = {},
+  nutriments: Record<string, unknown> = {},
+) => ({
   status: 1,
   code: CODE,
   product: {
@@ -48,7 +51,10 @@ describe('parseOffProduct', () => {
 
   it('keeps an unstated nutrient unknown and a stated zero zero, and drops an impossible one', () => {
     const { nutrients } = found(
-      butter({}, { proteins_100g: undefined, fat_100g: 180, fiber_100g: '2.456', carbohydrates_100g: -1 }),
+      butter(
+        {},
+        { proteins_100g: undefined, fat_100g: 180, fiber_100g: '2.456', carbohydrates_100g: -1 },
+      ),
     );
     expect(nutrients).toEqual({ kcal: 724, protein: null, carbs: null, fat: null, fibre: 2.46 });
   });
@@ -72,7 +78,9 @@ describe('parseOffProduct', () => {
   });
 
   it('drops a serving stated in the other unit instead of converting it', () => {
-    expect(found(butter({ serving_quantity_unit: 'ml', serving_size: '10 ml' })).servings).toEqual([]);
+    expect(found(butter({ serving_quantity_unit: 'ml', serving_size: '10 ml' })).servings).toEqual(
+      [],
+    );
     expect(found(butter({ serving_quantity: 0 })).servings).toEqual([]);
   });
 
@@ -120,7 +128,9 @@ describe('lookupProduct', () => {
   it('tells a missing product from a busy, failing or unreachable service', async () => {
     const via = (send: () => Promise<Response>) =>
       lookupProduct(CODE, send as unknown as typeof fetch);
-    await expect(via(async () => reply(404, { status: 0 }))).resolves.toEqual({ status: 'unknown' });
+    await expect(via(async () => reply(404, { status: 0 }))).resolves.toEqual({
+      status: 'unknown',
+    });
     await expect(via(async () => reply(429, null))).resolves.toEqual({
       status: 'unavailable',
       reason: 'busy',
@@ -150,9 +160,9 @@ describe('lookupProduct', () => {
 
   it('refuses anything but digits, so no other text can be put in the address', async () => {
     const send = jest.fn();
-    await expect(
-      lookupProduct('1?x=2', send as unknown as typeof fetch),
-    ).resolves.toEqual({ status: 'unknown' });
+    await expect(lookupProduct('1?x=2', send as unknown as typeof fetch)).resolves.toEqual({
+      status: 'unknown',
+    });
     expect(send).not.toHaveBeenCalled();
   });
 });

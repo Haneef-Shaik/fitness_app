@@ -53,8 +53,7 @@ const text = (value: unknown, max: number): string =>
 
 /** A finite number of zero or more from a number or a plain decimal string; null for anything else. */
 function amount(value: unknown): number | null {
-  const n =
-    typeof value === 'string' && /^\d+(\.\d+)?$/.test(value.trim()) ? Number(value) : value;
+  const n = typeof value === 'string' && /^\d+(\.\d+)?$/.test(value.trim()) ? Number(value) : value;
   return typeof n === 'number' && Number.isFinite(n) && n >= 0 ? n : null;
 }
 

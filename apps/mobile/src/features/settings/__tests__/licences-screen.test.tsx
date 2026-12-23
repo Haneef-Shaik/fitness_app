@@ -182,6 +182,20 @@ describe('LicencesScreen (K-10)', () => {
     }
   });
 
+  it('says where scanned barcodes are looked up, under which licences, and what is sent (AP-7)', async () => {
+    await renderKit(<LicencesScreen />);
+    expect(screen.getByRole('header', { name: 'Barcode scanning' })).toBeOnTheScreen();
+    const notice = screen.getByText(/^Scanned barcodes are looked up in Open Food Facts/);
+    for (const part of [
+      'https://openfoodfacts.org',
+      'Open Database License (ODbL) 1.0',
+      'Database Contents License (DbCL) 1.0',
+      'Only the barcode number is sent',
+      'Product photos are not used',
+    ])
+      expect(notice).toHaveTextContent(part, { exact: false });
+  });
+
   it('a font notice without a copyright line says so', async () => {
     await renderKit(<LicencesScreen />);
     const missing = fontLicences.filter((entry) => entry.copyright === null).length;

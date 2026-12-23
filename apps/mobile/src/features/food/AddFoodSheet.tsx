@@ -17,6 +17,7 @@ export interface AddFoodSheetProps {
 
 const WAYS = [
   { key: 'search', title: 'foodSearch', hint: 'foodChooserSearchHint', route: '/food-search' },
+  { key: 'barcode', title: 'barcodeWayTitle', hint: 'barcodeWayHint', route: '/food-barcode' },
   { key: 'quick', title: 'quickAdd', hint: 'foodChooserQuickHint', route: '/food-quick' },
   {
     key: 'recipes',
@@ -29,7 +30,7 @@ const WAYS = [
 
 /**
  * H-03: how to add food to a meal on a day. The AI ways in (photo, describe) belong to AI-3 and the Pro state to G15,
- * so they are not here; barcode is Phase 2. Every way here works without a plan.
+ * so they are not here; barcode scanning is AP-7 (H-17). Every way here works without a plan.
  */
 export function AddFoodSheet({
   visible,

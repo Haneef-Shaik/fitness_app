@@ -113,6 +113,13 @@ export interface PortionSheetProps {
   onAdded: () => void;
   /** Edit the food itself (only the member's own foods): a new version, past meals unchanged. */
   onEdit?: () => void;
+  /**
+   * A food that is not on the server yet (a scanned product, AP-7): runs on Add, before the meal is logged, and must be
+   * safe to repeat. Such a food cannot be a favourite until it exists, so that button is not shown.
+   */
+  save?: () => Promise<void>;
+  /** A line under the preview saying where the values came from. */
+  attribution?: string;
 }
 
 /** H-05: how much, in which measure, to which meal. The values are a preview; the server prices the item on Add. */
@@ -125,6 +132,8 @@ export function PortionSheet({
   onDismiss,
   onAdded,
   onEdit,
+  save,
+  attribution,
 }: PortionSheetProps) {
   const { profile, store, offline } = useMember();
   const { theme } = useTheme();
@@ -174,6 +183,7 @@ export function PortionSheet({
                 ? { kind: 'portion', name: chosen.key.slice('portion:'.length), count: amount }
                 : { kind: 'reference', quantity: amount, unit: subject.food.referenceUnit },
             );
+      await save?.();
       await submitFoodOperation(
         store,
         sendOperation,
@@ -244,6 +254,11 @@ export function PortionSheet({
         <AppText variant="caption" tone="muted">
           {t('foodServerCalc')}
         </AppText>
+        {!!attribution && (
+          <AppText variant="caption" tone="muted">
+            {attribution}
+          </AppText>
+        )}
       </Card>
       <AppText variant="label" tone="muted">
         {t('foodChooseCategory')}
@@ -269,11 +284,13 @@ export function PortionSheet({
         disabled={preview === null}
         onPress={() => void add()}
       />
-      <AppButton
-        label={t(favourite ? 'foodFavouriteOn' : 'foodFavouriteOff')}
-        variant="outline"
-        onPress={() => void toggleFavourite()}
-      />
+      {!save && (
+        <AppButton
+          label={t(favourite ? 'foodFavouriteOn' : 'foodFavouriteOff')}
+          variant="outline"
+          onPress={() => void toggleFavourite()}
+        />
+      )}
       {onEdit && <AppButton label={t('foodEditTitle')} variant="outline" onPress={onEdit} />}
     </Sheet>
   );

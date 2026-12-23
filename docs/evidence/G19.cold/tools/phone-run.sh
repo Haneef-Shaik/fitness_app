@@ -19,10 +19,19 @@ busy() { (( $(echo "$(uptime | sed 's/.*averages: //' | cut -d' ' -f1 | tr -d ',
 while busy; do echo "host load too high; waiting"; sleep 20; done
 until mkdir /private/tmp/fitlog-phone.lock 2>/dev/null; do echo "phone lock held by $(cat /private/tmp/fitlog-phone.lock/owner 2>/dev/null); retrying in 240 s"; sleep 240; done
 echo $ME > /private/tmp/fitlog-phone.lock/owner
+# The window in which this run held the lock, and every 5 s the lock's owner and the host's 1-minute load, kept beside the results
+# (lock.txt): a start outside the window, at a LOST line, or at a load of 8 or more, is not evidence.
+stamp() { date '+%s %F %T'; }
+load() { uptime | sed 's/.*averages: //' | cut -d' ' -f1 | tr -d ','; }
+echo "$(stamp) taken by $ME" >> $RESULTS/lock.txt
+( while true; do [[ $(cat /private/tmp/fitlog-phone.lock/owner 2>/dev/null) == $ME ]] && echo "$(stamp) held load $(load)" >> $RESULTS/lock.txt || echo "$(stamp) LOST load $(load)" >> $RESULTS/lock.txt; sleep 5; done ) &
+GUARD=$!
 WATCH=
 restore() {
   [[ -n $WATCH ]] && kill $WATCH 2>/dev/null
   adb -s $S uninstall com.fitlog.app.journeys >/dev/null 2>&1
+  kill $GUARD 2>/dev/null
+  echo "$(stamp) released; host load $(uptime | sed 's/.*averages: //')" >> $RESULTS/lock.txt
   [[ $(cat /private/tmp/fitlog-phone.lock/owner 2>/dev/null) == $ME ]] && rm -rf /private/tmp/fitlog-phone.lock
   echo "app removed; lock released"
 }

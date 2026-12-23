@@ -1,16 +1,28 @@
-# Handoff — AI-2 · Food-AI accuracy harness        attempt 1 · plan/ai-2 · code at the commit before this file
+# Handoff — AI-2 · Food-AI accuracy harness        attempt 2 · plan/ai-2 · code at 9a7533f9 + the fix after it
+
+## What attempt 2 changes
+Verifier, attempt 1: portion error was averaged over each model's own comparable answers, so a worse model whose hard
+answers used "katori" showed a lower portion error. Fixed:
+
+- "Models side by side" now has a portion-error table per input kind and dish class, over only the meals where every
+  model's answer can be compared, with that meal count (`-` when 0).
+- The per-model column is headed "portion error, own answers (n): not comparable across models", and the report says the
+  figures from there down do not rank the models.
+- Protocol steps 6 and 8 tell the owner to compare models from the side-by-side tables only.
+- Tests: the inversion case (own answers 20.7% over 3 meals against 2.0% over 1; side by side 1.0% against 2.0% over the
+  one shared meal), the zero-meal case and the protocol steps. The fixture report's own inversion (8.0% against 0.0%)
+  now reads 0.0% against 0.0% over 1 shared meal.
 
 **Outcome claimed.** One command scores two or more models against weighed meals, per nutrient and per dish class, under a
 spend cap; it is proven with stand-in providers and a fake provider API. No real model has been called.
 
-The box below is the one the coordinator gave for the split card (OD23-AI2). The card on `main` still showed the two old
-boxes when this was written, so the split must land before verification reads the card. `main` had moved on since this
-branch was cut (PL-10, AP-12); among the paths the harness uses, only `package.json` differs.
+The card split (OD23-AI2) is on `main` (d591c1b0); its one box is below. `main` has moved on since this branch was cut;
+it changes nothing under `supabase/functions/`, `scripts/food/` or `scripts/backend/mutate-ai1.mjs`.
 
 ## Done when
 | Box | Met | Evidence |
 |-----|-----|----------|
-| A re-runnable script and a weighed-meal protocol produce the error per macro and per dish class for two or more models, proven on a fixture set with stand-in providers, in docs/evidence/AI-2/; the measured table from real models is OW-22 | yes | `node scripts/food/ai-eval.mjs` writes `docs/evidence/AI-2/fixture/report.md` (test "the committed fixture report is what the script produces now"); `docs/evidence/AI-2/weighed-meal-protocol.md`; `node --test scripts/food/ai-eval.test.mjs` passes 40 of 40; `mutations.txt` and `red.txt` beside them |
+| A re-runnable script and a weighed-meal protocol produce the error per macro and per dish class for two or more models, proven on a fixture set with stand-in providers, in docs/evidence/AI-2/; the measured table from real models is OW-22 | yes | `node scripts/food/ai-eval.mjs` writes `docs/evidence/AI-2/fixture/report.md` (test "the committed fixture report is what the script produces now"); `docs/evidence/AI-2/weighed-meal-protocol.md`; `node --test scripts/food/ai-eval.test.mjs` passes 43 of 43; `mutations.txt` and `red.txt` beside them |
 
 The fixture numbers are invented and measure no model. The report says so at the top.
 
@@ -33,8 +45,8 @@ was not run, because it needs its replay database.
 ## Gates
 | Gate | Command | Result |
 |------|---------|--------|
-| Standard | `pnpm check` (at 4c10730d) | exit 0: 6701 mobile tests passed; domain, plan and content suites 0 failed (content includes the harness tests); formatting verified on 10 touched files; plan.json matches |
-| Backend unit tests | `node --test` on the 31 `scripts/backend/*.test.mjs` files that never mention a database or stack, plus `ai-gateway.test.mjs` | 249 passed, 0 failed |
+| Standard | `pnpm check` (at 896bb4d8) | exit 0: 6701 mobile tests passed; domain, plan and content suites 0 failed (content includes the harness tests); formatting verified on 10 touched files; plan.json matches |
+| Backend unit tests | `node --test` on the 31 `scripts/backend/*.test.mjs` files that never mention a database or stack, plus `ai-gateway.test.mjs` | 249 passed, 0 failed (at 4c10730d; attempt 2 changes nothing they cover) |
 | Backend, the rest | `pnpm backend:test` | **not run**: its verify scripts use the shared 55321 stack, which this task must not touch, and the other unit-test files mention a database. No SQL or database code changed |
 | Mobile export | not applicable | no file under `apps/mobile/` changed |
 
@@ -47,19 +59,16 @@ was not run, because it needs its replay database.
 | MB-6 | `image-check.ts` refuses any metadata | yes, used as the last check on every photo sent |
 
 ## Mutation checks
-19 guards broken one at a time, each caught by a test: see `docs/evidence/AI-2/mutations.txt`. They include the spend cap,
+20 guards broken one at a time, each caught by a test: see `docs/evidence/AI-2/mutations.txt`. They include the spend cap,
 unknown-is-not-zero on both sides, model failures, real mode without a key, stale answers, photo metadata, rotation, the
 Git-folder refusal, the run lock and the production model pin.
 
 ## Review findings left open
-Three Sonnet reviews ran (code, security, tests). All high findings are fixed, and all medium ones except one part:
+Three Sonnet reviews ran (code, security, tests). All high and medium findings are fixed; the portion-error part that
+attempt 1 left open is fixed in attempt 2. The attempt 2 change is small and was not given a fresh sub-agent review.
+Left, all low:
 
-- medium, partly fixed · `report.mjs` · the nutrient errors are now compared per dish class over shared meals, but portion
-  error is still per model over its own comparable answers. Which answers have a comparable unit differs by model, so a
-  shared set would often be empty. n is shown beside it.
-
-Low:
-
+- the side-by-side portion table is often empty when models answer in household units; it then says so with 0 meals.
 - `report.mjs` · the median and p95 times include each model's first model-list check.
 - `report.mjs` · the under-50-meals warning counts meals, not photographed meals.
 - `report.mjs` · for a class with one meal, the mean error and the ratio together reveal that meal's weighed value. The

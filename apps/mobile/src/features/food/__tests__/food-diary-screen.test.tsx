@@ -142,7 +142,10 @@ describe('FoodScreen states and navigation', () => {
     await act(async () => {
       fireEvent.press(screen.getByRole('button', { name }));
     });
-    expect(mockPush).toHaveBeenCalledWith({ pathname, params: { category: 'dinner', date: TODAY } });
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname,
+      params: { category: 'dinner', date: TODAY },
+    });
   });
 
   it('sends the chosen way in with the chosen meal and date', async () => {

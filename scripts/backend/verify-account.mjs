@@ -243,7 +243,7 @@ async function exportChecks({ h, check, ids, db, target }) {
       0,
       'the AI records are seeded',
     );
-  const run =() => runAccountJobs(h.call, { worker: WORKER, kinds: ['account.export'] });
+  const run = () => runAccountJobs(h.call, { worker: WORKER, kinds: ['account.export'] });
   let exportId;
   let job;
 

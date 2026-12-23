@@ -127,7 +127,12 @@ export function reconcileReminders(
  * Inbox notices (public.notifications): export outcomes and finished food analyses, each opening one screen. A ready export
  * opens that export; a failed one opens the export list, where a new export can be requested; an analysis opens itself.
  */
-export const NOTIFICATION_KINDS = ['export_ready', 'export_failed', 'ai_ready', 'ai_failed'] as const;
+export const NOTIFICATION_KINDS = [
+  'export_ready',
+  'export_failed',
+  'ai_ready',
+  'ai_failed',
+] as const;
 const EXPORT_DESTINATION =
   /^account\/export\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 const EXPORT_LIST_DESTINATION = 'account/exports';

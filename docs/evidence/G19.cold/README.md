@@ -80,6 +80,8 @@ Earlier runs, none of them the evidence:
 - **3-start smoke** (14:04 to 14:11). Released the lock before 14:11:48, when another session took it to install for the owner.
   The next script was still waiting for load, had never held the lock, and was stopped.
 - **First 30-start run** (cold starts 14:24:37 to 14:27:49). Other agents' work loaded the host (10.9 seen at 14:26). Discarded.
+  It ran build `8d42c9a0` and read p50 2385, p95 2471, max 2480 ms (within budget; its `lock.txt` has no load samples).
+- **First expired-token attempt.** It failed with "JWT expired" before any timing.
 - **Before the rebase** (`phone/pre-merge/`, commit `8d42c9a0` on the older `main`): p50 2388, p95 2454, max 2475; load up to
   7.97 during the starts. Superseded by the build above; kept as a comparison. The merge did not slow the start.
 

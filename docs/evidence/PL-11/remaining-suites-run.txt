@@ -1,0 +1,110 @@
+=== verify-freeze-projection
+ok - AC22 plan dates: fixed days are exact; calendar months keep the original day or take the whole last day of a short month
+ok - AC22/AC36 the fixture: a 30 October to 3 November freeze (4 dates) moves the end to 5 November and the renewal to 5 November, valid through 4 December
+ok - AC22/AC36 declining the shift: the review still reports that a shift is needed and changes no renewal (the command then rejects the whole approval; verify-freezes.mjs)
+ok - AC22/AC36 a return on 1 November (2 frozen dates): end 3 November, allowance left 5, renewal moves to 3 November if accepted
+ok - AC22/AC36 declining the earlier shift keeps the renewal at 5 November and shows the explicit gap of 3 and 4 November
+ok - AC36 the sold allowance is authoritative: zero sold, only two left of seven, or 30 with two left all reject a longer request
+ok - AC22/AC36 overlap and started renewals are refused: overlapping freezes, and a renewal that has already started cannot move
+ok - AC36 leap year and DST: dates are counted as calendar dates, not 24-hour spans
+
+freeze projection passed, 8 checks
+exit 0
+=== verify-gym-owner
+ok - owner id vector: match: the owner id is the signed-in account
+ok - owner id vector: match with an upper-case id (the same account)
+ok - owner id vector: mismatch: another real account's id
+ok - owner id vector: mismatch: an id no account has
+ok - owner id vector: missing: the command has no owner id
+ok - owner id vector: invalid: null
+ok - owner id vector: invalid: a number
+ok - owner id vector: invalid: text that is not an id
+ok - owner id vector: invalid: the empty text
+ok - owner id vector: invalid: an object
+ok - owner id vector: invalid: braced: the id in braces
+ok - owner id vector: invalid: no dashes: 32 hex digits
+ok - owner id vector: invalid: a trailing space
+ok - owner id vector: invalid: a trailing newline
+ok - owner id vector: invalid: an array holding the id
+ok - owner id vector: invalid: true
+ok - a payment queued by one staff member and sent as another who holds a role in the same gym is refused and never applied
+ok - a mismatch is refused before anything else is looked at: a foreign gym, an unknown kind, a bad payload
+ok - the owner id covers every kind: gym.create under another account creates nothing
+ok - a visit and a member save carry the same rule
+ok - replay: sent before this change, resent with the owner id: the stored result, no second payment
+ok - replay: sent with the owner id, resent with the same owner id: the stored result
+ok - replay: resent as another account's owner id: refused as a mismatch, nothing returned
+ok - replay: resent with no owner id: refused as missing
+ok - replay: an old command resent under another account's owner id: refused as a mismatch
+ok - replay: another account's own session resends a command id the first account applied, naming the first account: refused as a mismatch, the stored result never returned
+ok - a command that is not a JSON object is refused as missing, whatever it contains
+ok - no signed-in account at all is refused as a mismatch, and writes nothing
+ok - only the top-level owner id is the identity: one nested in the payload is neither read nor removed
+ok - the owner id is not part of the replay fingerprint, but the rest of the command still is
+ok - the other command surfaces are unchanged: they still take a command with no owner id
+
+gym owner id passed, 31 checks on http://127.0.0.1:65001
+exit 0
+=== verify-auth-email
+ok - a password shorter than 12 characters is refused at signup
+ok - signup returns no session before the address is verified
+ok - an unverified address cannot sign in
+ok - signup for an address that already has an account answers like a new signup
+ok - the verification link signs the member in once and marks the address verified
+ok - a verified member can activate with the current notices
+ok - reset answers the same for an address with and without an account
+ok - the reset link signs the member in and lets them set a new password
+ok - a reset link that was already used is refused
+ok - a reset token cannot be replayed through the verify API either
+
+auth email passed, 10 checks on http://127.0.0.1:65001
+exit 0
+=== verify-ac16
+AC16 SQL check passed for packages/domain/fixtures/ac16-dates-units.v1.json (sha256 297bf023fa6bafd97aeafdda0d6eb8683e8e679a2c37da75273e330cc76c8280, received unchanged): ac16: 10 conversions, 4 display conversions, 9 local dates, 14 day ranges, 1 skipped dates, 3 weeks and 1 preference changes passed in SQL [scripts/backend/sql/ac16-fixtures.sql in supabase_db_fitlog_pl11_replay at http://127.0.0.1:65001]
+exit 0
+=== verify-set-merge
+ok - AC29: two devices log new sets from the same revision; both sets merge with no conflict
+ok - AC14: a merged set committed twice returns its original outcome and writes nothing twice
+ok - AC29: a queue of new sets from a device that fell behind merges in order, one revision each
+ok - AC29: the merged commit keeps the history snapshot of the revision it landed on
+ok - AC29: a merged set that the server already holds under another operation id is a conflict, not a second set
+ok - AC29: a stale set commit on a finished workout is still refused, and nothing is written
+ok - AC29: a commit written against a revision the workout never reached is refused
+ok - AC29: a merged set for an exercise the other device removed is refused as invalid, not stored
+ok - AC29: a commit written one revision ahead of the workout is refused too
+ok - a merged set must carry its own operation id, a live state and well-formed values
+ok - AC29: a commit for a workout that does not exist, or from an account that is not active, is refused
+ok - AC29: B replaying A’s applied merged commit gets neither A’s outcome nor a second set
+ok - AC29: after sets merge, the device’s queued finish is stale and conflicts; the reviewed correction on the current revision applies
+ok - AC29: a same-set edit and delete need both revisions: a changed set conflicts even on the right workout revision
+ok - AC29: a merged commit never crosses accounts: B cannot apply or replay A’s stale-base commit
+
+set-merge passed, 15 checks on http://127.0.0.1:65001
+exit 0
+=== verify-push
+ok - a member registers this phone once, and only a valid token on a known platform is accepted
+ok - an account keeps at most its ten newest phones
+ok - the token is readable by no other account, no gym staff and no anonymous caller: only the server worker receives it
+ok - signing out removes the token, on this phone or on the others, and an ended sign-in cannot register
+ok - asking to delete the account removes its tokens and pending pushes at once
+ok - a phone that changes account takes nothing with it: the old account's queued pushes are not sent to it
+ok - one delivery per registered phone is queued with a notice, and none without a phone: the inbox still lists and marks it
+ok - no push carries a name, meal text, body value or note: the real claim and adapter build generic copy and a destination only
+ok - a dead token is removed, from the ticket or from the receipt, and no other answer removes one
+ok - a receipt marks a push delivered or sends it again, and one that is not ready is asked for later
+ok - a failed send is retried after 1, 5 and 30 minutes and given up after four attempts, keeping the token
+ok - a lost worker loses its claim after five minutes, an old push expires unsent and an inactive account gets none
+ok - the deployed function refuses members and, without push credentials, claims nothing and says so
+
+push passed, 13 checks on http://127.0.0.1:65001
+(node:98189) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-ab38143414c561ea1/supabase/functions/_shared/push/dispatch.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/Adya/personals/fitness_app/.claude/worktrees/agent-ab38143414c561ea1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0
+=== verify-fixtures
+training.v1 SQL check passed for packages/domain/fixtures/ac03-training.v1.json (sha256 9a8e952f2ebd28e97dc41e3d151c05eea5b6ff5a5a882118787522541890d4e3, received unchanged): training.v1: 16 set vectors and 3 session vectors passed in SQL; 5 record, 5 summary, 8 previous and 4 adherence vectors passed [scripts/backend/sql/training-fixtures.sql in supabase_db_fitlog_pl11_replay at http://127.0.0.1:65001]
+=== verify-body-fixtures
+body-goals.v1 SQL check passed for packages/domain/fixtures/body-goals.v1.json (sha256 884a91eba9b66d1ff9bb71c041ba65afe5acafa3a88f37979cf48ec8fb45e884, received unchanged): body-goals.v1: 5 daily, 5 seven-day, 3 weekly, 11 goal and 13 strength vectors passed in SQL [scripts/backend/sql/body-goals-fixtures.sql in supabase_db_fitlog_pl11_replay at http://127.0.0.1:65001]
+
+all 8 passed; the replay was stopped

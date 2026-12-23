@@ -1,4 +1,4 @@
-# Handoff — PL-11 · Tell an erased account it was erased        attempt 1 · plan/pl-11-erased-status · 7067a995 (code head)
+# Handoff — PL-11 · Tell an erased account it was erased        attempt 1 · plan/pl-11 · 7067a995 (code head)
 
 **Outcome claimed.** One sessionless RPC says `erased` only for a register-confirmed erasure and `unknown` for every other
 id, and the app tells an erased member so while a revoked session is asked to sign in again.
@@ -27,7 +27,9 @@ id, and the app tells an erased member so while a revoked session is asked to si
 |------|---------|--------|
 | check | `pnpm check` | exit 0; mobile 327 suites, 5871 tests; statements 90.3, branches 86.71, functions 84.98, lines 91.71 |
 | backend, fresh replay | `node scripts/backend/replay-pl11.mjs verify` | "all 29 suites, the SQL lint and the contract check passed on a fresh fitlog_pl11_replay"; replay stopped |
-| `pnpm backend:test` | **not run** | it targets the shared 55321 stack, which does not have this migration and must not be changed. The replay run above stands in: it runs the MB-7 replay's suites plus the new one. It does not include the `verify-gym-*` suites outside that list (messages, link, visits, retention, offers, challenges), `verify-push` or `verify-relink` |
+| `pnpm backend:test`, part by part | **not run as one command** | it targets the shared 55321 stack, which does not have this migration and must not be changed. Its parts ran on disposable PL-11 replays: the suites in the row above, and in the row below; `check-sql-sources` and `check-auth-config` passed on the checkout. **Not run at all: `verify.mjs`**, which is hard-wired to 55321 |
+| backend, the other `backend:test` suites | `verify-freeze-projection`, `-gym-owner`, `-auth-email`, `-ac16`, `-set-merge`, `-push`, `-fixtures`, `-body-fixtures`, each pointed at a fresh replay | "all 8 passed; the replay was stopped" (`docs/evidence/PL-11/remaining-suites-run.txt`) |
+| not in `backend:test`, not run | `verify-gym-messages`, `-link`, `-visits` and the other G18 to G22 suites, `verify-relink` | not run; this goal changes no gym table or route |
 | scripts | `node --test scripts/ci/*.test.mjs` | 131 pass, 0 fail |
 | scripts | `node --test scripts/backend/*.test.mjs` | 315 pass, 0 fail |
 | export | `expo export --platform ios --platform android` | exported |
@@ -51,6 +53,9 @@ The first red run (`red.txt`) stops at "psql exited 1" because the table did not
 runs are the proof that the checks can fail.
 
 ## Review findings
+The three reviewers ran before `a1069ed3`, so the pending list, the retry and the gate change were checked by tests and
+mutations but not by those sub-agents.
+
 Fixed: (high) the phone asked only once, so an early or failed answer lost the erasure; a sign-out could drop a confirmed
 erasure; a failed clear counted as done; the gate could apply one account's answer to another; a revoked session at the
 gate was not asked to sign in; the erased copy claimed more than had happened; audit gaps in the app tests.
@@ -82,6 +87,9 @@ None outstanding. Edited shared files, each needed by the card: `scripts/backend
 (`backend:test:replay-pl11`), `auth-copy.ts` (three strings, English and Hindi; the Hindi is unreviewed, OW-15).
 
 ## For the integrator
+**Merge order:** if PL-11 merges first, G18.join's `20261228...` migrations would sort before the merged
+`20261229090000` and need renaming to come after it (as G22.api did after PL-6).
+
 G18.join takes contract 0.20.0 and may merge first. If so: keep its `manifest.json` entry before 0.21.0, regenerate the
 0.21.0 snapshot over it (delete this branch's `0.21.0.json` and manifest entry, then `pnpm --filter @fitlog/domain
 contract:snapshot`), regenerate `database.types.ts`, and rerun the replay. If PL-11 merges first, 0.19.0 to 0.21.0 is valid

@@ -30,5 +30,7 @@ disposable AI-3 replay with `AI_PROVIDER=test`. The worker was woken by the data
 analyses as `OUTPUT_INVALID`, one deleted, consent `accepted` then `withdrawn`.
 
 The flows were adjusted while running (screenshot paths, one assertion below the fold, a marker the keyboard
-capitalised, the dialog's Delete button). `ai3-2-describe` was not rerun after its last assertion was corrected: every
-step before it passed and `6-diary` was taken from that same screen. The real-provider run is OW-20.
+capitalised, the dialog's Delete button). `ai3-1-locked` and `ai3-2-describe` were then run again, unchanged and end to
+end, against a fresh replay and a new member with the same APK: both passed, captures `1` to `6` come from that run, and
+the server held two confirmations and exactly two meal items (156 and 110 kcal) from one ready analysis. The real-provider
+run is OW-20.

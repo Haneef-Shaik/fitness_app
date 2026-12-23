@@ -42,7 +42,7 @@ export function FoodAiPhotoScreen() {
   // Keyed on the file, not the object: new ids for the same picture must not delete it.
   const previewUri = photo?.previewUri;
   const dispose = photo?.dispose;
-  useEffect(() => () => dispose?.(), [previewUri]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => dispose?.(), [previewUri]); // eslint-disable-line react-hooks/exhaustive-deps -- dispose belongs to the file: only a new previewUri may delete it
   const manual = () => router.replace({ pathname: '/food-quick', params: { category, date } });
 
   async function use(source: () => Promise<string | null>) {

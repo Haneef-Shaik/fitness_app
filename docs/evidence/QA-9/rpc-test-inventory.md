@@ -377,3 +377,7 @@ member are refused.
 | `feature_flag_set_v1(text,boolean,text,text)` | service | `verify-ops.mjs`, `drill-provider-outage.mjs` |
 | `ops_heartbeat_v1(text)` | service | `verify-ops.mjs` |
 | `ops_signals_v1()` | service | `verify-ops.mjs`, `drill-provider-outage.mjs` |
+
+One private function added here is executable by `authenticated` (as in §2): `private.gym_layer_on()`, which the
+restrictive policy on every public gym table calls. It answers only whether the gym layer is on. Tested by
+`verify-ops.mjs` (an embedded read of gym rows answers nothing while the layer is off).

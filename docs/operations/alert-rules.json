@@ -5,8 +5,8 @@
     "ticket": { "to": "owner", "respondWithin": "the next working day" }
   },
   "rules": [
-    { "id": "api-error-rate", "signal": "api.error_rate", "source": "function_logs", "above": 0.005, "window": "5m", "route": "page", "runbook": "provider-outage", "summary": "More than 0.5% of requests answer 5xx (availability SLO 99.5%)" },
-    { "id": "api-latency-p95", "signal": "api.p95_ms", "source": "function_logs", "above": 300, "window": "15m", "route": "ticket", "runbook": "slow-api", "summary": "p95 request time is over 300 ms, AI and file transfer excluded (NF-05)" },
+    { "id": "api-error-rate", "signal": "api.error_rate", "source": "function_logs", "above": 0.005, "window": "5m", "route": "page", "runbook": "provider-outage", "summary": "More than 0.5% of Edge Function requests answer 5xx (availability SLO 99.5%); database API errors need OW-19" },
+    { "id": "api-latency-p95", "signal": "api.p95_ms", "source": "function_logs", "above": 300, "window": "15m", "route": "ticket", "runbook": "slow-api", "summary": "p95 Edge Function time is over 300 ms, AI and file transfer excluded (NF-05); database API latency needs OW-19" },
     { "id": "outbox-age", "signal": "sync.lag_p95_seconds", "source": "database", "above": 900, "window": "1h", "route": "ticket", "runbook": "sync-and-writes", "summary": "Sets wait over 15 minutes on phones before the server has them" },
     { "id": "push-queue-age", "signal": "push.queued_oldest_seconds", "source": "database", "above": 900, "window": "now", "route": "ticket", "runbook": "messaging", "summary": "A push has been due for over 15 minutes and nothing sent it" },
     { "id": "writes-rejected", "signal": "writes.rejected_ratio", "source": "platform_logs", "above": 0.05, "window": "1h", "route": "ticket", "runbook": "sync-and-writes", "summary": "Over 5% of write requests are refused" },

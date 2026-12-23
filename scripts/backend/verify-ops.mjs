@@ -3,13 +3,14 @@ import { randomUUID } from 'node:crypto';
 import { okData, serviceRpc } from './account-harness.mjs';
 import { aiJobs } from './ai-jobs-harness.mjs';
 import { adminRpc } from './g18-fixtures.mjs';
-import { createGym, gymCmd, ok, purgeGyms, today } from './gym-fixtures.mjs';
+import { createGym, gymCmd, ok, purgeGyms, seedLedger, today } from './gym-fixtures.mjs';
 import { brief } from './identity-harness.mjs';
 import { startedWorkout, setOp } from './logging-harness.mjs';
 import { foodMeal, grams, logMeal, saveFood, withFoodCleanup } from './food-harness.mjs';
-import { invokedDirectly, LOCAL_API_URL } from './local-stack.mjs';
+import { invokedDirectly } from './local-stack.mjs';
 import { evaluate, loadRules } from './ops-alerts.mjs';
 import { activeMember, applyOk, localDate, operation, runPlanSuite } from './plans-harness.mjs';
+import { flagsMayBeSwitched } from './replay-pl9.mjs';
 
 // PL-9 (PRD 23.2; 003 3.11; AC32): the feature flags and the monitoring signals, over the real API. Who may use them and what
 // the signals answer are checked on any local stack and change nothing. The rest switch flags, which changes what every
@@ -20,7 +21,7 @@ const SIGNALS = loadRules()
   .rules.filter((rule) => rule.source === 'database')
   .map((rule) => rule.signal);
 /** The only calls that read gym data and stay open with the gym layer off (003 3.11): leaving a gym, stopping its messages,
- * withdrawing a join request and handing over or closing a gym; the deletion preview, which is an account path and never
+ * withdrawing a join request and closing a gym; the deletion preview, which is an account path and never
  * depends on a flag; and the member's record of the programmes already accepted, which the training screens read. */
 const OPEN_BY_DESIGN = [
   'account_deletion_preview_v1',
@@ -87,8 +88,7 @@ async function suite(context) {
     },
   );
 
-  const disposable = target.apiUrl !== LOCAL_API_URL || process.env.GITHUB_ACTIONS === 'true';
-  if (!disposable) {
+  if (!flagsMayBeSwitched(target.apiUrl)) {
     context.io.stdout.write(
       'skipped: the flag and signal checks switch flags, so they run on a replay (replay-pl9.mjs verify) or in CI\n',
     );
@@ -134,8 +134,31 @@ async function suite(context) {
       assert.deepEqual(open, OPEN_BY_DESIGN, 'gym calls that stay open with the gym layer off');
       for (const route of ['/rpc/apply_operation_v1', '/workout_sessions', '/rpc/my_sessions_v1'])
         assert.equal(await probe(route), false, route);
+      // The second lock: every gym relation a client may read has the restrictive policy, and no visitor reads one.
+      const readable = (
+        role,
+      ) => `select c.relname from pg_class c where c.relnamespace='public'::regnamespace
+        and c.relkind in ('r','p','v','m') and (c.relname ~ '^gym' or exists(select 1 from pg_attribute a
+          where a.attrelid=c.oid and a.attname='gym_id' and not a.attisdropped))
+        and has_any_column_privilege('${role}',c.oid,'select')`;
+      assert.equal(await sql(`${readable('anon')} order by 1`), '', 'a visitor reads no gym table');
+      assert.equal(
+        await sql(`${readable('authenticated')} and not exists(select 1 from pg_policies p where p.schemaname='public'
+          and p.tablename=c.relname and p.policyname='pl9_gym_layer' and p.permissive='RESTRICTIVE') order by 1`),
+        '',
+        'gym tables without the gym layer policy',
+      );
     },
   );
+
+  const firing = async () =>
+    evaluate(loadRules(), await signals())
+      .filter((r) => r.state === 'firing')
+      .map((r) => r.id);
+  const fires = async (...wanted) => {
+    const now = await firing();
+    for (const id of wanted) assert.ok(now.includes(id), `${id} did not fire: ${now}`);
+  };
 
   const allOn = async () => {
     for (const name of ['ai', 'messaging', 'gym']) await flag(name, true);
@@ -207,7 +230,7 @@ async function suite(context) {
       await off(['ai'], async () => {
         assert.equal(
           await sql(
-            `select reason||'/'||changed_by from private.feature_flag_changes where flag='ai' order by id desc limit 1`,
+            `select reason||'/'||operator_label from private.feature_flag_changes where flag='ai' order by id desc limit 1`,
           ),
           'verify-ops/verify-ops',
         );
@@ -236,7 +259,37 @@ async function suite(context) {
         assert.equal(out.status, 503, `${what}: ${brief(out)}`);
         assert.deepEqual([out.data.hint, out.data.details], ['FEATURE_DISABLED', 'gym'], what);
       };
+      // The owner is also a linked member, so their own profile row embeds the gym's register.
+      const self = await joined('+919800000103');
+      await sql(`update public.gym_members set linked_user_id='${owner.id}' where id='${self}'`);
+      const embedded = async () =>
+        okData(
+          await h.call(
+            `/rest/v1/profiles?select=id,gym_members!gym_members_linked_user_id_fkey(id,gyms(id))&id=eq.${owner.id}`,
+            { token: owner.token },
+          ),
+          'embedded read',
+        )[0].gym_members;
+      assert.equal((await embedded()).length, 1, 'the embedded read works while the layer is on');
       await off(['gym'], async () => {
+        assert.deepEqual(await embedded(), [], 'no gym row through another table');
+        closed(await h.call('/rest/v1/%67yms?select=id', { token: owner.token }), 'encoded table');
+        closed(await call(owner, '%67ym_workspaces_v1'), 'encoded call');
+        for (const [name, args] of [
+          ['gym_retention_sweep_v1', {}],
+          ['gym_renewal_sweep_v1', { p_now: new Date().toISOString(), p_gym: gym }],
+          ['gym_alert_sweep_v1', { p_now: new Date().toISOString(), p_gym: gym }],
+        ])
+          closed(await serviceRpc(h, name, args), name);
+        okData(
+          await serviceRpc(h, 'account_job_claim_v1', {
+            p_worker: 'pl9',
+            p_kinds: ['account.export'],
+            p_limit: 1,
+            p_lease_seconds: 60,
+          }),
+          'account jobs are still claimed',
+        );
         closed(await gymCmd(h, owner, gym, 'gym.update', {}), 'gym_command_v1');
         closed(await call(owner, 'gym_workspaces_v1'), 'gym_workspaces_v1');
         closed(await call(owner, 'my_gym_card_v1', { p_gym: gym }), 'my_gym_card_v1');
@@ -460,9 +513,6 @@ async function suite(context) {
     await sql(
       `insert into private.webhook_events(provider,event_id,status,event_time) values('test','pl9-${randomUUID()}','sent',now()-interval '10 minutes')`,
     );
-    await sql(
-      `insert into public.gym_receipt_counters(gym_id,year,kind,last) values('${gym}',2026,'payment',2)`,
-    );
     for (const [label, offset] of [
       ['overdue', '-1 hour'],
       ['due', '1 hour'],
@@ -482,31 +532,203 @@ async function suite(context) {
     assert.ok(found['messages.held_oldest_seconds'] >= 7_200);
     assert.ok(found['webhooks.lag_p95_seconds'] >= 599);
     assert.ok(found['sync.lag_p95_seconds'] > 900, `lag ${found['sync.lag_p95_seconds']}`);
-    assert.equal(found['receipts.series_with_gaps'], before['receipts.series_with_gaps'] + 1);
     assert.equal(found['deadlines.overdue'], before['deadlines.overdue'] + 1);
     assert.equal(found['deadlines.due_6h'], before['deadlines.due_6h'] + 1);
     assert.equal(found['backup.age_seconds'], null, 'no backup has reported');
-    const firing = async () =>
-      evaluate(loadRules(), await signals())
-        .filter((r) => r.state === 'firing')
-        .map((r) => r.id);
-    const now = await firing();
-    for (const id of [
+    await fires(
       'job-queue-age',
       'job-failures',
       'message-held',
       'webhook-lag',
       'outbox-age',
-      'receipt-gaps',
       'deadline-missed',
       'deadline-near',
       'backup-stale',
-    ])
-      assert.ok(now.includes(id), `${id} did not fire: ${now}`);
+    );
     okData(await serviceRpc(h, 'ops_heartbeat_v1', { p_name: 'backup' }), 'heartbeat');
     assert.ok((await signals())['backup.age_seconds'] <= 5);
     assert.ok(!(await firing()).includes('backup-stale'));
-    await sql(`delete from public.gym_receipt_counters where gym_id='${gym}'`);
+  });
+
+  await check(
+    'AI off: a failed analysis is not retried, and a ready one can still be added to the diary',
+    async () => {
+      const eater = await ai.member();
+      const ready = ai.describe(eater);
+      await ai.submit(eater, ready);
+      await ai.work();
+      const [candidate] = (await ai.get(eater, ready.id)).candidates;
+      const failed = ai.describe(eater);
+      await ai.submit(eater, failed);
+      await ai.ok(eater, 'ai_cancel_v1', { p_id: failed.id });
+      await off(['ai'], async () => {
+        await ai.refused(
+          eater,
+          'ai_retry_v1',
+          { p_id: failed.id, p_new_id: randomUUID(), p_operation_id: randomUUID() },
+          503,
+          'AI_UNAVAILABLE',
+        );
+        await ai.confirm(eater, ready.id, [ai.confirmRow(candidate)]);
+      });
+    },
+  );
+
+  await check(
+    'the AI cost, duration and stuck-analysis signals each show a seeded fault',
+    async () => {
+      const eater = await ai.member();
+      const done = ai.describe(eater);
+      await ai.submit(eater, done);
+      await ai.work();
+      await sql(
+        `update private.ai_analyses set accepted_at=finished_at-interval '120 seconds' where status='ready' and finished_at>now()-interval '1 hour'`,
+      );
+      const open = ai.describe(eater);
+      await ai.submit(eater, open);
+      await sql(
+        `update private.ai_analyses set accepted_at=now()-interval '10 minutes' where id='${open.id}'`,
+      );
+      const spent = await ai.spent();
+      assert.ok(spent > 0, 'something was spent today');
+      try {
+        await ai.cap(spent);
+        const found = await signals();
+        assert.ok(found['ai.spend_day_ratio'] >= 1, `day ${found['ai.spend_day_ratio']}`);
+        assert.ok(found['ai.spend_month_ratio'] >= 1, `month ${found['ai.spend_month_ratio']}`);
+        assert.ok(found['ai.duration_p95_seconds'] > 60);
+        assert.ok(found['ai.oldest_open_seconds'] >= 600);
+        await fires('ai-spend-day', 'ai-spend-month', 'ai-duration', 'ai-stuck');
+      } finally {
+        await ai.cap(1_000_000_000_000);
+        await ai.ok(eater, 'ai_cancel_v1', { p_id: open.id });
+      }
+    },
+  );
+
+  await check(
+    'queued messages and pushes, their cost and lifecycle alerts each show a seeded fault, and held work is not late',
+    async () => {
+      const id = await enqueue(await joined('+919800000104'));
+      const reader = await member('late-push');
+      okData(
+        await call(reader, 'push_device_register_v1', {
+          p_token: `ExponentPushToken[${randomUUID()}]`,
+          p_platform: 'android',
+        }),
+        'register',
+      );
+      const notice = randomUUID();
+      await sql(
+        `select private.notify('${reader.id}','export_ready','account/export/${notice}','{}'::jsonb,'pl9:${notice}')`,
+      );
+      await sql(
+        `update private.message_dispatches set run_after=now()-interval '1 hour' where id='${id}'`,
+      );
+      await sql(
+        `update private.push_deliveries set run_after=now()-interval '1 hour' where owner_id='${reader.id}'`,
+      );
+      const sent = await enqueue(await joined('+919800000105'));
+      await sql(
+        `update private.message_dispatches set status='sent',dispatch_id=gen_random_uuid(),dispatched_at=now(),cost_paise=200000 where id='${sent}'`,
+      );
+      const queued = ok(
+        await h.rpc(
+          'gym_job_enqueue_v1',
+          { p_command: { id: randomUUID(), gymId: gym, kind: 'gym.export', payload: {} } },
+          owner.token,
+        ),
+        'gym_job_enqueue_v1',
+      );
+      await sql(
+        `update private.jobs set run_after=now()-interval '2 hours' where id='${queued.id}'`,
+      );
+      const before = await signals();
+      await sql(
+        `insert into private.ops_alerts(kind,job_id,error_code) values('export_failed','${queued.id}','PL9')`,
+      );
+      const found = await signals();
+      assert.ok(found['messages.queued_oldest_seconds'] >= 3_600);
+      assert.ok(found['push.queued_oldest_seconds'] >= 3_600);
+      assert.ok(found['messages.cost_paise_24h'] >= 200_000);
+      assert.ok(found['jobs.oldest_due_seconds'] >= 7_200);
+      assert.equal(found['lifecycle.alerts_24h'], before['lifecycle.alerts_24h'] + 1);
+      await fires('message-queue-age', 'push-queue-age', 'message-cost', 'lifecycle-alerts');
+      await off(['messaging', 'gym'], async () => {
+        const held = await signals();
+        assert.equal(held['messages.queued_oldest_seconds'], null);
+        assert.equal(held['push.queued_oldest_seconds'], null);
+        assert.ok((held['jobs.oldest_due_seconds'] ?? 0) < 7_200, 'the gym job is held, not late');
+      });
+      await sql(`delete from private.ops_alerts where error_code='PL9'`);
+    },
+  );
+
+  await check(
+    'an overdue or near erasure counts, a finished one and a replaced failed export do not',
+    async () => {
+      const before = await signals();
+      const jobs = [];
+      const erasure = async (label, age, done) => {
+        const who = await member(label);
+        const jobId =
+          await sql(`with j as (insert into private.jobs(kind,scope,user_id,dedupe_key,max_attempts,run_after)
+            values('account.erase','user','${who.id}','pl9:${who.id}',10,now()+interval '1 day') returning id) select id from j`);
+        jobs.push(jobId);
+        const stamp = done ? 'now()' : 'null';
+        await sql(`insert into private.account_erasures(actor_id,job_id,operation_id,source,requested_at,due_at,revoked_at,
+              objects_after,tombstoned_at,objects_cleared_at,rows_purged_at,auth_deleted_at,completed_at)
+            select '${who.id}','${jobId}',gen_random_uuid(),'app',t,t+interval '30 days',t,t+interval '3 hours',
+              ${stamp},${stamp},${stamp},${stamp},${stamp} from (select now()-interval '${age}' as t) x`);
+      };
+      try {
+        await erasure('erase-late', '31 days', false);
+        await erasure('erase-near', '29 days 23 hours', false);
+        await erasure('erase-done', '31 days', true);
+        const who = await member('export-again');
+        okData(
+          await call(who, 'account_export_request_v1', { p_operation_id: randomUUID() }),
+          'export',
+        );
+        await sql(
+          `update private.jobs set status='failed',deadline=now()-interval '1 hour' where kind='account.export' and user_id='${who.id}'`,
+        );
+        const found = await signals();
+        assert.equal(found['deadlines.overdue'], before['deadlines.overdue'] + 2);
+        assert.equal(found['deadlines.due_6h'], before['deadlines.due_6h'] + 1);
+        await sql(`insert into private.jobs(kind,scope,user_id,requested_by,operation_id,status,deadline,created_at)
+          values('account.export','user','${who.id}','${who.id}',gen_random_uuid(),'succeeded',now()+interval '1 day',now()+interval '1 second')`);
+        assert.equal(
+          (await signals())['deadlines.overdue'],
+          before['deadlines.overdue'] + 1,
+          'the failed export was replaced by a good one',
+        );
+      } finally {
+        if (jobs.length) {
+          const list = jobs.map((job) => `'${job}'`).join(',');
+          await sql(`delete from private.account_erasures where job_id in (${list})`);
+          await sql(`delete from private.jobs where id in (${list})`);
+        }
+      }
+    },
+  );
+
+  await check('real receipts make a whole series, and one missing number is a gap', async () => {
+    const before = (await signals())['receipts.series_with_gaps'];
+    await seedLedger(h, gym, owner, await joined('+919800000106'));
+    const kinds = await sql(
+      `select string_agg(kind,',' order by kind) from public.gym_receipt_counters where gym_id='${gym}'`,
+    );
+    assert.equal(kinds, 'payment,refund');
+    assert.equal((await signals())['receipts.series_with_gaps'], before, 'no false gap');
+    for (const [at, kind] of ['payment', 'refund'].entries()) {
+      await sql(
+        `update public.gym_receipt_counters set last=last+1 where gym_id='${gym}' and kind='${kind}'`,
+      );
+      assert.equal((await signals())['receipts.series_with_gaps'], before + at + 1, kind);
+    }
+    await fires('receipt-gaps');
+    await sql(`update public.gym_receipt_counters set last=last-1 where gym_id='${gym}'`);
   });
 }
 

@@ -3,7 +3,13 @@ import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { verifyContracts } from './verify-contracts.mjs';
-import { invokedDirectly, projectId, REPO_ROOT, spawnRunner } from './local-stack.mjs';
+import {
+  invokedDirectly,
+  LOCAL_API_URL,
+  projectId,
+  REPO_ROOT,
+  spawnRunner,
+} from './local-stack.mjs';
 import { EXCLUDED } from './replay-account.mjs';
 
 // A disposable local Supabase project for PL-9 (feature flags, signals and the provider outage drill). It is a copy of
@@ -26,6 +32,10 @@ const PORTS = {
   55327: 64907,
   8183: 64908,
 };
+/** The flags are global to a database: switch them only away from the shared local stack, or on a CI runner's own. */
+export const flagsMayBeSwitched = (apiUrl, env = process.env) =>
+  apiUrl !== LOCAL_API_URL || env.GITHUB_ACTIONS === 'true';
+
 /** Any port setting in the shared stack's 553xx range, mapped or not. */
 const SHARED_PORT = /^\s*\w*port\s*=\s*553\d\d\b/m;
 /** Any port setting that is not one of this replay's own (649xx). */

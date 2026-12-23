@@ -38,7 +38,7 @@ const fn = (name, expect, signature, from, to, options = {}) => ({
 const ddl = (name, expect, apply, restore) => ({ name, expect, kind: 'ddl', apply, restore });
 
 const ACCEPT = 'private.ai_accept(uuid,uuid,uuid,text,text,text,uuid,date,text,text,uuid)';
-const DISPATCH = 'private.ai_dispatch(uuid,text,bigint)';
+const DISPATCH = 'private.ai_dispatch_open(uuid,text,bigint)'; // PL-9 wraps the old name in a flag check
 const CONFIRM = 'private.ai_confirm(jsonb)';
 const LISTED = 'needs a listed account and AI permission';
 const AT_ONCE = 'confirmations sent at once';
@@ -118,7 +118,7 @@ export const MUTATIONS = [
   fn(
     'a-stalled-worker-requeues-a-live-call',
     'handed out again after its lease',
-    'private.ai_finish(uuid,jsonb)',
+    'private.ai_finish_open(uuid,jsonb)',
     "if j.lease_owner is distinct from p->>'worker' then",
     'if false then',
   ),

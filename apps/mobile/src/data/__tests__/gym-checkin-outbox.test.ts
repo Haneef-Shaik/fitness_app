@@ -289,6 +289,17 @@ describe('what the server answers', () => {
     expect(checkinEntries(store)[0]).toMatchObject({ status: 'pending', occurredAt: T0 });
   });
 
+  test('a switched-off gym layer keeps the check-in pending and sends it once the layer is back', async () => {
+    const { store } = fixture();
+    await queueOne(store);
+    jest.mocked(gymCheckin).mockRejectedValueOnce(refusal('PT503', 'FEATURE_DISABLED'));
+    await syncCheckins(store, { now: () => Date.parse(T0) });
+    expect(checkinEntries(store)[0]).toMatchObject({ status: 'pending', occurredAt: T0 });
+    jest.mocked(gymCheckin).mockResolvedValueOnce(answer());
+    await syncCheckins(store, { now: () => Date.parse(T0) });
+    expect(checkinEntries(store)[0]).toMatchObject({ status: 'synced' });
+  });
+
   test('one refused entry does not hold back the next one', async () => {
     const { store } = fixture();
     const second = '00000000-0000-4000-8000-0000000000a2';

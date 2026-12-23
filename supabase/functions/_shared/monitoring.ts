@@ -21,7 +21,8 @@ const REDACTIONS: [RegExp, string][] = [
   [/Expo(?:nent)?PushToken\[[^\]]*\]/g, '[token]'],
   [/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[email]'],
   [/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '[id]'],
-  [/\+\d[\d ()-]{6,17}\d|\b[6-9]\d{9}\b/g, '[phone]'],
+  // An international number, or an Indian mobile as people write it: with 91 or 0 in front, or split five and five.
+  [/\+\d[\d ()-]{6,17}\d|(?<!\d)(?:(?:91|0)[ -]?)?[6-9]\d{4}[ -]?\d{5}(?!\d)/g, '[phone]'],
 ];
 const cut = (text: unknown) =>
   typeof text === 'string'

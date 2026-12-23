@@ -4,7 +4,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { REPO_ROOT } from './local-stack.mjs';
-import { PL9_API_URL, PL9_PROJECT_ID, PL9_SUITES, pl9Config, create, stop } from './replay-pl9.mjs';
+import {
+  create,
+  flagsMayBeSwitched,
+  PL9_API_URL,
+  PL9_PROJECT_ID,
+  PL9_SUITES,
+  pl9Config,
+  stop,
+} from './replay-pl9.mjs';
 
 const config = readFileSync(join(REPO_ROOT, 'supabase/config.toml'), 'utf8');
 
@@ -20,6 +28,13 @@ test("the PL-9 replay has its own project and ports, never the shared stack's", 
     `ports ${ports}`,
   );
   assert.throws(() => pl9Config(`${config}\n[x]\nport = 55399\n`), /shared-stack port/);
+});
+
+test('flags are switched on a replay or in CI, never on the shared local stack', () => {
+  assert.equal(flagsMayBeSwitched('http://127.0.0.1:55321', {}), false);
+  assert.equal(flagsMayBeSwitched('http://127.0.0.1:55321', { GITHUB_ACTIONS: 'false' }), false);
+  assert.equal(flagsMayBeSwitched('http://127.0.0.1:55321', { GITHUB_ACTIONS: 'true' }), true);
+  assert.equal(flagsMayBeSwitched(PL9_API_URL, {}), true);
 });
 
 test('the PL-9 replay sets only the test provider, and stop refuses any other directory', () => {

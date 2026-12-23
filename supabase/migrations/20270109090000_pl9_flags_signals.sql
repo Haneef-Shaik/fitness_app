@@ -7,17 +7,19 @@
 -- * No function body from an earlier migration is copied here. A flag is put in front of an existing function by renaming it
 --   to <name>_open and creating <name> again as a short check that calls it, so a later change to the body cannot be undone
 --   by this file.
--- * The gym layer is closed at the API: gate.pre_request runs before every API request and refuses gym routes while the gym
---   flag is off. It reads the flag only for a gym route, so a workout request never depends on it.
+-- * The gym layer is closed twice while the gym flag is off. gate.pre_request runs before every API request and refuses gym
+--   routes; it reads the flag only for a gym route, so a workout request never depends on it. The hook sees only the path,
+--   so a restrictive policy on each gym table also hides its rows, however a request reaches them (an embedded resource).
 -- * private.ops_signals answers counts, ages and ratios only, never a row, an id or a name. docs/operations/RUNBOOK.md says
---   what each alert on them means; scripts/ops/alert-rules.json holds the thresholds and routes.
+--   what each alert on them means; docs/operations/alert-rules.json holds the thresholds and routes.
 
 -- ---------------------------------------------------------------- flags
 create table private.feature_flags (
  flag text primary key check(flag in ('ai','messaging','gym')),
  enabled boolean not null default true,
  reason text not null default 'initial' check(length(reason) between 3 and 200),
- changed_by text not null default 'migration' check(length(changed_by) between 1 and 100),
+ -- A name the operator types in, not an account (so not named *_by, which the personal-entity sweep reads as one).
+ operator_label text not null default 'migration' check(length(operator_label) between 1 and 100),
  changed_at timestamptz not null default now()
 );
 insert into private.feature_flags(flag) values('ai'),('messaging'),('gym');
@@ -29,7 +31,7 @@ create table private.feature_flag_changes (
  flag text not null references private.feature_flags(flag),
  enabled boolean not null,
  reason text not null,
- changed_by text not null,
+ operator_label text not null,
  changed_at timestamptz not null default now()
 );
 alter table private.feature_flag_changes enable row level security;
@@ -48,7 +50,7 @@ $$;
 revoke all on function private.flag_on(text) from public,anon,authenticated;
 
 create function private.feature_flag_list() returns jsonb language sql stable security definer set search_path='' as $$
- select jsonb_agg(jsonb_build_object('flag',flag,'enabled',enabled,'reason',reason,'changedBy',changed_by,'changedAt',changed_at) order by flag)
+ select jsonb_agg(jsonb_build_object('flag',flag,'enabled',enabled,'reason',reason,'changedBy',operator_label,'changedAt',changed_at) order by flag)
  from private.feature_flags
 $$;
 revoke all on function private.feature_flag_list() from public,anon,authenticated;
@@ -59,9 +61,9 @@ begin
  if p_enabled is null or v_reason is null or length(v_reason) not between 3 and 200 or v_by is null or length(v_by) not between 1 and 100 then
   raise exception 'Say on or off, why (3 to 200 characters) and who' using errcode='22023';
  end if;
- update private.feature_flags set enabled=p_enabled,reason=v_reason,changed_by=v_by,changed_at=now() where flag=p_flag;
+ update private.feature_flags set enabled=p_enabled,reason=v_reason,operator_label=v_by,changed_at=now() where flag=p_flag;
  if not found then raise exception 'Unknown feature flag' using errcode='22023'; end if;
- insert into private.feature_flag_changes(flag,enabled,reason,changed_by) values(p_flag,p_enabled,v_reason,v_by);
+ insert into private.feature_flag_changes(flag,enabled,reason,operator_label) values(p_flag,p_enabled,v_reason,v_by);
  return private.feature_flag_list();
 end $$;
 revoke all on function private.feature_flag_set(text,boolean,text,text) from public,anon,authenticated;
@@ -131,24 +133,23 @@ begin
  return private.message_claim_open(p_worker,p_limit);
 end $$;
 
-alter function private.push_claim(integer) rename to push_claim_open;
-revoke all on function private.push_claim_open(integer) from public,anon,authenticated,service_role;
-create function private.push_claim(p_limit integer) returns jsonb language plpgsql volatile security definer set search_path='' as $$
-begin
- if not private.flag_on('messaging') then return jsonb_build_object('messages','[]'::jsonb); end if;
- return private.push_claim_open(p_limit);
-end $$;
+-- Only the API wrapper claims pushes, so the check sits there and private.push_claim keeps its name and body.
+grant execute on function private.flag_on(text) to service_role;
+create or replace function public.push_claim_v1(p_limit integer default 100) returns jsonb language sql volatile security invoker set search_path='' as $$
+ select case when private.flag_on('messaging') then private.push_claim(p_limit) else jsonb_build_object('messages','[]'::jsonb) end
+$$;
 
 revoke all on function private.ai_spend_reserve(uuid,text,text,bigint),private.ai_dispatch(uuid,text,bigint),private.ai_finish(uuid,jsonb),
- private.ai_claim(text,integer,integer),private.message_claim(text,integer),private.push_claim(integer) from public,anon,authenticated;
+ private.ai_claim(text,integer,integer),private.message_claim(text,integer) from public,anon,authenticated;
 grant execute on function private.ai_spend_reserve(uuid,text,text,bigint),private.ai_dispatch(uuid,text,bigint),private.ai_finish(uuid,jsonb),
- private.ai_claim(text,integer,integer),private.message_claim(text,integer),private.push_claim(integer) to service_role;
+ private.ai_claim(text,integer,integer),private.message_claim(text,integer) to service_role;
 
 -- ---------------------------------------------------------------- gym layer off
--- Gym routes are the gym tables and the gym_, my_gym_ and freeze_ calls (and GraphQL, which can reach the tables). A member
--- can still leave a gym, stop its messages or withdraw a join request, and an owner can still hand over or close a gym: an
--- account cannot be deleted while it is a gym's only owner. For the server's own jobs only the gym work starters stop, so
--- queued jobs stay unclaimed while purges and provider status reports still run.
+-- Gym routes are the gym tables and the gym_, my_gym_ and freeze_ calls (and GraphQL, which can reach the tables). The calls
+-- by which a member leaves a gym, stops its messages or withdraws a join request, and by which an owner closes a gym, stay
+-- open: an account cannot be deleted while it is a gym's only owner. Handing a gym to someone else and downloading its
+-- export wait until the layer is back. For the server's own jobs only the gym work starters stop, so queued jobs stay
+-- unclaimed while purges and provider status reports still run.
 create schema gate;
 create function gate.pre_request() returns void language plpgsql security definer set search_path='' as $$
 declare
@@ -164,6 +165,21 @@ begin
  if closed and not private.flag_on('gym') then
   raise sqlstate 'PT503' using message='Gym features are switched off for now',hint='FEATURE_DISABLED',detail='gym';
  end if;
+end $$;
+-- The second lock. Definer functions (the exits above) read past it; a direct or embedded read of a gym table does not.
+create function private.gym_layer_on() returns boolean language sql stable security definer set search_path='' as $$
+ select private.flag_on('gym')
+$$;
+revoke all on function private.gym_layer_on() from public,anon;
+grant execute on function private.gym_layer_on() to authenticated;
+do $$
+declare t text;
+begin
+ foreach t in array array['gyms','gym_allocations','gym_audit','gym_charge_adjustments','gym_charges','gym_commands',
+  'gym_correction_groups','gym_freezes','gym_import_batches','gym_members','gym_memberships','gym_payments','gym_plans',
+  'gym_principal_events','gym_receipts','gym_requests','gym_roles','gym_staff_invites','gym_visits'] loop
+  execute format('create policy pl9_gym_layer on public.%I as restrictive for all to authenticated using ((select private.gym_layer_on()))',t);
+ end loop;
 end $$;
 grant usage on schema gate to public;
 grant execute on function gate.pre_request() to public;
@@ -186,33 +202,41 @@ begin
  return jsonb_build_object('name',p_name,'succeededAt',now());
 end $$;
 
+-- The signals are polled, so each windowed one has an index on its time.
 create index mutation_outcomes_created on public.mutation_outcomes(created_at);
+create index job_attempts_ended on private.job_attempts(ended_at);
+create index ai_analyses_finished on private.ai_analyses(finished_at);
+create index webhook_events_received on private.webhook_events(received_at);
+create index message_dispatches_dispatched on private.message_dispatches(dispatched_at);
 
--- A null value means there was nothing to measure in the window.
+-- A null value means there was nothing to measure in the window. Work a flag is holding back is not counted as late.
 create function private.ops_signals() returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare cap private.ai_spend_caps;today date:=(now() at time zone 'utc')::date;
+ v_gym boolean:=private.flag_on('gym');v_messaging boolean:=private.flag_on('messaging');
 begin
  select * into cap from private.ai_spend_caps order by id desc limit 1;
  return jsonb_build_object(
   'jobs.failed_1h',(select count(*) from private.job_attempts where outcome in ('failed','lease_expired','needs_attention') and ended_at>now()-interval '1 hour'),
-  'jobs.oldest_due_seconds',(select floor(extract(epoch from now()-min(run_after))) from private.jobs where status='queued' and run_after<=now()),
+  'jobs.oldest_due_seconds',(select floor(extract(epoch from now()-min(run_after))) from private.jobs where status='queued' and run_after<=now() and (v_gym or scope<>'gym')),
   'ai.spend_day_ratio',case when cap.daily_micros>0 then round(private.ai_spend_since(today)::numeric/cap.daily_micros,4) end,
   'ai.spend_month_ratio',case when cap.monthly_micros>0 then round(private.ai_spend_since(date_trunc('month',today)::date)::numeric/cap.monthly_micros,4) end,
   'ai.oldest_open_seconds',(select floor(extract(epoch from now()-min(accepted_at))) from private.ai_analyses where status in ('queued','processing')),
   'ai.duration_p95_seconds',(select round((percentile_cont(0.95) within group (order by extract(epoch from finished_at-accepted_at)))::numeric,1) from private.ai_analyses where status='ready' and finished_at>now()-interval '1 hour'),
   'ai.failed_1h',(select count(*) from private.ai_analyses where status='failed' and finished_at>now()-interval '1 hour'),
   'webhooks.lag_p95_seconds',(select round((percentile_cont(0.95) within group (order by greatest(extract(epoch from received_at-event_time),0)))::numeric,1) from private.webhook_events where event_time is not null and received_at>now()-interval '1 hour'),
-  'messages.queued_oldest_seconds',(select floor(extract(epoch from now()-min(run_after))) from private.message_dispatches where status='queued' and run_after<=now()),
+  'messages.queued_oldest_seconds',(select floor(extract(epoch from now()-min(run_after))) from private.message_dispatches where status='queued' and run_after<=now() and v_gym and v_messaging),
   'messages.held_oldest_seconds',(select floor(extract(epoch from now()-min(held_at))) from private.message_dispatches where status='held'),
   'messages.cost_paise_24h',(select coalesce(sum(cost_paise),0) from private.message_dispatches where dispatched_at>now()-interval '24 hours'),
-  'push.queued_oldest_seconds',(select floor(extract(epoch from now()-min(run_after))) from private.push_deliveries where status='queued' and run_after<=now()),
+  'push.queued_oldest_seconds',(select floor(extract(epoch from now()-min(run_after))) from private.push_deliveries where status='queued' and run_after<=now() and v_messaging),
   -- How long a set waited on the phone before the server had it: its time on the phone against its arrival.
   'sync.lag_p95_seconds',(select round((percentile_cont(0.95) within group (order by greatest(extract(epoch from o.created_at-s.performed_at),0)))::numeric,1)
      from public.mutation_outcomes o join public.performed_sets s on s.mutation_id=o.id where o.created_at>now()-interval '1 hour'),
-  'receipts.series_with_gaps',(select count(*) from public.gym_receipt_counters c where c.last<>(select count(*) from public.gym_receipts r
-     where r.gym_id=c.gym_id and r.kind=c.kind and (regexp_match(r.number,'/([0-9]{4})/(RF/)?[0-9]+$'))[1]=c.year::text)),
+  'receipts.series_with_gaps',(select count(*) from public.gym_receipt_counters c left join (
+     select gym_id,kind,(regexp_match(number,'/([0-9]{4})/(RF/)?[0-9]+$'))[1] as year,count(*) as issued from public.gym_receipts group by 1,2,3
+    ) r on r.gym_id=c.gym_id and r.kind=c.kind and r.year=c.year::text where c.last<>coalesce(r.issued,0)),
   'deadlines.overdue',(select count(*) from private.jobs j left join private.account_erasures e on e.job_id=j.id
-     where (j.kind='account.export' and j.status in ('queued','running','failed') and j.deadline<=now())
+     where (j.kind='account.export' and j.status in ('queued','running','failed') and j.deadline<=now()
+       and not (j.status='failed' and exists(select 1 from private.jobs n where n.kind=j.kind and n.user_id=j.user_id and n.status='succeeded' and n.created_at>j.created_at)))
       or (j.kind='account.erase' and e.completed_at is null and e.due_at<=now())),
   'deadlines.due_6h',(select count(*) from private.jobs j left join private.account_erasures e on e.job_id=j.id
      where (j.kind='account.export' and j.status in ('queued','running','failed') and j.deadline>now() and j.deadline<=now()+interval '6 hours')

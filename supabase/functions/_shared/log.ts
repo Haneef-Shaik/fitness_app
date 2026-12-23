@@ -58,6 +58,18 @@ export interface RequestLogOptions extends LoggerOptions {
   readonly report?: (error: unknown) => Promise<unknown>;
 }
 
+/** The `code` of a refusal's JSON body; the logger keeps it only if it is shaped like one of our constants. */
+async function refusalCode(response: Response): Promise<string | undefined> {
+  if (response.status < 400) return undefined;
+  try {
+    const body: unknown = await response.clone().json();
+    const code = (body as { code?: unknown } | null)?.code;
+    return typeof code === 'string' ? code : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Serves `handle`, logging one line per request. `handle` gets a logger already bound to this request's ID. */
 export function withRequestLog(
   fn: string,
@@ -75,6 +87,7 @@ export function withRequestLog(
     let code: string | undefined;
     try {
       response = await handle(request, log);
+      code = await refusalCode(response);
     } catch (error) {
       code = 'UNHANDLED';
       await report?.(error);

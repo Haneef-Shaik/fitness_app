@@ -21,11 +21,14 @@ const migration = readFileSync(
 
 /** The migration's own definition of one function, as a `create or replace`. */
 function original(name) {
-  const start = migration.indexOf(`create function ${name}(`);
-  assert.ok(start >= 0, `no function ${name} in the migration`);
+  const found = new RegExp(`create (or replace )?function ${name.replace('.', '\\.')}\\(`).exec(
+    migration,
+  );
+  assert.ok(found, `no function ${name} in the migration`);
+  const start = found.index;
   const open = migration.indexOf('$$', start);
   const end = migration.indexOf('$$;', open + 2) + 3;
-  return migration.slice(start, end).replace('create function', 'create or replace function');
+  return migration.slice(start, end).replace(/^create function/, 'create or replace function');
 }
 const run = (sql) => {
   const out = db.psql(['-q'], sql);
@@ -89,10 +92,52 @@ const MUTANTS = [
   ],
   [
     'pushes are claimed with messaging off',
-    'private.push_claim',
-    "not private.flag_on('messaging')",
-    'false',
+    'public.push_claim_v1',
+    "when private.flag_on('messaging')",
+    'when true',
     'messaging off:',
+  ],
+  [
+    'the gym switch closes every route, logging included',
+    'gate.pre_request',
+    "if closed and not private.flag_on('gym')",
+    "if not private.flag_on('gym')",
+    'all three off',
+  ],
+  [
+    'gym tables stay readable through another table',
+    'private.gym_layer_on',
+    "private.flag_on('gym')",
+    'true',
+    'gym off:',
+  ],
+  [
+    'held work is counted as late',
+    'private.ops_signals',
+    "v_gym boolean:=private.flag_on('gym');v_messaging boolean:=private.flag_on('messaging');",
+    'v_gym boolean:=true;v_messaging boolean:=true;',
+    'queued messages and pushes',
+  ],
+  [
+    'a replaced failed export stays overdue',
+    'private.ops_signals',
+    "n.status='succeeded'",
+    "n.status='never'",
+    'an overdue or near erasure',
+  ],
+  [
+    'a finished erasure counts as overdue',
+    'private.ops_signals',
+    'e.completed_at is null and e.due_at<=now()',
+    'e.due_at<=now()',
+    'an overdue or near erasure',
+  ],
+  [
+    'AI spend is not measured',
+    'private.ops_signals',
+    'when cap.daily_micros>0 then',
+    'when false then',
+    'the AI cost',
   ],
   [
     'receipt gaps are never counted',
@@ -115,6 +160,12 @@ const EXTRA = [
     'grant execute on function private.ops_signals(),public.ops_signals_v1() to authenticated;',
     'revoke execute on function private.ops_signals(),public.ops_signals_v1() from authenticated;',
     'only the service role',
+  ],
+  [
+    'a gym table lacks the second lock',
+    'alter policy pl9_gym_layer on public.gym_plans rename to pl9_gym_layer_away;',
+    'alter policy pl9_gym_layer_away on public.gym_plans rename to pl9_gym_layer;',
+    'every gym table and every client call',
   ],
   [
     'the change history can be rewritten',

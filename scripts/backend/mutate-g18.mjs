@@ -33,7 +33,7 @@ const expecting = (expect, mutation) => ({ ...mutation, expect });
 
 const CLAIM = 'private.gym_invite_claim(text,text)';
 const GUARD = 'private.message_purpose_guard(text,text,text)';
-const CLAIMER = 'private.message_claim(text,integer)';
+const CLAIMER = 'private.message_claim_open(text,integer)'; // PL-9 wraps the old name in a flag check
 const REPORT = 'private.message_report(uuid,uuid,jsonb)';
 const RECONCILE = 'private.message_reconcile(uuid,jsonb,integer)';
 const STATUS = 'private.message_status_event(text,text,uuid,text,timestamptz)';

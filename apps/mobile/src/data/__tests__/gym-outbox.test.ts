@@ -184,3 +184,18 @@ test('a payment refused for what it says (PT422) keeps the roster', async () => 
   await syncGymOutbox(store);
   expect(store.getSnapshot().drafts[rosterKey]).toEqual({ rows: [] });
 });
+
+test('a switched-off gym layer keeps a payment queued and sends it once the layer is back', async () => {
+  const { store } = fixture();
+  jest.mocked(gymCommand).mockRejectedValue({
+    code: 'PT503',
+    hint: 'FEATURE_DISABLED',
+    message: 'Gym features are switched off for now',
+  });
+  await queueGymCommand(store, gym, 'payment.record', { amountPaise: 10000 }, mutation);
+  await syncGymOutbox(store);
+  expect(gymOperations(store)[0]).toMatchObject({ id: mutation, status: 'pending' });
+  jest.mocked(gymCommand).mockResolvedValue({ receipt: 'TEST/2026/000001' });
+  await syncGymOutbox(store);
+  expect(gymOperations(store)[0]).toMatchObject({ id: mutation, status: 'confirmed' });
+});

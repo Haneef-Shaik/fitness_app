@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { REPO_ROOT } from './local-stack.mjs';
@@ -96,8 +98,11 @@ test('a backup that never reported is an alert, not silence', () => {
   assert.equal(stateOf({ 'backup.age_seconds': 100_000 }, 'backup-stale'), 'firing');
 });
 
-const line = (status, durationMs, fn = 'push-dispatch-v1', event = 'request') =>
-  JSON.stringify({ time: '2026-12-23T10:00:00.000Z', fn, event, status, durationMs });
+const AT = '2026-12-23T10:00:00.000Z';
+const NOW = Date.parse(AT) + 1_000;
+const line = (status, durationMs, fn = 'push-dispatch-v1', event = 'request', time = AT) =>
+  JSON.stringify({ time, fn, event, status, durationMs });
+const fromLogs = (lines) => signalsFromLogs(lines, { now: NOW });
 
 test('the error rate and the p95 come from the request log lines', () => {
   const lines = [
@@ -108,7 +113,7 @@ test('the error rate and the p95 come from the request log lines', () => {
     line(200, 5, 'worker-v1', 'ai.job'),
     'booted',
   ];
-  const signals = signalsFromLogs(lines);
+  const signals = fromLogs(lines);
   // 2 of the 21 requests failed; the worker's time is AI time, which the latency budget leaves out.
   assert.equal(signals['api.error_rate'], 0.0952);
   assert.equal(signals['api.p95_ms'], 900);
@@ -117,8 +122,36 @@ test('the error rate and the p95 come from the request log lines', () => {
 });
 
 test('too few requests measure nothing', () => {
-  const signals = signalsFromLogs([line(500, 10)]);
-  assert.deepEqual(signals, { 'api.error_rate': null, 'api.p95_ms': null });
+  assert.deepEqual(fromLogs([line(500, 10)]), { 'api.error_rate': null, 'api.p95_ms': null });
+  const quiet = Array.from({ length: 19 }, () => line(200, 900));
+  assert.deepEqual(fromLogs(quiet), { 'api.error_rate': null, 'api.p95_ms': null });
+  assert.equal(fromLogs([...quiet, line(200, 900)])['api.p95_ms'], 900);
+});
+
+test('a few requests that mostly fail are an error rate, not silence', () => {
+  const signals = fromLogs(Array.from({ length: 3 }, () => line(500, 10)));
+  assert.equal(signals['api.error_rate'], 1);
+  assert.equal(stateOf(signals, 'api-error-rate'), 'firing');
+});
+
+test('logs with no request in them are no data, never healthy', () => {
+  for (const lines of [[], ['booted', '{"event":"ai.job"}'], [`x ${line(500, 10)}`]]) {
+    const signals = fromLogs(lines);
+    assert.deepEqual(signals, {});
+    assert.equal(stateOf(signals, 'api-error-rate'), 'no_data');
+    assert.equal(stateOf(signals, 'api-latency-p95'), 'no_data');
+  }
+});
+
+test('each rule reads only the lines inside its own window', () => {
+  const ago = (minutes) => new Date(NOW - minutes * 60_000).toISOString();
+  const old = Array.from({ length: 30 }, () => line(500, 10, undefined, undefined, ago(10)));
+  const fresh = Array.from({ length: 20 }, () => line(200, 40, undefined, undefined, ago(1)));
+  const signals = fromLogs([...old, ...fresh]);
+  // Ten minutes old: outside the error rule's five minutes, inside the latency rule's fifteen.
+  assert.equal(signals['api.error_rate'], 0);
+  assert.equal(signals['api.p95_ms'], 40);
+  assert.deepEqual(fromLogs(old.map((l) => l.replace(ago(10), ago(60)))), {});
 });
 
 test('a firing rule and a missing signal reach the sink of their route; a quiet rule sends nothing', async () => {
@@ -155,6 +188,66 @@ test('an alert is never posted to a plain HTTP address outside this machine, and
     }),
     /HTTP 500/,
   );
+});
+
+test('one sink that fails does not stop the other alerts', async () => {
+  const sink = await startSink();
+  try {
+    const results = evaluate(rules, { 'ai.failed_1h': 5, 'jobs.failed_1h': 5 }).filter((r) =>
+      ['ai-failures', 'job-failures'].includes(r.id),
+    );
+    await assert.rejects(
+      notify(results, {
+        sinks: { page: 'http://127.0.0.1:9/x', ticket: `${sink.url}/ticket` },
+      }),
+      /ai-failures/,
+    );
+    assert.deepEqual(
+      sink.received.map((r) => r.body.id),
+      ['job-failures'],
+    );
+  } finally {
+    await sink.close();
+  }
+});
+
+/** The command as the runbook gives it, on a signals file: its exit code and what it wrote. */
+const command = (args) =>
+  new Promise((resolve) => {
+    execFile(
+      process.execPath,
+      [join(REPO_ROOT, 'scripts/backend/ops-alerts.mjs'), ...args],
+      (error, stdout, stderr) => resolve({ code: error?.code ?? 0, stdout, stderr }),
+    );
+  });
+
+test('the command exits 0 when quiet, 1 when something fires and 2 when it cannot deliver', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'pl9-ops-'));
+  const sink = await startSink();
+  try {
+    const quiet = Object.fromEntries(rules.rules.map((r) => [r.signal, 0]));
+    const file = (name, signals) => {
+      writeFileSync(join(dir, name), JSON.stringify(signals));
+      return ['--signals', join(dir, name)];
+    };
+    const sinks = ['--page', `${sink.url}/page`, '--ticket', `${sink.url}/ticket`];
+    assert.equal((await command([...file('quiet.json', quiet), ...sinks])).code, 0);
+    assert.equal(sink.received.length, 0);
+    const bad = file('bad.json', { ...quiet, 'receipts.series_with_gaps': 1 });
+    const fired = await command([...bad, ...sinks]);
+    assert.equal(fired.code, 1, fired.stderr);
+    assert.match(fired.stdout, /firing +receipt-gaps/);
+    assert.deepEqual(
+      sink.received.map((r) => r.body.id),
+      ['receipt-gaps'],
+    );
+    const lost = await command(bad);
+    assert.equal(lost.code, 2);
+    assert.match(lost.stderr, /no sink/);
+  } finally {
+    await sink.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('the runbook covers each incident the card names', () => {

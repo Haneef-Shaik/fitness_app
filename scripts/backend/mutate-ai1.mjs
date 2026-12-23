@@ -35,7 +35,8 @@ const fn = (name, expect, signature, from, to) => ({
 });
 const ddl = (name, expect, apply, restore) => ({ name, expect, kind: 'ddl', apply, restore });
 
-const RESERVE = 'private.ai_spend_reserve(uuid,text,text,bigint)';
+// PL-9 put a flag check in front of it under its old name; the body is in _open.
+const RESERVE = 'private.ai_spend_reserve_open(uuid,text,text,bigint)';
 const CLOSE = 'private.ai_spend_close(uuid,text,bigint,integer,integer,text)';
 const SINCE = 'private.ai_spend_since(date)';
 const LOCK = "perform pg_advisory_xact_lock(hashtextextended('private.ai_spend',0));";

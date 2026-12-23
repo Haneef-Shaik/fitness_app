@@ -37,6 +37,12 @@ describe('scrubEvent', () => {
     expect(out.exception.values[0]?.value).toBe('no route to [phone] for [token]');
   });
 
+  it('removes a mobile number written with 91 or 0 or in two halves, and leaves a timestamp', () => {
+    for (const phone of ['919876543210', '09876543210', '98765 43210', '98765-43210'])
+      expect(scrubEvent({ message: `call ${phone} now` }).message).toBe('call [phone] now');
+    expect(scrubEvent({ message: 'at 1798050169000' }).message).toBe('at 1798050169000');
+  });
+
   it('drops the member, the request, extras and the device name, and keeps the error', () => {
     const event = {
       exception: {

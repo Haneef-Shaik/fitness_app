@@ -53,23 +53,41 @@ const request = (line) => {
   }
 };
 
-/** The error rate and p95 of the `request` log lines; null below `minRequests`, where a ratio would be noise. */
-export function signalsFromLogs(lines, { minRequests = 20 } = {}) {
+const minutes = (window) => Number(/^(\d+)m$/.exec(window)?.[1]);
+
+/**
+ * The error rate and p95 of the `request` log lines, each over its rule's window ending at `now`. A signal is left out (so
+ * `no_data`) when there is no request line in its window. It is null when there are too few for a ratio to mean anything,
+ * unless `minFailures` of them already failed.
+ */
+export function signalsFromLogs(
+  lines,
+  { minRequests = 20, minFailures = 3, now = Date.now(), rules = loadRules().rules } = {},
+) {
   const requests = lines.map(request).filter(Boolean);
-  const failed = requests.filter((entry) => entry.status >= 500).length;
-  const times = requests
+  const within = (signal) => {
+    const from = now - minutes(rules.find((rule) => rule.signal === signal).window) * 60_000;
+    return requests.filter((entry) => Date.parse(entry.time) > from);
+  };
+  const answered = within('api.error_rate');
+  const failed = answered.filter((entry) => entry.status >= 500).length;
+  const timed = within('api.p95_ms');
+  const times = timed
     .filter((entry) => !NOT_TIMED.has(entry.fn) && Number.isFinite(entry.durationMs))
     .map((entry) => entry.durationMs)
     .sort((a, b) => a - b);
+  const enough = answered.length >= minRequests || failed >= minFailures;
   return {
-    'api.error_rate':
-      requests.length < minRequests
-        ? null
-        : Math.round((failed / requests.length) * 10_000) / 10_000,
-    'api.p95_ms': times.length < minRequests ? null : times[Math.ceil(times.length * 0.95) - 1],
+    ...(answered.length && {
+      'api.error_rate': enough ? Math.round((failed / answered.length) * 10_000) / 10_000 : null,
+    }),
+    ...(timed.length && {
+      'api.p95_ms': times.length < minRequests ? null : times[Math.ceil(times.length * 0.95) - 1],
+    }),
   };
 }
 
+const SINK_TIMEOUT_MS = 10_000;
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]']);
 function checkedSink(sinks, route) {
   if (!sinks[route]) throw new Error(`no sink for route ${route}`);
@@ -95,6 +113,8 @@ export async function notify(results, { sinks, fetchImpl = fetch, at = new Date(
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(alert),
+        // One sink that never answers must not hold up the rest.
+        signal: AbortSignal.timeout(SINK_TIMEOUT_MS),
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       sent.push(alert);

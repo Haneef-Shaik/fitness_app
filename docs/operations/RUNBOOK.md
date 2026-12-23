@@ -15,18 +15,19 @@ affected project, after checking the project name. Never run a command from this
 2. If members or gyms can be harmed by continuing (wrong data shown, money wrong, runaway cost), switch the part off:
    [Feature flags](#feature-flags). Workout logging keeps working.
 3. Read the signals: `select public.ops_signals_v1();` (counts and ages only, no member data).
-4. Read the function logs for the time. Each line is JSON with `fn`, `status`, `code`, `requestId` and `operationId`; no
-   line holds a phone number, meal text or token. Follow one request by its `requestId` (the `x-request-id` response
-   header) and one member action by its `operationId`.
+4. Read the function logs for the time. Each line is JSON with `fn`, `status`, `code` and `requestId`; no line holds a
+   phone number, meal text or token. Follow one request by its `requestId` (the `x-request-id` response header). AI job
+   lines (`event: ai.job`) also carry the member action's `operationId`; request lines carry one only when the caller
+   sends `x-operation-id`, which the app does not yet.
 5. Go to the section the alert names.
 
 ## Feature flags
 
 | Flag | Off stops | Keeps working |
 |------|-----------|---------------|
-| `ai` | New food analyses, AI retries and the operator AI check (`503 AI_UNAVAILABLE`). A queued analysis ends as failed with its money and allowance given back. | Workouts, manual food, confirming a result already there, deleting photos |
+| `ai` | New food analyses and AI retries (`503 AI_UNAVAILABLE`); the operator AI check makes no call. A queued analysis ends as failed with its money and allowance given back. | Workouts, manual food, confirming a result already there, deleting photos |
 | `messaging` | Sending gym messages and pushes. They stay queued. | The in-app inbox, sign-in emails |
-| `gym` | Every gym screen and call for members and staff (`503 FEATURE_DISABLED`), gym jobs, sweeps and gym messages | Workouts, food, body, export, account deletion, leaving a gym, stopping a gym's messages, handing over or closing a gym |
+| `gym` | Every gym screen and call for members and staff (`503 FEATURE_DISABLED`), gym jobs, sweeps and gym messages | Workouts, food, body, the member's own export and account deletion; at the API, leaving a gym, stopping its messages and closing a gym |
 
 ```sql
 select public.feature_flags_v1();
@@ -34,11 +35,20 @@ select public.feature_flag_set_v1('ai', false, 'provider outage, incident 3', 'y
 select public.feature_flag_set_v1('ai', true, 'provider recovered, incident 3', 'your name');
 ```
 
-Every change is kept in `private.feature_flag_changes`. Turning a flag on again:
+What `gym` off also means, until the app has a screen for it:
 
-- `messaging`: queued pushes older than a day expire instead of being sent. Queued **gym messages do not expire**: check
-  `select purpose, count(*), min(created_at) from private.message_dispatches where status='queued' group by 1;` and cancel
-  what would now be wrong before switching on.
+- The app's gym screens cannot load, so the buttons to leave a gym or stop its messages are not reachable there. If a
+  member asks, that waits for the flag or is done for them.
+- A gym cannot be handed to another owner and its export cannot be downloaded. A sole owner who wants to delete their
+  account waits for the flag, or closes the gym (which cannot be undone).
+
+While a flag is off, the work it holds is not counted as late by the queue-age signals. Every change is kept in
+`private.feature_flag_changes`. Turning a flag on again:
+
+- `messaging`: queued pushes older than a day expire instead of being sent. A scheduled renewal reminder past its window
+  is suppressed; other queued **gym messages do not expire** and there is no call to cancel one. Look before switching on:
+  `select purpose, count(*), min(created_at) from private.message_dispatches where status='queued' group by 1;`
+- A send that was in flight when the flag went off is only marked held or retried once sending resumes.
 - `gym`: phones send the payments and visits they queued while it was off.
 
 Sign-in, logging, sync, the food diary and account export and deletion have no switch.
@@ -47,8 +57,8 @@ Sign-in, logging, sync, the food diary and account export and deletion have no s
 
 Alerts: `api-error-rate`, `ai-failures`, `ai-duration`.
 
-1. Find which provider: the function log `code` (`PROVIDER_UNAVAILABLE`, `PUSH_NOT_CONFIGURED`), and the provider's and
-   Supabase's status pages.
+1. Find which provider: the function log `code` (`PROVIDER_UNAVAILABLE` on `ai.job` lines, `PUSH_NOT_CONFIGURED` on a
+   `push-dispatch-v1` request line), and the provider's and Supabase's status pages.
 2. AI provider: `ai` off. Members keep manual food entry. Failed analyses already gave back their allowance.
 3. Message or push provider: `messaging` off. Do not resend by hand: a held message is reconciled by its key
    ([Messaging](#messaging)).
@@ -60,7 +70,8 @@ Drill: `node scripts/backend/drill-provider-outage.mjs` on a disposable replay (
 
 ## Slow API
 
-Alert: `api-latency-p95`. Check the database dashboard for long queries and locks, and whether a deploy or a migration
+Alert: `api-latency-p95`. It and `api-error-rate` read the Edge Functions' log lines only; errors and latency of the
+database API (most of the app's traffic) are seen in the Supabase dashboard until OW-19. Check the database dashboard for long queries and locks, and whether a deploy or a migration
 just ran. The budget leaves out AI calls and file transfer.
 
 ## Sync and writes
@@ -116,7 +127,9 @@ Alerts: `receipt-gaps`, `webhook-lag`; also a gym or member saying a balance or 
 
 Anyone sees another gym's or another member's data.
 
-1. Gym data: `gym` off now. It closes every gym read and write at the API. Personal data: there is no flag; take the
+1. Gym data: `gym` off now. It closes the gym routes and hides every gym table from members and staff, embedded reads
+   included. The exit calls (leave, stop messages, withdraw, close) and the training screens' own list of accepted gym
+   programmes stay open; if the leak is in one of those, revoke it too. Personal data: there is no flag; take the
    affected route or function down (undeploy the function, or `revoke execute` on the RPC) before investigating.
 2. Keep evidence: the reporter's screenshots, request IDs, the time window, the deployed migration head.
 3. Find the rule that failed (a policy, a definer function or a storage path). Fix it with a new migration and a test
@@ -181,4 +194,5 @@ node scripts/backend/ops-alerts.mjs --local --page http://127.0.0.1:8799/page --
 ```
 
 Thresholds and routes are in [`alert-rules.json`](alert-rules.json). `page` means act within 15 minutes; `ticket` means
-the next working day. A rule with no data is reported as `no_data`, never as healthy.
+the next working day. A signal that is missing is reported as `no_data`. `--logs <file>` reads saved function log lines, each rule over its
+own window ending now. A database signal of `null` means there was nothing to measure, and is quiet (except backup).

@@ -9,10 +9,11 @@ import { okData, serviceRpc } from './account-harness.mjs';
 import { aiJobs } from './ai-jobs-harness.mjs';
 import { foodMeal, grams, logMeal, saveFood, withFoodCleanup } from './food-harness.mjs';
 import { startedWorkout, setOp } from './logging-harness.mjs';
-import { invokedDirectly, LOCAL_API_URL } from './local-stack.mjs';
+import { invokedDirectly } from './local-stack.mjs';
 import { evaluate, loadRules, notify, signalsFromLogs } from './ops-alerts.mjs';
 import { startSink } from './ops-sink.mjs';
 import { applyOk, localDate, operation, runPlanSuite } from './plans-harness.mjs';
+import { flagsMayBeSwitched } from './replay-pl9.mjs';
 
 // PL-9 boxes 1 to 3: the "provider outage" section of docs/operations/RUNBOOK.md, exercised end to end on a disposable
 // replay. A fake AI provider goes down; members' analyses fail through the real worker and database; the checked-in rules are
@@ -22,9 +23,12 @@ import { applyOk, localDate, operation, runPlanSuite } from './plans-harness.mjs
 
 async function suite(context) {
   const { check, h, ids, target, io } = context;
-  if (target.apiUrl === LOCAL_API_URL && process.env.GITHUB_ACTIONS !== 'true') {
+  if (!flagsMayBeSwitched(target.apiUrl)) {
     io.stdout.write('skipped: the drill switches AI off, so it runs on a replay or in CI\n');
-    await check('the drill never switches a flag on the shared stack', async () => {});
+    await check('the flags of this stack read as on, and the drill leaves them alone', async () => {
+      const flags = okData(await serviceRpc(h, 'feature_flags_v1', {}), 'feature_flags_v1');
+      assert.ok(flags.every((row) => row.enabled));
+    });
     return;
   }
   withFoodCleanup(h, ids, [], []);

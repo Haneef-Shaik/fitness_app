@@ -34,7 +34,7 @@ const post = (headers = {}, body = {}) =>
     body: JSON.stringify(body),
   });
 
-/** Everything written to any console stream or to stdout and stderr while `run` runs. */
+/** Everything written to any console stream while `run` runs. */
 async function captured(run) {
   const lines = [];
   const restore = ['log', 'info', 'warn', 'error', 'debug'].map((name) => {
@@ -135,6 +135,27 @@ test('a handler that throws is answered 500 and logged by code, never by its mes
   assert.deepEqual([line.code, line.status, line.requestId], ['UNHANDLED', 500, REQUEST_ID]);
 });
 
+test('a refusal is logged with its code, and nothing else from its body', async () => {
+  const lines = [];
+  const answer = (body, status) =>
+    withRequestLog('push-dispatch-v1', async () => new Response(body, { status }), {
+      write: (line) => lines.push(line),
+    })(post());
+  const refused = await answer(
+    JSON.stringify({ code: 'PUSH_NOT_CONFIGURED', message: POISON }),
+    503,
+  );
+  await answer(JSON.stringify({ code: POISON }), 400);
+  await answer(POISON, 500);
+  await answer(JSON.stringify({ code: 'READY' }), 200);
+  clean(lines);
+  assert.deepEqual(
+    parsed(lines).map((line) => line.code),
+    ['PUSH_NOT_CONFIGURED', undefined, undefined, undefined],
+  );
+  assert.equal((await refused.json()).code, 'PUSH_NOT_CONFIGURED', 'the body is still readable');
+});
+
 test('the worker logs each job under the request and operation ID, with a member text and a failing database around it', async () => {
   let claimed = 0;
   const rpc = async (name) => {
@@ -228,6 +249,25 @@ test('an error report to the monitor carries no phone number or push token eithe
     assert.ok(!sent.includes(secret), sent);
 });
 
+test('a phone number is removed however it is written, and longer numbers are left alone', () => {
+  const written = [
+    '9876543210',
+    '98765 43210',
+    '98765-43210',
+    '09876543210',
+    '098765 43210',
+    '919876543210',
+    '91 98765 43210',
+    '+91 98765-43210',
+  ];
+  for (const phone of written) {
+    const { message } = scrubServerEvent({ message: `call ${phone} now` });
+    assert.equal(message, 'call [phone] now', phone);
+  }
+  const { message } = scrubServerEvent({ message: 'at 1798050169000 after 123456 ms' });
+  assert.equal(message, 'at 1798050169000 after 123456 ms');
+});
+
 const FUNCTIONS = join(REPO_ROOT, 'supabase/functions');
 const sources = readdirSync(FUNCTIONS, { recursive: true })
   .map(String)
@@ -236,9 +276,16 @@ const sources = readdirSync(FUNCTIONS, { recursive: true })
 test('no Edge Function writes a log line except through the logger', () => {
   assert.ok(sources.length > 10);
   const writers = sources.filter((path) =>
-    /\bconsole\s*[.[]|Deno\.(stdout|stderr)/.test(readFileSync(join(FUNCTIONS, path), 'utf8')),
+    /\bconsole\s*(\?\.|[.[])|Deno\.(stdout|stderr)/.test(
+      readFileSync(join(FUNCTIONS, path), 'utf8'),
+    ),
   );
   assert.deepEqual(writers, [join('_shared', 'log.ts')]);
+});
+
+test('worker-v1 hands its request logger to the worker, so job lines carry the operation ID', () => {
+  const text = readFileSync(join(FUNCTIONS, 'worker-v1', 'index.ts'), 'utf8');
+  assert.match(text, /\(request, log\) => handleAiWorker\(request, \{[^}]*\blog\b[^}]*\}\)/);
 });
 
 test('every Edge Function serves through the request log, under its own name', () => {

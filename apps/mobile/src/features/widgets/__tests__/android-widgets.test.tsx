@@ -158,6 +158,20 @@ describe('home widget', () => {
     expect(size).toBeLessThanOrEqual(height - 42 - 12 - 32);
   });
 
+  // The library turns flex into a weight over the space the words leave, so a long line would take the other panel's
+  // room (seen on a OnePlus: the ring was cut off). Each panel is given its width.
+  it.each([[203], [260], [320]])(
+    'gives each panel its own share of a widget %idp wide',
+    (width) => {
+      const { light } = draw(HOME_WIDGET, {}, NOW, { width, height: 146 });
+      const widthOf = (uri: string) =>
+        (props(light).find((p) => p.clickActionData?.uri === uri) as { width?: number }).width!;
+      const [train, food] = [widthOf('fitlog://train'), widthOf('fitlog://food')];
+      expect(train + food + 6).toBe(width - 20);
+      expect(food).toBe(Math.floor((width - 26) * 0.4));
+    },
+  );
+
   it('drops the ring, never the figure or its date, at the smallest size', () => {
     const { light } = draw(HOME_WIDGET, {}, NOW, { width: 180, height: 110 });
     expect(rings(light)).toEqual([]);

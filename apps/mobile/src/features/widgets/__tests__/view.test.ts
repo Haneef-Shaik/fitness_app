@@ -70,7 +70,7 @@ describe('widgetView', () => {
     ],
     [{ state: 'done' as const, name: null, sets: 2 }, 'Done', 'Workout', '2 sets logged'],
     [{ state: 'planned' as const, name: null, exercises: null }, 'Planned', 'Workout', null],
-    [{ state: 'none' as const }, 'Workout', 'Nothing planned', 'Tap to start one'],
+    [{ state: 'none' as const }, 'Workout', 'Nothing planned', 'Tap to start'],
   ])('describes a %s workout', (workout, label, title, detail) => {
     expect(figures({ workout }).workout).toMatchObject({ label, title, detail });
   });

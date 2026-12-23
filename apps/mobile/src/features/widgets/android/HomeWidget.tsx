@@ -17,20 +17,28 @@ export interface WidgetSkin {
 
 const open = (uri: string) => ({ clickAction: 'OPEN_URI', clickActionData: { uri } });
 
-function WorkoutPanel({ workout, skin }: { workout: WorkoutView; skin: WidgetSkin }) {
+function WorkoutPanel({
+  workout,
+  skin,
+  width,
+}: {
+  workout: WorkoutView;
+  skin: WidgetSkin;
+  width: PanelWidth;
+}) {
   const { palette, locale } = skin;
   const font = widgetFonts(locale);
   return (
     <FlexWidget
       {...open(WIDGET_LINKS.train)}
       style={{
-        flex: 3,
+        width,
         height: 'match_parent',
         flexDirection: 'column',
         justifyContent: 'center',
         backgroundColor: palette.accent,
         borderRadius: radius.list,
-        paddingHorizontal: 14,
+        paddingHorizontal: 12,
         paddingVertical: skin.height < SHORT ? 4 : skin.height < TALL ? 8 : 12,
       }}
     >
@@ -74,28 +82,40 @@ function WorkoutPanel({ workout, skin }: { workout: WorkoutView; skin: WidgetSki
  * The ring's size for the panel the launcher left, or null for no ring: a share the app cannot state (no target, a
  * partial total) draws none, and a small widget keeps the figure, its name and the target instead.
  */
-function ringSize(protein: ProteinView, skin: WidgetSkin, beside: boolean): number | null {
+function ringSize(protein: ProteinView, skin: WidgetSkin, width: number): number | null {
   if (protein.ratio === null) return null;
-  // The widget less its padding and the gap, two fifths of it beside the workout, less the panel's own padding.
-  const width = (skin.width - 20 - (beside ? 6 : 0)) * (beside ? 0.4 : 1) - 12;
   // Less the widget's padding, the date line, the panel's padding and the two lines under the ring.
   const height = skin.height - 42 - 12 - 32;
-  const size = Math.floor(Math.min(RING, width, height));
+  const size = Math.floor(Math.min(RING, width - 12, height));
   return size < SMALLEST_RING ? null : size;
+}
+
+type PanelWidth = number | 'match_parent';
+
+/**
+ * The library turns `flex` into a weight over the room the words leave, so a long line in one panel would take the
+ * other's. Each panel is given its width: two fifths to protein when the two share the widget.
+ */
+function panelWidths(skin: WidgetSkin, both: boolean) {
+  // The widget less its own padding.
+  const inner = skin.width - 20;
+  if (!both) return { workout: inner, protein: inner };
+  const protein = Math.floor((inner - GAP) * 0.4);
+  return { workout: inner - GAP - protein, protein };
 }
 
 function ProteinPanel({
   protein,
   skin,
-  beside,
+  width,
 }: {
   protein: ProteinView;
   skin: WidgetSkin;
-  beside: boolean;
+  width: number;
 }) {
   const { palette, locale } = skin;
   const font = widgetFonts(locale);
-  const ring = ringSize(protein, skin, beside);
+  const ring = ringSize(protein, skin, width);
   const small = ring === null ? skin.height < SHORT : ring < RING;
   const line = (text: string, colour: `#${string}` = palette.ink, family: string = font.bold) => (
     <TextWidget
@@ -121,7 +141,7 @@ function ProteinPanel({
     <FlexWidget
       {...open(WIDGET_LINKS.food)}
       style={{
-        flex: 2,
+        width,
         height: 'match_parent',
         flexDirection: 'column',
         alignItems: 'center',
@@ -177,6 +197,7 @@ const SHORT = 130;
 const TWO_LINES = 145;
 /** From this there is room for the large title. */
 const TALL = 170;
+const GAP = 6;
 const RING = 76;
 const SMALLEST_RING = 48;
 
@@ -184,6 +205,7 @@ export function HomeWidget({ view, skin }: { view: WidgetView; skin: WidgetSkin 
   if (view.kind !== 'figures') return <Notice view={view} skin={skin} />;
   const { palette, locale } = skin;
   const font = widgetFonts(locale);
+  const widths = panelWidths(skin, view.workout !== null && view.protein !== null);
   return (
     <FlexWidget
       {...open(WIDGET_LINKS.today)}
@@ -198,10 +220,12 @@ export function HomeWidget({ view, skin }: { view: WidgetView; skin: WidgetSkin 
         flexGap: 6,
       }}
     >
-      <FlexWidget style={{ flex: 1, width: 'match_parent', flexDirection: 'row', flexGap: 6 }}>
-        {view.workout !== null && <WorkoutPanel workout={view.workout} skin={skin} />}
+      <FlexWidget style={{ flex: 1, width: 'match_parent', flexDirection: 'row', flexGap: GAP }}>
+        {view.workout !== null && (
+          <WorkoutPanel workout={view.workout} skin={skin} width={widths.workout} />
+        )}
         {view.protein !== null && (
-          <ProteinPanel protein={view.protein} skin={skin} beside={view.workout !== null} />
+          <ProteinPanel protein={view.protein} skin={skin} width={widths.protein} />
         )}
       </FlexWidget>
       <FlexWidget

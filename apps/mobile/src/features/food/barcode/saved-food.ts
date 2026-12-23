@@ -1,0 +1,42 @@
+import type { Food, FoodDraft } from '@fitlog/domain';
+import type { BarcodeProduct } from './off-product';
+
+// AP-7: a scanned product is logged as one of the member's own foods, so the diary keeps a version of exactly what they
+// reviewed. The barcode is written in the food's source line; the next scan of it finds that food without a lookup. The
+// line also carries the licence and the product's page, which is the attribution the database asks for.
+
+const barcodeTag = (code: string) => `barcode ${code}`;
+
+const offSource = (code: string) =>
+  `Open Food Facts (ODbL) · ${barcodeTag(code)} · https://world.openfoodfacts.org/product/${code}`;
+
+/** The source line of a food the member types in from the pack because the database does not know the barcode. */
+export const labelSource = (code: string) => `Pack label · ${barcodeTag(code)}`;
+
+export function savedFoodFor(foods: readonly Food[], ownerId: string, code: string): Food | null {
+  const tag = new RegExp(`\\b${barcodeTag(code)}(?!\\d)`);
+  return foods.find((f) => f.ownerId === ownerId && !f.archived && tag.test(f.source)) ?? null;
+}
+
+export function productFood(product: BarcodeProduct, id: string, ownerId: string): Food {
+  return {
+    id,
+    version: 1,
+    name: product.name,
+    aliases: [],
+    brand: product.brand,
+    referenceQuantity: 100,
+    referenceUnit: product.unit,
+    nutrients: product.nutrients,
+    servings: [...product.servings],
+    source: offSource(product.code),
+    sourceVersion: 'member:v1',
+    ownerId,
+    archived: false,
+  };
+}
+
+export function productDraft(food: Food): FoodDraft {
+  const { version: _v, sourceVersion: _s, ownerId: _o, archived: _a, ...draft } = food;
+  return draft;
+}

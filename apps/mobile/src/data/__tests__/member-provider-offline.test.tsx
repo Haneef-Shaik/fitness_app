@@ -12,6 +12,7 @@ import { noteRefusal, takeRefusal } from '@/lib/refusal-evidence';
 import { firstRun } from '@/features/auth/session-actions';
 import { OWNER, renderThemed } from '@/features/auth/__tests__/support';
 import { MemberProvider, useMember } from '../MemberProvider';
+import { rewriteInTurn } from '../store-closing';
 import { emptyMemberData, type LocalCache, type MemberData, type Profile } from '../types';
 
 const PROFILE: Profile = {
@@ -639,5 +640,22 @@ describe('starts that are not offline', () => {
     fireEvent.press(screen.getByLabelText(t('authRetry')));
     await pass(200);
     expect(screen.getByText(/APP/)).toBeTruthy();
+  });
+});
+
+describe('AP-6: a clearing of the cache that is still running', () => {
+  it('the workspace opens only after it, so it reads what the clearing left', async () => {
+    let finish = () => {};
+    const clearing = rewriteInTurn(OWNER, () => new Promise<void>((resolve) => (finish = resolve)));
+    clientStillRetrying();
+    await open();
+    await pass(1_300);
+    expect(screen.queryByText(/APP/)).toBeNull();
+    await act(async () => {
+      finish();
+      await clearing;
+    });
+    await pass(100);
+    expect(screen.getByText('APP offline')).toBeTruthy();
   });
 });

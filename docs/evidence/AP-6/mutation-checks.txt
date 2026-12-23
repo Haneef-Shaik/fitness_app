@@ -1,0 +1,129 @@
+AP-6 mutation checks. Each guard was broken on purpose, its tests run, and the source restored.
+Run 2026-12-23 on the code of 9d5fee3d (plus the one test added for the workspace wait). 'CAUGHT' = the tests failed.
+
+CAUGHT: the journey leaves airplane mode on (scripts/journeys/steps/airplane.mjs)
+    failed: turns airplane mode on and leaves a clean-up that puts the phone back
+    failed: turns it off again
+    failed: puts the phone back when the run is stopped from outside, and says when it would not go off
+
+CAUGHT: a request that reached the server passes (scripts/journeys/steps/airplane.mjs)
+    failed: passes the offline stretch only when every request made in it was refused, and at least one was made
+
+CAUGHT: no request at all passes (scripts/journeys/steps/airplane.mjs)
+    failed: passes the offline stretch only when every request made in it was refused, and at least one was made
+
+CAUGHT: adb may run another airplane verb (scripts/journeys/device.mjs)
+    failed: AP-6: airplane mode is read, turned on and turned off in these exact shapes only
+
+CAUGHT: synced records are kept at sign-out (apps/mobile/src/data/sign-out-copies.ts)
+    failed: what stays after a sign-out › drops every downloaded record and the time it was downloaded
+    failed: what stays after a sign-out › keeps unsent work, the records it is about, and drops what the server already has
+    failed: clearing the file on the phone › writes the reduced content and closes the file
+
+CAUGHT: synced operations are kept (apps/mobile/src/data/sign-out-copies.ts)
+    failed: what stays after a sign-out › keeps unsent work, the records it is about, and drops what the server already has
+
+CAUGHT: downloaded drafts are kept (apps/mobile/src/data/sign-out-copies.ts)
+    failed: what stays after a sign-out › drops every downloaded record and the time it was downloaded
+    failed: what stays after a sign-out › removes a downloaded gym roster (PRD 20.1.1: logout and account switch)
+
+CAUGHT: form copies are kept (apps/mobile/src/data/sign-out-copies.ts)
+    failed: what stays after a sign-out › drops the edit drafts of downloaded records, which hold a copy of them
+
+CAUGHT: edit drafts of dropped records are kept (apps/mobile/src/data/sign-out-copies.ts)
+    failed: what stays after a sign-out › drops the edit drafts of downloaded records, which hold a copy of them
+
+CAUGHT: confirmed gym entries are kept (apps/mobile/src/data/sign-out-copies.ts)
+    failed: what stays after a sign-out › keeps typed forms and queued gym work, without what the server has confirmed
+
+CAUGHT: clear does not wait for the closing store (apps/mobile/src/data/sign-out-copies.ts)
+    failed: clearing the file on the phone › waits for the open store to finish its last write before it reads
+
+CAUGHT: clear runs for an account that is back (apps/mobile/src/data/sign-out-copies.ts)
+    failed: clearing the file on the phone › leaves the account alone when it has signed in again meanwhile
+
+CAUGHT: the previous holder is not owed (apps/mobile/src/data/copy-owner.ts)
+    failed: owes the earlier account when another one signs in, however the first session ended
+    failed: clearing on the way out › another account taking the session clears the first one, never its own
+    failed: clearing on the way out › clears the first account even when its session ended on its own before the other signed in
+
+CAUGHT: a session lost on its own clears (apps/mobile/src/data/use-account-session.ts)
+    failed: clearing on the way out › a session that only ended (no request of the member, no refusal) keeps the cache
+    failed: clearing on the way out › a refusal is left to the refusal path, which parks or erases
+    failed: clearing on the way out › clears the first account even when its session ended on its own before the other signed in
+
+CAUGHT: a sign-out is not recorded as owed (apps/mobile/src/data/use-account-session.ts)
+    failed: clearing on the way out › keeps a failed clearing owed, and settles one that worked
+
+CAUGHT: a sign-out does not clear (apps/mobile/src/data/use-account-session.ts)
+    failed: clearing on the way out › a sign-out the member asked for clears that account
+    failed: clearing on the way out › keeps a failed clearing owed, and settles one that worked
+    failed: clearing on the way out › tells the clearing when the account is back, so it leaves the new store alone
+
+CAUGHT: never synced is said after a sync (apps/mobile/src/features/progress/cached-state.ts)
+    failed: says when it last synced even if the member had logged nothing then
+
+CAUGHT: never synced is said over records (apps/mobile/src/features/progress/cached-state.ts)
+    failed: calls records without a sync time saved data, not a phone never synced
+
+CAUGHT: the never synced words are not shown (apps/mobile/src/states/CachedContent.tsx)
+    failed: History says nothing has synced yet, rather than passing an empty phone off as saved data
+    failed: analytics says nothing has synced yet, rather than passing an empty phone off as saved data
+    failed: the diary says nothing has synced yet, rather than passing an empty phone off as saved data
+
+CAUGHT: a sign-in does not record the holder (apps/mobile/src/data/use-account-session.ts)
+    failed: clearing on the way out › another account taking the session clears the first one, never its own
+    failed: clearing on the way out › clears the first account even when its session ended on its own before the other signed in
+    failed: clearing on the way out › keeps a failed clearing owed, and settles one that worked
+
+CAUGHT: an offline start does not record the holder (apps/mobile/src/data/use-account-session.ts)
+    failed: clearing on the way out › closes the offline tree of one account when another signs in
+
+CAUGHT: another account keeps the offline tree (apps/mobile/src/data/use-account-session.ts)
+    failed: Console
+    failed: clearing on the way out › closes the offline tree of one account when another signs in
+
+CAUGHT: owed clearings are not finished at the next start (apps/mobile/src/data/use-account-session.ts)
+    failed: clearing on the way out › clears at the next start what a killed app had not finished clearing
+
+CAUGHT: a failed clear is settled (apps/mobile/src/data/use-account-session.ts)
+    failed: clearing on the way out › keeps a failed clearing owed, and settles one that worked
+
+CAUGHT: the workspace does not wait for a running clear (apps/mobile/src/data/MemberProvider.tsx)
+    failed: AP-6: a clearing of the cache that is still running › the workspace opens only after it, so it reads what the clearing left
+
+CAUGHT: erasure does not take its turn (apps/mobile/src/features/auth/session-actions.ts)
+    failed: the order of forgetting › erases only after a rewrite of the file that was already running, so it cannot write the data back
+
+CAUGHT: record fields are stored in the form draft (apps/mobile/src/data/useDraft.ts)
+    failed: opening the edit form caches no phone, email, notes or name from the server
+    failed: what staff type is kept, and only that
+
+CAUGHT: expired rosters are not swept (apps/mobile/src/data/gym-sync-loop.ts)
+    failed: drops an expired roster when the store opens, on the timer and at the foreground
+    failed: an expired roster already on the phone goes as soon as the store opens
+
+CAUGHT: a confirmed payment keeps reference and note (apps/mobile/src/data/gym-outbox.ts)
+    failed: a confirmed payment keeps the amount and receipt, never the payment reference or the note
+
+CAUGHT: Food hides the sync time (apps/mobile/src/features/food/FoodScreen.tsx)
+    failed: the diary opens with the saved records and the last-sync time
+    failed: the diary says nothing has synced yet, rather than passing an empty phone off as saved data
+    failed: says when it last synced even if the member had logged nothing then
+
+CAUGHT: food analytics hides the sync time (apps/mobile/src/features/food/AnalyticsScreen.tsx)
+    failed: food analytics opens with the saved records and the last-sync time
+    failed: food analytics says nothing has synced yet, rather than passing an empty phone off as saved data
+
+CAUGHT: the meal screen hides the sync time (apps/mobile/src/features/food/MealScreen.tsx)
+    failed: a meal of the diary opens with the saved records and the last-sync time
+    failed: a meal of the diary says nothing has synced yet, rather than passing an empty phone off as saved data
+
+CAUGHT: a new file may write to the phone (apps/mobile/src/features/progress/cached-state.ts)
+    failed: writes to the device only from files whose content was decided
+
+CAUGHT: the member phone is not listed as from the record (apps/mobile/src/features/gym/GymMembersScreen.tsx)
+    failed: opening the edit form caches no phone, email, notes or name from the server
+
+Every mutation listed above was caught. (One first-pass pattern matched twice and was not applied; it is the
+'member phone' entry, run again with an exact pattern.)

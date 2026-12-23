@@ -51,6 +51,9 @@ export async function forgetRefused(userId: string, erased: boolean): Promise<bo
 export const noteErasureTold = (userId: string): Promise<void> =>
   pending.update(userId, { erased: true, told: true });
 
+/** The server answered for this account as an active one: whatever was on record about its erasure was wrong or is over. */
+export const forgetErasureRecord = (userId: string): Promise<void> => pending.remove(userId);
+
 /** An account already confirmed erased whose member has not been told. Needs no network. */
 export async function untoldErasure(): Promise<string | null> {
   return (await pending.list()).find((entry) => entry.erased && !entry.told)?.id ?? null;
@@ -58,14 +61,17 @@ export async function untoldErasure(): Promise<string | null> {
 
 /**
  * Takes up what earlier refusals left unfinished: clears what is confirmed erased, and asks once about each account that
- * never got a confirmation. Returns one confirmed by this asking, so its member can be told.
+ * never got a confirmation. Returns one confirmed by this asking, so its member can be told. An account that is open
+ * (`isOpen`) is never cleared on the record alone: the gate either admits it, which drops the record, or refuses it.
  */
-export async function retryPendingErasures(): Promise<string | null> {
+export async function retryPendingErasures(
+  isOpen: (userId: string) => boolean = () => false,
+): Promise<string | null> {
   let gone: string | null = null;
   for (const { id, erased, cleared } of await pending.list()) {
     if (inHand.has(id)) continue;
     if (erased) {
-      if (!cleared) await clearErased(id);
+      if (!cleared && !isOpen(id)) await clearErased(id);
       continue;
     }
     const refused = await firstRun.wasRefused(id).catch(() => null);

@@ -80,7 +80,13 @@ function SignedInProvider({ children }: PropsWithChildren) {
   }, []);
   if (state.phase === 'starting') return <Loading />;
   if (state.phase === 'refused')
-    return <AccountRefused erased={state.erased === true} onContinue={dismissRefusal} />;
+    return (
+      <AccountRefused
+        erased={state.erased === true}
+        later={state.gone !== undefined}
+        onContinue={dismissRefusal}
+      />
+    );
   if (state.phase === 'not_admitted')
     return (
       <Screen>

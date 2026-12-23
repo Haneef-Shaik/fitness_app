@@ -209,7 +209,8 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
       if (userId) tell(userId);
     };
     void untoldErasure().then(told);
-    void retryPendingErasures().then(told);
+    // The open account is the gate’s to decide: an old record never clears it.
+    void retryPendingErasures((userId) => known.current === userId).then(told);
   }, [started, tell]);
 
   const shown: AccountSession =

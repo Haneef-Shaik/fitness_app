@@ -170,6 +170,9 @@ export const authEn = {
   authErasedTitle: 'Your account was erased',
   authErasedBody:
     'This account was deleted and cannot be opened again. Anything this phone had not sent for it will never be sent. To use FitLog again, create a new account.',
+  authErasedLaterTitle: 'An account used on this phone was erased',
+  authErasedLaterBody:
+    'It was deleted and cannot be opened again. Anything this phone had not sent for it will never be sent. Other accounts are not affected.',
   authErasedAction: 'Continue',
   authBackendOff: 'Sign-in is not set up in this build.',
   authCheckingAccount: 'Checking your account',
@@ -349,6 +352,9 @@ export const authHi = {
   authErasedTitle: 'आपका खाता मिटा दिया गया है',
   authErasedBody:
     'यह खाता हटा दिया गया है और इसे दोबारा नहीं खोला जा सकता। इस फ़ोन पर इसके लिए जो अभी भेजा नहीं गया था, वह कभी नहीं भेजा जाएगा। FitLog फिर से इस्तेमाल करने के लिए नया खाता बनाएँ।',
+  authErasedLaterTitle: 'इस फ़ोन पर इस्तेमाल हुआ एक खाता मिटा दिया गया है',
+  authErasedLaterBody:
+    'वह खाता हटा दिया गया है और उसे दोबारा नहीं खोला जा सकता। इस फ़ोन पर उसके लिए जो अभी भेजा नहीं गया था, वह कभी नहीं भेजा जाएगा। बाकी खातों पर इसका कोई असर नहीं है।',
   authErasedAction: 'आगे बढ़ें',
   authBackendOff: 'इस बिल्ड में साइन-इन सेट नहीं है।',
   authCheckingAccount: 'आपका खाता जाँचा जा रहा है',

@@ -139,8 +139,10 @@ const leftBehind = (entry: object) => {
   mockDevice.set(PENDING, JSON.stringify([entry]));
   mockDevice.set(`fitlog.firstrun.${USER}.refused`, '1');
 };
+/** Neither erased notice: the one after a refusal, nor the one told late. */
 const notErasedNotice = () => {
   expect(screen.queryByText(t('authErasedTitle'))).toBeNull();
+  expect(screen.queryByText(t('authErasedLaterTitle'))).toBeNull();
 };
 /** Another member's account, open and at its own setup step. */
 const otherSession = { user: { id: OTHER, email_confirmed_at: '2026-12-01T00:00:00Z' } };
@@ -228,11 +230,20 @@ const toldErased = () => {
   expect(screen.queryByText(/sign in again/i)).toBeNull();
   expect(screen.queryByText(t('authRefusedTitle'))).toBeNull();
 };
+/** The notice told late: whoever holds the phone may read it, so it never says the account is theirs. */
+const toldLate = () => {
+  expect(screen.getByText(t('authErasedLaterTitle'))).toBeTruthy();
+  expect(screen.getByText(t('authErasedLaterBody'))).toBeTruthy();
+  expect(screen.queryByText(/your account/i)).toBeNull();
+  expect(screen.queryByText(/create a new account/i)).toBeNull();
+  expect(screen.queryByText(/sign in again/i)).toBeNull();
+  expect(screen.queryByText(t('authErasedTitle'))).toBeNull();
+};
 const askedToSignInAgain = () => {
   expect(screen.getByText(t('authRefusedTitle'))).toBeTruthy();
   expect(screen.getByText(t('authRefusedBody'))).toBeTruthy();
   expect(screen.getByText(/sign in again/i)).toBeTruthy();
-  expect(screen.queryByText(t('authErasedTitle'))).toBeNull();
+  notErasedNotice();
 };
 
 describe('a sign-in the server refused', () => {
@@ -273,7 +284,7 @@ describe('a sign-in the server refused', () => {
     await tick();
     await erasedNow();
     expect(mockCalls).toEqual(['park', 'clear']);
-    toldErased();
+    toldLate();
     await neverAgain(view);
   });
 
@@ -296,10 +307,35 @@ describe('a sign-in the server refused', () => {
 
     server.mockImplementation(says('unknown'));
     await reopen(view);
-    toldErased();
+    toldLate();
     expect(server).not.toHaveBeenCalled();
     expect(mockCalls).toEqual([]);
     expect(pending()).toEqual([]);
+  });
+
+  it('never calls the account theirs when the phone has since been used by someone else', async () => {
+    let auth: (event: string, session: unknown) => void = () => {};
+    mockAuth.onChange = (handler) => {
+      auth = handler;
+    };
+    mockSnapshot.mockResolvedValue(otherSnapshot);
+    const view = await launch();
+    askedToSignInAgain();
+    fireEvent.press(screen.getByText(t('authRefusedAction')));
+    await tick();
+    await act(async () => auth('SIGNED_IN', otherSession));
+    await settleAll();
+    // The other member opens the app again, and the first account is now confirmed erased.
+    view.unmount();
+    mockStart.mockResolvedValue({ kind: 'online', session: otherSession });
+    server.mockImplementation(says('erased'));
+    const second = await launch();
+    notErasedNotice();
+    await act(async () => auth('SIGNED_OUT', null));
+    await settleAll();
+    notErasedNotice();
+    await reopen(second);
+    toldLate();
   });
 
   it('clears without a second notice when clearing failed after the member was told', async () => {
@@ -346,7 +382,7 @@ describe('a sign-in the server refused', () => {
     expect(pending()).toEqual([{ i: USER }]);
     server.mockImplementation(says('erased'));
     await reopen(view);
-    toldErased();
+    toldLate();
     expect(mockCalls).toEqual(['clear']);
     expect(pending()).toEqual([]);
   });
@@ -358,7 +394,7 @@ describe('a sign-in the server refused', () => {
     const view = await launch();
     server.mockImplementation(says('erased'));
     await reopen(view);
-    toldErased();
+    toldLate();
     expect(mockCalls).toEqual(['clear']);
   });
 
@@ -410,6 +446,18 @@ describe('a sign-in the server refused', () => {
     expect(mockCalls).toEqual(['clear']);
   });
 
+  it('says the late notice in Hindi too, without calling the account theirs', async () => {
+    setCurrentLocale('hi');
+    leftBehind({ i: USER, e: 1, c: 1 });
+    mockStart.mockResolvedValue({ kind: 'signed_out' });
+    await launch();
+    expect(t('authErasedLaterTitle')).toMatch(/[ऀ-ॿ]/);
+    expect(t('authErasedLaterBody')).toMatch(/[ऀ-ॿ]/);
+    expect(screen.getByText(t('authErasedLaterTitle'))).toBeTruthy();
+    expect(screen.getByText(t('authErasedLaterBody'))).toBeTruthy();
+    expect(screen.queryByText(/आपका|अपना|नया खाता/)).toBeNull();
+  });
+
   it('says it in Hindi to a Hindi member', async () => {
     server.mockImplementation(says('erased'));
     setCurrentLocale('hi');
@@ -428,7 +476,7 @@ describe('what an earlier run left unfinished', () => {
       throw new TypeError('Network request failed');
     });
     const view = await launch();
-    toldErased();
+    toldLate();
     expect(server).not.toHaveBeenCalled();
     expect(mockCalls).toEqual(['clear']);
     await neverAgain(view);
@@ -445,9 +493,53 @@ describe('what an earlier run left unfinished', () => {
     expect(mockCalls).toEqual(['clear']);
     expect(pending()).toEqual([{ i: USER, e: 1, c: 1 }]);
     await reopen(view);
-    toldErased();
+    toldLate();
     expect(server).not.toHaveBeenCalled();
     expect(pending()).toEqual([]);
+  });
+});
+
+describe('an old erasure record and an account that is open', () => {
+  const session = { user: { id: USER, email_confirmed_at: '2026-12-01T00:00:00Z' } };
+  const answers = (setupStep: string) => ({
+    ...otherSnapshot,
+    state: {
+      session: { userId: USER, emailVerified: true },
+      accountStatus: 'active',
+      profile: { setupStep },
+    },
+  });
+
+  it.each(['done', 'units'])(
+    'is left alone until the gate answers, and dropped when it admits the account (%s)',
+    async (step) => {
+      leftBehind({ i: USER, e: 1 });
+      mockStart.mockResolvedValue({ kind: 'online', session });
+      let answer: (snapshot: unknown) => void = () => {};
+      mockSnapshot.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            answer = resolve;
+          }),
+      );
+      const view = await launch();
+      expect(mockCalls).toEqual([]);
+      expect(pending()).toEqual([{ i: USER, e: 1 }]);
+      await act(async () => answer(answers(step)));
+      await settleAll();
+      expect(pending()).toEqual([]);
+      await reopen(view);
+      notErasedNotice();
+      expect(mockCalls).toEqual([]);
+    },
+  );
+
+  it('is not acted on for an account opened offline', async () => {
+    leftBehind({ i: USER, e: 1 });
+    mockStart.mockResolvedValue({ kind: 'offline', userId: USER, settled: new Promise(() => {}) });
+    await launch();
+    expect(mockCalls).not.toContain('clear');
+    expect(pending()).toEqual([{ i: USER, e: 1 }]);
   });
 });
 
@@ -577,7 +669,7 @@ describe('a confirmed erasure is neither lost nor told twice', () => {
       leftBehind({ i: USER, e: 1, c: 1 });
       mockStart.mockResolvedValue({ kind: 'signed_out' });
       await launch();
-      toldErased();
+      toldLate();
       expect(pending()).toEqual([{ i: USER, e: 1, c: 1 }]);
       AppState.currentState = 'active';
       await act(async () => [...listeners].forEach((handler) => handler('active')));
@@ -645,7 +737,7 @@ describe('a refusal the onboarding gate finds with a sign-in the phone still hol
     await act(async () => auth('SIGNED_OUT', null));
     await erasedNow();
     expect(mockCalls).toEqual(['park', 'clear']);
-    toldErased();
+    toldLate();
     await neverAgain(view);
   });
 

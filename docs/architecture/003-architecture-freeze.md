@@ -289,8 +289,12 @@ keep what their authors saw. This addendum supersedes them.
       A later retention bound on the bare actor UUID (R-4, DEC-04) ends the signal with it, after
       which the answer is `unknown` and a phone that has not asked keeps its unsent sets parked. The
       signal does not read the external register, whose entries have their own expiry (above). A
-      phone keeps the ids of refused accounts that have no confirmed answer and asks again, once, at
-      each later start, until the answer is `erased` or the account is admitted again.
+      phone keeps a short record of each refused account: its id, and whether the erasure is
+      confirmed, its data cleared and its notice shown. While unconfirmed it asks again, once, at
+      each later start. The entry goes once the account is both cleared and told, or when the
+      server answers for it as an active account; an open account is never cleared on the record
+      alone. A notice shown later than the refusal it belongs to may reach another person on the
+      same phone, so it does not call the erased account theirs.
     - **Status of the arrangement.** The decision is about the properties above. The store, its account,
       vendor and region are not chosen. Opening an account is R-2, adopting the vendor is R-3, and
       keeping the bare UUID in the register is R-4. MB-7 configures the register and PL-5 proves it.

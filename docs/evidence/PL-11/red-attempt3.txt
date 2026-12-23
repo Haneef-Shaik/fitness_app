@@ -1,0 +1,15 @@
+Red run before the attempt 3 fix (late copy added, not yet shown anywhere): jest erasure-notice
+    ✕ still clears and tells the member who left the notice before the answer arrived (25 ms)
+    ✕ does not interrupt another member, and tells the erased one at the next signed-out start (45 ms)
+    ✕ never calls the account theirs when the phone has since been used by someone else (55 ms)
+    ✕ asks again at the next start when the erasure was not confirmed yet, then clears and tells the member (22 ms)
+    ✕ asks again at the next start when the status could not be asked (22 ms)
+    ✕ says the late notice in Hindi too, without calling the account theirs (12 ms)
+    ✕ tells a member the app closed on before the notice, without the network, and finishes clearing (13 ms)
+    ✕ clears an erased account while another is open, and tells its member when nobody is signed in (23 ms)
+    ✕ is left alone until the gate answers, and dropped when it admits the account (done) (12 ms)
+    ✕ is left alone until the gate answers, and dropped when it admits the account (units) (10 ms)
+    ✕ is not acted on for an account opened offline (12 ms)
+    ✕ counts a notice as seen only once the app is in front (20 ms)
+    ✕ still clears and tells the member who signed out of the unavailable screen before the answer (23 ms)
+Tests:       13 failed, 24 passed, 37 total

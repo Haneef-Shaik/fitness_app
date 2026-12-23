@@ -10,7 +10,7 @@ import { GYM_PILOT_ENABLED } from '@/shell/gym-pilot';
 import { JoinGymFlow } from '@/features/gym/join/JoinGymFlow';
 import { AppButton, Screen, StatePanel } from '@/ui';
 import { AuthFrame } from './AuthParts';
-import { forgetRefused } from './forget-refused';
+import { forgetErasureRecord, forgetRefused } from './forget-refused';
 import { EligibilityScreen } from './EligibilityScreen';
 import { SetupStepScreen, type ActiveSetupStep } from './SetupStepScreen';
 import { loadAccountSnapshot, type AccountSnapshot } from './onboarding-api';
@@ -89,6 +89,8 @@ export function OnboardingGate({
             }),
           );
         }
+        // An active account is not an erased one: an old record of it must neither clear nor announce it (PL-11).
+        if (snapshot.state.accountStatus === 'active') keep(forgetErasureRecord(userId));
         // Roles that could not be read (`null`) show the member setup, but change nothing the device remembers.
         if (skip === null) return;
         // Admitted only while the server says `home` or the account skips setup as staff; any other answer takes the

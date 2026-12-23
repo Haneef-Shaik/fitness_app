@@ -1,5 +1,4 @@
-node scripts/backend/mutate-ai3.mjs <disposable AI-3 replay>, 23 December 2026, after the review and database fixes.
-Output lines as printed, gathered from the run.
+node scripts/backend/mutate-ai3.mjs <disposable AI-3 replay>, 23 December 2026, attempt 2 (with the lock-free status read).
 
 baseline green: unit
 baseline green: scripts/backend/verify-ai-jobs.mjs
@@ -20,5 +19,6 @@ CAUGHT  temporary-photos-stay: not ok - temporary photos are removed: unsaved on
 CAUGHT  the-generic-claim-takes-ai-jobs: not ok - the 30-second tick ends an overdue job with no caller, and the generic job claim never takes an AI job
 CAUGHT  any-member-uploads-a-food-photo: not ok - food AI needs a listed account and AI permission, and a refusal writes and spends nothing
 CAUGHT  the-raw-answer-can-be-edited: not ok - stored proposals and raw output refuse updates and truncation, and the money held cannot be undercut
+CAUGHT  a-status-read-locks-the-row: not ok - a status read still open does not stop a wake from claiming the job
 CAUGHT  a-member-may-finish-a-job: not ok - another member and a signed-out caller reach nothing, and the worker RPCs are the service role alone
-17 of 17 mutations caught; database guards restored
+18 of 18 mutations caught; database guards restored

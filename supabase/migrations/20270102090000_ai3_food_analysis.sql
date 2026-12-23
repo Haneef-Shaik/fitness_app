@@ -236,6 +236,8 @@ create function private.ai_view(a private.ai_analyses) returns jsonb language sq
  left join lateral (select x.version,x.candidates from private.ai_proposals x where x.analysis_id=a.id order by x.version desc limit 1) p on true
 $$;
 
+-- The member's row, locked for a command that changes it. A read must not come here: ai_claim skips locked rows, so a
+-- status poll holding this lock would make the wake miss the job until the next tick.
 create function private.ai_owned(p_id uuid,p_uid uuid) returns private.ai_analyses language plpgsql security definer set search_path='' as $$
 declare a private.ai_analyses;
 begin
@@ -357,10 +359,13 @@ begin
 end $$;
 
 create function private.ai_get(p_id uuid) returns jsonb language plpgsql volatile security definer set search_path='' as $$
-declare uid uuid:=private.require_member();
+declare uid uuid:=private.require_member();found_view jsonb;
 begin
  perform private.ai_expire(uid);
- return private.ai_view(private.ai_owned(p_id,uid));
+ -- No row lock (see ai_owned), and one statement, so the row and its proposal come from one snapshot.
+ select private.ai_view(x) into found_view from private.ai_analyses x where x.id=p_id and x.owner_id=uid;
+ if found_view is null then raise sqlstate 'PT404' using message='Analysis not found',hint='NOT_FOUND'; end if;
+ return found_view;
 end $$;
 
 create function private.ai_list(p_limit integer) returns jsonb language plpgsql volatile security definer set search_path='' as $$

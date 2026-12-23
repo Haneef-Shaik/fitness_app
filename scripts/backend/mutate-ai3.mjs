@@ -149,6 +149,13 @@ export const MUTATIONS = [
     'alter table private.ai_outputs disable trigger ai_outputs_unchanged',
     'alter table private.ai_outputs enable trigger ai_outputs_unchanged',
   ),
+  fn(
+    'a-status-read-locks-the-row',
+    'does not stop a wake from claiming',
+    'private.ai_get(uuid)',
+    'and x.owner_id=uid;',
+    'and x.owner_id=uid for update;',
+  ),
   ddl(
     'a-member-may-finish-a-job',
     'worker RPCs are the service role alone',

@@ -1,0 +1,20 @@
+The new check against the migration with ai_get still taking the row lock (commit 60abf7ce), fresh replay:
+
+not ok - a status read still open does not stop a wake from claiming the job
+  the wake claimed 0 and left the job queued
+--
+1 of 20 verify-ai-jobs checks failed: a status read still open does not stop a wake from claiming the job
+
+After the fix, fresh replay:
+
+ok - a status read still open does not stop a wake from claiming the job
+verify-ai-jobs passed, 20 checks on http://127.0.0.1:64101
+
+The captured failure, attempt 1 (kong access log, completion times): the poll overlapped the claim the wake made.
+
+2026-12-23T16:45:37.377214728Z POST /rest/v1/rpc/ai_submit_v1 200
+2026-12-23T16:45:37.381540907Z POST /rest/v1/rpc/ai_job_claim_v1 200
+2026-12-23T16:45:37.382351284Z POST /functions/v1/worker-v1 200
+2026-12-23T16:45:37.382818119Z POST /rest/v1/rpc/ai_analysis_v1 200
+
+worker-v1 answered that wake {"claimed":0}; the photo job ran 21 s later on the 30 s tick.

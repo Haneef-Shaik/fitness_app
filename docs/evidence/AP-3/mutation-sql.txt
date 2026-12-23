@@ -3,7 +3,8 @@ CAUGHT a left-out set is ignored: not ok - progression SQL: linear: a skipped se
 CAUGHT a lighter load counts: not ok - progression SQL: linear: reps met at a lighter load than the accepted target do not advance (11 failing)
 CAUGHT a light set is not a miss: not ok - progression SQL: stall: three sessions with a light set propose a deload from the target (11 failing)
 CAUGHT a light attempt is counted at what was lifted: not ok - progression SQL: stall: light sets and missed reps at one load are one run (2 failing)
-CAUGHT a load within rounding is not snapped: not ok - progression SQL: linear: a load within rounding of the accepted target is the target (1 failing)
+CAUGHT a lighter all-out set advances: not ok - progression SQL: amrap: a lighter all-out set beyond the prescribed sets does not advance (2 failing)
+CAUGHT a load within rounding is not snapped: not ok - progression SQL: linear: a load within rounding of the accepted target is the target (2 failing)
 CAUGHT mixed loads are advanced: not ok - progression SQL: linear: different loads with no target cannot be advanced (3 failing)
 CAUGHT assistance gains load: not ok - progression SQL: linear: assistance never gains load (1 failing)
 CAUGHT an unmarked top set is inferred: not ok - progression SQL: amrap: no marked top set holds (3 failing)
@@ -20,4 +21,4 @@ CAUGHT an accepted deload keeps the run: not ok - progression SQL: stall: an acc
 CAUGHT prescription.save drops the rule: not ok - progression: prescription.save keeps the rule (8 failing)
 CAUGHT the rule functions are open to members: not ok - progression: the functions are private to the database (1 failing)
 
-21 of 21 mutations caught
+22 of 22 mutations caught

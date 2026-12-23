@@ -21,7 +21,7 @@ export const foodAiEn = {
   foodAiProBody: 'Search, quick add and recipes stay free.',
   foodAiConsentTitle: 'Send meals to an AI service?',
   foodAiConsentBody:
-    'The words or photo you submit are sent to an AI service that suggests foods. Do not include faces, names or anything private. Photos are deleted within 30 days. You can turn this off any time in Settings, under Food AI, or in AI history.',
+    'The words or photo you submit are sent to an AI service that suggests foods. Do not include faces, names or anything private. Photos are deleted within 30 days. You can turn this off in AI history.',
   foodAiConsentAllow: 'Allow AI suggestions',
   foodAiConsentWithdraw: 'Turn off AI suggestions',
   foodAiConsentOff: 'AI suggestions are off. Meals already added stay in your diary.',
@@ -147,7 +147,7 @@ export const foodAiHi = {
   foodAiProBody: 'खोज, झटपट जोड़ना और रेसिपी मुफ़्त रहते हैं।',
   foodAiConsentTitle: 'भोजन AI सेवा को भेजें?',
   foodAiConsentBody:
-    'आपके भेजे शब्द या फ़ोटो एक AI सेवा को जाते हैं जो खाने की चीज़ें सुझाती है। चेहरे, नाम या कोई निजी बात न भेजें। फ़ोटो 30 दिनों के भीतर हटा दी जाती हैं। इसे आप कभी भी सेटिंग्स के फ़ूड AI में या AI इतिहास में बंद कर सकते हैं।',
+    'आपके भेजे शब्द या फ़ोटो एक AI सेवा को जाते हैं जो खाने की चीज़ें सुझाती है। चेहरे, नाम या कोई निजी बात न भेजें। फ़ोटो 30 दिनों के भीतर हटा दी जाती हैं। इसे आप AI इतिहास में बंद कर सकते हैं।',
   foodAiConsentAllow: 'AI सुझाव चालू करें',
   foodAiConsentWithdraw: 'AI सुझाव बंद करें',
   foodAiConsentOff: 'AI सुझाव बंद हैं। पहले जोड़ा गया भोजन डायरी में रहेगा।',

@@ -282,6 +282,55 @@ describe('CustomFoodScreen: vitamins and minerals from the label', () => {
     });
   });
 
+  it('never carries a stored value to another reference amount, and says so', async () => {
+    const mine = food({
+      ownerId: OWNER,
+      micronutrients: { calcium: { amount: 120, unit: 'mg' }, iron: { amount: 4, unit: 'mg' } },
+    });
+    mockMember = memberFixture({ data: { foods: [mine] } });
+    mockParams = { id: mine.id };
+    await renderKit(<CustomFoodScreen />);
+    expect(screen.queryByText(/were for another amount/)).toBeNull();
+    type('Quantity', '30');
+    expect(screen.getByText(/were for another amount/)).toBeOnTheScreen();
+    expect(screen.queryByDisplayValue('120')).toBeNull();
+    // Going back to the stored amount brings them back untouched.
+    type('Quantity', '100');
+    expect(screen.getByDisplayValue('120')).toBeOnTheScreen();
+    type('Quantity', '30');
+    type('Iron (mg)', '1.2');
+    mockSend.mockResolvedValueOnce({});
+    await save();
+    expect(sent().micronutrients).toEqual({ iron: { amount: 1.2, unit: 'mg' } });
+  });
+
+  it('keeps the food’s values when a draft from before vitamins and minerals is restored', async () => {
+    const mine = food({ ownerId: OWNER, micronutrients: { iron: { amount: 4, unit: 'mg' } } });
+    const operation = '00000000-0000-4000-8000-000000000999';
+    const draft = { operation, name: 'Restored', quantity: '100', unit: 'g', kcal: '10' };
+    mockMember = memberFixture({
+      data: { foods: [mine] },
+      drafts: { [`food:${mine.id}`]: { ...draft, servings: [] } },
+    });
+    mockParams = { id: mine.id };
+    await renderKit(<CustomFoodScreen />);
+    expect(screen.getByDisplayValue('Restored')).toBeOnTheScreen();
+    mockSend.mockResolvedValueOnce({});
+    await save();
+    expect(sent().micronutrients).toEqual({ iron: { amount: 4, unit: 'mg' } });
+  });
+
+  it('refuses a figure no label could hold, naming it', async () => {
+    await renderKit(<CustomFoodScreen />);
+    type('Name', 'Salt');
+    type('Calories', '1');
+    open();
+    type('Sodium (mg)', '100001');
+    await save();
+    expect(mockSend).not.toHaveBeenCalled();
+    expect(screen.getByText(/Sodium is too large/)).toBeOnTheScreen();
+  });
+
   it('removes one the member blanks, and refuses text that is not a number', async () => {
     const mine = food({ ownerId: OWNER, micronutrients: { iron: { amount: 4, unit: 'mg' } } });
     mockMember = memberFixture({ data: { foods: [mine] } });

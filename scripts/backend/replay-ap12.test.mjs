@@ -4,7 +4,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { REPO_ROOT } from './local-stack.mjs';
-import { AP12_API_URL, AP12_PROJECT_ID, AP12_SUITES, ap12Config, create, stop } from './replay-ap12.mjs';
+import {
+  AP12_API_URL,
+  AP12_PROJECT_ID,
+  AP12_SUITES,
+  ap12Config,
+  create,
+  stop,
+} from './replay-ap12.mjs';
 
 const config = readFileSync(join(REPO_ROOT, 'supabase/config.toml'), 'utf8');
 

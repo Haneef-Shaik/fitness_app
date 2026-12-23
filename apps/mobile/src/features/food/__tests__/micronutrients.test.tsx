@@ -61,7 +61,9 @@ describe('the day’s vitamins and minerals on H-01', () => {
 
   it('adds up what the items state, says from how many, and shows nothing for the rest', async () => {
     day(
-      { micronutrients: { iron: { amount: 0.002, unit: 'g' }, sodium: { amount: 100, unit: 'mg' } } },
+      {
+        micronutrients: { iron: { amount: 0.002, unit: 'g' }, sodium: { amount: 100, unit: 'mg' } },
+      },
       { micronutrients: { iron: { amount: 1, unit: 'mg' } } },
     );
     await renderKit(<FoodScreen />);
@@ -80,9 +82,9 @@ describe('the day’s vitamins and minerals on H-01', () => {
 });
 
 describe('a scanned product', () => {
-  const card = (over: Parameters<typeof food>[0]) =>
+  const card = (over: Parameters<typeof food>[0], mine = false) =>
     renderKit(
-      <ProductCard food={food(over)} pack={null} mine={false} page={null} onReview={jest.fn()} />,
+      <ProductCard food={food(over)} pack={null} mine={mine} page={null} onReview={jest.fn()} />,
     );
 
   it('lists what the database lists, per the food’s reference amount', async () => {
@@ -95,6 +97,11 @@ describe('a scanned product', () => {
     await card({});
     expect(screen.getByText(/No vitamins or minerals are listed/)).toBeOnTheScreen();
     expect(shown()).not.toMatch(/\b0 mg/);
+  });
+
+  it('claims nothing about the database for a food saved earlier, which was not looked up again', async () => {
+    await card({}, true);
+    expect(screen.queryByText(/No vitamins or minerals are listed/)).toBeNull();
   });
 });
 

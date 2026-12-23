@@ -1,0 +1,28 @@
+caught an-unlisted-nutrient-reads-zero
+    ✕ drops an upper bound and a figure that cannot be
+    ✕ keeps a stated zero, leaves the unlisted unknown and fills nothing in (1 ms)
+    ✕ takes each listed one in grams, the unit its per-100 figure is in
+    ✕ takes the name, first brand, pack, per-100 values and the pack’s serving (5 ms)
+caught a-bound-is-taken-as-an-amount
+    ✕ drops an upper bound and a figure that cannot be (1 ms)
+caught an-unstated-total-is-zero
+    not ok 4 - totals convert between mass units and count the items that do not state a value
+caught a-trace-prints-as-zero
+    ✕ never rounds a trace to zero (2 ms)
+caught stored-values-follow-a-new-reference
+    ✕ never carries a stored value to another reference amount, and says so (8 ms)
+caught the-source-unit-is-lost-on-save
+    ✕ shows a stored value in the label’s unit and keeps its source unit when it is not retyped (19 ms)
+caught a-saved-food-claims-none-listed
+    ✕ claims nothing about the database for a food saved earlier, which was not looked up again (58 ms)
+caught withdrawal-without-asking
+    ✕ asks the server again after a change whose reply was lost (18 ms)
+    ✕ stays on, and says so, when the withdrawal did not reach the server (18 ms)
+    ✕ withdraws only after the member confirms, saying what happens to work in progress (20 ms)
+caught no-withdrawal-without-the-plan
+    ✕ a permission given earlier can be withdrawn even when the account no longer has food AI (6 ms)
+caught an-impossible-review-date-counts
+    not ok 5 - a record dated in the future, or with no real date, does not count
+caught a-blank-reviewer-counts
+    not ok 4 - a record missing who, their qualification or where the review is kept does not count
+survived: 0

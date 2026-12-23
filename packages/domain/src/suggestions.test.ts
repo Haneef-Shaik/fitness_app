@@ -43,6 +43,8 @@ test('a record dated in the future, or with no real date, does not count', () =>
   assert.equal(allows({ ...review, reviewedOn: '2027-02-02' }, '2027-02-01'), false);
   assert.equal(allows({ ...review, reviewedOn: '2027-02-01' }, '2027-02-01'), true);
   assert.equal(allows({ ...review, reviewedOn: '2027-13-40' }), false);
+  // A date that parses by rolling over into the next month is still no date.
+  assert.equal(allows({ ...review, reviewedOn: '2027-02-30' }, '2027-03-31'), false);
   assert.equal(allows({ ...review, reviewedOn: 'soon' }), false);
 });
 

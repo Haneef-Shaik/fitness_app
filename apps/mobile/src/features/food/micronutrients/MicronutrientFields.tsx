@@ -5,26 +5,37 @@ import { t } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Field } from '@/ui';
 import { MICRONUTRIENT_LABEL, unitLabel } from './format';
-import type { MicronutrientTexts } from './form';
 
 /** The label's vitamins and minerals, optional. Open when the food already has some, so none is edited out of sight. */
 export function MicronutrientFields({
   values,
+  otherAmount,
   onChange,
 }: {
-  values: MicronutrientTexts;
+  values: Readonly<Record<MicronutrientKey, string>>;
+  /** The food holds values stated for another reference amount than the form's. */
+  otherAmount: boolean;
   onChange: (key: MicronutrientKey, value: string) => void;
 }) {
   const { theme } = useTheme();
   const [open, setOpen] = useState(() => MICRONUTRIENT_KEYS.some((key) => values[key] !== ''));
+  // Said even while closed: saving now would leave the stored values out.
+  const warning = otherAmount && (
+    <AppText tone="error" accessibilityRole="alert">
+      {t('microOtherAmount')}
+    </AppText>
+  );
   if (!open)
     return (
-      <AppButton
-        label={t('microAdd')}
-        variant="outline"
-        icon="add"
-        onPress={() => setOpen(true)}
-      />
+      <View style={{ gap: theme.spacing.md }}>
+        {warning}
+        <AppButton
+          label={t('microAdd')}
+          variant="outline"
+          icon="add"
+          onPress={() => setOpen(true)}
+        />
+      </View>
     );
   return (
     <View style={{ gap: theme.spacing.md }}>
@@ -34,6 +45,7 @@ export function MicronutrientFields({
       <AppText variant="caption" tone="muted">
         {t('microAddHint')}
       </AppText>
+      {warning}
       {MICRONUTRIENT_KEYS.map((key) => (
         <Field
           key={key}

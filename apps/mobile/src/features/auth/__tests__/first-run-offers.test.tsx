@@ -265,6 +265,7 @@ describe('A-08 target review with the flag on', () => {
     type(t('authWeightKg'), '72.4');
     expect(screen.getByText(t('authEstimateTag'))).toBeTruthy();
     expect(screen.getByText(t('authTargetsEstimateBody'))).toBeTruthy();
+    expect(mockSend).not.toHaveBeenCalled(); // nothing is saved until the member approves
     press(t('authLooksGood'));
     await settle();
     const operation = mockSend.mock.calls[0]?.[0] as {

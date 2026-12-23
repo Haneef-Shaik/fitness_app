@@ -106,6 +106,37 @@ describe('AiPermissionScreen (K-08)', () => {
     expect(screen.getByText('On')).toBeOnTheScreen();
   });
 
+  it.each(['withdrawn', 'declined'])(
+    'a recorded %s decision reads Off, with its date',
+    async (decision) => {
+      await open(true, false, decision);
+      expect(screen.getByText('Off')).toBeOnTheScreen();
+      expect(screen.getByText(/^Since /)).toBeOnTheScreen();
+    },
+  );
+
+  it('a date that cannot be read hides nothing and never says it was not turned on', async () => {
+    mockStatus.mockResolvedValue(status(true, true));
+    mockConsent.mockRejectedValue(new SettingsFailure('offline'));
+    await renderKit(<AiPermissionScreen />);
+    await flush();
+    expect(screen.getByText('On')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: WITHDRAW })).toBeOnTheScreen();
+    expect(screen.queryByText('You haven’t turned it on.')).toBeNull();
+    expect(screen.queryByText(/^Since /)).toBeNull();
+  });
+
+  it('asks the server again after a change whose reply was lost', async () => {
+    await open(true, true, 'accepted');
+    // The server recorded the withdrawal; only the reply never arrived.
+    mockSetConsent.mockRejectedValueOnce(new FoodAiError('offline'));
+    mockStatus.mockResolvedValue(status(true, false));
+    mockConsent.mockResolvedValue(decided('withdrawn'));
+    await press(WITHDRAW);
+    await press('Turn it off');
+    expect(screen.getByText('Off')).toBeOnTheScreen();
+  });
+
   it('withdraws only after the member confirms, saying what happens to work in progress', async () => {
     await open(true, true, 'accepted');
     expect(screen.getByText('On')).toBeOnTheScreen();

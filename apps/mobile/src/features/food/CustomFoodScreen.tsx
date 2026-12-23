@@ -22,8 +22,9 @@ import { cleanText } from './barcode/clean-text';
 import { labelSource, withoutBarcode } from './barcode/saved-food';
 import { MicronutrientFields } from './micronutrients/MicronutrientFields';
 import {
-  micronutrientsFromTexts,
-  micronutrientTexts,
+  micronutrientFields,
+  micronutrientsFromForm,
+  referenceChanged,
   type MicronutrientTexts,
 } from './micronutrients/form';
 import { EnergyWarning, NutrientFields, type NutrientValues } from './NutrientFields';
@@ -66,13 +67,13 @@ function parseDraft(raw: unknown, start: FormState): FormState {
     fat: text(r.fat, start.fat),
     fibre: text(r.fibre, start.fibre),
     servings,
-    // A draft saved before AP-12 has no `micros`: each field falls back to the food's own.
+    // A draft saved before AP-12 has no `micros`: nothing was typed, so every field stands as the food stored it.
     micros: Object.fromEntries(
-      MICRONUTRIENT_KEYS.map((key) => [
-        key,
-        text((r.micros as Record<string, unknown> | undefined)?.[key], start.micros[key]),
-      ]),
-    ) as MicronutrientTexts,
+      MICRONUTRIENT_KEYS.flatMap((key) => {
+        const value = (r.micros as Record<string, unknown> | undefined)?.[key];
+        return typeof value === 'string' ? [[key, value]] : [];
+      }),
+    ),
   };
 }
 
@@ -89,7 +90,7 @@ const startFrom = (food: Food | null, operation: string): FormState => ({
   fat: String(food?.nutrients.fat ?? ''),
   fibre: String(food?.nutrients.fibre ?? ''),
   servings: (food?.servings ?? []).map((s) => ({ name: s.name, quantity: String(s.quantity) })),
-  micros: micronutrientTexts(food?.micronutrients),
+  micros: {},
 });
 
 /**
@@ -193,6 +194,9 @@ function Form({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const form = draft.value;
+  // What the form starts from, and whether its reference amount still is that food's.
+  const stored = existing ?? source;
+  const otherAmount = referenceChanged(stored, form.quantity, form.unit);
   const set = (patch: Partial<FormState>) =>
     draft.setValue((d) => ({ ...d, ...patch, operation: Crypto.randomUUID() }));
   const unit = tf('foodPerHeading', {
@@ -206,7 +210,7 @@ function Form({
     try {
       const food = foodDraftFrom(id, {
         ...form,
-        micronutrients: micronutrientsFromTexts(form.micros, (existing ?? source)?.micronutrients),
+        micronutrients: micronutrientsFromForm(form.micros, stored?.micronutrients, otherAmount),
       } as FoodForm);
       await submitFoodOperation(
         store,
@@ -260,7 +264,8 @@ function Form({
       <NutrientFields values={form} onChange={(key, value) => set({ [key]: value })} />
       <EnergyWarning values={form} message={t('foodEnergyMismatch')} />
       <MicronutrientFields
-        values={form.micros}
+        values={micronutrientFields(form.micros, stored?.micronutrients, otherAmount)}
+        otherAmount={otherAmount && Object.keys(stored?.micronutrients ?? {}).length > 0}
         onChange={(key, value) => set({ micros: { ...form.micros, [key]: value } })}
       />
       <AppText variant="titleMedium">{t('foodServingsHeading')}</AppText>

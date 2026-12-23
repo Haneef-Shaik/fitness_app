@@ -94,13 +94,14 @@ const OFF_MICRO_KEYS: Record<MicronutrientKey, string> = {
   folate: 'vitamin-b9',
 };
 
-/** A "less than" figure is a bound, not an amount, so it stays unknown. */
+/** A figure marked as a bound ("<", "≤", ">") is not an amount, so it stays unknown; "~" is the label's approximation. */
 const micronutrientsOf = (nutriments: Record<string, unknown>): Micronutrients =>
   Object.fromEntries(
     MICRONUTRIENT_KEYS.flatMap((name) => {
       const key = OFF_MICRO_KEYS[name];
       const value = amount(nutriments[`${key}_100g`]);
-      if (value === null || value > 100 || nutriments[`${key}_modifier`] === '<') return [];
+      const modifier = nutriments[`${key}_modifier`] ?? '~';
+      if (value === null || value > 100 || modifier !== '~') return [];
       return [[name, { amount: value, unit: 'g' as const }]];
     }),
   );

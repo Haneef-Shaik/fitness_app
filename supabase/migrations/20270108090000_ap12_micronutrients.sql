@@ -63,6 +63,13 @@ $$;
 
 create function private.meal_item_micronutrients() returns trigger language plpgsql security definer set search_path = '' as $$
 begin
+  -- A write that leaves the amount and versions alone (delete, restore, a rename) keeps the snapshot: a food an older recipe
+  -- revision named may be gone by now.
+  if tg_op = 'UPDATE' and (new.quantity, new.unit, new.food_version, new.recipe_version)
+       is not distinct from (old.quantity, old.unit, old.food_version, old.recipe_version) then
+    new.micronutrients := old.micronutrients;
+    return new;
+  end if;
   new.micronutrients := case
     when new.food_id is not null then private.food_item_micronutrients(new.food_id, new.food_version, new.quantity, new.unit)
     when new.recipe_id is not null then private.recipe_item_micronutrients(new.recipe_id, new.recipe_version, new.quantity, new.unit)

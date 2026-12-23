@@ -15,9 +15,12 @@ import { Eyebrow, RemoteView, useRemote } from './parts';
 
 interface AiPermission {
   readonly status: AiFoodStatus;
-  /** The latest recorded decision, for its date; null when the member never decided. */
-  readonly decision: ConsentEvent | null;
+  /** The latest recorded decision, for its date; null when the member never decided, undefined when unreadable. */
+  readonly decision: ConsentEvent | null | undefined;
 }
+
+// The date is a detail: failing to read it must neither hide the permission nor undo what the server recorded.
+const decisionDate = () => latestConsent('ai_processing').catch(() => undefined);
 
 /**
  * K-08, matched to the shipped food AI (PRD 5.2, 10.2): what it does, what is sent, and the permission, which is off
@@ -29,13 +32,9 @@ export function AiPermissionScreen() {
   const [client] = useState(nativeFoodAi);
   const remote = useRemote(async (): Promise<AiPermission> => {
     try {
-      const [status, decision] = await Promise.all([
-        client.status(),
-        latestConsent('ai_processing'),
-      ]);
+      const [status, decision] = await Promise.all([client.status(), decisionDate()]);
       return { status, decision };
     } catch (error) {
-      if (error instanceof SettingsFailure) throw error;
       const offline = asFoodAiError(error).code === 'offline';
       throw new SettingsFailure(offline ? 'offline' : 'unknown', error);
     }
@@ -50,11 +49,11 @@ export function AiPermissionScreen() {
     setFailed(null);
     try {
       const status = await client.consent(decision);
-      // The date is a detail: a failed read of it must not undo what the server already recorded.
-      const recorded = await latestConsent('ai_processing').catch(() => null);
-      remote.replace({ status, decision: recorded });
+      remote.replace({ status, decision: await decisionDate() });
     } catch (error) {
       setFailed(asFoodAiError(error).code);
+      // The reply may have been lost after the server recorded the change: ask what it holds now.
+      remote.reload();
     } finally {
       setBusy(false);
     }
@@ -106,28 +105,26 @@ function StatusCard({
   timeZone,
 }: {
   on: boolean;
-  decision: ConsentEvent | null;
+  decision: ConsentEvent | null | undefined;
   timeZone: string;
 }) {
   const { theme } = useTheme();
   return (
     <Card tone={on ? 'accent' : 'high'}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-        <ShapeBadge
-          icon={on ? 'check' : 'lock'}
-          shape="cookie12"
-          tone={on ? 'tonal' : 'neutral'}
-        />
+        <ShapeBadge icon={on ? 'check' : 'lock'} shape="cookie12" tone={on ? 'tonal' : 'neutral'} />
         <View style={{ flex: 1 }}>
           <AppText variant="label" tone="muted">
             {t('setAiStatus')}
           </AppText>
           <AppText variant="headline">{on ? t('setOn') : t('setOff')}</AppText>
-          <AppText tone="muted">
-            {decision
-              ? tf('setAiSince', { date: formatDateTime(decision.recordedAt, timeZone) })
-              : t('setAiNever')}
-          </AppText>
+          {decision !== undefined && (
+            <AppText tone="muted">
+              {decision
+                ? tf('setAiSince', { date: formatDateTime(decision.recordedAt, timeZone) })
+                : t('setAiNever')}
+            </AppText>
+          )}
         </View>
       </View>
     </Card>

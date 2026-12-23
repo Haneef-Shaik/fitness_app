@@ -69,7 +69,11 @@ export function create(dir) {
 
 function supabase(args, dir, run) {
   const config = readFileSync(join(resolve(dir), 'supabase', 'config.toml'), 'utf8');
-  if (projectId(config) !== AP12_PROJECT_ID || SHARED_PORT.test(config) || FOREIGN_PORT.test(config))
+  if (
+    projectId(config) !== AP12_PROJECT_ID ||
+    SHARED_PORT.test(config) ||
+    FOREIGN_PORT.test(config)
+  )
     throw new Error('Not the AP-12 replay project; refusing');
   const out = run('pnpm', ['exec', 'supabase', ...args, '--workdir', resolve(dir)], {
     cwd: REPO_ROOT,

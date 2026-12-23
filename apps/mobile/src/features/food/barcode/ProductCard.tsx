@@ -60,7 +60,8 @@ export function ProductCard({
           </View>
         ))}
       </View>
-      <FoodMicronutrients micronutrients={food.micronutrients} sayNone />
+      {/* A food saved earlier was not looked up now, so nothing can be said about what the database lists. */}
+      <FoodMicronutrients micronutrients={food.micronutrients} sayNone={!mine} />
       <AppText variant="caption" tone="muted">
         {mine ? t('barcodeFromMine') : t('barcodeCheckPack')}
       </AppText>

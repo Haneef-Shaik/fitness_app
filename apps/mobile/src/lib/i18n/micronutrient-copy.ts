@@ -25,6 +25,9 @@ export const micronutrientEn = {
   microFromSome: 'known from {known} of {total} items',
   microAdd: 'Add vitamins and minerals',
   microAddHint: 'From the label, for the amount above. Leave blank what it doesn’t list.',
+  microOtherAmount:
+    'The saved vitamins and minerals were for another amount. Type the ones for this amount; blank stays unknown.',
+  microTooLarge: '{name} is too large to be a label value.',
 };
 
 export const micronutrientHi: typeof micronutrientEn = {
@@ -50,4 +53,7 @@ export const micronutrientHi: typeof micronutrientEn = {
   microFromSome: '{total} में से {known} चीज़ों से ज्ञात',
   microAdd: 'विटामिन और खनिज जोड़ें',
   microAddHint: 'लेबल से, ऊपर दी गई मात्रा के लिए। जो लेबल में नहीं है उसे खाली छोड़ें।',
+  microOtherAmount:
+    'सहेजे गए विटामिन और खनिज किसी और मात्रा के लिए थे। इस मात्रा वाले लिखें; खाली का मतलब अज्ञात है।',
+  microTooLarge: '{name} की संख्या लेबल के मान के लिए बहुत बड़ी है।',
 };

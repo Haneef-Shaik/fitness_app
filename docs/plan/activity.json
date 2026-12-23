@@ -3185,5 +3185,17 @@
     "by": "session:integrator",
     "at": "2026-12-23T03:31:50.295Z",
     "id": "a-1797996710295-n8u6y7"
+  },
+  {
+    "kind": "update",
+    "goal": "G21.app",
+    "from": "not started",
+    "to": "claimed",
+    "who": "implementer",
+    "ref": "plan/g21-app",
+    "note": "claimed 23 Dec, attempt 1",
+    "by": "session:implementer",
+    "at": "2026-12-23T03:41:15.838Z",
+    "id": "a-1797997275838-l22bmn"
   }
 ]

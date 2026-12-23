@@ -600,6 +600,14 @@
       "note": "attempt 1 handed back, 2/2 boxes, ready for verification",
       "by": "session:implementer",
       "at": "2026-12-23T03:21:39.002Z"
+    },
+    "G21.app": {
+      "status": "claimed",
+      "who": "implementer",
+      "ref": "plan/g21-app",
+      "note": "claimed 23 Dec, attempt 1",
+      "by": "session:implementer",
+      "at": "2026-12-23T03:41:15.838Z"
     }
   }
 }

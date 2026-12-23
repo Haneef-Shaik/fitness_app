@@ -31,11 +31,28 @@
 | Tap the workout panel | opens Train | `taps.webp`, `taps-frames.png` |
 | Tap the protein panel | opens Food | same |
 | Tap the date line | opens Today | same |
-| Tap with the app process dead (first build, `3af80ec6`) | Android started the process for the click and opened Train | logcat: `Start proc ... for broadcast {...FitLogToday}`, then `START u0 {dat=fitlog://train/...}` |
+| Cold taps: app process killed before each, widget just added from the launcher's picker, signed out (6 taps) | tap 1 opened nothing and the widget redrew wider; taps 2 to 6 each opened the app | see "The first tap after adding is lost" |
 | Member's midnight passes, app process dead | still "Wed 23 Dec", "As of 11:46 pm" for about 8 minutes | `midnight.png` |
 | Android's half-hourly update | "A new day", "Last updated Wed 23 Dec, 11:46 pm", no figure; Android started the process for it | `midnight.png` |
 | Open the app on the new day, then Home | "Thu 24 Dec", workout still in progress, protein a dash and "Nothing logged", as of 12:11 am | `signout.webp`, `signout-frames.png` |
 | Sign out | "Open FitLog to set up", no figure | same |
+
+## The first tap after adding is lost
+
+Seen twice: on the first build (`3af80ec6`, widget added from the app, signed in), where a cold tap on the protein panel
+opened nothing, and reproduced on the `c3ba4dce` build (widget added from the launcher's picker, signed out):
+
+```
+tap 1: pid_before=[] process_started_for_click=1 deep_link_started=0
+tap 2: pid_before=[] process_started_for_click=1 deep_link_started=1
+tap 3 to 6: the same as tap 2
+```
+
+The cause is in `react-native-android-widget` 0.26.1. This launcher reports a smaller size than the slot it gives, so
+the widget is first drawn narrow. On a tap, `RNWidgetProvider.onReceive` asks `RNWidgetSizing.correct` to infer the
+true size from the click's bounds; when it differs from the size drawn, the library redraws and deliberately drops
+that tap, because the picture and the touch areas may not line up. The size is then remembered, so later taps work. It
+can happen again when the size profile changes (the library keys it on the phone's configuration).
 
 ## How long the day before can stay
 
@@ -57,5 +74,7 @@ phone may take up to an hour (`5a47c20a`, a wording change made after these reco
 - **Lock-screen widget:** Android 14 does not offer lock-screen widgets on this phone. The privacy choice and the
   lock widget's drawing are proven by tests only, which is what the box asks for.
 - **iOS:** OW-17.
+- **The smallest size:** figures with their date and "As of" were seen at about 146 dp and 185 dp high. The declared
+  minimum, 110 dp, is checked only against the drawn tree, which cannot show clipping.
 - **Account deletion and switching account clearing the widget:** tests only; sign-out was run.
 - **Dark theme and Hindi on the launcher:** tests only.

@@ -16,7 +16,12 @@ All tests are under `apps/mobile/src/features/widgets/__tests__/`.
 **Read box 1 with this limit.** With the app closed, the day before stays on screen until Android's next half-hourly
 alarm. In the run that was about 8 minutes; the alarm's window allows up to about 52. It is dated "Wed 23 Dec, As of
 11:46 pm" throughout, which is why I count it as not shown "as live". An exact midnight redraw needs an alarm the
-widget library does not offer.
+widget library does not offer. The date and "As of" were seen on the phone at about 146 dp and 185 dp high; at the
+declared 110 dp minimum only a test of the drawn tree covers them.
+
+**Read box 2 with this.** On this phone the first tap on a newly added widget opens nothing: the library redraws it at
+its true size and drops that tap. Taps 2 to 6, each with the app's process killed, all opened the app. See the open
+finding below and [device.md](../../../evidence/AP-8/device.md).
 
 ## Acceptance evidence
 
@@ -50,6 +55,10 @@ widget library does not offer.
 
 `code-reviewer` (twice), `security-reviewer` and `tdd-guide` ran on Sonnet. Every critical and high finding is fixed.
 
+- medium · `react-native-android-widget` `RNWidgetProvider.onReceive` · the first tap after the widget is added is
+  dropped on a launcher that reports the wrong size (seen on the OnePlus), and can be again after a configuration
+  change. It is the library's deliberate guard against mismatched touch areas. Left: changing it means patching the
+  library's Java, and it costs one tap. Worth an upstream report.
 - low · `android/HomeWidget.tsx` `ringSize` · assumes the normal font size; at about 1.3x system text and a short
   widget the lines under the ring can clip.
 - low · `WidgetUpkeep.tsx` · an identical update arriving while a failing write is pending is skipped until the next
@@ -106,7 +115,9 @@ Inside S3: `app/_layout.tsx`, `shell/routes.ts`, `features/auth/AuthFlow.tsx`, t
 1. Widgets come from two MIT libraries: `react-native-android-widget` 0.26.1 (Android) and `expo-widgets` 57 (iOS).
    No openGym code.
 2. Android has two widgets: the home one is declared `not_keyguard`; a separate "lock screen" one follows the member's
-   choice, per account, hidden by default. On iOS the accessory size follows the choice and the home sizes are marked
+   choice, per account, hidden by default. `not_keyguard` is a declaration, not a guarantee: the security review
+   believes it arrived with API 36 and did not confirm which versions or makers honour it, and no lock-screen widget
+   host was available to try. On iOS the accessory size follows the choice and the home sizes are marked
    for redaction while it is off.
 3. The widget is drawn from a one-day summary in the keystore-backed store, not from the encrypted member store, which
    cannot be opened with the app closed.
@@ -122,5 +133,6 @@ Inside S3: `app/_layout.tsx`, `shell/routes.ts`, `features/auth/AuthFlow.tsx`, t
   one more weighted child. Give panels explicit widths.
 - `expo prebuild` rewrites `apps/mobile/package.json`; restore it.
 - Under coverage, a serialized `'widget'` function carries `cov_*` counters; the iOS layout test stubs them.
+- `am kill` does nothing while the process is not yet cached; check `pidof` before calling a tap "cold".
 - Jest resolves `platform.ts` imports to `platform.ios.ts`; test the Android file by name.
 - With a hoisted linker, config plugin font paths are `../../node_modules/...`.

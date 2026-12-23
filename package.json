@@ -50,6 +50,7 @@
     "journeys:test": "node --test scripts/journeys/*.test.mjs"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "1.24.0",
     "prettier": "3.6.2",
     "supabase": "2.121.0"
   }

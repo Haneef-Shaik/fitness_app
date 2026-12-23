@@ -77,6 +77,9 @@ const KEEPS: Record<string, string> = {
   'features/gym/challenges/share-card.ts': 'the share picture in the cache folder',
   'features/gym/import/native-picker.ts': 'reads the picked file',
   'features/gym/roster/roster-store.ts': 'the allow-listed roster',
+  // G15.app.
+  'features/pro/use-pro.ts':
+    'only that a store purchase still needs confirming (one word), never a token, a status or an entitlement',
   'features/progress/BodyEntryScreen.tsx': 'typed body entry',
   'features/progress/NewGoalScreen.tsx': 'typed goal',
   'features/progress/native-photo-picker.ts': 'the picked photo, deleted after use',

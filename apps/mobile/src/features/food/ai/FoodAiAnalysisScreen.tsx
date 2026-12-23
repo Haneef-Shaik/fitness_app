@@ -5,6 +5,7 @@ import { isOpenAnalysis, type AiAnalysis } from '@fitlog/domain';
 import { asFoodAiError } from '@/data/food-ai';
 import { t } from '@/lib/i18n';
 import { AppButton, AppText, Card, Header, Screen, StatePanel } from '@/ui';
+import { AiGate } from './AiGate';
 import { errorCopy, failureReason } from './copy';
 import { ReviewPanel } from './ReviewPanel';
 import { useAnalysis } from './use-food-ai';
@@ -29,6 +30,8 @@ export function FoodAiAnalysisScreen() {
   const { client, analysis, error, setAnalysis, reload } = useAnalysis(id);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
+  // Bumped when the server says the plan or permission changed, so the gate reads them again.
+  const [gate, setGate] = useState(0);
   const [retryIds] = useState(() => ({ id: Crypto.randomUUID(), operation: Crypto.randomUUID() }));
 
   const diary = () => router.replace('/food');
@@ -44,7 +47,9 @@ export function FoodAiAnalysisScreen() {
     try {
       await action();
     } catch (e) {
-      setActionError(t(errorCopy[asFoodAiError(e).code]));
+      const { code } = asFoodAiError(e);
+      if (code === 'consent_required' || code === 'pro_required') setGate((n) => n + 1);
+      setActionError(t(errorCopy[code]));
     } finally {
       setBusy(false);
     }
@@ -115,8 +120,11 @@ export function FoodAiAnalysisScreen() {
           announce
         />
         <SentText analysis={analysis} />
-        <AppButton label={t('foodAiRetry')} loading={busy} onPress={() => void retry()} />
-        <AppButton label={t('foodAiManual')} variant="secondary" onPress={manual} />
+        {/* Trying again is a new AI call, so it asks for the plan and the permission like the first one. */}
+        <AiGate key={gate} onManual={manual}>
+          <AppButton label={t('foodAiRetry')} loading={busy} onPress={() => void retry()} />
+          <AppButton label={t('foodAiManual')} variant="secondary" onPress={manual} />
+        </AiGate>
       </>
     );
   }

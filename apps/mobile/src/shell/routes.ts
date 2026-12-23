@@ -78,6 +78,8 @@ export const ROUTES: readonly RouteRule[] = [
   personal('/food-ai-photo'),
   personal('/food-ai-analysis'),
   personal('/food-ai-history'),
+  // G15.app: FitLog Pro, the paywall and its states (P-01 to P-03).
+  personal('/pro'),
   personal('/progress'),
   { pattern: '/gym', scope: 'personal', pilot: true },
   personal('/settings'),

@@ -32,7 +32,8 @@ export function useAiStatus() {
       setError(asFoodAiError(e).code);
     }
   }, [client]);
-  return { status, error, allow, reload: () => setRound((n) => n + 1) };
+  const reload = useCallback(() => setRound((n) => n + 1), []);
+  return { status, error, allow, reload };
 }
 
 /** One analysis, read again while it is queued or processing. */

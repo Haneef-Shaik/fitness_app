@@ -5,6 +5,7 @@ import type { AiFoodStatus, ConsentEvent } from '@fitlog/domain';
 import { asFoodAiError, nativeFoodAi, type FoodAiErrorCode } from '@/data/food-ai';
 import { useMember } from '@/data/MemberProvider';
 import { errorCopy } from '@/features/food/ai/copy';
+import { useRefocus } from '@/features/pro/use-refocus';
 import { formatDateTime, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, Dialog, Header, Screen } from '@/ui';
@@ -39,6 +40,8 @@ export function AiPermissionScreen() {
       throw new SettingsFailure(offline ? 'offline' : 'unknown', error);
     }
   });
+  // The plan may have changed on the paywall since this screen was last shown.
+  useRefocus(remote.reload);
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
   const [failed, setFailed] = useState<FoodAiErrorCode | null>(null);
@@ -172,6 +175,7 @@ function Actions({
         <Card tone="high">
           <AppText variant="titleMedium">{t('foodAiProTitle')}</AppText>
           <AppText tone="muted">{t('foodAiProBody')}</AppText>
+          <AppButton label={t('proSee')} onPress={() => router.push('/pro')} />
         </Card>
       )}
       {status.consented ? (

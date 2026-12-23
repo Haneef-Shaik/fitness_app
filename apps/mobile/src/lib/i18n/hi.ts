@@ -4,6 +4,7 @@ import { formatCopyHi } from './format-copy';
 import { foodHi } from './food-copy';
 import { micronutrientHi } from './micronutrient-copy';
 import { foodAiHi } from './food-ai-copy';
+import { proHi } from './pro-copy';
 import { loggerHi } from './logger-copy';
 import { progressionHi } from './progression-copy';
 import { trainingHi } from './training-copy';
@@ -40,6 +41,7 @@ export const hi = {
   ...gymChallengeHi,
   ...foodHi,
   ...foodAiHi,
+  ...proHi,
   ...micronutrientHi,
   ...loggerHi,
   ...progressionHi,

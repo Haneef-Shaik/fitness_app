@@ -27,6 +27,7 @@ jest.mock('expo-constants', () => ({ expoConfig: { version: '0.1.0' } }));
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: jest.fn(), push: mockPush, canGoBack: () => true }),
+  useFocusEffect: jest.fn(),
 }));
 const mockConsent = jest.fn();
 const mockNotices = jest.fn();

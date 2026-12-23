@@ -121,6 +121,12 @@ export function SettingsScreen() {
       route: '/notification-settings',
     },
     {
+      title: t('proTitle'),
+      supporting: t('proSettingsSub'),
+      icon: 'star',
+      route: '/pro',
+    },
+    {
       title: t('setRowAi'),
       supporting: t('setRowAiSub'),
       icon: 'psychology',

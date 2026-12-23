@@ -3,6 +3,7 @@ import { formatCopyEn } from './format-copy';
 import { foodEn } from './food-copy';
 import { micronutrientEn } from './micronutrient-copy';
 import { foodAiEn } from './food-ai-copy';
+import { proEn } from './pro-copy';
 import { loggerEn } from './logger-copy';
 import { progressionEn } from './progression-copy';
 import { trainingEn } from './training-copy';
@@ -38,6 +39,7 @@ export const en = {
   ...gymChallengeEn,
   ...foodEn,
   ...foodAiEn,
+  ...proEn,
   ...micronutrientEn,
   ...loggerEn,
   ...progressionEn,

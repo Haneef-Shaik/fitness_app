@@ -18,6 +18,8 @@ const SHIPPED = [
   'packages/domain/src',
 ];
 const CONTACT_MODULE = 'apps/mobile/src/features/gym/calls/contact.ts';
+/** G15.app: Manage subscription. It opens only an https page of the two app stores (features/pro/__tests__/store-link). */
+const STORE_LINK_MODULE = 'apps/mobile/src/features/pro/store-link.ts';
 
 /** Anything that could place a call by itself or through a voice or telephony vendor. */
 const PLACES_A_CALL =
@@ -61,8 +63,8 @@ describe('no automated call exists anywhere', () => {
     expect(files(path).length).toBeGreaterThan(0);
   });
 
-  it('only the contact module hands a link to another app', () => {
-    expect(matching(OPENS_A_LINK)).toEqual([CONTACT_MODULE]);
+  it('only the contact module and the store page hand a link to another app', () => {
+    expect(matching(OPENS_A_LINK)).toEqual([CONTACT_MODULE, STORE_LINK_MODULE]);
   });
 
   it('scans the shipped sources, not an empty list', () => {

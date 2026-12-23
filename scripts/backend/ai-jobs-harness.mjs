@@ -83,9 +83,10 @@ function holdReads(container, token, analysisId) {
   let errors = '';
   child.stderr.on('data', (chunk) => (errors += chunk));
   const closed = new Promise((resolve) => child.on('close', resolve));
+  // Fails if the session ended on its own: a check that relied on the open transaction then proved nothing.
   const release = async () => {
     child.stdin.end('rollback;\n');
-    await closed;
+    assert.equal(await closed, 0, `the held read ended badly: ${errors.slice(0, 500)}`);
   };
   return new Promise((resolve, reject) => {
     const fail = (why) => {
@@ -101,7 +102,9 @@ function holdReads(container, token, analysisId) {
       clearTimeout(timer);
       resolve({ status: /read:(\w+)/.exec(out)?.[1], release });
     });
+    // The timeout ends the session inside the container even if this process is gone.
     child.stdin.write(`begin;
+set local idle_in_transaction_session_timeout = '60s';
 set local role authenticated;
 select 'claims' from set_config('request.jwt.claims', '${claims}', true);
 select 'read:' || (public.ai_analysis_v1('${analysisId}') ->> 'status');

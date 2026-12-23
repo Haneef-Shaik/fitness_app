@@ -1,0 +1,16 @@
+AI-3 replay suites repeated after the fix, 23 December 2026, own replay only.
+replay-suite run 1 exit 0 :: verify-ai-jobs-replay passed, 7 checks on :64101
+replay-suite run 2 exit 0 :: verify-ai-jobs-replay passed, 7 checks on :64101
+replay-suite run 3 exit 0 :: verify-ai-jobs-replay passed, 7 checks on :64101
+replay-suite run 4 exit 0 :: verify-ai-jobs-replay passed, 7 checks on :64101
+replay-suite run 5 exit 0 :: verify-ai-jobs-replay passed, 7 checks on :64101
+replay-suite run 6 exit 0 :: verify-ai-jobs-replay passed, 7 checks on :64101
+replay-suite run 7 exit 0 :: verify-ai-jobs-replay passed, 7 checks on :64101
+replay-suite run 8 exit 0 :: verify-ai-jobs-replay passed, 7 checks on :64101
+job-suite run 1 exit 0 :: verify-ai-jobs passed, 20 checks on :64101
+job-suite run 2 exit 0 :: verify-ai-jobs passed, 20 checks on :64101
+job-suite run 3 exit 0 :: verify-ai-jobs passed, 20 checks on :64101
+job-suite run 4 exit 0 :: verify-ai-jobs passed, 20 checks on :64101
+fresh verify 1 exit 0 :: AI-3 replay: all 4 suites, the SQL lint and the contract check passed on a fresh fitlog_ai3_replay (:64101); the replay was stopped
+fresh verify 2 exit 0 :: AI-3 replay: all 4 suites, the SQL lint and the contract check passed on a fresh fitlog_ai3_replay (:64101); the replay was stopped
+fresh verify 3 exit 0 :: AI-3 replay: all 4 suites, the SQL lint and the contract check passed on a fresh fitlog_ai3_replay (:64101); the replay was stopped

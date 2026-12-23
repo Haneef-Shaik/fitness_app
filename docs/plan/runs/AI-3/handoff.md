@@ -1,8 +1,33 @@
-# Handoff — AI-3 · Food AI: text and photo to confirmed meals        attempt 1 · plan/ai-3 · code at db716fe4 (later commits are this handoff and evidence)
+# Handoff — AI-3 · Food AI: text and photo to confirmed meals        attempt 2 · plan/ai-3 · code at 60e886de (later commits are this handoff and evidence)
 
-Base: `main` at `69b0bc0b`. `main` has moved since (AP-3, AP-4, AP-11, G19.cold). Not rebased. A trial merge
-(`git merge-tree`, against `ddc76c0c`) conflicts in `package.json`, `packages/domain/contracts/manifest.json` and
-`packages/domain/src/contract.ts`; see "Requests for other lanes' files".
+Base: `main` at `b56954fd`. The coordinator rebased the branch there (`a71a21e9` regenerates 0.25.0 over 0.23.0). Commit
+ids below from attempt 1 (`627fadda`, `cd028804`, `db716fe4`) are the ids before that rebase.
+
+## Attempt 2: a status poll could make a wake skip its job
+
+Integration failed on `verify-ai-jobs-replay.mjs` "accepting a request wakes the deployed worker": the wake answered
+`{"claimed":0}` while the photo job was queued, and only the 30 s tick ran it.
+
+**Cause, proven.** `ai_get` read through `ai_owned`, which is `select ... for update`; `ai_claim` uses
+`for update of a,j skip locked`. A poll in flight therefore hid the row from the claim. The new check holds a member's
+reads in an open transaction and runs the worker: on the old code it fails with "the wake claimed 0 and left the job
+queued", on a fresh replay every time. The kong log of the captured failure shows the poll overlapping the claim
+(`docs/evidence/AI-3/poll-claim-race.txt`).
+
+**Fix** (`60e886de`, migration edited in place; it is not on `main`): `ai_get` reads in one statement with no row lock.
+Callers of `ai_owned` checked: `ai_retry`, `ai_cancel`, `ai_dismiss`, `ai_delete` and `ai_confirm` change the row and keep
+the lock; `ai_get` was the only pure read. `ai_list` and `ai_food_status_v1` never locked a queued row. Left as is: a
+`ai_retry`, `ai_dismiss` or `ai_confirm` sent for an open analysis locks it for the length of the refused call, so a wake
+in that instant would miss it until the tick. The app sends these for finished analyses only.
+
+**Check.** `verify-ai-jobs.mjs` "a status read still open does not stop a wake from claiming the job". Mutation
+`a-status-read-locks-the-row` puts the lock back and fails it, and
+`anyone-polls-an-analysis` drops the new read's owner filter (the older break only reached `ai_owned`). Then, on own replays: 8 runs of the replay suite, 4 of the
+job suite and 3 fresh `replay-ai3.mjs verify`, all passing (`docs/evidence/AI-3/race-repeats.txt`). No timeout was raised.
+The phone run was not repeated: the change is in the database function only and its answer is the same.
+
+A `code-reviewer` pass over the fix found nothing above low. Its points on the test (open inside the `try`, assert the
+held session ended cleanly, time out an abandoned session) are fixed; the refused-command lock above is left.
 
 **Outcome claimed.** A listed test account can describe or photograph a meal, review and correct what comes back and
 confirm the rows it chooses; nothing counts before that, and every failure keeps the input and a manual way. Built and
@@ -13,7 +38,7 @@ proven against the fake provider only: no key, no spending, nothing registered, 
 | Box | Met | Evidence |
 |-----|-----|----------|
 | AC04, AI part: proposals never change totals, corrected confirmed values count exactly once, and raw output stays unchanged (tests) | yes | `verify-ai-jobs.mjs` "AC04: a described meal becomes a proposal that changes no total, then counts once with the corrections" and "a proposal that names a food of the member is computed from that food"; `verify-ai-jobs-replay.mjs` "stored proposals and raw output refuse updates and truncation"; `packages/domain/src/foodAi.test.ts`; mutations below. |
-| AC28: malformed output, timeouts and a hit cap keep the input and the manual path, and double confirmation gives one result (tests) | yes | `verify-ai-jobs.mjs` "AC28: a malformed, truncated, refused or non-food answer ends failed with the input kept", "a timeout or a 429 is retried after 5, 30 and 120 seconds", "AC28: a hit cap, or a cap of zero, refuses the request with nothing written", "AC28: confirmations sent at once create each item exactly once", "AC28: a retry under a hit cap is refused and keeps the failed analysis"; `food-ai-screens.test.tsx` (kept words, kept picture, same ids on a resend, lost confirmation, manual way). |
+| AC28: malformed output, timeouts and a hit cap keep the input and the manual path, and double confirmation gives one result (tests) | yes | `verify-ai-jobs.mjs` "AC28: a malformed, truncated, refused or non-food answer ends failed with the input kept", "a timeout or a 429 is retried after 5, 30 and 120 seconds", "AC28: a hit cap, or a cap of zero, refuses the request with nothing written", "AC28: confirmations sent at once create each item exactly once", "AC28: a retry under a hit cap is refused and keeps the failed analysis", "a status read still open does not stop a wake from claiming the job"; `food-ai-screens.test.tsx` (kept words, kept picture, same ids on a resend, lost confirmation, manual way). |
 | Uploads are private, size-checked and consent-gated, and accepted status under 1 s server time is asserted (NF-09, `docs/evidence/AI-3/`); ready and terminal timings on staging are OW-20 | yes | `verify-ai-jobs.mjs` "a photo is private, size-checked and analysed from its stored bytes", "food AI needs a listed account and AI permission", "another member and a signed-out caller reach nothing", "NF-09: 40 requests are each accepted in under 1000 ms"; `docs/evidence/AI-3/nf09.json` (p50 14.7, p95 22.4, max 24.6 ms, loopback on the development Mac). |
 | The AI screens pass through the UI on an Android release build against a local replay with the fake provider; the real-provider run is OW-20 | yes | `docs/evidence/AI-3/README.md`: OnePlus CPH2381, Android 14, release APK from `627fadda` (sha256 `2d147b82…`), four Maestro flows, captures and server checks; the locked and describe flows were run again end to end on a fresh replay. Commits after `627fadda` change no app behaviour (a lint-comment reason, formatting, three zod rules given names, tests). |
 
@@ -29,13 +54,13 @@ proven against the fake provider only: no key, no spending, nothing registered, 
 
 | Gate | Command | Result |
 |------|---------|--------|
-| check | `pnpm check` | exit 0: mobile 352 suites, 6308 tests, coverage 90.82 / 87.02 / 85.69 / 92.28 (floors 89 / 85 / 83 / 90); domain 358 tests pass; ratchet, format, types, lint and `plan:build --check` pass |
-| scripts | `node --test scripts/ci/*.test.mjs scripts/backend/*.test.mjs scripts/staging/*.test.mjs` | 546 pass, 0 fail, 0 skipped, at the final code |
-| sources | `check-sql-sources.mjs`, `check-auth-config.mjs` | pass |
-| AI-3 replay | `node scripts/backend/replay-ai3.mjs verify` (its suites, lint and contract check) | at the final code: 19 + 7 + 11 + 3 checks, lint clean, `private.contracts` matches 0.25.0 (sha256 `de061f46…`) |
-| database suites | every `verify-*.mjs` on disposable replays, not `backend:test` (that targets the shared stack, which lacks this migration and was not changed) | `docs/evidence/AI-3/regression-replay.txt`: all pass but the two catalogue suites (see "Left undone"); identity providers passes through `replay-project.mjs verify` |
-| AI-1 replay | `node scripts/backend/replay-ai1.mjs verify` | 3 suites, lint and contract check pass |
-| export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | exit 0 |
+| check | `pnpm check` | attempt 2: exit 0; mobile 367 suites, 6589 tests, coverage 91.09 / 87.44 / 86.11 / 92.54 (floors 89 / 85 / 83 / 90); domain 475 tests pass, 98.36 / 94.97 / 98.19 |
+| scripts | `node --test scripts/ci/*.test.mjs scripts/backend/*.test.mjs scripts/staging/*.test.mjs` | attempt 2: 549 pass, 0 fail, 0 skipped |
+| sources | `check-sql-sources.mjs`, `check-auth-config.mjs` | attempt 2: pass (67 migrations, 1 new) |
+| AI-3 replay | `node scripts/backend/replay-ai3.mjs verify` (its suites, lint and contract check) | attempt 2: passed 3 times on fresh replays: 20 + 7 + 11 + 3 checks, lint clean, `private.contracts` matches 0.25.0 (sha256 `b9673e50…`) |
+| database suites | every `verify-*.mjs` on disposable replays, not `backend:test` (that targets the shared stack, which lacks this migration and was not changed) | attempt 1, before the rebase: `docs/evidence/AI-3/regression-replay.txt`: all pass but the two catalogue suites (see "Left undone"). Not repeated; since then only `ai_get` changed in this migration |
+| AI-1 replay | `node scripts/backend/replay-ai1.mjs verify` | attempt 1: 3 suites, lint and contract check pass |
+| export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | attempt 2: exit 0 |
 
 ## Inherited and used
 
@@ -48,7 +73,8 @@ proven against the fake provider only: no key, no spending, nothing registered, 
 
 ## Mutation checks
 
-`node scripts/backend/mutate-ai3.mjs <replay>` on the disposable replay: 17 of 17 guard breaks were each caught by a named
+`node scripts/backend/mutate-ai3.mjs <replay>` on the disposable replay: 18 of 18 guard breaks were each caught, and a nineteenth (`anyone-polls-an-analysis`) added after that run was caught in
+its own run, each by a named
 check (the unit suite for the worker's two source guards, else `verify-ai-jobs.mjs` or `verify-ai-jobs-replay.mjs`), and
 every guard was restored. Each break and the line it failed: `docs/evidence/AI-3/mutations.txt`. The shared stack was
 never touched.
@@ -72,7 +98,7 @@ Reviews: security (no critical or high), code (0 critical, 3 high, all fixed), t
 Test gaps the TDD review named and that were not added: `ACCOUNT_UNAVAILABLE` for a suspended account; server input
 boundaries (date two days ahead, 2001 characters, unknown keys, a batch with one bad row, a unit the food lacks, 40 and
 41 rows); a picture of exactly 5 MiB. Two it named were added after the mutation run and not mutation-checked on their
-own: the cap on retry (same guard as `the-cap-is-not-named`) and another member's `foodId` (the food lane's
+own in attempt 1 (the retry cap and `foodId` guards): the cap on retry (same guard as `the-cap-is-not-named`) and another member's `foodId` (the food lane's
 `food_snapshot` ownership rule).
 
 ## Left undone, and why
@@ -98,8 +124,6 @@ own: the cap on retry (same guard as `the-cap-is-not-named`) and another member'
 ## Requests for other lanes' files
 
 - S5, `AiPermissionScreen.tsx`: say that food AI exists and offer withdrawal there (K-08).
-- Integrator: on merging with AP-3, regenerate the contract snapshot 0.25.0 so it includes 0.23.0 (see the last trap
-  for how), then `database.types.ts`.
 - Any later migration that replaces `private.job_claim`: keep the `ai.%` exclusion this one patches in through
   `pg_get_functiondef`.
 - Shared files touched here (smallest change each): `package.json`, `packages/domain/src/index.ts` and `account.ts`,
@@ -124,6 +148,7 @@ own: the cap on retry (same guard as `the-cap-is-not-named`) and another member'
 - A new member on the phone stops in the setup wizard unless the seed answers `SETUP_STEPS`.
 - `touched-format` checks whole files: an added line in a file touched for the first time can fail `pnpm check`.
 - The account suite wants every exported registry entity seeded with at least one row.
+- A read that takes `for update` next to a `skip locked` claim passes every test that runs one thing at a time.
 - The full domain test was not run until `pnpm check`, and it failed: a trim or refine in an unexported schema is
   refused. The three rules are now exported with accept and reject vectors, so snapshot 0.25.0 was regenerated once
   (`db716fe4`). It was never on `main`, and `snapshot-contract` refuses to rewrite a snapshot recorded at HEAD, so I

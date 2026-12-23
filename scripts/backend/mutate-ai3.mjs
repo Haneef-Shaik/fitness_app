@@ -150,6 +150,13 @@ export const MUTATIONS = [
     'alter table private.ai_outputs enable trigger ai_outputs_unchanged',
   ),
   fn(
+    'anyone-polls-an-analysis',
+    'another member and a signed-out caller',
+    'private.ai_get(uuid)',
+    'and x.owner_id=uid;',
+    ';',
+  ),
+  fn(
     'a-status-read-locks-the-row',
     'does not stop a wake from claiming',
     'private.ai_get(uuid)',

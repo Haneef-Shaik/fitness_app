@@ -22,3 +22,9 @@ CAUGHT  the-raw-answer-can-be-edited: not ok - stored proposals and raw output r
 CAUGHT  a-status-read-locks-the-row: not ok - a status read still open does not stop a wake from claiming the job
 CAUGHT  a-member-may-finish-a-job: not ok - another member and a signed-out caller reach nothing, and the worker RPCs are the service role alone
 18 of 18 mutations caught; database guards restored
+
+Run again for the new read, with the owner-filter break added:
+CAUGHT  anyone-reads-an-analysis: not ok - another member and a signed-out caller reach nothing, and the worker RPCs are the service role alone
+CAUGHT  anyone-polls-an-analysis: not ok - another member and a signed-out caller reach nothing, and the worker RPCs are the service role alone
+CAUGHT  a-status-read-locks-the-row: not ok - a status read still open does not stop a wake from claiming the job
+3 of 3 mutations caught; database guards restored

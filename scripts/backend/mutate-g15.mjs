@@ -62,6 +62,23 @@ const LIMIT = '20 text and 10 photo';
 const BILLED = 'given back only when nothing was billed';
 
 export const MUTATIONS = [
+  // G15.app, AC44's Pro part: what is ready stays confirmable and nothing is evicted when Pro ends.
+  fn(
+    'confirming-needs-pro',
+    PRO,
+    'AC44: after Pro ends',
+    'private.ai_confirm(jsonb)',
+    "oid:=private.plan_uuid(p->'operationId','operation id');",
+    "if not private.ai_entitled(uid) then raise sqlstate 'PT403' using message='Food AI needs Pro',hint='PRO_REQUIRED'; end if;\n oid:=private.plan_uuid(p->'operationId','operation id');",
+  ),
+  fn(
+    'ending-pro-evicts-photos',
+    PRO,
+    'AC44: after Pro ends',
+    'private.pro_settle(uuid)',
+    'if private.ai_entitled(p_uid) then return; end if;',
+    "if private.ai_entitled(p_uid) then return; end if;\n update public.assets set status='deleting' where owner_id=p_uid and status='active';",
+  ),
   fn(
     'anyone-is-entitled',
     PRO,

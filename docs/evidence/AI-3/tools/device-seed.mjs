@@ -8,7 +8,7 @@ import { SETUP_STEPS } from '../../../../scripts/journeys/seed.mjs';
 
 // The synthetic member for AI-3's on-device run, on the disposable AI-3 replay only.
 //   node device-seed.mjs seed <replay dir> <account file>   a new onboarded member, not yet entitled; vault wake secrets
-//   node device-seed.mjs grant <replay dir> <user id>       lists the member as an AI test account (G15.api will replace it)
+//   node device-seed.mjs grant <replay dir> <user id>       grants the member Pro for a day (pro_grant_v1, G15.api)
 //   node device-seed.mjs check <replay dir> <user id>       what the server holds for the member
 // The password is random, written only to <account file> (keep it outside the repository) and never printed.
 
@@ -85,7 +85,15 @@ if (command === 'seed') {
   process.stdout.write(`seeded ${user.id}\n`);
 } else if (command === 'grant') {
   if (!/^[0-9a-f-]{36}$/.test(target)) throw new Error('not a user id');
-  await call('/rest/v1/rpc/ai_tester_set_v1', { body: { p_user: target, p_entitled: true } });
+  // G15.api replaced the test-account list: an expiring operator grant entitles the synthetic member.
+  await call('/rest/v1/rpc/pro_grant_v1', {
+    body: {
+      p_user: target,
+      p_expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+      p_reason: 'synthetic member of a device run',
+      p_operator: 'device-seed',
+    },
+  });
   process.stdout.write('granted\n');
 } else if (command === 'check') {
   if (!/^[0-9a-f-]{36}$/.test(target)) throw new Error('not a user id');

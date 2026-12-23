@@ -79,6 +79,57 @@ async function suite(context) {
     },
   );
 
+  // ------------------------------------------------------------------ AC44, the Pro part (G15.app)
+  await check(
+    'AC44: after Pro ends, a ready proposal is confirmed with no new AI call, and nothing is evicted',
+    async () => {
+      const m = await member();
+      const picture = await ai.photo(m);
+      const pictured = request(m, { kind: 'photo', assetId: picture.assetId });
+      await ai.submit(m, pictured);
+      const written = await queued(m, '2 eggs and 1 roti');
+      await work();
+      const proposals = [await get(m, pictured.id), await get(m, written.id)];
+      assert.deepEqual(
+        proposals.map((p) => p.status),
+        ['ready', 'ready'],
+      );
+      const kept = () =>
+        sql(
+          `select (select count(*) from private.ai_analyses where owner_id='${m.id}' and deleted_at is null)||'/'||
+            (select count(*) from private.ai_proposals p join private.ai_analyses a on a.id=p.analysis_id where a.owner_id='${m.id}')||'/'||
+            (select string_agg(status,',') from public.assets where owner_id='${m.id}')`,
+        );
+      const before = await kept();
+      const calls = ai.calls.length;
+      await ai.revokePro(m);
+      assert.equal(await state(m), 'revoked');
+      for (const p of proposals) {
+        const done = await ai.confirm(m, p.id, [ai.confirmRow(p.candidates[0])]);
+        assert.equal(done.confirmed.length, 1);
+      }
+      assert.equal(
+        await sql(
+          `select count(*) from public.meal_items where owner_id='${m.id}' and deleted_at is null`,
+        ),
+        '2',
+        'each confirmed row counts once',
+      );
+      await work();
+      assert.equal(ai.calls.length, calls, 'zero provider calls');
+      assert.equal(await kept(), before, 'analyses, proposals and the photo are still there');
+      const url = await h.call('/functions/v1/personal-image-url-v1', {
+        method: 'POST',
+        token: m.token,
+        body: { action: 'download', assetId: picture.assetId },
+      });
+      assert.equal(url.status, 200, 'the member can still view the photo');
+      await ok(m, 'account_export_request_v1', { p_operation_id: randomUUID() });
+      await ok(m, 'ai_delete_v1', { p_id: pictured.id });
+      await refused(m, 'ai_submit_v1', { p_request: describe(m) }, 403, 'PRO_REQUIRED');
+    },
+  );
+
   // ------------------------------------------------------------------ AC27
   await check(
     'AC27: pending, success, renewal cancel, grace, expiry and a cancelled purchase follow the verified store state',

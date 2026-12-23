@@ -1,4 +1,4 @@
-# Handoff — AP-6 · Offline reads        attempt 1 · plan/ap-6 · app code at 6d567134; after it only the journey's airplane step (5892d91b), docs and evidence
+# Handoff — AP-6 · Offline reads        attempt 1 · plan/ap-6 · app code at 4faa58e3 (later commits are docs and evidence only)
 
 **Outcome claimed.** History, analytics and the diary open offline from what the phone last downloaded and say when that was,
 and what is kept on the phone is now bounded: downloads leave at sign-out and account switch, and gym records stay within
@@ -9,8 +9,8 @@ The branch includes `main` at ddc76c0c (AP-4, AP-11, G19.cold). `main` has since
 ## Done when
 | Box | Met | Evidence |
 |-----|-----|----------|
-| History, analytics and the diary open after a cold start in airplane mode with a last-sync time (journey on a release build) | yes | Journey `OFF` on the reference phone (OnePlus CPH2381, Android 14), release APK built from eb47b355 (`dirty: false`, same app code as 6d567134): `off-1-sign-in.yaml` and `off-2-offline-reads.yaml` passed, `PASS: 1 passed, 0 failed`, no problems. `docs/evidence/AP-6/OFF/` (summary, proxy log, step results, four screenshots) |
-| Gym and staff data are not cached offline beyond PRD §20.1.1 (test) | yes | `offline-cache-inventory.test.ts` (5 tests: the files that write to the phone are a decided list; no gym table is downloaded with the member's records; the roster keeps exactly the listed fields; no undecided gym draft; record fields stay out of form drafts), `features/gym/__tests__/member-form-offline.test.tsx`, `gym-sync-loop.test.ts` (expired rosters), `gym-outbox.test.ts` (reference and note; a refused payment), `sign-out-copies.test.ts` and `use-account-session-sign-out.test.tsx` (logout, account switch, a session that ended on its own). The PRD line: "Purge all downloaded roster after72 hours without successful authorization refresh, logout/account switch, detected revocation or gym offboarding." |
+| History, analytics and the diary open after a cold start in airplane mode with a last-sync time (journey on a release build) | yes | Journey `OFF` on the reference phone (OnePlus CPH2381, Android 14), release APK built from 4faa58e3 (`dirty: false`): `off-1-sign-in.yaml` and `off-2-offline-reads.yaml` passed, `PASS: 1 passed, 0 failed`, no problems. `docs/evidence/AP-6/OFF/` (summary, proxy log, step results, four screenshots) |
+| Gym and staff data are not cached offline beyond PRD §20.1.1 (test) | yes | `offline-cache-inventory.test.ts` (5 tests: the files that write to the phone are a decided list; no gym table is downloaded with the member's records; the roster keeps exactly the listed fields; no undecided gym draft; record fields stay out of form drafts), `features/gym/__tests__/member-form-offline.test.tsx`, `gym-sync-loop.test.ts` (expired rosters), `gym-outbox.test.ts` (reference and note; a refused payment), `sign-out-copies.test.ts` and `use-account-session-sign-out.test.tsx` (logout, account switch, a session that ended on its own, which also drops gym commands the server already has). The PRD line: "Purge all downloaded roster after72 hours without successful authorization refresh, logout/account switch, detected revocation or gym offboarding." |
 
 ## A fix found during AP-6: a refusal deleted unsent gym work
 `park` (native and web caches) kept only the unsent operations. The queued gym payments, visit marks and check-ins are
@@ -33,7 +33,7 @@ No ledger row in `docs/plan/ACCEPTANCE.md` names AP-6, and `status.mjs show AP-6
 replay (`fitlog_ap6_replay`, ports 637xx; `tools/replay.mjs`), suite application id only. Sign in and download online; proxy
 off; force stop; airplane mode on; cold start; open the diary, food analytics, analytics and history; check; airplane mode off.
 - Both cuts are needed: `adb reverse` runs over USB and keeps working in airplane mode.
-- Proxy log: 34 requests passed while signing in; all 31 after that were refused, the first at the offline cold start, and
+- Proxy log: 34 requests passed while signing in; all 29 after that were refused, the first at the offline cold start, and
   none reached the server.
 - The airplane step waits 5 s after the app is killed before it starts counting (see Traps).
 - The journey also checks that the server still holds only what was seeded (3 sessions, 2 meal items).
@@ -47,7 +47,8 @@ off; force stop; airplane mode on; cold start; open the diary, food analytics, a
 - **Sign-out and account switch** (`data/sign-out-copies.ts`, `data/copy-owner.ts`): every downloaded record, the sync time,
   gym rosters, record-filled form drafts and the edit drafts of downloaded records are removed. Unsent work stays in the
   account's own encrypted file. A clearing that fails or is killed stays owed and is finished at the next start.
-- **Any session end** takes the gym copies (roster and member edit forms), asked for or not; the member's own records stay
+- **Any session end** takes the gym copies (roster, member edit forms and the gym commands the server already has), asked
+  for or not; the member's own records stay
   when the member did not ask (MB-1.offline). It runs in G19.cold's `ended` effect, beside `dropPhoneCopies`, and a start
   with nobody signed in repeats both.
 - **A refused payment** (`PT404` or `42501`) purges that gym's roster: the server only hints `role_revoked` on visit marks.
@@ -58,10 +59,10 @@ off; force stop; airplane mode on; cold start; open the diary, food analytics, a
 ## Gates
 | Gate | Command | Result |
 |------|---------|--------|
-| check | `pnpm check` | exit 0 on eb47b355: 369 suites, 6615 mobile tests passed, coverage floors and touched-format hold |
-| native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | exit 0 on 6d567134, `Exported: .expo/export-native`; `apps/` and `packages/` are unchanged since |
-| journeys unit | `pnpm journeys:test` | exit 0 on 5892d91b: 326 pass, 0 fail |
-| CI scripts | `node --test scripts/ci/*.test.mjs` | exit 0 on eb47b355: 131 pass, 0 fail |
+| check | `pnpm check` | exit 0 on 4faa58e3: 369 suites, 6619 mobile tests passed, coverage floors and touched-format hold |
+| native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | exit 0 on 4faa58e3, `Exported: .expo/export-native` |
+| journeys unit | `pnpm journeys:test` | exit 0 on 4faa58e3: 326 pass, 0 fail |
+| CI scripts | `node --test scripts/ci/*.test.mjs` | exit 0 on 4faa58e3: 131 pass, 0 fail |
 | backend | `pnpm backend:test` (shared local stack; run on 9d5fee3d plus one test, before the merge) | **failed (environment)**, exit 1: stopped in `verify-photos` (10 of 14, uploads answer 503 "name resolution failed") |
 | backend, rest of the chain | `node scripts/backend/verify-{inbox,push,ai,progression}.mjs` (same commit) | inbox 6, ai 11, progression 100 passed; push **1 of 13 failed** (the deployed function check) |
 
@@ -77,7 +78,7 @@ address or name, so dropping `reference` and `note` on confirm leaves nothing pr
 
 ## Red first
 `docs/evidence/AP-6/red-01-sign-out.txt`, `red-02-gym-leaks.txt`, `red-03-offline-reads.txt`, `red-04-review-findings.txt`,
-`red-05-session-end.txt`, `red-06-merge-review.txt`, `red-07-parked-queues.txt`, `red-08-airplane-settle.txt`. The journey's
+`red-05-session-end.txt`, `red-06-merge-review.txt`, `red-07-parked-queues.txt`, `red-08-airplane-settle.txt`, `red-09-session-end-queue.txt`. The journey's
 first version and its airplane step have no separate red capture.
 
 ## Inherited and used
@@ -87,7 +88,7 @@ first version and its airplane step have no separate red capture.
 | G19.cold (on `main`) | every session end without a refusal drops what a start could open (`dropPhoneCopies`); rewrites of one account's file take turns | yes; its suites pass on the merge. Its `ended` effect now also clears the gym copies, and its open low (a drop lost when the app is killed) is covered by this goal's two retries |
 
 ## Mutation checks
-56 guards broken one at a time, all caught, each with the failing test names: `docs/evidence/AP-6/mutation-checks.txt`.
+61 guards broken one at a time, all caught, each with the failing test names: `docs/evidence/AP-6/mutation-checks.txt`.
 
 ## Reviews
 - `code-reviewer`, `security-reviewer` and `tdd-guide` on the diff before 9d5fee3d. Fixed there: an account switch after a
@@ -101,6 +102,11 @@ first version and its airplane step have no separate red capture.
   G19.cold's copies; sign-out still dropped the typed new-member form). Fixed in ce3d8b2a.
 - `security-reviewer` on ce3d8b2a and 6d567134: no path found that still deletes, doubles or exposes parked work; one high
   finding about how the queues record a refusal, listed below.
+- `code-reviewer` on 4b2ab2d8, 28a90fca, ce3d8b2a, 6d567134, 5892d91b and the merge resolutions: no critical or high.
+- `tdd-guide` on the same: two high, both guards with no test that would fail (clearings of one file taking turns; the web
+  cache keeping one database per account). Both pinned. Both reviews also found that a session ending on its own kept sent
+  gym commands, and `tdd-guide` that the re-admission test sent no visit mark. All fixed in 4faa58e3, which is itself the
+  one change the sub-agents have not seen.
 
 ## Review findings left open
 | Severity | Where | Finding | Why left |
@@ -110,6 +116,10 @@ first version and its airplane step have no separate red capture.
 | low | gym form drafts | Typed payment, freeze, new-member and new-gym drafts survive a sign-out, a lost session and a role revocation. | Unsent input typed on this phone, not downloaded. A new member's form holds that person's contact details, in the staff account's encrypted file. |
 | low | `data/use-account-session.ts` | A session that ends on its own, with nobody signing in afterwards, keeps the member's own encrypted records. | MB-1.offline's rule: only the member or the server ends the cache. |
 | low | `data/use-account-session.ts` | The app killed between the sign-out removing the session and the owed record being written leaves the records until another account signs in (the gym and start copies still go at the next start). | A window of milliseconds; closing it means writing the record in the sign-out action itself. |
+| low (predates this goal) | `data/use-account-session.ts`, `features/auth/forget-refused.ts` | A park that fails or is killed, for a banned (not erased) account, is not tried again at the next start, although the comment says it is. | The downloads stay until another account signs in; no unsent work is lost or shown to anyone. |
+| low | `data/copy-owner.ts` | More than 10 accounts still owed a clearing drops the oldest from the list; untested. | Needs ten failed clearings on one phone. |
+| low | `data/use-account-session.ts` | A start that throws clears the gym copies only at a later start; untested. | The next start repeats it. |
+| low | tests | No test for a web restore cut between its two writes, or for gym queues through refusal, another sign-in and re-admission. | Entries are joined by id, and the refusal test for operations covers the second path. |
 | low | `data/sign-out-copies.ts` | Sign-out followed at once by signing in to the same account skips the clearing. | The account is the same, and its new store is already writing. |
 
 ## Left undone, and why

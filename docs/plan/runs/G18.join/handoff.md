@@ -24,10 +24,12 @@ The phone route proves control of the number on the register (sign-in code) and 
 ## Gates
 | Gate | Command | Result |
 |------|---------|--------|
-| Standard | `pnpm check` | exit 0 on 23 Dec after the rebase onto main `0b570bcd` (G19.app, PL-6, G22.api) |
+| Standard | `pnpm check` | exit 0 on 23 Dec after the rebase onto main `0b570bcd` (G22.app) |
 | Backend | `node scripts/backend/replay-g18join.mjs verify` (fresh replay 648xx; never the shared stack) | all 44 suites passed on a fresh `fitlog_g18join_replay` (includes G22.api's four), join suite 33 checks, `private.contracts` matches 0.20.0; replay stopped |
 | Export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android` | exit 0 |
 | Journey unit tests | `pnpm journeys:test` | 304 pass, 0 fail |
+
+The rebase from main `9be48a9f` onto `0b570bcd` added G22.app under this branch, with one conflict in `more-entries.test.ts` (`joinRequests`, `challenges` and `referrals` all kept); only `pnpm check` and `node --test scripts/ci/*.test.mjs` (131 pass) were rerun, so the other results here predate it, as do the commit hashes cited above (`5edf1efc` is now `9f376ed8`).
 
 ## Mutation checks
 Server: `scripts/backend/mutate-g18join.mjs <replay dir>`, 63 of 63 caught before the G22 rebase (`docs/evidence/G18.join/mutation-checks.txt`; the G18.join migration did not change in the rebase), and 3 of 3 selected rerun after it (`mutation-checks-rebased.txt`, includes a new read-policy mutation for the privacy check). Each line names the check that failed. Two checks were MISSED on the first run (counted refusals of a real code; the offboarded clause) and were strengthened. App: `docs/evidence/G18.join/tools/mutate-app.mjs`, 18 of 18 caught.
@@ -71,7 +73,7 @@ G19A, B, C, O and T now start with email sign-in, ask, staff confirmation throug
 | G18.app | join screens and journeys by phone | yes; phone route kept as G18P and G18W |
 
 ## Left undone, and why
-G19B, C, O and T were moved to the email route and checked by the journey unit test and by hand, not run on the phone; they share their first five steps with G19A, which passed. Since the APK commit the only app source changes are the regenerated types and the removal of one redundant line in `JoinGymFlow.tsx` (`git diff --stat de23c2eb HEAD -- apps/mobile`; the rest is `.env.example` from PL-6). Hindi strings are unreviewed. The review findings above.
+G19B, C, O and T were moved to the email route and checked by the journey unit test and by hand, not run on the phone; they share their first five steps with G19A, which passed. From the APK commit to the last rebase the only app source changes were the regenerated types and the removal of one redundant line in `JoinGymFlow.tsx` (`git diff --stat de23c2eb 64ce49d1 -- apps/mobile`; the rest is `.env.example` from PL-6); HEAD now also has G22.app's app code, which the APK did not contain. Hindi strings are unreviewed. The review findings above.
 
 ## Found for other goals
 - The app has no screen where staff send an invite (`gym_invite_command_v1` is unused), and no SMS provider exists, so how a member receives the code is still open.

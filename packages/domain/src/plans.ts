@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { progressionRuleSchema } from './progression.ts';
 import { addDays, localDateAt } from './calculations.ts';
 import { id, localDate, name, note, timezone, type PlanDay } from './models.ts';
 
@@ -39,6 +40,7 @@ export const prescriptionDraftSchema = z
     distanceMetres: z.number().finite().positive().max(1_000_000).nullable(),
     restSeconds: whole(0, 3600),
     supersetId: id.nullable(),
+    progression: progressionRuleSchema.optional(),
   })
   .refine((p) => p.repsMin <= p.repsMax, {
     message: 'Minimum reps must not exceed maximum',

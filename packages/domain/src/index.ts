@@ -27,3 +27,4 @@ export * from './training.ts';
 export * from './progress.ts';
 export * from './today.ts';
 export * from './account.ts';
+export * from './progression.ts';

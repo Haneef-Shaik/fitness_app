@@ -16,13 +16,14 @@ import * as gymVisits from './gymVisits.ts';
 import * as identity from './identity.ts';
 import * as models from './models.ts';
 import * as plans from './plans.ts';
+import * as progression from './progression.ts';
 import * as relink from './relink.ts';
 import * as targets from './targets.ts';
 import * as training from './training.ts';
 import * as units from './units.ts';
 
 /** Semver of the published contract (docs/architecture/003 §8). Changing any schema below needs a bump and a new snapshot. */
-export const CONTRACT_VERSION = '0.21.0';
+export const CONTRACT_VERSION = '0.23.0';
 
 export type ContractJson =
   | null
@@ -71,6 +72,7 @@ export const contractSchemas = exportedSchemas([
   gymVisits,
   identity,
   plans,
+  progression,
   relink,
   targets,
   training,

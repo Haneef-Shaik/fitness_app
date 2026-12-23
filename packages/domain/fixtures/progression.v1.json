@@ -1,0 +1,5512 @@
+{
+ "schema": "fitlog.progression-vectors.v1",
+ "ruleVersion": 1,
+ "cases": [
+  {
+   "name": "linear: no history uses the member-entered starting target",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": null,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": 40,
+     "durationSeconds": null
+    },
+    "attempts": []
+   },
+   "expected": {
+    "action": "start",
+    "reason": "no_history",
+    "target": {
+     "loadKg": 40,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": null,
+    "evidenceSessionIds": [],
+    "evidenceSetIds": []
+   }
+  },
+  {
+   "name": "double: no history and no planned load asks for nothing",
+   "input": {
+    "rule": {
+     "kind": "double",
+     "version": 1,
+     "increment": null,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "per_hand"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 12,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": []
+   },
+   "expected": {
+    "action": "start",
+    "reason": "no_history",
+    "target": {
+     "loadKg": null,
+     "reps": 8,
+     "durationSeconds": null
+    },
+    "base": null,
+    "evidenceSessionIds": [],
+    "evidenceSetIds": []
+   }
+  },
+  {
+   "name": "timed: no history uses the planned time",
+   "input": {
+    "rule": {
+     "kind": "timed",
+     "version": 1,
+     "increment": null,
+     "step": null,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": 90
+    },
+    "exercise": {
+     "type": "timed",
+     "loadBasis": "none"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 1,
+     "repsMax": 1,
+     "loadKg": null,
+     "durationSeconds": 30
+    },
+    "attempts": []
+   },
+   "expected": {
+    "action": "start",
+    "reason": "no_history",
+    "target": {
+     "loadKg": null,
+     "reps": null,
+     "durationSeconds": 30
+    },
+    "base": null,
+    "evidenceSessionIds": [],
+    "evidenceSetIds": []
+   }
+  },
+  {
+   "name": "bodyweight: no history uses the lower bound",
+   "input": {
+    "rule": {
+     "kind": "bodyweight",
+     "version": 1,
+     "increment": null,
+     "step": null,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "bodyweight",
+     "loadBasis": "none"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 12,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": []
+   },
+   "expected": {
+    "action": "start",
+    "reason": "no_history",
+    "target": {
+     "loadKg": null,
+     "reps": 8,
+     "durationSeconds": null
+    },
+    "base": null,
+    "evidenceSessionIds": [],
+    "evidenceSetIds": []
+   }
+  },
+  {
+   "name": "warm-ups alone are no history",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": null,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": 40,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "w",
+        "type": "warmup",
+        "reps": 10,
+        "loadKg": 20,
+        "durationSeconds": null
+       },
+       {
+        "id": "d",
+        "type": "drop",
+        "reps": 5,
+        "loadKg": 40,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "start",
+    "reason": "no_history",
+    "target": {
+     "loadKg": 40,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": null,
+    "evidenceSessionIds": [],
+    "evidenceSetIds": []
+   }
+  },
+  {
+   "name": "linear: every set at the minimum adds one increment",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "increase",
+    "reason": "met_all",
+    "target": {
+     "loadKg": 62.5,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "linear: one missed rep holds the load",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "below_minimum",
+    "target": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 4,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "linear: a skipped set holds the load",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "missed_sets",
+    "target": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2"
+    ]
+   }
+  },
+  {
+   "name": "linear: warm-ups never satisfy a set",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "warmup",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "missed_sets",
+    "target": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "linear: a failure set counts as a working set",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "failure",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "increase",
+    "reason": "met_all",
+    "target": {
+     "loadKg": 62.5,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "linear: reps met at a lighter load than the accepted target do not advance",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": {
+       "loadKg": 62.5,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "load_short",
+    "target": {
+     "loadKg": 62.5,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 62.5,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "linear: lifting more than the target advances from what was lifted",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": {
+       "loadKg": 62.5,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 65,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 65,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 65,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "increase",
+    "reason": "met_all",
+    "target": {
+     "loadKg": 67.5,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 65,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "linear: different loads with no target cannot be advanced",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 50,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "mixed_loads",
+    "target": {
+     "loadKg": null,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 50,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "linear: sets with no load cannot be advanced",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": null,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": null,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": null,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "no_load",
+    "target": {
+     "loadKg": null,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": null,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "linear: an unconfirmed weight step gives no load increase",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": null,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "confirm_step",
+    "target": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "linear: an increment the equipment cannot make is not exceeded",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "increment_unsupported",
+    "target": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "linear: an increment is rounded down to whole supported steps",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 5,
+     "step": 2,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "increase",
+    "reason": "met_all",
+    "target": {
+     "loadKg": 64,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "linear: no configured increment means one step",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": null,
+     "step": 5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "increase",
+    "reason": "met_all",
+    "target": {
+     "loadKg": 65,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "linear: a per-hand load steps per hand",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 1,
+     "step": 1,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "per_hand"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 8,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 8,
+        "loadKg": 14,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 8,
+        "loadKg": 14,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 8,
+        "loadKg": 14,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "increase",
+    "reason": "met_all",
+    "target": {
+     "loadKg": 15,
+     "reps": 8,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 14,
+     "reps": 8,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "linear: pounds are stepped in pounds (135 lb + 5 lb)",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 5,
+     "step": 5,
+     "incrementUnit": "lb",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 61.23496995,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 61.23496995,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 61.23496995,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "increase",
+    "reason": "met_all",
+    "target": {
+     "loadKg": 63.502932,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 61.23497,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "linear: assistance never gains load",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "bodyweight",
+     "loadBasis": "assistance"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 20,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 20,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 20,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "assistance",
+    "target": {
+     "loadKg": null,
+     "reps": null,
+     "durationSeconds": null
+    },
+    "base": null,
+    "evidenceSessionIds": [],
+    "evidenceSetIds": []
+   }
+  },
+  {
+   "name": "linear: a different load basis (no load) does not apply",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": null,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "bodyweight",
+     "loadBasis": "none"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 12,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 12,
+        "loadKg": null,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 12,
+        "loadKg": null,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 12,
+        "loadKg": null,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "not_applicable",
+    "target": {
+     "loadKg": null,
+     "reps": null,
+     "durationSeconds": null
+    },
+    "base": null,
+    "evidenceSessionIds": [],
+    "evidenceSetIds": []
+   }
+  },
+  {
+   "name": "linear: a timed exercise does not apply",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": null,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "timed",
+     "loadBasis": "none"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 12,
+     "loadKg": null,
+     "durationSeconds": 30
+    },
+    "attempts": []
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "not_applicable",
+    "target": {
+     "loadKg": null,
+     "reps": null,
+     "durationSeconds": null
+    },
+    "base": null,
+    "evidenceSessionIds": [],
+    "evidenceSetIds": []
+   }
+  },
+  {
+   "name": "timed: a lifting exercise does not apply",
+   "input": {
+    "rule": {
+     "kind": "timed",
+     "version": 1,
+     "increment": null,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": 90
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 12,
+     "loadKg": null,
+     "durationSeconds": 30
+    },
+    "attempts": []
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "not_applicable",
+    "target": {
+     "loadKg": null,
+     "reps": null,
+     "durationSeconds": null
+    },
+    "base": null,
+    "evidenceSessionIds": [],
+    "evidenceSetIds": []
+   }
+  },
+  {
+   "name": "bodyweight: a loaded exercise type does not apply",
+   "input": {
+    "rule": {
+     "kind": "bodyweight",
+     "version": 1,
+     "increment": null,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 12,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": []
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "not_applicable",
+    "target": {
+     "loadKg": null,
+     "reps": null,
+     "durationSeconds": null
+    },
+    "base": null,
+    "evidenceSessionIds": [],
+    "evidenceSetIds": []
+   }
+  },
+  {
+   "name": "double: all sets at the top add load and return to the lower bound",
+   "input": {
+    "rule": {
+     "kind": "double",
+     "version": 1,
+     "increment": null,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 12,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 12,
+        "loadKg": 40,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 12,
+        "loadKg": 40,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 12,
+        "loadKg": 40,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "increase",
+    "reason": "met_all",
+    "target": {
+     "loadKg": 42.5,
+     "reps": 8,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 40,
+     "reps": 12,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "double: one high-rep set does not qualify the others",
+   "input": {
+    "rule": {
+     "kind": "double",
+     "version": 1,
+     "increment": null,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 12,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 20,
+        "loadKg": 40,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 9,
+        "loadKg": 40,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 9,
+        "loadKg": 40,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "add_reps",
+    "target": {
+     "loadKg": 40,
+     "reps": 10,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 40,
+     "reps": 9,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "double: keeps the load and adds a rep to the weakest set",
+   "input": {
+    "rule": {
+     "kind": "double",
+     "version": 1,
+     "increment": null,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 12,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 10,
+        "loadKg": 40,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 9,
+        "loadKg": 40,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 8,
+        "loadKg": 40,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "add_reps",
+    "target": {
+     "loadKg": 40,
+     "reps": 9,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 40,
+     "reps": 8,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "double: the rep target stops at the upper bound",
+   "input": {
+    "rule": {
+     "kind": "double",
+     "version": 1,
+     "increment": null,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 12,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 12,
+        "loadKg": 40,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 12,
+        "loadKg": 40,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 11,
+        "loadKg": 40,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "add_reps",
+    "target": {
+     "loadKg": 40,
+     "reps": 12,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 40,
+     "reps": 11,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "double: below the lower bound holds the load",
+   "input": {
+    "rule": {
+     "kind": "double",
+     "version": 1,
+     "increment": null,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 12,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 8,
+        "loadKg": 40,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 8,
+        "loadKg": 40,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 7,
+        "loadKg": 40,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "below_minimum",
+    "target": {
+     "loadKg": 40,
+     "reps": 8,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 40,
+     "reps": 7,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "double: at the top with no weight step holds the top",
+   "input": {
+    "rule": {
+     "kind": "double",
+     "version": 1,
+     "increment": null,
+     "step": null,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 12,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 12,
+        "loadKg": 40,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 12,
+        "loadKg": 40,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 12,
+        "loadKg": 40,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "confirm_step",
+    "target": {
+     "loadKg": 40,
+     "reps": 12,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 40,
+     "reps": 12,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "amrap: the marked final set at the upper bound adds load",
+   "input": {
+    "rule": {
+     "kind": "amrap",
+     "version": 1,
+     "increment": null,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 8,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": "s1-3",
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 80,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 80,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 8,
+        "loadKg": 80,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "increase",
+    "reason": "met_all",
+    "target": {
+     "loadKg": 82.5,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 80,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "amrap: no marked top set holds",
+   "input": {
+    "rule": {
+     "kind": "amrap",
+     "version": 1,
+     "increment": null,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 8,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 80,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 80,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 12,
+        "loadKg": 80,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "no_top_set",
+    "target": {
+     "loadKg": 80,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 80,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "amrap: a marker that is not on the final working set holds",
+   "input": {
+    "rule": {
+     "kind": "amrap",
+     "version": 1,
+     "increment": null,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 8,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": "s1-2",
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 80,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 12,
+        "loadKg": 80,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 80,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "no_top_set",
+    "target": {
+     "loadKg": 80,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 80,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "amrap: a top set short of the threshold holds",
+   "input": {
+    "rule": {
+     "kind": "amrap",
+     "version": 1,
+     "increment": null,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 8,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": "s1-3",
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 80,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 80,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 7,
+        "loadKg": 80,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "top_short",
+    "target": {
+     "loadKg": 80,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 80,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "amrap: a chosen threshold replaces the upper bound",
+   "input": {
+    "rule": {
+     "kind": "amrap",
+     "version": 1,
+     "increment": null,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": 10,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 8,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": "s1-3",
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 80,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 80,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 9,
+        "loadKg": 80,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "top_short",
+    "target": {
+     "loadKg": 80,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 80,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "amrap: a preceding set short of the minimum holds",
+   "input": {
+    "rule": {
+     "kind": "amrap",
+     "version": 1,
+     "increment": null,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 8,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": "s1-3",
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 80,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 80,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 8,
+        "loadKg": 80,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "below_minimum",
+    "target": {
+     "loadKg": 80,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 80,
+     "reps": 4,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "amrap: a later set of extra work moves the final set",
+   "input": {
+    "rule": {
+     "kind": "amrap",
+     "version": 1,
+     "increment": null,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 8,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": "s1-3",
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 80,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 80,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 8,
+        "loadKg": 80,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-4",
+        "type": "working",
+        "reps": 6,
+        "loadKg": 80,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "no_top_set",
+    "target": {
+     "loadKg": 80,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 80,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "timed: every set at the time adds five seconds",
+   "input": {
+    "rule": {
+     "kind": "timed",
+     "version": 1,
+     "increment": null,
+     "step": null,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": 45
+    },
+    "exercise": {
+     "type": "timed",
+     "loadBasis": "none"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 1,
+     "repsMax": 1,
+     "loadKg": null,
+     "durationSeconds": 30
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": null,
+        "loadKg": null,
+        "durationSeconds": 30
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": null,
+        "loadKg": null,
+        "durationSeconds": 31
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": null,
+        "loadKg": null,
+        "durationSeconds": 30
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "increase",
+    "reason": "met_all",
+    "target": {
+     "loadKg": null,
+     "reps": null,
+     "durationSeconds": 35
+    },
+    "base": {
+     "loadKg": null,
+     "reps": null,
+     "durationSeconds": 30
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "timed: one short set holds the time",
+   "input": {
+    "rule": {
+     "kind": "timed",
+     "version": 1,
+     "increment": null,
+     "step": null,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": 45
+    },
+    "exercise": {
+     "type": "timed",
+     "loadBasis": "none"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 1,
+     "repsMax": 1,
+     "loadKg": null,
+     "durationSeconds": 30
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": null,
+        "loadKg": null,
+        "durationSeconds": 30
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": null,
+        "loadKg": null,
+        "durationSeconds": 30
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": null,
+        "loadKg": null,
+        "durationSeconds": 25
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "below_minimum",
+    "target": {
+     "loadKg": null,
+     "reps": null,
+     "durationSeconds": 30
+    },
+    "base": {
+     "loadKg": null,
+     "reps": null,
+     "durationSeconds": 25
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "timed: an accepted time is what has to be reached",
+   "input": {
+    "rule": {
+     "kind": "timed",
+     "version": 1,
+     "increment": null,
+     "step": null,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": 45
+    },
+    "exercise": {
+     "type": "timed",
+     "loadBasis": "none"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 1,
+     "repsMax": 1,
+     "loadKg": null,
+     "durationSeconds": 30
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": {
+       "loadKg": null,
+       "reps": null,
+       "durationSeconds": 35
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": null,
+        "loadKg": null,
+        "durationSeconds": 30
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": null,
+        "loadKg": null,
+        "durationSeconds": 30
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": null,
+        "loadKg": null,
+        "durationSeconds": 30
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "below_minimum",
+    "target": {
+     "loadKg": null,
+     "reps": null,
+     "durationSeconds": 35
+    },
+    "base": {
+     "loadKg": null,
+     "reps": null,
+     "durationSeconds": 30
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "timed: the increase is capped at the maximum",
+   "input": {
+    "rule": {
+     "kind": "timed",
+     "version": 1,
+     "increment": null,
+     "step": null,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": 45
+    },
+    "exercise": {
+     "type": "timed",
+     "loadBasis": "none"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 1,
+     "repsMax": 1,
+     "loadKg": null,
+     "durationSeconds": 30
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": {
+       "loadKg": null,
+       "reps": null,
+       "durationSeconds": 40
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": null,
+        "loadKg": null,
+        "durationSeconds": 43
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": null,
+        "loadKg": null,
+        "durationSeconds": 43
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": null,
+        "loadKg": null,
+        "durationSeconds": 43
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "increase",
+    "reason": "met_all",
+    "target": {
+     "loadKg": null,
+     "reps": null,
+     "durationSeconds": 45
+    },
+    "base": {
+     "loadKg": null,
+     "reps": null,
+     "durationSeconds": 43
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "timed: at the maximum it holds",
+   "input": {
+    "rule": {
+     "kind": "timed",
+     "version": 1,
+     "increment": null,
+     "step": null,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": 45
+    },
+    "exercise": {
+     "type": "timed",
+     "loadBasis": "none"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 1,
+     "repsMax": 1,
+     "loadKg": null,
+     "durationSeconds": 30
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": {
+       "loadKg": null,
+       "reps": null,
+       "durationSeconds": 45
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": null,
+        "loadKg": null,
+        "durationSeconds": 45
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": null,
+        "loadKg": null,
+        "durationSeconds": 45
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": null,
+        "loadKg": null,
+        "durationSeconds": 45
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "at_maximum",
+    "target": {
+     "loadKg": null,
+     "reps": null,
+     "durationSeconds": 45
+    },
+    "base": {
+     "loadKg": null,
+     "reps": null,
+     "durationSeconds": 45
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "timed: a plan with no time cannot be advanced",
+   "input": {
+    "rule": {
+     "kind": "timed",
+     "version": 1,
+     "increment": null,
+     "step": null,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": 45
+    },
+    "exercise": {
+     "type": "timed",
+     "loadBasis": "none"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 1,
+     "repsMax": 1,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": null,
+        "loadKg": null,
+        "durationSeconds": 30
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": null,
+        "loadKg": null,
+        "durationSeconds": 30
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": null,
+        "loadKg": null,
+        "durationSeconds": 30
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "no_target_time",
+    "target": {
+     "loadKg": null,
+     "reps": null,
+     "durationSeconds": null
+    },
+    "base": null,
+    "evidenceSessionIds": [],
+    "evidenceSetIds": []
+   }
+  },
+  {
+   "name": "bodyweight: every set at the target adds a rep",
+   "input": {
+    "rule": {
+     "kind": "bodyweight",
+     "version": 1,
+     "increment": null,
+     "step": null,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "bodyweight",
+     "loadBasis": "none"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 12,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 9,
+        "loadKg": null,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 8,
+        "loadKg": null,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 8,
+        "loadKg": null,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "increase",
+    "reason": "met_all",
+    "target": {
+     "loadKg": null,
+     "reps": 9,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": null,
+     "reps": 8,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "bodyweight: a missed rep holds the accepted target",
+   "input": {
+    "rule": {
+     "kind": "bodyweight",
+     "version": 1,
+     "increment": null,
+     "step": null,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "bodyweight",
+     "loadBasis": "none"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 12,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": {
+       "loadKg": null,
+       "reps": 10,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 10,
+        "loadKg": null,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 10,
+        "loadKg": null,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 9,
+        "loadKg": null,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "below_minimum",
+    "target": {
+     "loadKg": null,
+     "reps": 10,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": null,
+     "reps": 9,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "bodyweight: at the upper bound it holds",
+   "input": {
+    "rule": {
+     "kind": "bodyweight",
+     "version": 1,
+     "increment": null,
+     "step": null,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "bodyweight",
+     "loadBasis": "none"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 12,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 12,
+        "loadKg": null,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 12,
+        "loadKg": null,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 13,
+        "loadKg": null,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "at_maximum",
+    "target": {
+     "loadKg": null,
+     "reps": 12,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": null,
+     "reps": 12,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3"
+    ]
+   }
+  },
+  {
+   "name": "stall: two failures hold",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s2",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s2-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "below_minimum",
+    "target": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 4,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s2"
+    ],
+    "evidenceSetIds": [
+     "s2-1",
+     "s2-2",
+     "s2-3"
+    ]
+   }
+  },
+  {
+   "name": "stall: the third failure at one load proposes a tenth less, down to a step",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s2",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s2-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s3",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s3-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "deload",
+    "reason": "stall",
+    "target": {
+     "loadKg": 52.5,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 4,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1",
+     "s2",
+     "s3"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3",
+     "s2-1",
+     "s2-2",
+     "s2-3",
+     "s3-1",
+     "s3-2",
+     "s3-3"
+    ]
+   }
+  },
+  {
+   "name": "stall: a different load breaks the run",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 55,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s2",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s2-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s3",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s3-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "below_minimum",
+    "target": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 4,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s3"
+    ],
+    "evidenceSetIds": [
+     "s3-1",
+     "s3-2",
+     "s3-3"
+    ]
+   }
+  },
+  {
+   "name": "stall: a met session breaks the run",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s2",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s2-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s3",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s3-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s4",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s4-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s4-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s4-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "below_minimum",
+    "target": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 4,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s4"
+    ],
+    "evidenceSetIds": [
+     "s4-1",
+     "s4-2",
+     "s4-3"
+    ]
+   }
+  },
+  {
+   "name": "stall: a session with a skipped set neither counts nor breaks the run",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s2",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s2-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s3",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s3-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-2",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s4",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s4-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s4-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s4-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "deload",
+    "reason": "stall",
+    "target": {
+     "loadKg": 52.5,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 4,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1",
+     "s2",
+     "s4"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3",
+     "s2-1",
+     "s2-2",
+     "s2-3",
+     "s4-1",
+     "s4-2",
+     "s4-3"
+    ]
+   }
+  },
+  {
+   "name": "stall: an override starts a new baseline",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s2",
+      "accepted": null,
+      "overridden": true,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s2-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s3",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s3-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "below_minimum",
+    "target": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 4,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s3"
+    ],
+    "evidenceSetIds": [
+     "s3-1",
+     "s3-2",
+     "s3-3"
+    ]
+   }
+  },
+  {
+   "name": "stall: the third failure after an override proposes a deload",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s2",
+      "accepted": null,
+      "overridden": true,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s2-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s3",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s3-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s4",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s4-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s4-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s4-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "deload",
+    "reason": "stall",
+    "target": {
+     "loadKg": 52.5,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 4,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s2",
+     "s3",
+     "s4"
+    ],
+    "evidenceSetIds": [
+     "s2-1",
+     "s2-2",
+     "s2-3",
+     "s3-1",
+     "s3-2",
+     "s3-3",
+     "s4-1",
+     "s4-2",
+     "s4-3"
+    ]
+   }
+  },
+  {
+   "name": "stall: an accepted deload resets the run",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s2",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s2-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s3",
+      "accepted": {
+       "loadKg": 60,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": true,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s3-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s4",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s4-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s4-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s4-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "below_minimum",
+    "target": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 4,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s4"
+    ],
+    "evidenceSetIds": [
+     "s4-1",
+     "s4-2",
+     "s4-3"
+    ]
+   }
+  },
+  {
+   "name": "stall: no weight step, so no deload figure",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": null,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s2",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s2-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s3",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s3-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "confirm_step",
+    "target": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 4,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1",
+     "s2",
+     "s3"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3",
+     "s2-1",
+     "s2-2",
+     "s2-3",
+     "s3-1",
+     "s3-2",
+     "s3-3"
+    ]
+   }
+  },
+  {
+   "name": "stall: a deload never rounds to nothing",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": null,
+     "step": 5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 5,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 5,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 5,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s2",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s2-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 5,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 5,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 5,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s3",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s3-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 5,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 5,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 5,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "deload_floor",
+    "target": {
+     "loadKg": 5,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 5,
+     "reps": 4,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1",
+     "s2",
+     "s3"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3",
+     "s2-1",
+     "s2-2",
+     "s2-3",
+     "s3-1",
+     "s3-2",
+     "s3-3"
+    ]
+   }
+  },
+  {
+   "name": "stall: pounds deload in pounds (135 lb to 120 lb)",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 5,
+     "step": 5,
+     "incrementUnit": "lb",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 61.23496995,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 61.23496995,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 61.23496995,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s2",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s2-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 61.23496995,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 61.23496995,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 61.23496995,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s3",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s3-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 61.23496995,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 61.23496995,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 61.23496995,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "deload",
+    "reason": "stall",
+    "target": {
+     "loadKg": 54.431084,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 61.23497,
+     "reps": 4,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1",
+     "s2",
+     "s3"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3",
+     "s2-1",
+     "s2-2",
+     "s2-3",
+     "s3-1",
+     "s3-2",
+     "s3-3"
+    ]
+   }
+  },
+  {
+   "name": "stall: double progression stalls below the range",
+   "input": {
+    "rule": {
+     "kind": "double",
+     "version": 1,
+     "increment": null,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 12,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 8,
+        "loadKg": 20,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 8,
+        "loadKg": 20,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 6,
+        "loadKg": 20,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s2",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s2-1",
+        "type": "working",
+        "reps": 8,
+        "loadKg": 20,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-2",
+        "type": "working",
+        "reps": 8,
+        "loadKg": 20,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-3",
+        "type": "working",
+        "reps": 6,
+        "loadKg": 20,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s3",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s3-1",
+        "type": "working",
+        "reps": 8,
+        "loadKg": 20,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-2",
+        "type": "working",
+        "reps": 8,
+        "loadKg": 20,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-3",
+        "type": "working",
+        "reps": 6,
+        "loadKg": 20,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "deload",
+    "reason": "stall",
+    "target": {
+     "loadKg": 17.5,
+     "reps": 8,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 20,
+     "reps": 6,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1",
+     "s2",
+     "s3"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3",
+     "s2-1",
+     "s2-2",
+     "s2-3",
+     "s3-1",
+     "s3-2",
+     "s3-3"
+    ]
+   }
+  },
+  {
+   "name": "stall: timed work proposes a tenth less time",
+   "input": {
+    "rule": {
+     "kind": "timed",
+     "version": 1,
+     "increment": null,
+     "step": null,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": 45
+    },
+    "exercise": {
+     "type": "timed",
+     "loadBasis": "none"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 1,
+     "repsMax": 1,
+     "loadKg": null,
+     "durationSeconds": 30
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": null,
+        "loadKg": null,
+        "durationSeconds": 30
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": null,
+        "loadKg": null,
+        "durationSeconds": 30
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": null,
+        "loadKg": null,
+        "durationSeconds": 20
+       }
+      ]
+     },
+     {
+      "sessionId": "s2",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s2-1",
+        "type": "working",
+        "reps": null,
+        "loadKg": null,
+        "durationSeconds": 30
+       },
+       {
+        "id": "s2-2",
+        "type": "working",
+        "reps": null,
+        "loadKg": null,
+        "durationSeconds": 30
+       },
+       {
+        "id": "s2-3",
+        "type": "working",
+        "reps": null,
+        "loadKg": null,
+        "durationSeconds": 20
+       }
+      ]
+     },
+     {
+      "sessionId": "s3",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s3-1",
+        "type": "working",
+        "reps": null,
+        "loadKg": null,
+        "durationSeconds": 30
+       },
+       {
+        "id": "s3-2",
+        "type": "working",
+        "reps": null,
+        "loadKg": null,
+        "durationSeconds": 30
+       },
+       {
+        "id": "s3-3",
+        "type": "working",
+        "reps": null,
+        "loadKg": null,
+        "durationSeconds": 20
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "deload",
+    "reason": "stall",
+    "target": {
+     "loadKg": null,
+     "reps": null,
+     "durationSeconds": 27
+    },
+    "base": {
+     "loadKg": null,
+     "reps": null,
+     "durationSeconds": 20
+    },
+    "evidenceSessionIds": [
+     "s1",
+     "s2",
+     "s3"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3",
+     "s2-1",
+     "s2-2",
+     "s2-3",
+     "s3-1",
+     "s3-2",
+     "s3-3"
+    ]
+   }
+  },
+  {
+   "name": "stall: bodyweight work proposes a tenth fewer reps",
+   "input": {
+    "rule": {
+     "kind": "bodyweight",
+     "version": 1,
+     "increment": null,
+     "step": null,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "bodyweight",
+     "loadBasis": "none"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 12,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 8,
+        "loadKg": null,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 8,
+        "loadKg": null,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": null,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s2",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s2-1",
+        "type": "working",
+        "reps": 8,
+        "loadKg": null,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-2",
+        "type": "working",
+        "reps": 8,
+        "loadKg": null,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": null,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s3",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s3-1",
+        "type": "working",
+        "reps": 8,
+        "loadKg": null,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-2",
+        "type": "working",
+        "reps": 8,
+        "loadKg": null,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": null,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "deload",
+    "reason": "stall",
+    "target": {
+     "loadKg": null,
+     "reps": 7,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": null,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1",
+     "s2",
+     "s3"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3",
+     "s2-1",
+     "s2-2",
+     "s2-3",
+     "s3-1",
+     "s3-2",
+     "s3-3"
+    ]
+   }
+  }
+ ]
+}

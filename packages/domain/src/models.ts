@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { progressionRuleSchema, progressionStateSchema } from './progression.ts';
 
 export const id = z.uuid();
 export const name = z.string().trim().min(1).max(100);
@@ -44,6 +45,8 @@ export const prescriptionSchema = z
     distanceMetres: finite.positive().max(1_000_000).nullable(),
     restSeconds: z.number().int().min(0).max(3600),
     supersetId: id.nullable(),
+    /** AP-3: the member's opt-in progression rule for this exercise of the plan. */
+    progression: progressionRuleSchema.optional(),
   })
   .refine((p) => p.repsMin <= p.repsMax, {
     message: 'Minimum reps must not exceed maximum',
@@ -95,6 +98,8 @@ export const sessionInstanceSchema = z.object({
   exercise: exerciseSchema,
   prescription: prescriptionSchema.nullable(),
   skipped: z.boolean(),
+  /** AP-3: what this workout was told to lift and what the member decided; never a performed set. */
+  progression: progressionStateSchema.optional(),
 });
 export type SessionInstance = z.infer<typeof sessionInstanceSchema>;
 export const sessionSchema = z.object({

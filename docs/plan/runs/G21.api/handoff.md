@@ -4,10 +4,12 @@
 
 **Order of work (test-first, honestly).**
 
-- Commit `908f88c9` holds both server suites, fixtures and the replay runner BEFORE any migration. On a replay of main both suites fail (`docs/evidence/G21.api/red.txt`). They fail at SETUP on the first call (`gym_programme_command_v1` does not exist), so the red run shows a missing route, not each check failing for its own reason. Migrations came in `ba9a24a5`.
+- Commit `911d59e4` holds both server suites, fixtures and the replay runner BEFORE any migration. On a replay of main both suites fail (`docs/evidence/G21.api/red.txt`). They fail at SETUP on the first call (`gym_programme_command_v1` does not exist), so the red run shows a missing route, not each check failing for its own reason. Migrations came in `314f44f8`.
 - Three checks were added after the migrations existed, driven by the mutation pass: the state-machine table check, the "closed gym or archived row even if no sweep ran" check, and the "database guards" check.
 - The domain module `gymOffers.ts` was written BEFORE its test (`gymOffers.test.ts`); the domain side was not red-first. The test file now has 8 tests, including one that reads the routes migration and requires every raised `hint` to be in `OFFER_HINTS`.
 - Review fixes are in the commits after the contract commit.
+
+Commit hashes here are those on the rebased branch (the rebases onto G20.api and G20.app rewrote them; `red.txt` predates both).
 
 **Attempt 2 (verdict `verdict-attempt1.md`: box 2 failed because the direct-write checks could not catch a leaked grant).**
 

@@ -7,12 +7,12 @@
 |-----|-----|----------|
 | AC26 passes through the UI in English and Hindi and both themes, covering accept, decline, withdrawn and error states | yes | `apps/mobile/src/features/gym/offers/__tests__/ac26.test.tsx` (the four theme x language axes for accept, decline, withdrawn and error, and the v1/v2 flow). Screen tests on a stateful fake of the G21.api routes, not a live backend. `cd apps/mobile && npx jest src/features/gym/offers`: 36 passed |
 | No T-route, trainer roster, coaching dashboard or measurement editor exists (route test) | yes | `apps/mobile/src/shell/__tests__/route-permissions-g21.test.ts`, with the pin table in `route-permissions.test.ts`. The member's own body screens and schedule are the named exceptions. `npx jest src/shell/__tests__/route-permissions-g21`: 13 passed |
-| O-23 and O-24 are built from frames the designer delivered and captured beside them in `docs/evidence/G21.app/` | **no** | Captures now exist for every O-23 and O-24 state. Four O-24 state frames could not be exported: Figma refused with its plan limit (below). The pairs are in the table under Box 3 |
+| O-23 and O-24 are built from frames the designer delivered and captured beside them in `docs/evidence/G21.app/` | **no** | Captures now exist for every state the attempt 1 verdict named. Four O-24 state frames could not be exported: Figma refused with its plan limit (below). The pairs are in the table under Box 3 |
 
 ### Box 3: what to know before accepting it
 - O-23, O-23a to c, O-24, O-24a and N-06 frames already existed in the Momentum file (`wukPwvkAsdpqByti0HNdDs`), drawn by an agent. For this goal an agent added six state frames on page "13 Owner workspace": O-23 empty `112:1233`, O-23 error `112:1250`, O-24 choose member `112:1267`, O-24 withdraw confirm `112:1284`, O-24 send failed `112:1301`, O-24 empty `112:1318`.
-- **Blocker.** On attempt 2 all four `download_assets` calls (112:1267, 112:1284, 112:1301, 112:1318) returned, verbatim: "You've reached the Figma MCP tool call limit on the Starter plan. Upgrade your plan for more tool calls: https://www.figma.com/files/team/1618319061710180382/all-projects?upgrade=mcp_rate_limit_paywall Use the whoami tool for more plan details. Learn more: https://developers.figma.com/docs/figma-mcp-server/rate-limits-access/". A read-only `use_figma` call on 73:690, 74:611, 112:1284 and 74:646 returned the same, so no frame was drawn or corrected either. `whoami` shows one plan, Starter, with a View seat. Those four frames have not been exported or compared with the app.
-- **To close box 3** (needs a Figma account with calls left): export the four frames into `figma/` under `O-24-<state>-<node>.png` and compare them with the captures named below. No rebuild or phone run should be needed.
+- **Blocker.** On attempt 2 all four `download_assets` calls (112:1267, 112:1284, 112:1301, 112:1318) returned, verbatim: "You've reached the Figma MCP tool call limit on the Starter plan. Upgrade your plan for more tool calls: https://www.figma.com/files/team/1618319061710180382/all-projects?upgrade=mcp_rate_limit_paywall Use the whoami tool for more plan details. Learn more: https://developers.figma.com/docs/figma-mcp-server/rate-limits-access/". A read-only `use_figma` call on 73:690, 74:611, 112:1284 and 74:646 returned the same, so no frame was drawn or corrected either. `whoami` shows one plan, Starter, with a View seat. One more `download_assets` for 112:1267, made before hand-back, was refused with the same text. The limit has cleared before (a first agent was refused on 23 Dec and a later one drew six frames), so a later retry may work without a plan change. Those four frames have not been exported or compared with the app.
+- **To close box 3** (needs a Figma account with calls left): export the four frames into `figma/` under `O-24-<state>-<node>.png` and compare them with the captures named below. The comparison has to decide whether any difference is one of substance. One is already known: the 112:1267 frame shows eligibility under each name, while the app shows it after a member is chosen (register row O24-1 asks for the reason a member cannot be chosen). If that counts, an app change and new captures follow.
 
 #### Frame and capture pairs (captures in `captures/`, `-light-en` and `-dark-en` unless one is named)
 | State | Frame | Export in `figma/` | Capture |
@@ -30,7 +30,7 @@
 | O-24 send failed | 112:1301 | **no** | `o24-send-failed-light-en` |
 | O-24 empty | 112:1318 | **no** | `o24-empty` |
 | O23-4 create template | decision: 74:611 | yes | `o23-create` |
-| O23-6 archive confirm | decision: 74:611, sheet as 112:1284 | 74:611 yes | `o23-archive-confirm-light-en` |
+| O23-6 archive confirm | **open**: 74:611 for the button; the sheet rests on 112:1284 | 112:1284 **no** | `o23-archive-confirm-light-en` |
 | O23-7 reorder | decision: 73:690, controls as below | yes | `o23-actions` |
 | O24-4 sent | decision: 74:646 | yes | `o24-sent-light-en` |
 
@@ -39,7 +39,7 @@ The O-23 empty and error frames match the app in content and actions. The differ
 #### Decisions for states with no frame of their own (OW-1 `figma-gaps.md` rows)
 These record which existing frame covers each; all were decided after the screens were built.
 - **O23-4 create:** the create screen is the 74:611 editor with no version line, empty fields, one untitled day and "Save template" instead of "Save version N".
-- **O23-6 archive confirm:** 74:611 draws "Archive template"; the step after it is the same bottom-sheet confirmation used for withdraw. The sheet says accepted copies stay and waiting offers can still be accepted.
+- **O23-6 archive confirm (open until 112:1284 is exported):** 74:611 draws "Archive template"; the step after it is the same bottom-sheet confirmation used for withdraw. The sheet says accepted copies stay and waiting offers can still be accepted.
 - **O23-7 reorder:** 73:690 is the list; reordering is "Move up" and "Move down" in a row's sheet, the same buttons the personal programme editor uses in place of dragging.
 - **O24-4 sent:** 74:646 after sending: the preview gives way to "Offer sent to <member>." with the frame's "Back to offers" button.
 
@@ -88,6 +88,7 @@ security-reviewer, code-reviewer and tdd-guide (sonnet) ran at `cdf821a4`. A sec
 - low · `features/gym/programmes/TemplateForm.tsx` · "Save version N+1" stays enabled right after a save with nothing changed · what the server does with an unchanged save was not checked.
 
 ## Left undone, and why
+- No captures of the exercise picker (O23-8), loading and offline (O23-9), front desk (O23-10, O24-9) or "no eligible members" (O24-8); the verdict did not name them. The front desk refusals are covered by screen and route tests.
 - Box 3: the four O-24 state frames are not exported or compared (Figma plan limit, above).
 - TalkBack: not run (owner decision). Reduce Motion was not switched on the phone (no setting changes); the screens use the kit's sheets and buttons, which honour it.
 - Hindi strings for these screens are written by an agent and unreviewed.
@@ -100,7 +101,7 @@ security-reviewer, code-reviewer and tdd-guide (sonnet) ran at `cdf821a4`. A sec
 - Figma: the connected account is on the Starter plan with a View seat, though it is noted as Professional. This will block any later goal that needs frames.
 
 ## Requests for other lanes' files
-Overlap with `main` at `238696ff` (G19.app merged after this branch was cut; not rebased): `features/gym/GymCardScreen.tsx`, `features/gym/__tests__/my-gym-card.test.tsx`, `shell/routes.ts`, `shell/__tests__/route-permissions.test.ts`. The integrator should expect to resolve them.
+Overlap with `main` at `9be48a9f` (G19.app merged after this branch was cut; not rebased): `features/gym/GymCardScreen.tsx`, `features/gym/__tests__/my-gym-card.test.tsx`, `shell/routes.ts`, `shell/__tests__/route-permissions.test.ts`. The integrator should expect to resolve them.
 
 These are in the diff because the screens cannot work without them; the lanes should know:
 - `apps/mobile/src/lib/i18n/gym-programme-copy.ts` (new) and one import in `gym-owner-copy.ts` (S4).

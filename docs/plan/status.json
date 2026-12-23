@@ -666,12 +666,12 @@
       "at": "2026-12-23T11:50:35.128Z"
     },
     "AI-3": {
-      "status": "claimed",
-      "who": "implementer",
-      "ref": "plan/ai-3",
+      "status": "done",
+      "who": "integrator",
+      "ref": "60736817",
       "note": "claimed 23 Dec; attempt 2 is fixing a claim race (not merged)",
-      "by": "session:implementer",
-      "at": "2026-12-23T16:47:24.466Z"
+      "by": "session:integrator",
+      "at": "2026-12-23T17:55:51.100Z"
     },
     "AP-11": {
       "status": "done",

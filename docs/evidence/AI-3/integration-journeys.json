@@ -1,0 +1,80 @@
+{
+  "startedAt": "2026-12-23T17:39:10.785Z",
+  "finishedAt": "2026-12-23T17:55:37.263Z",
+  "device": {
+    "kind": "phone",
+    "model": "CPH2381",
+    "brand": "OnePlus",
+    "android": "14",
+    "sdk": 34,
+    "abi": "arm64-v8a",
+    "ramGb": 5.3
+  },
+  "build": {
+    "bytes": 68941511,
+    "sha256": "d1e848078e5637ae4697ae9ef30bd33ae8a8489635cf425be2241ed31c3d03b3",
+    "commit": "6073681701db9627c0a7c41e25ec553a30ae5508",
+    "dirty": false,
+    "abi": "arm64-v8a",
+    "applicationId": "com.fitlog.app.journeys",
+    "variant": "release",
+    "apiUrl": "http://127.0.0.1:61331",
+    "fontScale": null,
+    "startupTrace": false,
+    "gymPilot": false,
+    "checkinProbe": false
+  },
+  "network": {
+    "name": "reference",
+    "downKbps": 1024,
+    "upKbps": 256,
+    "rttMs": 300
+  },
+  "broken": null,
+  "exitCode": 0,
+  "journeys": [
+    {
+      "id": "PERM",
+      "title": "AC31 Notifications denied: the primer, the system prompt, \"Reminders are off\", and the app carries on",
+      "flows": [
+        {
+          "flow": "perm-1-notifications-denied.yaml",
+          "status": 0,
+          "ms": 238470
+        },
+        {
+          "flow": "wk-2-log-set.yaml",
+          "status": 0,
+          "ms": 259585
+        },
+        {
+          "flow": "perm-2-log-food.yaml",
+          "status": 0,
+          "ms": 91702
+        }
+      ],
+      "ms": 596534,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "MSF",
+      "title": "AC04 AC18 A diary with unknown macros and a manual meal over target",
+      "flows": [
+        {
+          "flow": "ms-f-1-diary.yaml",
+          "status": 0,
+          "ms": 197517
+        }
+      ],
+      "ms": 204366,
+      "problems": [],
+      "passed": true
+    }
+  ],
+  "passed": [
+    "PERM",
+    "MSF"
+  ],
+  "failed": []
+}

@@ -2857,6 +2857,11 @@ export type Database = {
         Returns: Json;
       };
       diary_summary_v1: { Args: { p_from: string; p_to: string }; Returns: Json };
+      feature_flag_set_v1: {
+        Args: { p_by: string; p_enabled: boolean; p_flag: string; p_reason: string };
+        Returns: Json;
+      };
+      feature_flags_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       finalize_upload_v1: { Args: { p_asset_id: string }; Returns: Json };
       freeze_command_v1: { Args: { p_command: Json }; Returns: Json };
       freeze_preview_v1: { Args: { p_command: Json }; Returns: Json };
@@ -3040,6 +3045,8 @@ export type Database = {
       notifications_mark_all_read_v1: { Args: Record<PropertyKey, never>; Returns: number };
       notifications_v1: { Args: { p_before?: string; p_limit?: number }; Returns: Json };
       occurrence_options_v1: { Args: { p_at?: string }; Returns: Json };
+      ops_heartbeat_v1: { Args: { p_name: string }; Returns: Json };
+      ops_signals_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       personal_entity_gaps_v1: {
         Args: Record<PropertyKey, never>;
         Returns: {

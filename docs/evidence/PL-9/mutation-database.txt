@@ -1,0 +1,14 @@
+caught  every flag reads as on: not ok - gym off: every gym screen and call is 503 FEATURE_DISABLED, the exits and account paths are not
+caught  the gym gate never closes: not ok - gym off: every gym screen and call is 503 FEATURE_DISABLED, the exits and account paths are not
+caught  the gym gate misses my_gym_ calls: not ok - every gym table and every client call that reads gym data is behind the gym gate
+caught  an AI reservation ignores the flag: not ok - AI off: a request is refused with nothing written or spent, and manual food still works
+caught  a queued job is dispatched with AI off: not ok - AI off: a job accepted before the switch ends without a call, its money and allowance given back
+caught  a failed call is retried with AI off: not ok - AI off: a call that fails after the switch is not tried again
+caught  gym messages are claimed with messaging off: not ok - messaging off: gym messages and pushes stay queued and unsent, and go once it is on
+caught  pushes are claimed with messaging off: not ok - messaging off: gym messages and pushes stay queued and unsent, and go once it is on
+caught  receipt gaps are never counted: not ok - each seeded fault shows in the signals and fires its rule
+caught  a missed deadline is not counted: not ok - each seeded fault shows in the signals and fires its rule
+caught  a signed-in member may read the signals: not ok - only the service role reads or switches a flag, reads signals or reports a heartbeat
+caught  the change history can be rewritten: not ok - a flag change needs a reason and a name, and its history cannot be rewritten
+
+12/12 mutants caught

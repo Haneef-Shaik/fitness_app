@@ -364,3 +364,16 @@ operator RPCs: `service_role` only.
 | `ai_finish_v1(uuid,jsonb)` | service | `verify-ai-jobs.mjs` |
 | `ai_images_expired_v1(integer)` | service | `verify-ai-jobs.mjs` |
 | `ai_image_purged_v1(uuid)` | service | `verify-ai-jobs.mjs` |
+
+## 6. Added by PL-9 (migration `20270109090000_pl9_flags_signals.sql`, 23 December 2026)
+
+Suite: `scripts/backend/verify-ops.mjs` (in `pnpm backend:test`; the checks that switch a flag run only on a
+disposable replay, `replay-pl9.mjs verify`, or a CI runner). All four are `service_role` only; `anon` and a
+member are refused.
+
+| Function | Caller | Test |
+|---|---|---|
+| `feature_flags_v1()` | service | `verify-ops.mjs` |
+| `feature_flag_set_v1(text,boolean,text,text)` | service | `verify-ops.mjs`, `drill-provider-outage.mjs` |
+| `ops_heartbeat_v1(text)` | service | `verify-ops.mjs` |
+| `ops_signals_v1()` | service | `verify-ops.mjs`, `drill-provider-outage.mjs` |

@@ -53,8 +53,8 @@ Alerts: `api-error-rate`, `ai-failures`, `ai-duration`.
 3. Message or push provider: `messaging` off. Do not resend by hand: a held message is reconciled by its key
    ([Messaging](#messaging)).
 4. Supabase itself: nothing to switch. Phones keep logging locally and sync when it returns; say so to gyms.
-5. Recovered: run `ai-check-v1` with a built-in sample (service role), then switch the flag on and watch `ai.failed_1h`
-   for an hour.
+5. Recovered: switch the flag on, then run `ai-check-v1` with a built-in sample (service role; it is refused while the
+   flag is off). If it fails, switch off again. Watch `ai.failed_1h` for an hour.
 
 Drill: `node scripts/backend/drill-provider-outage.mjs` on a disposable replay (see [Drills](#drills)).
 

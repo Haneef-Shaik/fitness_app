@@ -1,0 +1,105 @@
+import { readFileSync, readdirSync } from 'fs';
+import { join, relative, sep } from 'path';
+import { ROSTER_FIELDS } from '@/features/gym/roster/roster-policy';
+
+/**
+ * AP-6, PRD 20.1.1: what the app keeps on the phone is a decided list. A new file that writes to the device, a new gym draft
+ * or a gym table in the member's download fails here until someone decides what it may keep.
+ */
+const SRC = join(__dirname, '..', '..');
+
+function sources(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    if (entry.name === '__tests__') return [];
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return sources(path);
+    return /\.tsx?$/.test(entry.name) ? [path] : [];
+  });
+}
+const FILES = sources(SRC).map((path) => ({
+  name: relative(SRC, path).split(sep).join('/'),
+  text: readFileSync(path, 'utf8'),
+}));
+const matching = (pattern: RegExp) =>
+  FILES.filter((file) => pattern.test(file.text))
+    .map((file) => file.name)
+    .sort();
+
+const WRITES =
+  /\b(saveDraft|mutateDraft|useDraft|setItem|setItemAsync|openDatabaseAsync|writeAsStringAsync|downloadFileAsync)\(|new File\(|indexedDB\.open|localStorage\./;
+
+/** Every file that writes to the device, and what it keeps there. */
+const KEEPS: Record<string, string> = {
+  'data/cache.native.ts': 'the member’s own encrypted file and its key',
+  'data/cache.web.ts': 'the same on the web build',
+  'data/member-store.ts': 'the store’s draft calls',
+  'data/useDraft.ts': 'unsaved form input',
+  'data/onboarding.ts': 'the unfinished eligibility form',
+  'data/gym-card-cache.ts': 'the member’s own gym card',
+  'data/gym-linked-cache.ts': 'which gyms the member is linked to',
+  'data/gym-checkin-outbox.ts': 'the member’s unsent check-ins',
+  'data/gym-outbox.ts': 'staff commands not yet accepted',
+  'features/auth/device-store.native.ts': 'the store behind the sign-in records',
+  'features/auth/erasure-pending.ts': 'account ids still to be erased here',
+  'features/auth/first-run.ts': 'per account admission flags',
+  'features/food/CategoriesScreen.tsx': 'meal category names',
+  'features/food/PortionSheet.tsx': 'typed portion',
+  'features/food/QuickAddScreen.tsx': 'typed meal',
+  'features/food/TargetsScreen.tsx': 'typed targets',
+  'features/gym/FreezeScreen.tsx': 'typed freeze request',
+  'features/gym/GymMembersScreen.tsx': 'typed member changes only (PRD 20.1.1)',
+  'features/gym/GymNewScreen.tsx': 'typed new gym',
+  'features/gym/GymPlansScreen.tsx': 'typed plan and membership choice',
+  'features/gym/screens/PaymentScreen.tsx': 'typed payment',
+  'features/gym/challenges/share-card.ts': 'the share picture in the cache folder',
+  'features/gym/import/native-picker.ts': 'reads the picked file',
+  'features/gym/roster/roster-store.ts': 'the allow-listed roster',
+  'features/progress/BodyEntryScreen.tsx': 'typed body entry',
+  'features/progress/NewGoalScreen.tsx': 'typed goal',
+  'features/progress/native-photo-picker.ts': 'the picked photo, deleted after use',
+  'features/progress/native-upright.ts': 'the rotated photo, deleted after use',
+  'features/progress/use-device-preference.ts': 'view preferences',
+  'features/settings/export-bundle.ts': 'the export, deleted after sharing',
+  'features/today/SearchScreen.tsx': 'the exercise opened from search',
+  'features/training/PlatesScreen.tsx': 'owned plates',
+  'features/training/history/SessionEditScreen.tsx': 'typed workout edit',
+  'features/training/history/session-edit-apply.ts': 'typed workout edit',
+  'features/training/library/ExerciseLibraryScreen.tsx': 'the chosen exercise',
+  'lib/auth-storage.native.ts': 'the sign-in session',
+  'lib/auth-storage.web.ts': 'the sign-in session on the web build',
+  'lib/i18n/language-store.ts': 'language choice',
+  'states/permission-primer.ts': 'which permission primers were shown',
+  'theme/preference-store.ts': 'theme choice',
+  'theme/types.ts': 'the shape of the theme preference store',
+};
+
+it('writes to the device only from files whose content was decided', () => {
+  expect(matching(WRITES)).toEqual(Object.keys(KEEPS).sort());
+});
+
+it('downloads no gym table with the member’s own records', () => {
+  const loaders = FILES.filter((f) => ['data/api.ts', 'data/food-reads.ts'].includes(f.name));
+  expect(loaders).toHaveLength(2);
+  const read = loaders.flatMap((f) =>
+    [...f.text.matchAll(/(?:\brows|\.from|\.rpc)\(\s*'([a-z0-9_]+)'/g)].map((m) => m[1]!),
+  );
+  expect(read.length).toBeGreaterThan(5);
+  expect(read.filter((name) => /gym|member|payment|receipt|visit|staff|roster/.test(name))).toEqual(
+    [],
+  );
+});
+
+it('keeps none of a member’s contact details or administrative notes in the roster', () => {
+  const forbidden = ['phone', 'email', 'address', 'notes', 'tags', 'externalId', 'reference'];
+  expect(ROSTER_FIELDS.filter((field) => (forbidden as string[]).includes(field))).toEqual([]);
+});
+
+it('leaves what a gym form filled from a record out of its draft, wherever that is private', () => {
+  const PRIVATE = /\b(phone|email|address|notes):\s*(member|account)\b/;
+  const offenders = FILES.filter(
+    (f) => f.name.startsWith('features/gym/') && /\buseDraft\(/.test(f.text) && PRIVATE.test(f.text),
+  )
+    .filter((f) => !/\{\s*fromServer:/.test(f.text))
+    .map((f) => f.name);
+  expect(offenders).toEqual([]);
+});

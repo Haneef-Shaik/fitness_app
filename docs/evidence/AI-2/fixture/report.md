@@ -10,27 +10,60 @@ Errors compare a whole meal with what was weighed. "Scored 5/6" means 5 of 6 att
 
 Total absolute error ÷ total weighed, over the meals that every model gave a value for. Lower is closer.
 
-
 ### text
 
-| nutrient | meals | stand-in-a | stand-in-b |
-| --- | --- | --- | --- |
-| kcal | 4 | 10.0% | 15.3% |
-| protein | 4 | 10.0% | 15.8% |
-| carbs | 4 | 10.0% | 14.1% |
-| fat | 4 | 10.0% | 18.7% |
-| fibre | 2 | 10.0% | 12.0% |
+| class | nutrient | meals | stand-in-a | stand-in-b |
+| --- | --- | --- | --- | --- |
+| all | kcal | 4 | 10.0% | 15.3% |
+| all | protein | 4 | 10.0% | 15.8% |
+| all | carbs | 4 | 10.0% | 14.1% |
+| all | fat | 4 | 10.0% | 18.7% |
+| all | fibre | 2 | 10.0% | 12.0% |
+| bread | kcal | 1 | 10.0% | 0.0% |
+| bread | protein | 1 | 10.0% | 0.0% |
+| bread | carbs | 1 | 10.0% | 0.0% |
+| bread | fat | 1 | 10.0% | 0.0% |
+| bread | fibre | 1 | 10.0% | 0.0% |
+| rice | kcal | 0 | - | - |
+| rice | protein | 0 | - | - |
+| rice | carbs | 0 | - | - |
+| rice | fat | 0 | - | - |
+| rice | fibre | 0 | - | - |
+| dal | kcal | 1 | 10.0% | 20.0% |
+| dal | protein | 1 | 10.0% | 20.0% |
+| dal | carbs | 1 | 10.0% | 20.0% |
+| dal | fat | 1 | 10.0% | 20.0% |
+| dal | fibre | 0 | - | - |
+| sabzi | kcal | 0 | - | - |
+| sabzi | protein | 0 | - | - |
+| sabzi | carbs | 0 | - | - |
+| sabzi | fat | 0 | - | - |
+| sabzi | fibre | 0 | - | - |
+| snack | kcal | 1 | 10.0% | 20.0% |
+| snack | protein | 1 | 10.0% | 20.0% |
+| snack | carbs | 1 | 10.0% | 20.0% |
+| snack | fat | 1 | 10.0% | 20.0% |
+| snack | fibre | 0 | - | - |
+| thali | kcal | 1 | 10.0% | 20.0% |
+| thali | protein | 1 | 10.0% | 20.0% |
+| thali | carbs | 1 | 10.0% | 20.0% |
+| thali | fat | 1 | 10.0% | 20.0% |
+| thali | fibre | 1 | 10.0% | 20.0% |
 
 ### photo
 
-| nutrient | meals | stand-in-a | stand-in-b |
-| --- | --- | --- | --- |
-| kcal | 1 | 20.0% | 20.0% |
-| protein | 1 | 20.0% | 20.0% |
-| carbs | 1 | 20.0% | 20.0% |
-| fat | 1 | 20.0% | 20.0% |
-| fibre | 1 | 20.0% | 20.0% |
-
+| class | nutrient | meals | stand-in-a | stand-in-b |
+| --- | --- | --- | --- | --- |
+| all | kcal | 1 | 20.0% | 20.0% |
+| all | protein | 1 | 20.0% | 20.0% |
+| all | carbs | 1 | 20.0% | 20.0% |
+| all | fat | 1 | 20.0% | 20.0% |
+| all | fibre | 1 | 20.0% | 20.0% |
+| rice | kcal | 1 | 20.0% | 20.0% |
+| rice | protein | 1 | 20.0% | 20.0% |
+| rice | carbs | 1 | 20.0% | 20.0% |
+| rice | fat | 1 | 20.0% | 20.0% |
+| rice | fibre | 1 | 20.0% | 20.0% |
 
 ## Failed detection and portion error
 

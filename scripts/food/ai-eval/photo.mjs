@@ -1,6 +1,7 @@
 // A meal photo as it may leave this machine (PRD 10.1: strip EXIF and location, longest edge at most 2,048 px). Everything
 // that is not the picture is removed, and the result must then pass the server's own upload check.
 
+import { readJpegOrientation } from '../../../apps/mobile/src/data/jpeg-orientation.ts';
 import { AI_LIMITS } from '../../../supabase/functions/_shared/ai/models.ts';
 import { imageSize, MAX_IMAGE_EDGE } from '../../../supabase/functions/_shared/ai/worker.ts';
 import { checkImage } from '../../../supabase/functions/personal-image-url-v1/image-check.ts';
@@ -55,6 +56,9 @@ function strip(bytes) {
 }
 
 export function preparePhoto(bytes) {
+  // The app turns a photo upright before it drops the Exif note; this script cannot, so it asks for an upright one.
+  if (readJpegOrientation(bytes) !== 1)
+    throw new Error('the photo is stored rotated; convert it as step 4 of the protocol says');
   const picture = strip(Buffer.from(bytes));
   const size = imageSize(picture, 'image/jpeg');
   if (!size || !checkImage(picture, 'image/jpeg').ok) bad();

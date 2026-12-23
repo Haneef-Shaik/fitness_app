@@ -9,8 +9,16 @@
 //
 // Exit status: 0 every answer is in; 1 the report is incomplete; 2 nothing was run.
 
-import { mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import {
@@ -22,7 +30,8 @@ import { AI_MODEL } from '../../supabase/functions/_shared/ai/models.ts';
 import { NUTRIENTS, parseMealSet } from './ai-eval/meals.mjs';
 import { preparePhoto } from './ai-eval/photo.mjs';
 import { renderReport } from './ai-eval/report.mjs';
-import { answerKey, askModels, emptyState, pendingCalls } from './ai-eval/run.mjs';
+import { reviewSheet } from './ai-eval/review.mjs';
+import { askModels, emptyState, pendingCalls, savedAnswer } from './ai-eval/run.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const FIXTURES = fileURLToPath(new URL('./ai-eval/fixtures/', import.meta.url));
@@ -150,14 +159,51 @@ async function preflight(provider, calls) {
   }
 }
 
+/** The saved answers and spend. The cap is only as good as the spend, so a file that does not add up is refused. */
 function readState(file) {
+  let state;
   try {
-    return JSON.parse(readFileSync(file, 'utf8'));
+    state = JSON.parse(readFileSync(file, 'utf8'));
   } catch (error) {
     if (error.code === 'ENOENT') return emptyState();
     throw error;
   }
+  const amount = (value) => Number.isSafeInteger(value) && value >= 0;
+  const sound =
+    state?.answers &&
+    state.spend &&
+    Object.values(state.spend).every((m) => [m.settled, m.held, m.calls].every(amount));
+  if (!sound) refuse(`${file} does not hold answers and spend as this script wrote them`);
+  return state;
 }
+
+/** One run at a time on an answers file: two would each check the cap against their own copy of the spend. */
+async function locked(file, work) {
+  if (!file) return work();
+  const lock = `${file}.lock`;
+  try {
+    writeFileSync(lock, '', { flag: 'wx' });
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+    refuse(`another run is using ${file}; if none is, delete ${lock}`);
+  }
+  try {
+    return await work();
+  } finally {
+    rmSync(lock, { force: true });
+  }
+}
+
+/** Whether a folder, followed through any link, is in a Git checkout: what is written there could be committed. */
+function inCheckout(folder) {
+  let at = realpathSync.native(folder);
+  while (!existsSync(join(at, '.git'))) {
+    if (at === dirname(at)) return false;
+    at = dirname(at);
+  }
+  return true;
+}
+
 /** Written beside and renamed over, so an interrupted run never leaves half a file. */
 function write(file, text) {
   mkdirSync(dirname(file), { recursive: true });
@@ -167,13 +213,14 @@ function write(file, text) {
 
 const recordsOf = (meals, models, state) =>
   meals.flatMap((meal) =>
-    meal.inputs.flatMap(({ kind }) =>
+    meal.inputs.flatMap((input) =>
       models.map(({ id }) => ({
         status: 'missing',
-        ...state.answers[answerKey(id, kind, meal.id)],
+        ...savedAnswer(state, id, meal.id, input),
         model: id,
-        kind,
+        kind: input.kind,
         mealId: meal.id,
+        text: meal.text,
         class: meal.class,
         truth: meal.truth,
         grams: meal.grams,
@@ -182,41 +229,35 @@ const recordsOf = (meals, models, state) =>
     ),
   );
 
-/** For the owner to mark which answers a member would have had to correct. It stays beside the meals. */
-const reviewSheet = (records) =>
-  records
-    .filter((record) => record.status === 'answered')
-    .map(({ mealId, model, kind, items }) =>
-      [
-        `${mealId} · ${model} · ${kind}`,
-        ...items.map(
-          ({ name, quantity, unit, nutrients }) =>
-            `  ${name}: ${quantity ?? '?'} ${unit ?? ''}, ${nutrients.kcal ?? '?'} kcal`,
-        ),
-        '  Needs correcting (yes/no):',
-      ].join('\n'),
-    )
-    .join('\n\n');
-
-async function evaluate(argv, { env, fetchImpl, log }) {
-  const { real, capMicros, ...named } = options(argv);
+async function evaluate(argv, context) {
+  const { real, ...named } = options(argv);
   const file = real ? resolve(named.meals) : join(FIXTURES, 'meals.json');
-  const inRepo = !relative(ROOT, file).startsWith(`..${sep}`);
-  if (real && inRepo && file.startsWith(FIXTURES))
+  if (real && file.startsWith(FIXTURES))
     refuse('the fixture set is invented; a real run needs your weighed meals');
-  if (real && inRepo) refuse('keep your meals and photos outside the repository, which is public');
+  if (real && inCheckout(dirname(file)))
+    refuse('keep your meals and photos outside the repository, or any other Git folder');
   const set = loadMeals(file);
   if (real && set.fixture) refuse('this meal file is marked as a fixture');
   const models = real ? chosenModels(named.models) : STAND_IN_MODELS;
-
   const answersFile = real ? join(dirname(file), 'answers.json') : null;
+  return locked(answersFile, () =>
+    measure({ ...context, ...named, real, file, set, models, answersFile }),
+  );
+}
+
+async function measure(run) {
+  const { env, fetchImpl, log, progress, real, capMicros, file, set, models, answersFile } = run;
   const state = answersFile ? readState(answersFile) : emptyState();
+  const out = run.out ? resolve(run.out) : join(EVIDENCE, real ? 'measured' : 'fixture');
   const calls = pendingCalls(set.meals, models, state);
   let stopped = null;
   if (calls.length) {
     const provider = real ? await realProvider(env, fetchImpl) : standInProvider(set.meals);
     await preflight(provider, calls);
+    // Before any money is spent, so a report that could not be written is found out now.
+    mkdirSync(out, { recursive: true });
     log(`${calls.length} calls to make, cap $${capMicros / 1_000_000}.`);
+    progress.called = true;
     stopped = await askModels({
       calls,
       provider,
@@ -230,7 +271,6 @@ async function evaluate(argv, { env, fetchImpl, log }) {
   }
 
   const records = recordsOf(set.meals, models, state);
-  const out = named.out ? resolve(named.out) : join(EVIDENCE, real ? 'measured' : 'fixture');
   const report = join(out, 'report.md');
   write(
     report,
@@ -244,23 +284,29 @@ async function evaluate(argv, { env, fetchImpl, log }) {
       stopped,
     }),
   );
-  if (answersFile) write(join(dirname(file), 'review.txt'), `${reviewSheet(records)}\n`);
+  if (answersFile) {
+    const sheet = join(dirname(file), 'review.txt');
+    write(sheet, reviewSheet(records, existsSync(sheet) ? readFileSync(sheet, 'utf8') : ''));
+  }
 
   const open = records.filter((r) => r.status === 'missing' || r.status === 'unanswered');
   const codes = [...new Set([stopped, ...open.map((r) => r.code)].filter(Boolean))];
   log(`Report: ${report}`);
-  if (!open.length) return 0;
-  log(
-    `INCOMPLETE: ${open.length} answers missing ${codes.join(', ')}. Run the same command again.`,
-  );
+  if (!open.length && !stopped) return 0;
+  const advice = codes.includes('PROVIDER_REJECTED')
+    ? 'The provider refused a call: check the request or the account.'
+    : 'Run the same command again.';
+  log(`INCOMPLETE: ${open.length} answers missing ${codes.join(', ')}. ${advice}`);
   return 1;
 }
 
 export async function main(argv, { env = {}, fetchImpl, log }) {
+  const progress = { called: false };
   try {
-    return await evaluate(argv, { env, fetchImpl, log });
+    return await evaluate(argv, { env, fetchImpl, log, progress });
   } catch (error) {
-    log(`Nothing was run: ${error.message}`);
+    const state = progress.called ? 'Stopped (answers so far are saved)' : 'Nothing was run';
+    log(`${state}: ${error.message}`);
     return 2;
   }
 }

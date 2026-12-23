@@ -27,7 +27,8 @@ stand-in providers. It only shows that the script works.
 2. Put the bowl on the scale, press **tare** (zero), then add one ingredient and write down its grams. Do this for every
    ingredient, raw, before cooking.
 3. Weigh **oil, ghee and butter separately**. They matter more than anything else. If you pour straight from the bottle,
-   weigh the bottle before and after: the difference is what you used. Sugar and jaggery the same way.
+   weigh the bottle before and after: the difference is what you used. Sugar and jaggery the same way. **Oil left in the
+   pan was not eaten**: after frying, weigh what is left and subtract it.
 4. Cook. Do not weigh the water you add.
 5. Weigh the full pot again. Pot with food, minus the empty pot, is `cookedGrams`.
 6. For roti: weigh the flour and any ghee, make the rotis, then weigh all the cooked rotis together. That is
@@ -49,15 +50,20 @@ the same number as its grams.
 Keep everything in a folder **outside this repository**, for example `~/fitlog-meals/`. The repository is public; your
 meals and photos must never go into it. The script refuses a meal file inside it.
 
-Convert each photo to a JPEG no larger than 2048 pixels (checked on macOS 27.2):
+Turn each photo into an upright JPEG no larger than 2048 pixels, in two commands (checked on macOS 27.2 with test
+pictures, not yet with a real iPhone photo, so look at your first one):
 
 ```bash
-mkdir -p ~/fitlog-meals/photos
-sips -s format jpeg -s formatOptions 80 -Z 2048 IMG_0001.HEIC --out ~/fitlog-meals/photos/meal-01.jpg
+mkdir -p ~/fitlog-meals/photos ~/fitlog-meals/upright
+qlmanage -t -s 2048 -o ~/fitlog-meals/upright IMG_0001.HEIC
+sips -s format jpeg -s formatOptions 85 ~/fitlog-meals/upright/IMG_0001.HEIC.png --out ~/fitlog-meals/photos/meal-01.jpg
 ```
 
-`sips` keeps the location and camera data in the file. The script removes all of it in memory before anything is sent,
-so you do not have to. Your own files are not changed.
+The first command turns the picture the right way up. Do not convert with `sips` alone: it leaves some photos lying on
+their side with only a note saying how to turn them. The script refuses a photo that carries that note.
+
+Before anything is sent, the script also removes location and camera data from the picture in memory. Your own files are
+not changed.
 
 Save this as `~/fitlog-meals/meals.json` and add your meals:
 
@@ -122,6 +128,9 @@ Rules for the file:
 - `per100g` is **per 100 grams**, for the food in the state you weighed it: raw values for a raw weight.
 - Good sources are the packet label, the Indian Food Composition Tables (IFCT 2017, National Institute of Nutrition) and
   USDA FoodData Central. Write which one in `source`.
+- **Check the energy unit.** IFCT gives energy in kilojoules (kJ). Divide kJ by 4.184 to get `kcal`.
+- **`carbs` includes fibre**, as in USDA FoodData Central. IFCT lists carbohydrate without fibre, so add its total
+  dietary fibre to it. On a packet label, check whether fibre is already inside the carbohydrate figure.
 - If the source does not give a value (often `fibre`), write `null`. **Never write 0 for "not known".**
 - `text` is what you would really type into the app: "1 katori dal", "2 roti aur sabzi". Do not put the weighed grams in
   it, or the test is too easy. Hindi and Hinglish are fine.
@@ -147,7 +156,11 @@ This compares `claude-opus-5-6`, `claude-sonnet-5-6` and `claude-haiku-5-5`. To 
 **The cap.** The script sets aside the most a call could cost before making it ($0.16 for opus, $0.08 for sonnet, $0.004
 for haiku), then records what it really cost. It stops before a call that could pass `--cap-usd`. The cap counts
 everything ever spent on this `answers.json`, including calls that failed and may still have been billed. If it stops,
-raise the cap and run the same command again.
+raise the cap and run the same command again. Deleting `answers.json` also forgets what was spent.
+
+It also stops after six calls in a row fail, so a provider outage cannot use up the cap. Only one run can use a meal
+folder at a time. If a run was killed and the next one says another run is using the file, delete
+`answers.json.lock`.
 
 ## Step 6: read the result
 
@@ -160,9 +173,10 @@ raise the cap and run the same command again.
 
 ## Step 7: count the corrections
 
-The script cannot know whether you would have accepted an answer. Open `review.txt`. For each answer write yes or no:
-would you have had to change a food, a portion or a number before saving it? For each model, divide the yes answers by
-all its answers. That is the **human correction rate**. Also count the meals in the report's "failed" column.
+The script cannot know whether you would have accepted an answer. Open `review.txt`. For each answer write yes or no
+**after the colon**: would you have had to change a food, a portion or a number before saving it? A re-run keeps what you
+wrote while that answer is unchanged. For each model, divide the yes answers by all its answers. That is the **human
+correction rate**. Also count the meals in the report's "failed" column.
 
 ## Step 8: decide (OW-22)
 

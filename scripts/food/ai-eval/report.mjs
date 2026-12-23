@@ -34,33 +34,35 @@ function groups(models, records) {
   );
 }
 
-/** The models side by side, over only the meals every one of them gave a value for. */
+/** One nutrient for every model, over only the meals each of them gave a value for. */
+function sharedRow(models, records, key) {
+  const usable = (record) =>
+    record.status === 'answered' &&
+    record.truth[key] !== null &&
+    predicted(record.items, key) !== null;
+  const answeredBy = records.filter(usable).map((record) => record.mealId);
+  const shared = new Set(
+    answeredBy.filter((id) => answeredBy.filter((other) => other === id).length === models.length),
+  );
+  const cells = models.map(({ id }) => {
+    const own = records.filter((r) => r.model === id && shared.has(r.mealId));
+    return percent(scoreGroup(own).nutrients[key].wape);
+  });
+  return [key, String(shared.size), ...cells];
+}
+
+/** The models side by side, per dish class. */
 function sideBySide(models, records, kind) {
   const ofKind = records.filter((record) => record.kind === kind);
-  if (!ofKind.length) return '';
-  const rows = NUTRIENTS.map((key) => {
-    const usable = (record) =>
-      record.status === 'answered' &&
-      record.truth[key] !== null &&
-      predicted(record.items, key) !== null;
-    const shared = new Set(
-      ofKind
-        .map((record) => record.mealId)
-        .filter(
-          (mealId, i, all) =>
-            all.indexOf(mealId) === i &&
-            ofKind.filter((r) => r.mealId === mealId && usable(r)).length === models.length,
-        ),
-    );
-    const cells = models.map(({ id }) =>
-      percent(
-        scoreGroup(ofKind.filter((r) => r.model === id && shared.has(r.mealId))).nutrients[key]
-          .wape,
-      ),
-    );
-    return [key, String(shared.size), ...cells];
+  if (!ofKind.length) return [];
+  const rows = ['all', ...DISH_CLASSES].flatMap((dishClass) => {
+    const members = ofKind.filter((r) => dishClass === 'all' || r.class === dishClass);
+    return members.length
+      ? NUTRIENTS.map((key) => [dishClass, ...sharedRow(models, members, key)])
+      : [];
   });
-  return `\n### ${kind}\n\n${table(['nutrient', 'meals', ...models.map(({ id }) => id)], rows)}\n`;
+  const head = ['class', 'nutrient', 'meals', ...models.map(({ id }) => id)];
+  return [`### ${kind}`, table(head, rows)];
 }
 
 const quantile = (values, q) =>
@@ -71,7 +73,9 @@ const quantile = (values, q) =>
 function costTable(models, records, spend) {
   const rows = models.map(({ id }) => {
     const { calls = 0, settled = 0, held = 0 } = spend[id] ?? {};
-    const times = records.filter((r) => r.model === id && r.ms !== undefined).map((r) => r.ms);
+    const times = records
+      .filter((r) => r.model === id && r.ms !== undefined && r.status !== 'unanswered')
+      .map((r) => r.ms);
     return [
       id,
       String(calls),
@@ -110,7 +114,7 @@ export function renderReport({ fixture, meals, models, records, spend, capMicros
     'Errors compare a whole meal with what was weighed. "Scored 5/6" means 5 of 6 attempted meals had a value on both sides; an unknown value is never read as zero.',
     '## Models side by side',
     'Total absolute error ÷ total weighed, over the meals that every model gave a value for. Lower is closer.',
-    ['text', 'photo'].map((kind) => sideBySide(models, records, kind)).join(''),
+    ...['text', 'photo'].flatMap((kind) => sideBySide(models, records, kind)),
     '## Failed detection and portion error',
     "Failed: the model saw no food, or its answer could not be used. Portion error is counted only where the answer used grams or the meal's own count unit.",
     table(

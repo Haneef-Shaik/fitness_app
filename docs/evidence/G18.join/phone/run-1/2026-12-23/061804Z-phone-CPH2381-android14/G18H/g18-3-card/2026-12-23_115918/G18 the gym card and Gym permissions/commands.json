@@ -1,0 +1,577 @@
+[ {
+  "command" : {
+    "defineVariablesCommand" : {
+      "env" : {
+        "APP_ID" : "com.fitlog.app.journeys",
+        "EMAIL" : "<email>",
+        "PASSWORD" : "<password>",
+        "BREAK" : "none",
+        "TEST_PHONE" : "<test_phone>",
+        "TEST_PHONE_GROUPED" : "<test_phone_grouped>",
+        "T_GET_STARTED" : "शुरू करें",
+        "T_CREATE_TITLE" : "अपना खाता बनाएँ",
+        "T_METHOD_MOBILE" : "फ़ोन से",
+        "T_METHOD_ONETIME" : "वन-टाइम कोड से",
+        "T_MOBILE_LABEL" : "फ़ोन नंबर",
+        "T_SEND_ONETIME" : "मुझे कोड भेजें",
+        "T_ENTER_ONETIME" : "अपना कोड डालें",
+        "T_ONETIME_LABEL" : "कोड",
+        "T_VERIFY" : "जाँचें",
+        "T_HAVE_ACCOUNT" : "मेरे पास पहले से खाता है",
+        "T_EMAIL" : "<t_email>",
+        "T_PASSWORD" : "<t_password>",
+        "T_LOG_IN" : "लॉग इन करें",
+        "T_ASK_TITLE" : "Disposable tenancy fixture से पुष्टि करने को कहें",
+        "T_ASK_SEND" : "अनुरोध भेजें",
+        "T_WAIT_TITLE" : "Disposable tenancy fixture की पुष्टि का इंतज़ार",
+        "T_WAIT_CHECK" : "दोबारा देखें",
+        "T_HAVE_INVITE" : "मेरे पास जिम का इनवाइट है",
+        "T_JOIN_TITLE" : "अपने जिम से जुड़ें",
+        "T_INVITE_LABEL" : "इनवाइट कोड",
+        "T_CONTINUE" : "आगे बढ़ें",
+        "T_NOT_NOW" : "अभी नहीं",
+        "T_PREVIEW_TITLE" : "Disposable tenancy fixture से जुड़ें\\?",
+        "T_CONFIRM" : "Disposable tenancy fixture से जुड़ें",
+        "T_DONE_TITLE" : "Disposable tenancy fixture में आपका स्वागत है",
+        "T_OPEN_CARD" : "मेरा जिम कार्ड खोलें",
+        "T_CARD_MEMBER" : "सदस्य \\#.*",
+        "T_CARD_PERMISSIONS" : "जिम अनुमतियाँ",
+        "T_PERM_GYM_TITLE" : "जिम के रिकॉर्ड",
+        "T_PERM_PRIVATE_TITLE" : "आपका निजी डेटा",
+        "T_PERM_MESSAGES_TITLE" : "जिम के संदेश",
+        "T_REFUSED_MISMATCH" : "यह इनवाइट किसी दूसरे नंबर के लिए है",
+        "T_REFUSED_ADULT" : "जुड़ना केवल वयस्कों के लिए है",
+        "REFUSED_TITLE" : "जुड़ना केवल वयस्कों के लिए है",
+        "CHOOSE_HINDI" : "true",
+        "OTP_CODE" : "<otp_code>",
+        "INVITE_CODE" : "<invite_code>",
+        "GYM_NAME" : "Disposable tenancy fixture",
+        "MEMBER_EMAIL" : "<member_email>",
+        "MEMBER_PASSWORD" : "<member_password>",
+        "MAESTRO_CLI_NO_ANALYTICS" : "1",
+        "MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED" : "true",
+        "MAESTRO_FILENAME" : "g18-3-card",
+        "MAESTRO_DEVICE_UDID" : "<device>",
+        "MAESTRO_SHARD_ID" : "1",
+        "MAESTRO_SHARD_INDEX" : "0"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798007364906,
+    "duration" : 2,
+    "sequenceNumber" : 0,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "defineVariablesCommand" : {
+        "env" : {
+          "APP_ID" : "com.fitlog.app.journeys",
+          "EMAIL" : "<email>",
+          "PASSWORD" : "<password>",
+          "BREAK" : "none",
+          "TEST_PHONE" : "<test_phone>",
+          "TEST_PHONE_GROUPED" : "<test_phone_grouped>",
+          "T_GET_STARTED" : "शुरू करें",
+          "T_CREATE_TITLE" : "अपना खाता बनाएँ",
+          "T_METHOD_MOBILE" : "फ़ोन से",
+          "T_METHOD_ONETIME" : "वन-टाइम कोड से",
+          "T_MOBILE_LABEL" : "फ़ोन नंबर",
+          "T_SEND_ONETIME" : "मुझे कोड भेजें",
+          "T_ENTER_ONETIME" : "अपना कोड डालें",
+          "T_ONETIME_LABEL" : "कोड",
+          "T_VERIFY" : "जाँचें",
+          "T_HAVE_ACCOUNT" : "मेरे पास पहले से खाता है",
+          "T_EMAIL" : "<t_email>",
+          "T_PASSWORD" : "<t_password>",
+          "T_LOG_IN" : "लॉग इन करें",
+          "T_ASK_TITLE" : "Disposable tenancy fixture से पुष्टि करने को कहें",
+          "T_ASK_SEND" : "अनुरोध भेजें",
+          "T_WAIT_TITLE" : "Disposable tenancy fixture की पुष्टि का इंतज़ार",
+          "T_WAIT_CHECK" : "दोबारा देखें",
+          "T_HAVE_INVITE" : "मेरे पास जिम का इनवाइट है",
+          "T_JOIN_TITLE" : "अपने जिम से जुड़ें",
+          "T_INVITE_LABEL" : "इनवाइट कोड",
+          "T_CONTINUE" : "आगे बढ़ें",
+          "T_NOT_NOW" : "अभी नहीं",
+          "T_PREVIEW_TITLE" : "Disposable tenancy fixture से जुड़ें\\?",
+          "T_CONFIRM" : "Disposable tenancy fixture से जुड़ें",
+          "T_DONE_TITLE" : "Disposable tenancy fixture में आपका स्वागत है",
+          "T_OPEN_CARD" : "मेरा जिम कार्ड खोलें",
+          "T_CARD_MEMBER" : "सदस्य \\#.*",
+          "T_CARD_PERMISSIONS" : "जिम अनुमतियाँ",
+          "T_PERM_GYM_TITLE" : "जिम के रिकॉर्ड",
+          "T_PERM_PRIVATE_TITLE" : "आपका निजी डेटा",
+          "T_PERM_MESSAGES_TITLE" : "जिम के संदेश",
+          "T_REFUSED_MISMATCH" : "यह इनवाइट किसी दूसरे नंबर के लिए है",
+          "T_REFUSED_ADULT" : "जुड़ना केवल वयस्कों के लिए है",
+          "REFUSED_TITLE" : "जुड़ना केवल वयस्कों के लिए है",
+          "CHOOSE_HINDI" : "true",
+          "OTP_CODE" : "<otp_code>",
+          "INVITE_CODE" : "<invite_code>",
+          "GYM_NAME" : "Disposable tenancy fixture",
+          "MEMBER_EMAIL" : "<member_email>",
+          "MEMBER_PASSWORD" : "<member_password>",
+          "MAESTRO_CLI_NO_ANALYTICS" : "1",
+          "MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED" : "true",
+          "MAESTRO_FILENAME" : "g18-3-card",
+          "MAESTRO_DEVICE_UDID" : "<device>",
+          "MAESTRO_SHARD_ID" : "1",
+          "MAESTRO_SHARD_INDEX" : "0"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "applyConfigurationCommand" : {
+      "config" : {
+        "appId" : "${APP_ID}",
+        "name" : "G18 the gym card and Gym permissions"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798007364909,
+    "duration" : 270,
+    "sequenceNumber" : 1,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "applyConfigurationCommand" : {
+        "config" : {
+          "appId" : "com.fitlog.app.journeys",
+          "name" : "G18 the gym card and Gym permissions"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "assertConditionCommand" : {
+      "condition" : {
+        "visible" : {
+          "textRegex" : "${T_CARD_MEMBER}",
+          "optional" : false
+        }
+      },
+      "timeout" : "60000",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798007365179,
+    "duration" : 442,
+    "sequenceNumber" : 2,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "assertConditionCommand" : {
+        "condition" : {
+          "visible" : {
+            "textRegex" : "सदस्य \\#.*",
+            "optional" : false
+          }
+        },
+        "timeout" : "60000",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "assertConditionCommand" : {
+      "condition" : {
+        "visible" : {
+          "textRegex" : "${GYM_NAME}",
+          "optional" : false
+        }
+      },
+      "timeout" : "20000",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798007365621,
+    "duration" : 392,
+    "sequenceNumber" : 3,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "assertConditionCommand" : {
+        "condition" : {
+          "visible" : {
+            "textRegex" : "Disposable tenancy fixture",
+            "optional" : false
+          }
+        },
+        "timeout" : "20000",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "waitForAnimationToEndCommand" : {
+      "timeout" : "3000",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798007366013,
+    "duration" : 933,
+    "sequenceNumber" : 4,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "waitForAnimationToEndCommand" : {
+        "timeout" : "3000",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "takeScreenshotCommand" : {
+      "path" : "g18-n01-card",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798007366947,
+    "duration" : 253,
+    "sequenceNumber" : 5,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "takeScreenshotCommand" : {
+        "path" : "g18-n01-card",
+        "optional" : false
+      }
+    },
+    "artifacts" : [ {
+      "type" : "TAKE_SCREENSHOT",
+      "path" : "takeScreenshot/g18-n01-card.png"
+    } ]
+  }
+}, {
+  "command" : {
+    "scrollUntilVisible" : {
+      "selector" : {
+        "textRegex" : "${T_CARD_PERMISSIONS}",
+        "optional" : false
+      },
+      "direction" : "DOWN",
+      "scrollDuration" : "40",
+      "visibilityPercentage" : 50,
+      "timeout" : "60000",
+      "centerElement" : false,
+      "originalSpeedValue" : "40",
+      "optional" : false,
+      "visibilityPercentageNormalized" : 0.0
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798007367200,
+    "duration" : 6253,
+    "sequenceNumber" : 6,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "scrollUntilVisible" : {
+        "selector" : {
+          "textRegex" : "जिम अनुमतियाँ",
+          "optional" : false
+        },
+        "direction" : "DOWN",
+        "scrollDuration" : "601",
+        "visibilityPercentage" : 50,
+        "timeout" : "60000",
+        "centerElement" : false,
+        "originalSpeedValue" : "40",
+        "optional" : false,
+        "visibilityPercentageNormalized" : 0.0
+      }
+    }
+  }
+}, {
+  "command" : {
+    "tapOnElement" : {
+      "selector" : {
+        "textRegex" : "${T_CARD_PERMISSIONS}",
+        "optional" : false
+      },
+      "retryIfNoChange" : false,
+      "waitUntilVisible" : false,
+      "longPress" : false,
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798007373453,
+    "duration" : 2239,
+    "sequenceNumber" : 7,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "tapOnElement" : {
+        "selector" : {
+          "textRegex" : "जिम अनुमतियाँ",
+          "optional" : false
+        },
+        "retryIfNoChange" : false,
+        "waitUntilVisible" : false,
+        "longPress" : false,
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "assertConditionCommand" : {
+      "condition" : {
+        "visible" : {
+          "textRegex" : "${T_PERM_GYM_TITLE}",
+          "optional" : false
+        }
+      },
+      "timeout" : "30000",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798007375692,
+    "duration" : 958,
+    "sequenceNumber" : 8,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "assertConditionCommand" : {
+        "condition" : {
+          "visible" : {
+            "textRegex" : "जिम के रिकॉर्ड",
+            "optional" : false
+          }
+        },
+        "timeout" : "30000",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "waitForAnimationToEndCommand" : {
+      "timeout" : "2000",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798007376650,
+    "duration" : 720,
+    "sequenceNumber" : 9,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "waitForAnimationToEndCommand" : {
+        "timeout" : "2000",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "takeScreenshotCommand" : {
+      "path" : "g18-n05-records",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798007377370,
+    "duration" : 323,
+    "sequenceNumber" : 10,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "takeScreenshotCommand" : {
+        "path" : "g18-n05-records",
+        "optional" : false
+      }
+    },
+    "artifacts" : [ {
+      "type" : "TAKE_SCREENSHOT",
+      "path" : "takeScreenshot/g18-n05-records.png"
+    } ]
+  }
+}, {
+  "command" : {
+    "scrollUntilVisible" : {
+      "selector" : {
+        "textRegex" : "${T_PERM_PRIVATE_TITLE}",
+        "optional" : false
+      },
+      "direction" : "DOWN",
+      "scrollDuration" : "40",
+      "visibilityPercentage" : 60,
+      "timeout" : "60000",
+      "centerElement" : false,
+      "originalSpeedValue" : "40",
+      "optional" : false,
+      "visibilityPercentageNormalized" : 0.0
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798007377693,
+    "duration" : 284,
+    "sequenceNumber" : 11,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "scrollUntilVisible" : {
+        "selector" : {
+          "textRegex" : "आपका निजी डेटा",
+          "optional" : false
+        },
+        "direction" : "DOWN",
+        "scrollDuration" : "601",
+        "visibilityPercentage" : 60,
+        "timeout" : "60000",
+        "centerElement" : false,
+        "originalSpeedValue" : "40",
+        "optional" : false,
+        "visibilityPercentageNormalized" : 0.0
+      }
+    }
+  }
+}, {
+  "command" : {
+    "waitForAnimationToEndCommand" : {
+      "timeout" : "1500",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798007377977,
+    "duration" : 666,
+    "sequenceNumber" : 12,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "waitForAnimationToEndCommand" : {
+        "timeout" : "1500",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "takeScreenshotCommand" : {
+      "path" : "g18-n05-private",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798007378643,
+    "duration" : 333,
+    "sequenceNumber" : 13,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "takeScreenshotCommand" : {
+        "path" : "g18-n05-private",
+        "optional" : false
+      }
+    },
+    "artifacts" : [ {
+      "type" : "TAKE_SCREENSHOT",
+      "path" : "takeScreenshot/g18-n05-private.png"
+    } ]
+  }
+}, {
+  "command" : {
+    "scrollUntilVisible" : {
+      "selector" : {
+        "textRegex" : "${T_PERM_MESSAGES_TITLE}",
+        "optional" : false
+      },
+      "direction" : "DOWN",
+      "scrollDuration" : "40",
+      "visibilityPercentage" : 60,
+      "timeout" : "60000",
+      "centerElement" : false,
+      "originalSpeedValue" : "40",
+      "optional" : false,
+      "visibilityPercentageNormalized" : 0.0
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798007378977,
+    "duration" : 3239,
+    "sequenceNumber" : 14,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "scrollUntilVisible" : {
+        "selector" : {
+          "textRegex" : "जिम के संदेश",
+          "optional" : false
+        },
+        "direction" : "DOWN",
+        "scrollDuration" : "601",
+        "visibilityPercentage" : 60,
+        "timeout" : "60000",
+        "centerElement" : false,
+        "originalSpeedValue" : "40",
+        "optional" : false,
+        "visibilityPercentageNormalized" : 0.0
+      }
+    }
+  }
+}, {
+  "command" : {
+    "waitForAnimationToEndCommand" : {
+      "timeout" : "1500",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798007382216,
+    "duration" : 766,
+    "sequenceNumber" : 15,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "waitForAnimationToEndCommand" : {
+        "timeout" : "1500",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "takeScreenshotCommand" : {
+      "path" : "g18-n05-messages",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798007382982,
+    "duration" : 330,
+    "sequenceNumber" : 16,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "takeScreenshotCommand" : {
+        "path" : "g18-n05-messages",
+        "optional" : false
+      }
+    },
+    "artifacts" : [ {
+      "type" : "TAKE_SCREENSHOT",
+      "path" : "takeScreenshot/g18-n05-messages.png"
+    } ]
+  }
+} ]

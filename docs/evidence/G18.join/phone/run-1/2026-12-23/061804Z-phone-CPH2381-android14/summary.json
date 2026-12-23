@@ -1,0 +1,215 @@
+{
+  "startedAt": "2026-12-23T06:18:04.066Z",
+  "finishedAt": "2026-12-23T06:42:16.526Z",
+  "device": {
+    "kind": "phone",
+    "model": "CPH2381",
+    "brand": "OnePlus",
+    "android": "14",
+    "sdk": 34,
+    "abi": "arm64-v8a",
+    "ramGb": 5.3
+  },
+  "build": {
+    "bytes": 68017917,
+    "sha256": "96af0d82ec96241588cee492986c460157340c1d6aca9cfb4df7479ccaa25c8a",
+    "commit": "de23c2eb3329be027a88b0c5f973ca6fb0b721f8",
+    "dirty": false,
+    "abi": "arm64-v8a",
+    "applicationId": "com.fitlog.app.journeys",
+    "variant": "release",
+    "apiUrl": "http://127.0.0.1:64831",
+    "fontScale": null,
+    "startupTrace": false,
+    "gymPilot": true,
+    "checkinProbe": true
+  },
+  "network": {
+    "name": "reference",
+    "downKbps": 1024,
+    "upKbps": 256,
+    "rttMs": 300
+  },
+  "broken": null,
+  "exitCode": 0,
+  "journeys": [
+    {
+      "id": "G19A",
+      "title": "AC08 A member checks in with the poster and the gym holds one unverified self check-in",
+      "flows": [
+        {
+          "flow": "g18-1-email-sign-in.yaml",
+          "status": 0,
+          "ms": 107377
+        },
+        {
+          "flow": "g18-6-ask.yaml",
+          "status": 0,
+          "ms": 60993
+        },
+        {
+          "flow": "g18-7-confirmed.yaml",
+          "status": 0,
+          "ms": 14649
+        },
+        {
+          "flow": "g19-1-card.yaml",
+          "status": 0,
+          "ms": 10374
+        },
+        {
+          "flow": "g19-2-checkin.yaml",
+          "status": 0,
+          "ms": 48571
+        }
+      ],
+      "ms": 249506,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "G18E",
+      "title": "AC07 An invited adult asks by email, is confirmed and reaches the right gym card (English)",
+      "flows": [
+        {
+          "flow": "g18-1-email-sign-in.yaml",
+          "status": 0,
+          "ms": 129901
+        },
+        {
+          "flow": "g18-6-ask.yaml",
+          "status": 0,
+          "ms": 61140
+        },
+        {
+          "flow": "g18-7-confirmed.yaml",
+          "status": 0,
+          "ms": 15214
+        },
+        {
+          "flow": "g18-3-card.yaml",
+          "status": 0,
+          "ms": 25885
+        }
+      ],
+      "ms": 239743,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "G18H",
+      "title": "AC07 An invited adult asks by email, is confirmed and reaches the right gym card (Hindi)",
+      "flows": [
+        {
+          "flow": "g18-1-email-sign-in.yaml",
+          "status": 0,
+          "ms": 108459
+        },
+        {
+          "flow": "g18-6-ask.yaml",
+          "status": 0,
+          "ms": 46160
+        },
+        {
+          "flow": "g18-7-confirmed.yaml",
+          "status": 0,
+          "ms": 15318
+        },
+        {
+          "flow": "g18-3-card.yaml",
+          "status": 0,
+          "ms": 26133
+        }
+      ],
+      "ms": 204171,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "G18P",
+      "title": "AC07 An adult with a verified phone joins directly and reaches the right gym card",
+      "flows": [
+        {
+          "flow": "g18-1-phone-sign-in.yaml",
+          "status": 0,
+          "ms": 115261
+        },
+        {
+          "flow": "g18-2-join.yaml",
+          "status": 0,
+          "ms": 44922
+        },
+        {
+          "flow": "g18-3-card.yaml",
+          "status": 0,
+          "ms": 25036
+        }
+      ],
+      "ms": 193024,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "G18D",
+      "title": "AC07 A declined invite leaves a working personal app and no link",
+      "flows": [
+        {
+          "flow": "g18-1-email-sign-in.yaml",
+          "status": 0,
+          "ms": 97777
+        },
+        {
+          "flow": "g18-4-decline.yaml",
+          "status": 0,
+          "ms": 62927
+        }
+      ],
+      "ms": 168214,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "G18M",
+      "title": "AC07 A minor who asks is refused and nothing is linked",
+      "flows": [
+        {
+          "flow": "g18-1-email-sign-in.yaml",
+          "status": 0,
+          "ms": 104735
+        },
+        {
+          "flow": "g18-8-refused-ask.yaml",
+          "status": 0,
+          "ms": 54289
+        }
+      ],
+      "ms": 166615,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "G18O",
+      "title": "AC07 AC23 The owner signs in by email and confirms a join request with the member’s code",
+      "flows": [
+        {
+          "flow": "g18-9-staff-confirm.yaml",
+          "status": 0,
+          "ms": 216238
+        }
+      ],
+      "ms": 223791,
+      "problems": [],
+      "passed": true
+    }
+  ],
+  "passed": [
+    "G19A",
+    "G18E",
+    "G18H",
+    "G18P",
+    "G18D",
+    "G18M",
+    "G18O"
+  ],
+  "failed": []
+}

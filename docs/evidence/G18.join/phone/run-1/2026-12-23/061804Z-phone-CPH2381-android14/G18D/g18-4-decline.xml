@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="55.325" timestamp="2026-12-23T12:04:49">
+    <testcase id="G18 decline the invite and carry on with setup" name="G18 decline the invite and carry on with setup" classname="G18 decline the invite and carry on with setup" file="journeys/flows/g18-4-decline.yaml" time="55.319" timestamp="2026-12-23T12:04:49" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

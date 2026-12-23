@@ -1,0 +1,85 @@
+11:56:02.545 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Define variables RUNNING
+11:56:02.546 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Define variables COMPLETED
+11:56:02.547 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+11:56:02.880 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+11:56:02.880 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "${T_CARD_MEMBER}" is visible RUNNING
+11:56:03.340 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "${T_CARD_MEMBER}" is visible COMPLETED
+11:56:03.340 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "${GYM_NAME}" is visible RUNNING
+11:56:03.597 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "${GYM_NAME}" is visible COMPLETED
+11:56:03.598 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Wait for animation to end within 3000 ms RUNNING
+11:56:03.599 [ INFO] maestro.Maestro.waitForAnimationToEnd$lambda$53: Waiting for animation to end with timeout 3000
+11:56:03.600 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+11:56:03.600 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+11:56:04.043 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+11:56:04.043 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+11:56:04.460 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Wait for animation to end within 3000 ms COMPLETED
+11:56:04.460 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot g18-n01-card RUNNING
+11:56:04.461 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+11:56:04.461 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+11:56:04.774 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot g18-n01-card COMPLETED
+11:56:04.775 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Scrolling DOWN until "${T_CARD_PERMISSIONS}" is visible with speed 40, visibility percentage 50%, timeout 60000 ms, with centering disabled RUNNING
+11:56:05.711 [ WARN] maestro.orchestra.Orchestra.scrollUntilVisible: Error: maestro.MaestroException$ElementNotFound: Element not found: Text matching regex: Gym permissions
+11:56:05.750 [ INFO] maestro.Maestro.swipeFromCenter: Swiping UP from center
+11:56:08.205 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Scrolling try count: 0, DeviceWidth: 1080, DeviceWidth: 2412
+11:56:08.206 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Element bounds: Bounds(x=96, y=2267, width=780, height=72)
+11:56:08.206 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Visibility Percent: 1.0
+11:56:08.211 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Command centerElement: ScrollUntilVisibleCommand(selector=ElementSelector(textRegex=Gym permissions, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), direction=DOWN, scrollDuration=601, visibilityPercentage=50, timeout=60000, waitToSettleTimeoutMs=null, centerElement=false, originalSpeedValue=40, label=null, optional=false).centerElement
+11:56:08.212 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: visibilityPercentageNormalized: 0.0
+11:56:08.212 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Scrolling DOWN until "${T_CARD_PERMISSIONS}" is visible with speed 40, visibility percentage 50%, timeout 60000 ms, with centering disabled COMPLETED
+11:56:08.212 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "${T_CARD_PERMISSIONS}" RUNNING
+11:56:08.457 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=Gym permissions, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[96,2267][876,2339], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.TextView, important-for-accessibility=true, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=96, y=2267, width=780, height=72))
+11:56:09.473 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+11:56:09.475 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (486, 2303) using hierarchy based logic for wait
+11:56:10.553 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+11:56:10.553 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "${T_CARD_PERMISSIONS}" COMPLETED
+11:56:10.553 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "${T_PERM_GYM_TITLE}" is visible RUNNING
+11:56:12.215 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "${T_PERM_GYM_TITLE}" is visible COMPLETED
+11:56:12.215 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Wait for animation to end within 2000 ms RUNNING
+11:56:12.216 [ INFO] maestro.Maestro.waitForAnimationToEnd$lambda$53: Waiting for animation to end with timeout 2000
+11:56:12.216 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+11:56:12.216 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+11:56:12.519 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+11:56:12.519 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+11:56:12.949 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Wait for animation to end within 2000 ms COMPLETED
+11:56:12.949 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot g18-n05-records RUNNING
+11:56:12.950 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+11:56:12.950 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+11:56:13.270 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot g18-n05-records COMPLETED
+11:56:13.270 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Scrolling DOWN until "${T_PERM_PRIVATE_TITLE}" is visible with speed 40, visibility percentage 60%, timeout 60000 ms, with centering disabled RUNNING
+11:56:13.593 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Scrolling try count: 0, DeviceWidth: 1080, DeviceWidth: 2412
+11:56:13.593 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Element bounds: Bounds(x=96, y=1850, width=888, height=84)
+11:56:13.593 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Visibility Percent: 1.0
+11:56:13.593 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Command centerElement: ScrollUntilVisibleCommand(selector=ElementSelector(textRegex=Your private data, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), direction=DOWN, scrollDuration=601, visibilityPercentage=60, timeout=60000, waitToSettleTimeoutMs=null, centerElement=false, originalSpeedValue=40, label=null, optional=false).centerElement
+11:56:13.593 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: visibilityPercentageNormalized: 0.0
+11:56:13.593 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Scrolling DOWN until "${T_PERM_PRIVATE_TITLE}" is visible with speed 40, visibility percentage 60%, timeout 60000 ms, with centering disabled COMPLETED
+11:56:13.593 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Wait for animation to end within 1500 ms RUNNING
+11:56:13.593 [ INFO] maestro.Maestro.waitForAnimationToEnd$lambda$53: Waiting for animation to end with timeout 1500
+11:56:13.594 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+11:56:13.594 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+11:56:13.906 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+11:56:13.907 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+11:56:14.309 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Wait for animation to end within 1500 ms COMPLETED
+11:56:14.309 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot g18-n05-private RUNNING
+11:56:14.309 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+11:56:14.309 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+11:56:14.638 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot g18-n05-private COMPLETED
+11:56:14.638 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Scrolling DOWN until "${T_PERM_MESSAGES_TITLE}" is visible with speed 40, visibility percentage 60%, timeout 60000 ms, with centering disabled RUNNING
+11:56:15.484 [ WARN] maestro.orchestra.Orchestra.scrollUntilVisible: Error: maestro.MaestroException$ElementNotFound: Element not found: Text matching regex: Gym messages
+11:56:15.518 [ INFO] maestro.Maestro.swipeFromCenter: Swiping UP from center
+11:56:18.060 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Scrolling try count: 0, DeviceWidth: 1080, DeviceWidth: 2412
+11:56:18.060 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Element bounds: Bounds(x=276, y=1427, width=474, height=72)
+11:56:18.060 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Visibility Percent: 1.0
+11:56:18.060 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: Command centerElement: ScrollUntilVisibleCommand(selector=ElementSelector(textRegex=Gym messages, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), direction=DOWN, scrollDuration=601, visibilityPercentage=60, timeout=60000, waitToSettleTimeoutMs=null, centerElement=false, originalSpeedValue=40, label=null, optional=false).centerElement
+11:56:18.060 [ INFO] maestro.orchestra.Orchestra.scrollUntilVisible: visibilityPercentageNormalized: 0.0
+11:56:18.060 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Scrolling DOWN until "${T_PERM_MESSAGES_TITLE}" is visible with speed 40, visibility percentage 60%, timeout 60000 ms, with centering disabled COMPLETED
+11:56:18.060 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Wait for animation to end within 1500 ms RUNNING
+11:56:18.061 [ INFO] maestro.Maestro.waitForAnimationToEnd$lambda$53: Waiting for animation to end with timeout 1500
+11:56:18.061 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+11:56:18.061 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+11:56:18.396 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+11:56:18.396 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+11:56:18.825 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Wait for animation to end within 1500 ms COMPLETED
+11:56:18.825 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot g18-n05-messages RUNNING
+11:56:18.826 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+11:56:18.826 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+11:56:19.140 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot g18-n05-messages COMPLETED

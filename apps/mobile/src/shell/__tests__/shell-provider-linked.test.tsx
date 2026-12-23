@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AppState, Text } from 'react-native';
 import { createMemberStore, type MemberStore } from '@/data/member-store';
-import { loadLinkedGyms, saveLinkedGyms } from '@/data/gym-linked-cache';
+import { clearLinkedGyms, loadLinkedGyms, saveLinkedGyms } from '@/data/gym-linked-cache';
 import { emptyMemberData, type LocalCache } from '@/data/types';
 import { loadAcceptedConsent, loadGymAccess } from '../access';
 import { discardShellAccess } from '../access-prefetch';
@@ -159,4 +159,23 @@ it('a copy that passes its maximum age while the app stays open is withdrawn at 
   });
   expect(value('kept')).toBe('none');
   now.mockRestore();
+});
+
+it('links cleared while the access read is in flight are not saved again by its answer (G19.cold)', async () => {
+  let answer!: (value: ReturnType<typeof access>) => void;
+  loadGyms.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+  await start();
+  await act(async () => {
+    await clearLinkedGyms(mockStore);
+  });
+  await act(async () => answer(access()));
+  expect(value('gyms')).toBe('ready');
+  expect(loadLinkedGyms(mockStore)).toBeNull();
+});
+
+it('an answer that refuses the session removes the kept cards too (G19.cold)', async () => {
+  await mockStore.saveDraft(`gym-card:v1:${GYM}`, { card: {} });
+  loadGyms.mockRejectedValue(Object.assign(new Error('no'), { status: 401 }));
+  await start();
+  expect(mockStore.getSnapshot().drafts[`gym-card:v1:${GYM}`]).toBeNull();
 });

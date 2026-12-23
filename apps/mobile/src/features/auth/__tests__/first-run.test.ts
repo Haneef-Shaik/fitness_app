@@ -1,4 +1,4 @@
-import { createFirstRun } from '../first-run';
+import { CONFIRMED_MAX_AGE_MS, createFirstRun } from '../first-run';
 import { OWNER, memoryStore } from './support';
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
@@ -64,5 +64,49 @@ describe('the admitted marker', () => {
     expect(() => run.markAdmitted('../../x')).toThrow('Invalid account');
     await expect(run.wasAdmitted('')).rejects.toThrow('Invalid account');
     expect(store.kept.size).toBe(0);
+  });
+});
+
+describe('the recent admission the gate may open on before the server answers (G19.cold)', () => {
+  const T0 = Date.parse('2026-12-23T05:00:00.000Z');
+  async function admitted() {
+    const store = memoryStore();
+    const run = createFirstRun(store);
+    await run.markAdmitted(OWNER, () => T0);
+    return { store, run };
+  }
+
+  it('holds from the admission to the maximum age, per account', async () => {
+    const { run } = await admitted();
+    expect(await run.confirmedRecently(OWNER, () => T0 + CONFIRMED_MAX_AGE_MS)).toBe(true);
+    expect(await run.confirmedRecently(OWNER, () => T0 + CONFIRMED_MAX_AGE_MS + 1)).toBe(false);
+    expect(await run.confirmedRecently(OTHER, () => T0)).toBe(false);
+  });
+
+  it('allows five minutes of a clock that went back, and no more', async () => {
+    const { run } = await admitted();
+    expect(await run.confirmedRecently(OWNER, () => T0 - 5 * 60_000)).toBe(true);
+    expect(await run.confirmedRecently(OWNER, () => T0 - 5 * 60_000 - 1)).toBe(false);
+  });
+
+  it.each(['unmarkAdmitted', 'unconfirm', 'clear', 'markRefused'] as const)(
+    'is gone after %s',
+    async (action) => {
+      const { run } = await admitted();
+      await run[action](OWNER);
+      expect(await run.confirmedRecently(OWNER, () => T0)).toBe(false);
+    },
+  );
+
+  it('unconfirm keeps the admission an offline start reads', async () => {
+    const { run } = await admitted();
+    await run.unconfirm(OWNER);
+    expect(await run.wasAdmitted(OWNER)).toBe(true);
+  });
+
+  it('refuses a record it cannot read', async () => {
+    const { store, run } = await admitted();
+    await store.setItem(`fitlog.firstrun.${OWNER}.confirmed`, 'yesterday');
+    expect(await run.confirmedRecently(OWNER, () => T0)).toBe(false);
   });
 });

@@ -17,6 +17,8 @@ export interface ColdStartDeps {
   /** Whether this device admitted the account before (the cache or the gate's own record). Read only when the server is out of reach. */
   admits(userId: string): Promise<boolean>;
   now(): number;
+  /** The stored account whose sign-in the client no longer holds, with no word from the server: its copies go (G19.cold). */
+  lost?(userId: string): void;
 }
 
 export type ColdStart =
@@ -60,7 +62,11 @@ export async function resolveColdStart(deps: ColdStartDeps): Promise<ColdStart> 
       ? { kind: 'refused', userId: stored.userId, ...(outcome.erased ? { erased: true } : {}) }
       : { kind: 'signed_out' };
   }
-  if (!stored || outcome?.kind === 'signed_out') return { kind: 'signed_out' };
+  if (!stored) return { kind: 'signed_out' };
+  if (outcome?.kind === 'signed_out') {
+    deps.lost?.(stored.userId);
+    return { kind: 'signed_out' };
+  }
   const admitted = await deps.admits(stored.userId).catch(() => false);
   if (!admitted) return { kind: 'not_admitted', userId: stored.userId };
   return { kind: 'offline', userId: stored.userId, settled: renewal };

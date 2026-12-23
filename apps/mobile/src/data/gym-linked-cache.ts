@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { noteRemoval, removalMark, removedSince } from './copy-removals';
 import type { MemberStore } from './member-store';
 
 // G19.app, NF-04: the gym links a member was last told about, kept in their own encrypted store so that an offline cold start can
@@ -39,20 +40,29 @@ export function loadLinkedGyms(
 
 /** Always goes through the write queue, so a save that is still being written is removed too. */
 export async function clearLinkedGyms(store: MemberStore): Promise<void> {
+  noteRemoval(store.profile.id);
   await store.mutateDraft(LINKED_KEY, () => null);
 }
 
-/** Replaces the copy with the links of a live answer. An answer with no links removes it. */
+/**
+ * Replaces the copy with the links of a live answer. An answer with no links removes it. `since` is the removal mark taken when
+ * the answer was asked for: a removal after that (a sign-out, a gym left) wins over what the answer says.
+ */
 export async function saveLinkedGyms(
   store: MemberStore,
   linked: ReadonlyMap<string, string>,
   now: () => number = Date.now,
+  since: number = removalMark(),
 ): Promise<void> {
+  const userId = store.profile.id;
+  if (removedSince(since, userId)) return;
   if (linked.size === 0) return clearLinkedGyms(store);
   const next = stored.parse({
     userId: store.profile.id,
     savedAt: new Date(now()).toISOString(),
-    linked: [...linked].map(([gymId, memberId]) => ({ gymId, memberId })),
+    linked: [...linked]
+      .filter(([gymId]) => !removedSince(since, userId, gymId))
+      .map(([gymId, memberId]) => ({ gymId, memberId })),
   });
   await store.saveDraft(LINKED_KEY, next);
 }
@@ -60,6 +70,7 @@ export async function saveLinkedGyms(
 /** Drops one gym from the copy (left it, or the server said the link is gone). The age of the rest is unchanged. */
 export async function forgetLinkedGym(store: MemberStore, gymId: string): Promise<void> {
   const wanted = gymId.toLowerCase();
+  noteRemoval(store.profile.id, gymId);
   // Read and written in one step of the write queue, so a save waiting in it is not undone.
   await store.mutateDraft(LINKED_KEY, (raw) => {
     const value = parse(store, raw);

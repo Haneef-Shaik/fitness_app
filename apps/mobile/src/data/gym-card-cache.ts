@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { noteRemoval, removalMark, removedSince } from './copy-removals';
 import type { MyGymCard } from './gym-link-api';
 import type { MemberStore } from './member-store';
 
@@ -42,18 +43,22 @@ const card = z
   .strict();
 const stored = z.object({ card, cachedAt: z.iso.datetime() }).strict();
 
-const keyFor = (gymId: string) => `gym-card:v1:${gymId.toLowerCase()}`;
+export const CARD_KEY_PREFIX = 'gym-card:v1:';
+const keyFor = (gymId: string) => `${CARD_KEY_PREFIX}${gymId.toLowerCase()}`;
 
 export interface CachedCard {
   readonly card: MyGymCard;
   readonly cachedAt: string;
 }
 
+/** `since` is the removal mark taken when the card was asked for: a removal after that wins, and nothing is written (G19.cold). */
 export async function saveCachedCard(
   store: MemberStore,
   value: MyGymCard,
   now: () => number = Date.now,
+  since: number = removalMark(),
 ): Promise<void> {
+  if (removedSince(since, store.profile.id, value.gym.id)) return;
   const next = stored.parse({ card: value, cachedAt: new Date(now()).toISOString() });
   await store.saveDraft(keyFor(value.gym.id), next);
 }
@@ -68,7 +73,15 @@ export function loadCachedCard(store: MemberStore, gymId: string): CachedCard | 
   return parsed.data as CachedCard;
 }
 
+/** Always goes through the write queue, so a card save that is still waiting in it is removed too. */
 export async function clearCachedCard(store: MemberStore, gymId: string): Promise<void> {
-  if (store.getSnapshot().drafts[keyFor(gymId)] == null) return;
+  noteRemoval(store.profile.id, gymId);
   await store.mutateDraft(keyFor(gymId), () => null);
+}
+
+/** Every kept card of this account: the session itself was refused. */
+export async function clearCachedCards(store: MemberStore): Promise<void> {
+  noteRemoval(store.profile.id);
+  const keys = Object.keys(store.getSnapshot().drafts).filter((k) => k.startsWith(CARD_KEY_PREFIX));
+  await Promise.all(keys.map((key) => store.mutateDraft(key, () => null)));
 }

@@ -7,6 +7,7 @@ import {
   loadLinkedGyms,
   saveLinkedGyms,
 } from '../gym-linked-cache';
+import { removalMark } from '../copy-removals';
 
 // G19.app: the gym links a member was last told about, kept in their own encrypted store, so an offline cold start can reach their
 // card and Check in. It holds links only, never a role, and is refused when it belongs to another account, is too old or is not its shape.
@@ -133,4 +134,41 @@ test('forgetting one gym keeps a link saved while it was waiting', async () => {
   await forgetLinkedGym(store, GYM);
   await writing;
   expect(loadLinkedGyms(store, () => T0)).toEqual(new Map([[GYM_B, MEMBER]]));
+});
+
+describe('a removal outranks a save that was asked for before it (G19.cold)', () => {
+  it('a save from a read sent before the links were cleared writes nothing', async () => {
+    const store = fixture();
+    const since = removalMark();
+    await clearLinkedGyms(store);
+    await saveLinkedGyms(store, links, () => T0, since);
+    expect(loadLinkedGyms(store, () => T0)).toBeNull();
+  });
+
+  it('an answer asked before a gym was left keeps the other gyms and not that one', async () => {
+    const store = fixture();
+    const since = removalMark();
+    await forgetLinkedGym(store, GYM);
+    const both = new Map([...links, [GYM_B, MEMBER]]);
+    await saveLinkedGyms(store, both, () => T0, since);
+    expect(loadLinkedGyms(store, () => T0)).toEqual(new Map([[GYM_B, MEMBER]]));
+  });
+
+  it('a save still queued when the links are cleared does not outlive the clear', async () => {
+    const store = fixture();
+    const since = removalMark();
+    const saving = saveLinkedGyms(store, links, () => T0, since);
+    const clearing = clearLinkedGyms(store);
+    await Promise.all([saving, clearing]);
+    expect(loadLinkedGyms(store, () => T0)).toBeNull();
+  });
+
+  it('a gym forgotten while the very first save is queued stays forgotten', async () => {
+    const store = fixture();
+    const since = removalMark();
+    const saving = saveLinkedGyms(store, links, () => T0, since);
+    const forgetting = forgetLinkedGym(store, GYM);
+    await Promise.all([saving, forgetting]);
+    expect(loadLinkedGyms(store, () => T0)).toBeNull();
+  });
 });

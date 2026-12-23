@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import * as Crypto from 'expo-crypto';
 import { useFocusEffect } from 'expo-router';
+import { removalMark } from '@/data/copy-removals';
 import { clearCachedCard, loadCachedCard, saveCachedCard } from '@/data/gym-card-cache';
 import { forgetLinkedGym } from '@/data/gym-linked-cache';
 import { loadMyGymCard, type MyGymCard } from '@/data/gym-link-api';
@@ -47,11 +48,13 @@ export function useMyGymCard(
   const run = useCallback(() => {
     if (gymId === null) return;
     const mine = ++latest.current;
+    // A removal while this read is in flight (a sign-out, the gym left) means its answer is not kept.
+    const since = removalMark();
     void loadMyGymCard(gymId).then(
       (card) => {
         if (latest.current !== mine) return;
         setHeld({ gymId, card, failure: null });
-        if (store !== null) void saveCachedCard(store, card).catch(() => undefined);
+        if (store !== null) void saveCachedCard(store, card, Date.now, since).catch(() => undefined);
       },
       (error: unknown) => {
         if (latest.current !== mine) return;

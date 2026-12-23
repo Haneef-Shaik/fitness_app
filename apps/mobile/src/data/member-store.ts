@@ -750,12 +750,15 @@ export function createMemberStore(
         return value;
       });
     },
-    updateProfile(next: Profile) {
+    /** With `replacing`, applies only if the profile is still that one: a change made here meanwhile wins (G19.cold). */
+    updateProfile(next: Profile, replacing?: Profile) {
       if (next.id !== profile.id) throw new Error('Account mismatch');
       return serialize(async () => {
+        if (replacing && profile !== replacing) return false;
         await persist(snapshot.data, snapshot.operations, { ...snapshot.drafts, __profile: next });
         profile = { ...next };
         notify({});
+        return true;
       });
     },
     async onlineWrite(work: () => Promise<void>) {

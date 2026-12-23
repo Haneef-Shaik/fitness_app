@@ -1,4 +1,5 @@
 import { openCache } from '@/data/cache';
+import { noteRemoval } from '@/data/copy-removals';
 import { afterStoreClosed } from '@/data/store-closing';
 import { createEligibilityDrafts } from '@/data/onboarding';
 import { supabase } from '@/lib/supabase';
@@ -60,6 +61,8 @@ export interface ForgetOptions {
  * the same account is admitted again. Only an account the server confirms erased loses them.
  */
 export async function forgetAccount(userId: string, options: ForgetOptions = {}): Promise<void> {
+  // Saves already under way for this account write nothing from here on (G19.cold).
+  noteRemoval(userId);
   // The refusal is written first and alone: a failure to write it must not keep the rest from running.
   const marked = await Promise.allSettled([firstRun.markRefused(userId)]);
   const steps = await Promise.allSettled([

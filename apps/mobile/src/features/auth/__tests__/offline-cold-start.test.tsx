@@ -6,7 +6,7 @@ import { OnboardingGate } from '../OnboardingGate';
 import * as profilePrefetch from '@/data/profile-prefetch';
 import * as shellPrefetch from '@/shell/access-prefetch';
 import { discardAccountSnapshot, identityOf, prefetchAccountSnapshot } from '../snapshot-prefetch';
-import { createFirstRun } from '../first-run';
+import { CONFIRMED_MAX_AGE_MS, createFirstRun } from '../first-run';
 import { OWNER, memoryStore, renderThemed, settle } from './support';
 import {
   DEVICE_POSTGREST_UNREACHABLE,
@@ -262,8 +262,12 @@ describe('a backend that accepts the connection and never answers', () => {
       await jest.advanceTimersByTimeAsync(ms);
     });
 
-  it('shows the checking state first, then opens an admitted account from the cache once the wait is over', async () => {
-    await admitted();
+  it('shows the checking state first, then opens an account admitted long ago once the wait is over', async () => {
+    // Older than the week the app opens on before asking (G19.cold): the server is waited for, as for every account before.
+    await createFirstRun(mockDevice).markAdmitted(
+      OWNER,
+      () => Date.now() - CONFIRMED_MAX_AGE_MS - 1,
+    );
     mockClient.rpc.mockReturnValue(never());
     await renderThemed(
       <OnboardingGate session={session}>

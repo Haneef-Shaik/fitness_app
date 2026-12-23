@@ -176,6 +176,23 @@ describe('boundaries', () => {
 });
 
 describe('other starts', () => {
+  it('a stored sign-in the client no longer holds is reported lost, so its copies can go (G19.cold)', async () => {
+    const lost = jest.fn();
+    await resolveColdStart(deps({ getSession: async () => answer(null), lost }));
+    expect(lost).toHaveBeenCalledWith(USER);
+  });
+
+  it('an unreachable or refused answer reports nothing lost', async () => {
+    const lost = jest.fn();
+    await resolveColdStart(
+      deps({ getSession: async () => answer({ name: 'AuthRetryableFetchError', status: 0 }), lost }),
+    );
+    await resolveColdStart(
+      deps({ getSession: async () => answer({ status: 400, code: 'user_banned' }), lost }),
+    );
+    expect(lost).not.toHaveBeenCalled();
+  });
+
   it('a stored sign-in that has not expired is read from the client without a time limit', async () => {
     const d = deps({
       readStored: async () => stored(HOUR_S / 2),

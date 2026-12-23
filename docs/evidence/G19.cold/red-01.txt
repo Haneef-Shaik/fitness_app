@@ -1,0 +1,29 @@
+  ● Test suite failed to run
+    Cannot find module '../phone-copies' from 'src/data/__tests__/use-account-session-copies.test.tsx'
+  ● Test suite failed to run
+  ● other starts › a stored sign-in the client no longer holds is reported lost, so its copies can go (G19.cold)
+  ● Test suite failed to run
+  ● the recent admission the gate may open on before the server answers (G19.cold) › holds from the admission to the maximum age, per account
+  ● the recent admission the gate may open on before the server answers (G19.cold) › allows five minutes of a clock that went back, and no more
+  ● the recent admission the gate may open on before the server answers (G19.cold) › is gone after unmarkAdmitted
+  ● the recent admission the gate may open on before the server answers (G19.cold) › is gone after unconfirm
+  ● the recent admission the gate may open on before the server answers (G19.cold) › is gone after clear
+  ● the recent admission the gate may open on before the server answers (G19.cold) › is gone after markRefused
+  ● the recent admission the gate may open on before the server answers (G19.cold) › unconfirm keeps the admission an offline start reads
+  ● the recent admission the gate may open on before the server answers (G19.cold) › refuses a record it cannot read
+  ● Test suite failed to run
+    Cannot find module '../copy-epoch' from 'src/data/__tests__/gym-linked-cache.test.ts'
+  ● Test suite failed to run
+    Cannot find module '../copy-epoch' from 'src/data/__tests__/gym-card-cache.test.ts'
+  ● Test suite failed to run
+  ● the saved profile opens the workspace before the server is asked (G19.cold) › does not wait for, or ask, the server to open
+  ● the saved profile opens the workspace before the server is asked (G19.cold) › confirm applies the server’s profile to the open store and saves it
+  ● the saved profile opens the workspace before the server is asked (G19.cold) › confirm changes nothing when the server’s profile is the same
+  ● the saved profile opens the workspace before the server is asked (G19.cold) › confirm does not overwrite a change made on this phone while it was in flight
+  ● the saved profile opens the workspace before the server is asked (G19.cold) › confirm hands on a refusal, so the account is refused (D17)
+  ● the saved profile opens the workspace before the server is asked (G19.cold) › confirm leaves the saved profile when the server cannot be reached
+  ● the saved profile opens the workspace before the server is asked (G19.cold) › confirm applies nothing once the workspace is no longer the open one
+  ● links cleared while the access read is in flight are not saved again by its answer (G19.cold)
+  ● an answer that refuses the session removes the kept cards too (G19.cold)
+Test Suites: 10 failed, 10 total
+Tests:       18 failed, 58 passed, 76 total

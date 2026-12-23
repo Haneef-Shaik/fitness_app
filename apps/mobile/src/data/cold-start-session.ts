@@ -6,6 +6,7 @@ import { deviceAdmits } from '@/features/auth/session-actions';
 import { identityOf, prefetchAccountSnapshot } from '@/features/auth/snapshot-prefetch';
 import { prefetchShellAccess } from '@/shell/access-prefetch';
 import { resolveColdStart, type ColdStart } from './cold-start';
+import { dropPhoneCopies } from './phone-copies';
 import { createEarlyRead } from './early-read';
 import { prefetchProfile } from './profile-prefetch';
 import { readStoredSession } from './stored-session';
@@ -24,6 +25,7 @@ export function startColdStart(): Promise<ColdStart> {
     getSession: () => auth.getSession(),
     admits: deviceAdmits,
     now: Date.now,
+    lost: (userId) => void dropPhoneCopies(userId).catch(() => undefined),
   });
 }
 

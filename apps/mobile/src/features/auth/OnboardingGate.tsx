@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState, type PropsWithChildren } from 'react';
+import { AppState } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
 import type { SetupStep } from '@fitlog/domain';
 import { resumeStep } from '@/data/onboarding';
+import { removalMark, removedSince } from '@/data/copy-removals';
 import { discardProfile } from '@/data/profile-prefetch';
 import { discardShellAccess } from '@/shell/access-prefetch';
 import { t } from '@/lib/i18n';
@@ -33,8 +35,23 @@ type Load =
   | { status: 'error' }
   /** The server could not be reached, and this device has admitted the account before: open from the member cache. */
   | { status: 'offline_admitted'; staffStart: boolean }
+  /** G19.cold: admitted recently, so the app opened before the server answered; the answer is taken behind it. */
+  | { status: 'from_phone'; staffStart: boolean }
   /** `skippedSetup`: gym staff with no register link, at a personal setup step: the app opens, in its gym workspace (D19). */
   | { status: 'ready'; snapshot: AccountSnapshot; skippedSetup: boolean };
+
+/** How long after a look that got no answer the next one is made, while the app is open on this phone's record. */
+export const RECHECK_DELAYS_MS = [5_000, 15_000, 60_000] as const;
+
+/** This phone's record of a recent admission, or null when the app must wait for the server. */
+async function recentAdmission(userId: string): Promise<{ staffStart: boolean } | null> {
+  try {
+    if (!(await firstRun.confirmedRecently(userId))) return null;
+    return { staffStart: await firstRun.wasStaffSkip(userId).catch(() => false) };
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Decides, from the live session, where a signed-in account belongs (MB-1 `resumeStep`): the notices and date of birth
@@ -42,6 +59,10 @@ type Load =
  * resume point after activation, so a kill, a reinstall or a second device resumes at the same step; before activation the
  * unfinished form is a device-local draft (EligibilityScreen). The app never mounts until this says `home`, except for gym
  * staff with no register link (D19): they skip the personal setup steps, never the notices or the date of birth.
+ *
+ * An account the server admitted on this phone within the last week opens before it answers (G19.cold, NF-03). The answer is
+ * still asked: anything but `home` closes the app again, a refusal goes to `onRefused` (which closes the store before anything
+ * is cleared), and no answer is asked again. Nothing staff opens on this: gym roles come only from their own live read.
  */
 export function OnboardingGate({
   session,
@@ -64,61 +85,123 @@ export function OnboardingGate({
 
   useEffect(() => {
     let active = true;
-    // The first look may be the one asked for when the sign-in became known (QA-3.cold); its wait is still this gate's ten seconds.
-    const look = attempt === 0 ? loadAccountSnapshotEarly : loadAccountSnapshot;
-    withDeadline(look({ userId, emailVerified })).then(
-      async (snapshot) => {
-        const step = resumeStep(snapshot.state);
-        // Only for a personal setup step; a failed or slow roles read answers false (the member setup, as before).
-        const skip = await loadStaffSkip(userId, step);
-        if (!active) return;
-        const skippedSetup = skip === true;
+    /** The server has spoken (or failed to): this phone's record decides nothing any more. */
+    let answered = false;
+    let fromPhone: { staffStart: boolean } | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let unanswered = 0;
+    let waiting = false;
+    const mark = removalMark();
+
+    if (attempt === 0 && emailVerified) {
+      void recentAdmission(userId).then((record) => {
+        if (!active || answered || !record || removedSince(mark, userId)) return;
+        fromPhone = record;
+        markStartup('gate-from-phone');
         markStartup('gate-ready');
-        // The profile asked when the sign-in became known is the one before any setup: a member who finishes the notices or the
-        // setup now would open the workspace on it. Only a member who is ready for the app keeps it.
-        if (step !== 'home') discardProfile();
-        setLoad({ status: 'ready', snapshot, skippedSetup });
-        const keep = (write: Promise<void>) => void write.catch(() => undefined);
-        // A taken-back account (disabled, deletion pending, or no readable profile on an active one) outranks the cache (D17).
-        if (step === 'unavailable') {
-          dropEarlyReads();
-          // Parked, and cleared only if the server says it was erased (PL-11): then the caller says that instead.
-          return keep(
-            forgetRefused(userId, false).then((erased) => {
-              if (erased) onRefused?.(userId, true);
-            }),
-          );
-        }
-        // An active account is not an erased one: an old record of it must neither clear nor announce it (PL-11).
-        if (snapshot.state.accountStatus === 'active') keep(forgetErasureRecord(userId));
-        // Roles that could not be read (`null`) show the member setup, but change nothing the device remembers.
-        if (skip === null) return;
-        // Admitted only while the server says `home` or the account skips setup as staff; any other answer takes the
-        // device's admission back. The staff start is remembered only with an admission.
-        const admitted = step === 'home' || skippedSetup;
-        keep(admitted ? firstRun.markAdmitted(userId) : firstRun.unmarkAdmitted(userId));
-        keep(skippedSetup ? firstRun.markStaffSkip(userId) : firstRun.unmarkStaffSkip(userId));
-      },
-      async (failure: unknown) => {
-        // Only a failure to reach the server may open the app from the cache. A server answer that is an error (a revoked
-        // session, a refused read, a reply the app cannot parse) shows the error panel, never cached health data.
-        // A superseded attempt (a Retry, a sign-out, another account) must not open that account's cache or its timer's result.
-        if (!active) return;
-        // A session the server refused (revoked, banned, deleted) takes the account's cache with it; the error panel stays.
-        if (isServerRefusal(failure)) {
-          dropEarlyReads();
-          // As for a refusal found anywhere else: the member is told why, and to sign in again or that it is gone (PL-11).
-          if (onRefused) return onRefused(userId, isErasure(failure));
-          await forgetAccount(userId, { erased: isErasure(failure) }).catch(() => undefined);
-        }
-        const admitted = isNetworkFailure(failure) && (await deviceAdmits(userId));
-        const staffStart = admitted && (await firstRun.wasStaffSkip(userId).catch(() => false));
-        if (active)
-          setLoad(admitted ? { status: 'offline_admitted', staffStart } : { status: 'error' });
-      },
-    );
+        setLoad({ status: 'from_phone', staffStart: record.staffStart });
+      });
+    }
+
+    const refuseOpenApp = (erased: boolean) => {
+      dropEarlyReads();
+      if (onRefused) return onRefused(userId, erased);
+      // With nobody to tell, the app still closes before anything is cleared.
+      setLoad({ status: 'error' });
+      void forgetAccount(userId, { erased }).catch(() => undefined);
+    };
+
+    const keep = (write: Promise<void>) => void write.catch(() => undefined);
+
+    const decide = async (snapshot: AccountSnapshot) => {
+      if (!active) return;
+      answered = true;
+      waiting = false;
+      markStartup('gate-server');
+      const step = resumeStep(snapshot.state);
+      // An active account is not an erased one: an old record of it must neither clear nor announce it (PL-11). Not when the
+      // account's copies were removed meanwhile: a newer refusal may have just written that record.
+      const notErased = snapshot.state.accountStatus === 'active' && step !== 'unavailable';
+      if (notErased && !removedSince(mark, userId)) keep(forgetErasureRecord(userId));
+      // Only for a personal setup step; a failed or slow roles read answers false (the member setup, as before).
+      const skip = await loadStaffSkip(userId, step);
+      if (!active) return;
+      // Open for staff on this phone's record, and the roles cannot be read now: nothing says it is no longer staff-only.
+      if (fromPhone?.staffStart && skip === null) return;
+      const skippedSetup = skip === true;
+      markStartup('gate-ready');
+      // The profile asked when the sign-in became known is the one before any setup: a member who finishes the notices or the
+      // setup now would open the workspace on it. Only a member who is ready for the app keeps it.
+      if (step !== 'home') discardProfile();
+      if (step === 'unavailable' && fromPhone) return refuseOpenApp(false);
+      setLoad({ status: 'ready', snapshot, skippedSetup });
+      // A taken-back account (disabled, deletion pending, or no readable profile on an active one) outranks the cache (D17).
+      if (step === 'unavailable') {
+        dropEarlyReads();
+        // Parked, and cleared only if the server says it was erased (PL-11): then the caller says that instead.
+        return keep(
+          forgetRefused(userId, false).then((erased) => {
+            if (erased) onRefused?.(userId, true);
+          }),
+        );
+      }
+      // Roles that could not be read (`null`) show the member setup, but change nothing the device remembers. Nor does an
+      // answer for an account whose copies were removed while it was on its way.
+      if (skip === null || removedSince(mark, userId)) return;
+      // Admitted only while the server says `home` or the account skips setup as staff; any other answer takes the
+      // device's admission back. The staff start is remembered only with an admission.
+      const admitted = step === 'home' || skippedSetup;
+      keep(admitted ? firstRun.markAdmitted(userId) : firstRun.unmarkAdmitted(userId));
+      keep(skippedSetup ? firstRun.markStaffSkip(userId) : firstRun.unmarkStaffSkip(userId));
+    };
+
+    const failed = async (failure: unknown) => {
+      // Only a failure to reach the server may open the app from the cache. A server answer that is an error (a revoked
+      // session, a refused read, a reply the app cannot parse) shows the error panel, never cached health data.
+      // A superseded attempt (a Retry, a sign-out, another account) must not open that account's cache or its timer's result.
+      if (!active) return;
+      answered = true;
+      if (fromPhone) {
+        if (isServerRefusal(failure)) return refuseOpenApp(isErasure(failure));
+        if (isNetworkFailure(failure)) return askLater();
+        // The server answered with an error: the app closes, and the next start asks before it opens.
+        await firstRun.unconfirm(userId).catch(() => undefined);
+        if (active) setLoad({ status: 'error' });
+        return;
+      }
+      // A session the server refused (revoked, banned, deleted): the member is told why, and to sign in again or that the
+      // account is gone (PL-11). The caller forgets it.
+      if (isServerRefusal(failure)) {
+        dropEarlyReads();
+        if (onRefused) return onRefused(userId, isErasure(failure));
+        await forgetAccount(userId, { erased: isErasure(failure) }).catch(() => undefined);
+      }
+      const admitted = isNetworkFailure(failure) && (await deviceAdmits(userId));
+      const staffStart = admitted && (await firstRun.wasStaffSkip(userId).catch(() => false));
+      if (active)
+        setLoad(admitted ? { status: 'offline_admitted', staffStart } : { status: 'error' });
+    };
+
+    // The first look may be the one asked for when the sign-in became known (QA-3.cold); its wait is still this gate's ten seconds.
+    const ask = (look: typeof loadAccountSnapshot) => {
+      clearTimeout(timer);
+      waiting = false;
+      withDeadline(look({ userId, emailVerified })).then(decide, failed);
+    };
+    function askLater() {
+      waiting = true;
+      const wait = RECHECK_DELAYS_MS[Math.min(unanswered, RECHECK_DELAYS_MS.length - 1)];
+      unanswered += 1;
+      timer = setTimeout(() => ask(loadAccountSnapshot), wait);
+    }
+    const appState = AppState.addEventListener('change', (next) => {
+      if (next === 'active' && waiting) ask(loadAccountSnapshot);
+    });
+    ask(attempt === 0 ? loadAccountSnapshotEarly : loadAccountSnapshot);
     return () => {
       active = false;
+      clearTimeout(timer);
+      appState.remove();
     };
   }, [userId, emailVerified, attempt, onRefused]);
 
@@ -134,8 +217,12 @@ export function OnboardingGate({
         <StatePanel kind="loading" title={t('authCheckingAccount')} />
       </Screen>
     );
-  if (load.status === 'offline_admitted')
-    return <StaffSetupSkipProvider value={load.staffStart}>{children}</StaffSetupSkipProvider>;
+  // Every way the app is open renders the same tree, so an answer that confirms it never mounts it again.
+  const app = (staffStart: boolean) => (
+    <StaffSetupSkipProvider value={staffStart}>{children}</StaffSetupSkipProvider>
+  );
+  if (load.status === 'offline_admitted' || load.status === 'from_phone')
+    return app(load.staffStart);
   if (load.status === 'error')
     return (
       <Screen>
@@ -155,11 +242,11 @@ export function OnboardingGate({
     );
 
   const { snapshot, skippedSetup } = load;
-  if (skippedSetup) return <StaffSetupSkipProvider value>{children}</StaffSetupSkipProvider>;
+  if (skippedSetup) return app(true);
   const step = resumeStep(snapshot.state);
   switch (step) {
     case 'home':
-      return <>{children}</>;
+      return app(false);
     case 'sign_in':
     case 'verify_email':
     case 'unavailable':

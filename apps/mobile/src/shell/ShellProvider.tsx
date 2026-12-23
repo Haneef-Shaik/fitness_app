@@ -17,6 +17,8 @@ import {
   saveLinkedGyms,
   LINKED_KEY,
 } from '@/data/gym-linked-cache';
+import { removalMark } from '@/data/copy-removals';
+import { clearCachedCards } from '@/data/gym-card-cache';
 import { useMember } from '@/data/MemberProvider';
 import { isAuthFailure, loadAcceptedConsent, loadGymAccess } from './access';
 import type { GymAccess, Source } from './deep-link';
@@ -90,6 +92,8 @@ export function ShellProvider({
     let expiry: ReturnType<typeof setTimeout> | undefined;
     // The first look may be the one asked for early, beside the account check; any later look asks again.
     const early = generation === 0 ? takeShellAccess(userId) : null;
+    // A removal while the read is in flight (a sign-out, a gym left) means its links are not kept again.
+    const since = removalMark();
     void (early?.gyms ?? loadGymAccess(userId)).then(
       (value) => {
         if (!active) return;
@@ -98,7 +102,7 @@ export function ShellProvider({
         setGyms({ status: 'ready', value });
         setRefused(false);
         // Kept for an offline cold start; a failed write only means that start waits for the network.
-        if (store) void saveLinkedGyms(store, value.linked).catch(() => {});
+        if (store) void saveLinkedGyms(store, value.linked, Date.now, since).catch(() => {});
       },
       (error: unknown) => {
         if (!active) return;
@@ -107,7 +111,10 @@ export function ShellProvider({
         const authFailed = isAuthFailure(error);
         if (authFailed) {
           setRefused(true);
-          if (store) void clearLinkedGyms(store).catch(() => {});
+          if (store) {
+            void clearLinkedGyms(store).catch(() => {});
+            void clearCachedCards(store).catch(() => {});
+          }
         }
         const keep = age < STALE_ACCESS_MS && !authFailed;
         setGyms((previous) => (previous.status === 'ready' && keep ? previous : unavailable));

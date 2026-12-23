@@ -16,6 +16,8 @@ import {
 import { discardAccountSnapshot } from '@/features/auth/snapshot-prefetch';
 import { discardShellAccess } from '@/shell/access-prefetch';
 import { startColdStart, takeColdStart, warmOnline } from './cold-start-session';
+import { noteRemoval } from './copy-removals';
+import { dropPhoneCopies } from './phone-copies';
 import { discardProfile } from './profile-prefetch';
 import { recheckAdmission } from './recheck-admission';
 import { createRenewal, type Renewal } from './renewal';
@@ -70,6 +72,8 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
       now.phase === 'signed_out' ? { phase: 'refused', userId: null, erased: true, gone } : now,
     );
   }, []);
+  /** The account whose session ended without a refusal: what a start could open from this phone for it goes (G19.cold). */
+  const [ended, setEnded] = useState<{ readonly userId: string } | null>(null);
   const refusing = useRef<((userId: string, erased?: boolean) => void) | null>(null);
 
   useEffect(() => {
@@ -78,7 +82,12 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
     let active = true;
     // One refusal is handled once, whichever of the sign-out event and the renewal reports it first; a new sign-in re-arms it.
     let handled = false;
+    const sessionEnded = (userId: string) => {
+      noteRemoval(userId);
+      setEnded({ userId });
+    };
     const signedOut = () => {
+      if (known.current !== null) sessionEnded(known.current);
       known.current = null;
       discardShellAccess();
       discardProfile();
@@ -115,6 +124,7 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
       if (event === 'PASSWORD_RECOVERY') onRecovery(true);
       if (next) {
         handled = false;
+        if (known.current !== null && known.current !== next.user.id) sessionEnded(known.current);
         known.current = next.user.id;
         // An account opened offline keeps its own tree: a renewed token changes nothing it shows.
         setState((now) => (now.phase === 'offline' ? now : { phase: 'online', session: next }));
@@ -186,6 +196,11 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
       subscription.unsubscribe();
     };
   }, [attempt, onRecovery, tell]);
+
+  // Runs after the screens of that account have unmounted, so their store's last write is already being waited for.
+  useEffect(() => {
+    if (ended) void dropPhoneCopies(ended.userId).catch(() => undefined);
+  }, [ended]);
 
   // The cache of a refused account goes once the screen that held it has closed its store (forgetAccount waits for that).
   const refusedUser = state.phase === 'refused' ? state.userId : null;

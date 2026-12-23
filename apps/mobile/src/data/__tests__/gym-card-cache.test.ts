@@ -2,6 +2,7 @@ import { createMemberStore } from '../member-store';
 import { emptyMemberData, type LocalCache, type Profile } from '../types';
 import type { MyGymCard } from '../gym-link-api';
 import { clearCachedCard, loadCachedCard, saveCachedCard } from '../gym-card-cache';
+import { removalMark } from '../copy-removals';
 
 // G19.app, NF-04: the card is kept in the signed-in member's own encrypted store so a cold start can draw it before the network
 // answers. What is read back is parsed as strictly as what was saved (H1), and it never outlives the link.
@@ -96,4 +97,22 @@ test('clearing removes the card, and the stored value is gone, not hidden', asyn
   await clearCachedCard(store, GYM);
   expect(loadCachedCard(store, GYM)).toBeNull();
   expect(JSON.stringify(store.getSnapshot().drafts)).not.toContain('Asha Rao');
+});
+
+describe('a removal outranks a save that was asked for before it (G19.cold)', () => {
+  it('a card save still queued does not outlive a clear, even with nothing kept yet', async () => {
+    const store = fixture();
+    const saving = saveCachedCard(store, card);
+    const clearing = clearCachedCard(store, GYM);
+    await Promise.all([saving, clearing]);
+    expect(loadCachedCard(store, GYM)).toBeNull();
+  });
+
+  it('a card read before the clear is not kept after it', async () => {
+    const store = fixture();
+    const since = removalMark();
+    await clearCachedCard(store, GYM);
+    await saveCachedCard(store, card, Date.now, since);
+    expect(loadCachedCard(store, GYM)).toBeNull();
+  });
 });

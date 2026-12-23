@@ -2,6 +2,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   useSyncExternalStore,
   type PropsWithChildren,
@@ -138,6 +139,8 @@ function MemberWorkspace({
   const [store, setStore] = useState<MemberStore | null>(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  // Off once the server said it has no profile for this account: a retry then asks it before opening.
+  const useSaved = useRef(true);
   useEffect(() => {
     let active = true;
     let instance: MemberStore | undefined;
@@ -163,6 +166,7 @@ function MemberWorkspace({
         cache,
         renewal ? gateSessionDeps(deps, renewal) : deps,
         () => active,
+        { useSaved: useSaved.current },
       );
       if (!opened) return;
       // The gate above admits only an activated account, so no profile here is a failure to load, never "a new member".
@@ -172,6 +176,15 @@ function MemberWorkspace({
       markStartup('store-open');
       setCurrentLocale(opened.profile.locale);
       setStore(opened.store);
+      // Opened on the profile saved on this phone (G19.cold): the server is asked now, behind the screen.
+      const answer = await opened.confirm?.();
+      if (!active || !answer) return;
+      if (answer.kind === 'changed') setCurrentLocale(answer.profile.locale);
+      if (answer.kind === 'missing') {
+        useSaved.current = false;
+        setStore(null);
+        setError(t('loadFailed'));
+      }
     })().catch((failure: unknown) => {
       // The server took the account back while its workspace opened: refused, never "could not load" (D17).
       if (active && isServerRefusal(failure)) return onRefused(userId, isErasure(failure));

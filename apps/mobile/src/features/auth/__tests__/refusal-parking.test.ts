@@ -82,7 +82,6 @@ function openWorkspace(account: string, disk: Disk, server = fakeServer()) {
         load: server.load,
         send: server.send,
         uuid: () => `00000000-0000-4000-8000-${String(n++).padStart(12, '0')}`,
-        profileTimeoutMs: 20,
       },
       () => true,
     ),

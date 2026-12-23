@@ -292,8 +292,8 @@ keep what their authors saw. This addendum supersedes them.
       phone keeps a short record of each refused account: its id, and whether the erasure is
       confirmed, its data cleared and its notice shown. While unconfirmed it asks again, once, at
       each later start. The entry goes once the account is both cleared and told, or when the
-      server answers for it as an active account; an open account is never cleared on the record
-      alone. A notice shown later than the refusal it belongs to may reach another person on the
+      server answers for it as an active account; an account whose sign-in the phone still holds is
+      never cleared on the record alone. A notice shown later than the refusal it belongs to may reach another person on the
       same phone, so it does not call the erased account theirs.
     - **Status of the arrangement.** The decision is about the properties above. The store, its account,
       vendor and region are not chosen. Opening an account is R-2, adopting the vendor is R-3, and

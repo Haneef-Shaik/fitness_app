@@ -331,6 +331,8 @@ describe('a sign-in the server refused', () => {
     server.mockImplementation(says('erased'));
     const second = await launch();
     notErasedNotice();
+    // Confirmed while the other member had the app open, and still owed.
+    expect(pending()).toEqual([{ i: USER, e: 1, c: 1 }]);
     await act(async () => auth('SIGNED_OUT', null));
     await settleAll();
     notErasedNotice();
@@ -533,6 +535,45 @@ describe('an old erasure record and an account that is open', () => {
       expect(mockCalls).toEqual([]);
     },
   );
+
+  it('is dropped when an account opened offline is later read as active', async () => {
+    leftBehind({ i: USER, e: 1 });
+    let renewed: (outcome: unknown) => void = () => {};
+    mockStart.mockResolvedValue({
+      kind: 'offline',
+      userId: USER,
+      settled: new Promise((resolve) => {
+        renewed = resolve;
+      }),
+    });
+    mockSnapshot.mockResolvedValue(answers('done'));
+    const view = await launch();
+    await act(async () => renewed({ kind: 'session', session }));
+    await settleAll();
+    expect(pending()).toEqual([]);
+    await reopen(view);
+    notErasedNotice();
+    expect(mockCalls).toEqual([]);
+  });
+
+  it('is not acted on for a sign-in this device has not admitted', async () => {
+    leftBehind({ i: USER, e: 1 });
+    mockStart.mockResolvedValue({ kind: 'not_admitted', userId: USER });
+    await launch();
+    expect(mockCalls).toEqual([]);
+    expect(pending()).toEqual([{ i: USER, e: 1 }]);
+  });
+
+  it('is kept when the gate reads no activated account', async () => {
+    leftBehind({ i: USER, e: 1 });
+    mockStart.mockResolvedValue({ kind: 'online', session });
+    mockSnapshot.mockResolvedValue({
+      ...answers('done'),
+      state: { ...answers('done').state, accountStatus: 'none', profile: null },
+    });
+    await launch();
+    expect(pending()).toEqual([{ i: USER, e: 1 }]);
+  });
 
   it('is not acted on for an account opened offline', async () => {
     leftBehind({ i: USER, e: 1 });

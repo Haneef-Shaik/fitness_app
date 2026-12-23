@@ -7,6 +7,7 @@ import { signOutIsDeliberate } from '@/lib/sign-out-intent';
 import { takeRefusalDetail } from '@/lib/refusal-evidence';
 import { loadAccountSnapshot } from '@/features/auth/onboarding-api';
 import {
+  forgetErasureRecord,
   forgetRefused,
   noteErasureTold,
   retryPendingErasures,
@@ -58,6 +59,8 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
   });
   const [attempt, setAttempt] = useState(0);
   const known = useRef<string | null>(null);
+  /** The account whose sign-in the phone holds without it being open: this device never admitted it. */
+  const unopened = useRef<string | null>(null);
   /**
    * Tells the member of an erased account that is no longer the open one, only while nobody is signed in: another member is
    * never interrupted, and the record then waits for a later start.
@@ -145,6 +148,7 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
             refuseNow(result.userId, result.erased);
             break;
           case 'not_admitted':
+            unopened.current = result.userId;
             setState({ phase: 'not_admitted' });
             break;
           case 'offline': {
@@ -209,8 +213,9 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
       if (userId) tell(userId);
     };
     void untoldErasure().then(told);
-    // The open account is the gate’s to decide: an old record never clears it.
-    void retryPendingErasures((userId) => known.current === userId).then(told);
+    // An account the phone holds a sign-in for is the server’s to decide: an old record never clears it.
+    const signedIn = (userId: string) => known.current === userId || unopened.current === userId;
+    void retryPendingErasures(signedIn).then(told);
   }, [started, tell]);
 
   const shown: AccountSession =
@@ -262,5 +267,7 @@ const takeEarly = (attempt: number) => (attempt === 0 ? takeColdStart() : null);
 async function accountCheck(userId: string): Promise<'ok' | 'refused'> {
   const snapshot = await loadAccountSnapshot({ userId, emailVerified: true });
   const { accountStatus } = snapshot.state;
+  // As at the gate: an active account is not an erased one, so an old record of it goes (PL-11).
+  if (accountStatus === 'active') void forgetErasureRecord(userId);
   return accountStatus === 'disabled' || accountStatus === 'deletion_pending' ? 'refused' : 'ok';
 }

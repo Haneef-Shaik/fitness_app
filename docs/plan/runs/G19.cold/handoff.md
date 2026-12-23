@@ -59,7 +59,8 @@ and `MemberProvider.tsx` auto-merged. Old → new commits: `cefacb7a`→`44c6be4
 `tools/replay.mjs` no longer adds test phone numbers. `scripts/journeys/*` are `main`'s (this goal does not change them).
 
 **The base.** The branch is on `main` 5e0d1403. `main` moved on during the measurements (AI-1); a trial merge is clean and
-it changes nothing under `apps/` or `packages/` that this goal times, so the branch was not moved again.
+its only change under `apps/` or `packages/` is `database.types.ts` (types, no start-path code), so the branch was not
+moved again.
 
 **The timing build and the new sign-in screens.** The first build (`8d42c9a0`, `phone/pre-merge/`) predates them. The evidence
 build (`fa06c8ad`) includes them. Sign-in screens are not on a signed-in cold start. What on `main` could affect it is PL-11's

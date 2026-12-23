@@ -688,6 +688,22 @@
       "note": "claimed 23 Dec, attempt 1",
       "by": "session:implementer",
       "at": "2026-12-23T11:50:35.173Z"
+    },
+    "AP-5": {
+      "status": "claimed",
+      "who": "implementer",
+      "ref": "plan/ap-5",
+      "note": "claimed 23 Dec, attempt 1",
+      "by": "session:implementer",
+      "at": "2026-12-23T15:49:27.348Z"
+    },
+    "AP-7": {
+      "status": "claimed",
+      "who": "implementer",
+      "ref": "plan/ap-7",
+      "note": "claimed 23 Dec, attempt 1",
+      "by": "session:implementer",
+      "at": "2026-12-23T15:49:27.395Z"
     }
   }
 }

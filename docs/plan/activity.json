@@ -3629,5 +3629,29 @@
     "by": "session:integrator",
     "at": "2026-12-23T12:04:54.541Z",
     "id": "a-1798027494541-uddkum"
+  },
+  {
+    "kind": "update",
+    "goal": "AP-5",
+    "from": "not started",
+    "to": "claimed",
+    "who": "implementer",
+    "ref": "plan/ap-5",
+    "note": "claimed 23 Dec, attempt 1",
+    "by": "session:implementer",
+    "at": "2026-12-23T15:49:27.348Z",
+    "id": "a-1798040967348-pfuebb"
+  },
+  {
+    "kind": "update",
+    "goal": "AP-7",
+    "from": "not started",
+    "to": "claimed",
+    "who": "implementer",
+    "ref": "plan/ap-7",
+    "note": "claimed 23 Dec, attempt 1",
+    "by": "session:implementer",
+    "at": "2026-12-23T15:49:27.395Z",
+    "id": "a-1798040967395-csegu5"
   }
 ]

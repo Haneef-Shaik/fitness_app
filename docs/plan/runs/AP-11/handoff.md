@@ -17,7 +17,9 @@ Client only: no migration, no contract change, no new route. The swap screen is 
 No ledger row names AP-11.
 
 ## Two defects in the swap that was already on main
-Both broke box 2 and were seen failing in `swap-history.test.tsx` before the fix.
+Both broke box 2. The logger position, reopening and the progress count were seen failing in
+`swap-history.test.tsx` before their fixes. The Compare case first failed there at an earlier assertion,
+so its own failure is shown by the mutation check below (the old filter restored), not by the red run.
 1. After swapping the current exercise with sets logged, the logger stayed on the old (skipped)
    exercise, so the substitute's sets were recorded under it. `session/follow-swap.ts` moves it, and
    `openingIndex` covers reopening.
@@ -83,8 +85,10 @@ fixed too.
 
 ## Requests for other lanes' files
 None outstanding. Edited outside S4, because box 2 depends on it: `features/training/logger/LoggerView.tsx`
-(3 lines) and `logger-model.ts` (`setProgress`), S3's logger. AP-3 also edits both files; the hunks
-are separate from its target card.
+(3 lines) and `logger-model.ts` (`setProgress`), S3's logger. AP-3 also edits both files. A read-only
+trial merge (`git merge-tree --write-tree`) of this branch with `plan/ap-3-progression-engine`
+(db5646d6) and, separately, with `plan/ap-4` (78662dc9) reports no conflicts. The merged results were
+not tested.
 
 ## Decisions forced (for the tracker decision log)
 - The database has no movement pattern. The app bundles a map generated from `content/`

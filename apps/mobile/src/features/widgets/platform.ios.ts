@@ -5,7 +5,7 @@ import type { WidgetSnapshot } from './snapshot';
 
 /**
  * iOS: expo-widgets. Its native module is loaded only when a widget is drawn, so a build without it (Expo Go, a test)
- * still starts; the publisher treats a failed draw as nothing to draw.
+ * still starts. A failed draw is nothing to a publish; to a clear it is a failure, as the old figures may still show.
  */
 export const canPinWidget: boolean = false;
 

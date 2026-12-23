@@ -223,6 +223,20 @@ describe('lock widget', () => {
     );
   });
 
+  // The library turns `space-between` into a weighted spacer, which shares the shortfall with a long name and pushes
+  // the figure off the row.
+  it('lets only the name give way to a long name, never the figure', () => {
+    const { light } = draw(LOCK_WIDGET, { lockDetails: true }, NOW, { width: 180, height: 50 });
+    // The innermost node whose child holds the figure: the row the two share.
+    const row = nodes(light)
+      .filter((node) => (node.children ?? []).some((child) => texts(child).includes('86 g')))
+      .at(-1)!;
+    const weighted = row.children!.filter((child) => (child.props as { weight?: number }).weight);
+    expect(row.children).toHaveLength(2);
+    expect(weighted).toHaveLength(1);
+    expect(texts(weighted[0]!)).toContain('Leg day');
+  });
+
   it('shows the figures and their time once chosen', () => {
     const { light } = draw(LOCK_WIDGET, { lockDetails: true });
     expect(texts(light)).toEqual(

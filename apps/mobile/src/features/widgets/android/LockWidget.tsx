@@ -32,9 +32,8 @@ export function LockWidget({ view, skin }: { view: WidgetView; skin: WidgetSkin 
         paddingVertical: 8,
       }}
     >
-      <FlexWidget
-        style={{ width: 'match_parent', flexDirection: 'row', justifyContent: 'space-between' }}
-      >
+      {/* No `space-between`: the library makes it a second weighted child, which would cut the figure. */}
+      <FlexWidget style={{ width: 'match_parent', flexDirection: 'row' }}>
         {/* The name gives way, never the figure beside it. */}
         <FlexWidget style={{ flex: 1, flexDirection: 'row', paddingRight: 8 }}>
           <TextWidget

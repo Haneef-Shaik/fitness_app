@@ -41,7 +41,7 @@ export function fitLogWidgetLayout(props: IosWidgetProps, environment: WidgetEnv
   const secret = privacySensitive(props.redact);
   const training = workout ? (
     <VStack alignment="leading">
-      <Text modifiers={[font({ size: 11, weight: 'bold' }), ...ink]}>{workout.label}</Text>
+      <Text modifiers={[font({ size: 11, weight: 'bold' }), secret, ...ink]}>{workout.label}</Text>
       <Text
         modifiers={[font({ size: locked ? 15 : 19, weight: 'bold' }), lineLimit(1), secret, ...ink]}
       >

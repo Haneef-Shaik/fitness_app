@@ -153,11 +153,11 @@ describe('the iOS layout', () => {
   it.each(['systemSmall', 'systemMedium'])(
     'marks every figure on %s for redaction on a locked phone until the member chooses to show them',
     (family) => {
-      const texts = ['Leg day', '3 exercises', '86 g', 'Protein of 140 g'];
+      const texts = ['Planned', 'Leg day', '3 exercises', '86 g', 'Protein of 140 g'];
       const shut = draw(family);
-      expect(texts.map((text) => hidden(shut, text))).toEqual([true, true, true, true]);
+      expect(texts.map((text) => hidden(shut, text))).toEqual(texts.map(() => true));
       const open = draw(family, { lockDetails: true });
-      expect(texts.map((text) => hidden(open, text))).toEqual([false, false, false, false]);
+      expect(texts.map((text) => hidden(open, text))).toEqual(texts.map(() => false));
     },
   );
 

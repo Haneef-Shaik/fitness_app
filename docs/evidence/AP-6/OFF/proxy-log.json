@@ -1,6 +1,6 @@
 [
   {
-    "at": "2026-12-23T12:26:09.741Z",
+    "at": "2026-12-23T16:09:03.852Z",
     "method": "POST",
     "path": "/auth/v1/token",
     "operation": null,
@@ -8,7 +8,7 @@
     "outcome": "passed"
   },
   {
-    "at": "2026-12-23T12:26:10.520Z",
+    "at": "2026-12-23T16:09:04.620Z",
     "method": "POST",
     "path": "/rest/v1/rpc/account_status_v1",
     "operation": null,
@@ -16,7 +16,7 @@
     "outcome": "passed"
   },
   {
-    "at": "2026-12-23T12:26:10.541Z",
+    "at": "2026-12-23T16:09:04.623Z",
     "method": "GET",
     "path": "/rest/v1/profiles",
     "operation": null,
@@ -24,7 +24,15 @@
     "outcome": "passed"
   },
   {
-    "at": "2026-12-23T12:26:11.353Z",
+    "at": "2026-12-23T16:09:05.380Z",
+    "method": "GET",
+    "path": "/rest/v1/profiles",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:09:05.381Z",
     "method": "GET",
     "path": "/auth/v1/user",
     "operation": null,
@@ -32,7 +40,7 @@
     "outcome": "passed"
   },
   {
-    "at": "2026-12-23T12:26:11.362Z",
+    "at": "2026-12-23T16:09:06.197Z",
     "method": "GET",
     "path": "/rest/v1/profiles",
     "operation": null,
@@ -40,23 +48,7 @@
     "outcome": "passed"
   },
   {
-    "at": "2026-12-23T12:26:12.208Z",
-    "method": "GET",
-    "path": "/rest/v1/profiles",
-    "operation": null,
-    "status": 200,
-    "outcome": "passed"
-  },
-  {
-    "at": "2026-12-23T12:26:12.216Z",
-    "method": "POST",
-    "path": "/rest/v1/rpc/refresh_schedules_v1",
-    "operation": null,
-    "status": 204,
-    "outcome": "passed"
-  },
-  {
-    "at": "2026-12-23T12:26:12.216Z",
+    "at": "2026-12-23T16:09:06.203Z",
     "method": "POST",
     "path": "/rest/v1/rpc/gym_workspaces_v1",
     "operation": null,
@@ -64,111 +56,7 @@
     "outcome": "passed"
   },
   {
-    "at": "2026-12-23T12:26:12.217Z",
-    "method": "GET",
-    "path": "/rest/v1/consent_events",
-    "operation": null,
-    "status": 200,
-    "outcome": "passed"
-  },
-  {
-    "at": "2026-12-23T12:26:13.697Z",
-    "method": "GET",
-    "path": "/rest/v1/programmes",
-    "operation": null,
-    "status": 200,
-    "outcome": "passed"
-  },
-  {
-    "at": "2026-12-23T12:26:13.757Z",
-    "method": "GET",
-    "path": "/rest/v1/foods",
-    "operation": null,
-    "status": 200,
-    "outcome": "passed"
-  },
-  {
-    "at": "2026-12-23T12:26:13.767Z",
-    "method": "GET",
-    "path": "/rest/v1/workout_sessions",
-    "operation": null,
-    "status": 200,
-    "outcome": "passed"
-  },
-  {
-    "at": "2026-12-23T12:26:13.773Z",
-    "method": "GET",
-    "path": "/rest/v1/performed_sets",
-    "operation": null,
-    "status": 200,
-    "outcome": "passed"
-  },
-  {
-    "at": "2026-12-23T12:26:13.780Z",
-    "method": "GET",
-    "path": "/rest/v1/exercises",
-    "operation": null,
-    "status": 200,
-    "outcome": "passed"
-  },
-  {
-    "at": "2026-12-23T12:26:14.027Z",
-    "method": "GET",
-    "path": "/rest/v1/meal_items",
-    "operation": null,
-    "status": 200,
-    "outcome": "passed"
-  },
-  {
-    "at": "2026-12-23T12:26:14.078Z",
-    "method": "GET",
-    "path": "/rest/v1/nutrition_targets",
-    "operation": null,
-    "status": 200,
-    "outcome": "passed"
-  },
-  {
-    "at": "2026-12-23T12:26:14.079Z",
-    "method": "GET",
-    "path": "/rest/v1/body_entries",
-    "operation": null,
-    "status": 200,
-    "outcome": "passed"
-  },
-  {
-    "at": "2026-12-23T12:26:14.082Z",
-    "method": "GET",
-    "path": "/rest/v1/goals",
-    "operation": null,
-    "status": 200,
-    "outcome": "passed"
-  },
-  {
-    "at": "2026-12-23T12:26:14.089Z",
-    "method": "GET",
-    "path": "/rest/v1/schedule_occurrences",
-    "operation": null,
-    "status": 200,
-    "outcome": "passed"
-  },
-  {
-    "at": "2026-12-23T12:26:14.342Z",
-    "method": "GET",
-    "path": "/rest/v1/recipes",
-    "operation": null,
-    "status": 200,
-    "outcome": "passed"
-  },
-  {
-    "at": "2026-12-23T12:26:14.400Z",
-    "method": "GET",
-    "path": "/rest/v1/food_favourites",
-    "operation": null,
-    "status": 200,
-    "outcome": "passed"
-  },
-  {
-    "at": "2026-12-23T12:26:27.073Z",
+    "at": "2026-12-23T16:09:06.206Z",
     "method": "POST",
     "path": "/rest/v1/rpc/refresh_schedules_v1",
     "operation": null,
@@ -176,7 +64,15 @@
     "outcome": "passed"
   },
   {
-    "at": "2026-12-23T12:26:28.543Z",
+    "at": "2026-12-23T16:09:06.227Z",
+    "method": "GET",
+    "path": "/rest/v1/consent_events",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:09:07.652Z",
     "method": "GET",
     "path": "/rest/v1/programmes",
     "operation": null,
@@ -184,7 +80,7 @@
     "outcome": "passed"
   },
   {
-    "at": "2026-12-23T12:26:28.543Z",
+    "at": "2026-12-23T16:09:07.656Z",
     "method": "GET",
     "path": "/rest/v1/foods",
     "operation": null,
@@ -192,7 +88,7 @@
     "outcome": "passed"
   },
   {
-    "at": "2026-12-23T12:26:28.562Z",
+    "at": "2026-12-23T16:09:07.670Z",
     "method": "GET",
     "path": "/rest/v1/workout_sessions",
     "operation": null,
@@ -200,7 +96,7 @@
     "outcome": "passed"
   },
   {
-    "at": "2026-12-23T12:26:28.569Z",
+    "at": "2026-12-23T16:09:07.674Z",
     "method": "GET",
     "path": "/rest/v1/performed_sets",
     "operation": null,
@@ -208,7 +104,7 @@
     "outcome": "passed"
   },
   {
-    "at": "2026-12-23T12:26:28.629Z",
+    "at": "2026-12-23T16:09:07.735Z",
     "method": "GET",
     "path": "/rest/v1/exercises",
     "operation": null,
@@ -216,23 +112,7 @@
     "outcome": "passed"
   },
   {
-    "at": "2026-12-23T12:26:28.876Z",
-    "method": "GET",
-    "path": "/rest/v1/meal_items",
-    "operation": null,
-    "status": 200,
-    "outcome": "passed"
-  },
-  {
-    "at": "2026-12-23T12:26:28.876Z",
-    "method": "GET",
-    "path": "/rest/v1/nutrition_targets",
-    "operation": null,
-    "status": 200,
-    "outcome": "passed"
-  },
-  {
-    "at": "2026-12-23T12:26:28.880Z",
+    "at": "2026-12-23T16:09:08.017Z",
     "method": "GET",
     "path": "/rest/v1/body_entries",
     "operation": null,
@@ -240,7 +120,7 @@
     "outcome": "passed"
   },
   {
-    "at": "2026-12-23T12:26:28.882Z",
+    "at": "2026-12-23T16:09:08.017Z",
     "method": "GET",
     "path": "/rest/v1/goals",
     "operation": null,
@@ -248,7 +128,23 @@
     "outcome": "passed"
   },
   {
-    "at": "2026-12-23T12:26:28.949Z",
+    "at": "2026-12-23T16:09:08.017Z",
+    "method": "GET",
+    "path": "/rest/v1/nutrition_targets",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:09:08.025Z",
+    "method": "GET",
+    "path": "/rest/v1/meal_items",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:09:08.054Z",
     "method": "GET",
     "path": "/rest/v1/schedule_occurrences",
     "operation": null,
@@ -256,15 +152,7 @@
     "outcome": "passed"
   },
   {
-    "at": "2026-12-23T12:26:29.200Z",
-    "method": "GET",
-    "path": "/rest/v1/recipes",
-    "operation": null,
-    "status": 200,
-    "outcome": "passed"
-  },
-  {
-    "at": "2026-12-23T12:26:29.213Z",
+    "at": "2026-12-23T16:09:08.345Z",
     "method": "GET",
     "path": "/rest/v1/food_favourites",
     "operation": null,
@@ -272,212 +160,421 @@
     "outcome": "passed"
   },
   {
-    "at": "2026-12-23T12:26:50.223Z",
+    "at": "2026-12-23T16:09:08.345Z",
+    "method": "GET",
+    "path": "/rest/v1/recipes",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:09:21.091Z",
+    "method": "POST",
+    "path": "/rest/v1/rpc/refresh_schedules_v1",
+    "operation": null,
+    "status": 204,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:09:22.504Z",
+    "method": "GET",
+    "path": "/rest/v1/programmes",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:09:22.525Z",
+    "method": "GET",
+    "path": "/rest/v1/workout_sessions",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:09:22.532Z",
+    "method": "GET",
+    "path": "/rest/v1/performed_sets",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:09:22.536Z",
+    "method": "GET",
+    "path": "/rest/v1/foods",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:09:22.587Z",
+    "method": "GET",
+    "path": "/rest/v1/exercises",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:09:22.842Z",
+    "method": "GET",
+    "path": "/rest/v1/meal_items",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:09:22.846Z",
+    "method": "GET",
+    "path": "/rest/v1/body_entries",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:09:22.853Z",
+    "method": "GET",
+    "path": "/rest/v1/nutrition_targets",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:09:22.854Z",
+    "method": "GET",
+    "path": "/rest/v1/goals",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:09:22.911Z",
+    "method": "GET",
+    "path": "/rest/v1/schedule_occurrences",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:09:23.174Z",
+    "method": "GET",
+    "path": "/rest/v1/recipes",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:09:23.182Z",
+    "method": "GET",
+    "path": "/rest/v1/food_favourites",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:09:36.030Z",
+    "method": "POST",
+    "path": "/rest/v1/rpc/refresh_schedules_v1",
+    "operation": null,
+    "status": 204,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:09:37.465Z",
+    "method": "GET",
+    "path": "/rest/v1/programmes",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:09:37.465Z",
+    "method": "GET",
+    "path": "/rest/v1/foods",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:09:37.486Z",
+    "method": "GET",
+    "path": "/rest/v1/workout_sessions",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:09:37.493Z",
+    "method": "GET",
+    "path": "/rest/v1/performed_sets",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:09:37.542Z",
+    "method": "GET",
+    "path": "/rest/v1/exercises",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:09:37.789Z",
+    "method": "GET",
+    "path": "/rest/v1/nutrition_targets",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:09:37.794Z",
+    "method": "GET",
+    "path": "/rest/v1/meal_items",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:09:37.805Z",
+    "method": "GET",
+    "path": "/rest/v1/goals",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:09:37.809Z",
+    "method": "GET",
+    "path": "/rest/v1/body_entries",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:09:37.859Z",
+    "method": "GET",
+    "path": "/rest/v1/schedule_occurrences",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:09:38.111Z",
+    "method": "GET",
+    "path": "/rest/v1/recipes",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:09:38.111Z",
+    "method": "GET",
+    "path": "/rest/v1/food_favourites",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-23T16:10:04.091Z",
+    "method": "GET",
+    "path": "/rest/v1/profiles",
+    "operation": null,
+    "outcome": "refused"
+  },
+  {
+    "at": "2026-12-23T16:10:04.091Z",
+    "method": "POST",
+    "path": "/rest/v1/rpc/account_status_v1",
+    "operation": null,
+    "outcome": "refused"
+  },
+  {
+    "at": "2026-12-23T16:10:04.092Z",
     "method": "POST",
     "path": "/rest/v1/rpc/gym_workspaces_v1",
     "operation": null,
     "outcome": "refused"
   },
   {
-    "at": "2026-12-23T12:26:50.224Z",
-    "method": "POST",
-    "path": "/rest/v1/rpc/account_status_v1",
-    "operation": null,
-    "outcome": "refused"
-  },
-  {
-    "at": "2026-12-23T12:26:50.224Z",
+    "at": "2026-12-23T16:10:04.312Z",
     "method": "GET",
     "path": "/rest/v1/profiles",
     "operation": null,
     "outcome": "refused"
   },
   {
-    "at": "2026-12-23T12:26:50.278Z",
-    "method": "GET",
-    "path": "/rest/v1/profiles",
-    "operation": null,
-    "outcome": "refused"
-  },
-  {
-    "at": "2026-12-23T12:26:50.287Z",
+    "at": "2026-12-23T16:10:04.375Z",
     "method": "GET",
     "path": "/auth/v1/user",
     "operation": null,
     "outcome": "refused"
   },
   {
-    "at": "2026-12-23T12:26:50.467Z",
+    "at": "2026-12-23T16:10:04.552Z",
     "method": "POST",
     "path": "/rest/v1/rpc/account_status_v1",
     "operation": null,
     "outcome": "refused"
   },
   {
-    "at": "2026-12-23T12:26:50.473Z",
+    "at": "2026-12-23T16:10:04.557Z",
     "method": "GET",
     "path": "/rest/v1/profiles",
     "operation": null,
     "outcome": "refused"
   },
   {
-    "at": "2026-12-23T12:26:50.865Z",
+    "at": "2026-12-23T16:10:05.088Z",
     "method": "GET",
     "path": "/rest/v1/profiles",
     "operation": null,
     "outcome": "refused"
   },
   {
-    "at": "2026-12-23T12:26:50.871Z",
+    "at": "2026-12-23T16:10:05.089Z",
+    "method": "GET",
+    "path": "/rest/v1/consent_events",
+    "operation": null,
+    "outcome": "refused"
+  },
+  {
+    "at": "2026-12-23T16:10:05.228Z",
     "method": "GET",
     "path": "/auth/v1/user",
     "operation": null,
     "outcome": "refused"
   },
   {
-    "at": "2026-12-23T12:26:51.491Z",
+    "at": "2026-12-23T16:10:05.238Z",
     "method": "GET",
     "path": "/rest/v1/profiles",
     "operation": null,
     "outcome": "refused"
   },
   {
-    "at": "2026-12-23T12:26:51.495Z",
+    "at": "2026-12-23T16:10:05.511Z",
+    "method": "GET",
+    "path": "/rest/v1/profiles",
+    "operation": null,
+    "outcome": "refused"
+  },
+  {
+    "at": "2026-12-23T16:10:06.531Z",
+    "method": "GET",
+    "path": "/rest/v1/profiles",
+    "operation": null,
+    "outcome": "refused"
+  },
+  {
+    "at": "2026-12-23T16:10:06.531Z",
     "method": "GET",
     "path": "/rest/v1/consent_events",
     "operation": null,
     "outcome": "refused"
   },
   {
-    "at": "2026-12-23T12:26:51.534Z",
-    "method": "POST",
-    "path": "/rest/v1/rpc/refresh_schedules_v1",
-    "operation": null,
-    "outcome": "refused"
-  },
-  {
-    "at": "2026-12-23T12:26:51.611Z",
+    "at": "2026-12-23T16:10:06.532Z",
     "method": "GET",
     "path": "/rest/v1/profiles",
     "operation": null,
     "outcome": "refused"
   },
   {
-    "at": "2026-12-23T12:26:52.001Z",
+    "at": "2026-12-23T16:10:07.655Z",
     "method": "GET",
     "path": "/rest/v1/profiles",
     "operation": null,
     "outcome": "refused"
   },
   {
-    "at": "2026-12-23T12:26:52.741Z",
+    "at": "2026-12-23T16:10:08.840Z",
     "method": "GET",
     "path": "/rest/v1/consent_events",
     "operation": null,
     "outcome": "refused"
   },
   {
-    "at": "2026-12-23T12:26:52.745Z",
+    "at": "2026-12-23T16:10:08.843Z",
     "method": "GET",
     "path": "/rest/v1/profiles",
     "operation": null,
     "outcome": "refused"
   },
   {
-    "at": "2026-12-23T12:26:53.828Z",
+    "at": "2026-12-23T16:10:08.846Z",
     "method": "GET",
     "path": "/rest/v1/profiles",
     "operation": null,
     "outcome": "refused"
   },
   {
-    "at": "2026-12-23T12:26:54.157Z",
+    "at": "2026-12-23T16:10:10.032Z",
+    "method": "POST",
+    "path": "/rest/v1/rpc/account_status_v1",
+    "operation": null,
+    "outcome": "refused"
+  },
+  {
+    "at": "2026-12-23T16:10:10.037Z",
     "method": "GET",
     "path": "/rest/v1/profiles",
     "operation": null,
     "outcome": "refused"
   },
   {
-    "at": "2026-12-23T12:26:54.996Z",
+    "at": "2026-12-23T16:10:11.791Z",
     "method": "GET",
     "path": "/rest/v1/profiles",
     "operation": null,
     "outcome": "refused"
   },
   {
-    "at": "2026-12-23T12:26:55.003Z",
+    "at": "2026-12-23T16:10:13.143Z",
+    "method": "GET",
+    "path": "/rest/v1/profiles",
+    "operation": null,
+    "outcome": "refused"
+  },
+  {
+    "at": "2026-12-23T16:10:13.146Z",
     "method": "GET",
     "path": "/rest/v1/consent_events",
     "operation": null,
     "outcome": "refused"
   },
   {
-    "at": "2026-12-23T12:26:57.979Z",
+    "at": "2026-12-23T16:10:13.148Z",
     "method": "GET",
     "path": "/rest/v1/profiles",
     "operation": null,
     "outcome": "refused"
   },
   {
-    "at": "2026-12-23T12:26:58.310Z",
+    "at": "2026-12-23T16:10:25.233Z",
+    "method": "POST",
+    "path": "/rest/v1/rpc/account_status_v1",
+    "operation": null,
+    "outcome": "refused"
+  },
+  {
+    "at": "2026-12-23T16:10:25.233Z",
     "method": "GET",
     "path": "/rest/v1/profiles",
     "operation": null,
     "outcome": "refused"
   },
   {
-    "at": "2026-12-23T12:26:59.237Z",
+    "at": "2026-12-23T16:11:25.460Z",
+    "method": "POST",
+    "path": "/rest/v1/rpc/account_status_v1",
+    "operation": null,
+    "outcome": "refused"
+  },
+  {
+    "at": "2026-12-23T16:11:25.461Z",
     "method": "GET",
     "path": "/rest/v1/profiles",
-    "operation": null,
-    "outcome": "refused"
-  },
-  {
-    "at": "2026-12-23T12:26:59.238Z",
-    "method": "GET",
-    "path": "/rest/v1/consent_events",
-    "operation": null,
-    "outcome": "refused"
-  },
-  {
-    "at": "2026-12-23T12:27:06.269Z",
-    "method": "POST",
-    "path": "/rest/v1/rpc/refresh_schedules_v1",
-    "operation": null,
-    "outcome": "refused"
-  },
-  {
-    "at": "2026-12-23T12:27:21.248Z",
-    "method": "POST",
-    "path": "/rest/v1/rpc/refresh_schedules_v1",
-    "operation": null,
-    "outcome": "refused"
-  },
-  {
-    "at": "2026-12-23T12:27:36.250Z",
-    "method": "POST",
-    "path": "/rest/v1/rpc/refresh_schedules_v1",
-    "operation": null,
-    "outcome": "refused"
-  },
-  {
-    "at": "2026-12-23T12:27:51.331Z",
-    "method": "POST",
-    "path": "/rest/v1/rpc/refresh_schedules_v1",
-    "operation": null,
-    "outcome": "refused"
-  },
-  {
-    "at": "2026-12-23T12:28:06.296Z",
-    "method": "POST",
-    "path": "/rest/v1/rpc/refresh_schedules_v1",
-    "operation": null,
-    "outcome": "refused"
-  },
-  {
-    "at": "2026-12-23T12:28:21.283Z",
-    "method": "POST",
-    "path": "/rest/v1/rpc/refresh_schedules_v1",
     "operation": null,
     "outcome": "refused"
   }

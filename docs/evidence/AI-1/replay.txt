@@ -1,4 +1,4 @@
-> fitlog@ backend:test:replay-ai1 /Users/Adya/personals/fitness_app/.claude/worktrees/agent-a68d2ca46c21bf258
+> fitlog@ backend:test:replay-ai1 <repo>
 > node scripts/backend/replay-ai1.mjs verify
 ok - a tiny cap stops the gateway before the provider is called
 ok - with room for one call the first runs and is settled at its cost and the second is refused

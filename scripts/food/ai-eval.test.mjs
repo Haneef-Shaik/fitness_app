@@ -753,3 +753,58 @@ test('editing a meal text keeps the mark on its unchanged photo answer', async (
   assert.match(photo, /Meal: 3 rotis/);
   assert.match(photo, /\(yes\/no\): yes/);
 });
+
+// A model that answers hard meals in a unit nothing can be compared with must not look better on portions for it.
+test('portion error side by side counts only the meals every model can be compared on', async () => {
+  const answer = (kcal, quantity, unit) => ({
+    proposal: {
+      isFood: true,
+      items: [{ ...food(kcal, { quantity, unit }), confidence: 0.9, assumptions: [] }],
+    },
+  });
+  // Truth is 150 kcal and 100 g. The second model is never closer on kcal or on grams.
+  const replies = {
+    [AI_MODEL.id]: [answer(150, 101, 'g'), answer(150, 131, 'g'), answer(150, 130, 'g')],
+    'claude-sonnet-5-6': [
+      answer(180, 102, 'g'),
+      answer(200, 1, 'katori'),
+      answer(200, 1, 'katori'),
+    ],
+  };
+  const { out, args, env } = owned(threeMeals());
+  const api = fakeApi((body) => replies[body.model][body.messages[0].content[0].text[1] - 1]);
+  const models = Object.keys(replies).join(',');
+  const { code, output } = await run([...args, '--models', models], {
+    env,
+    fetchImpl: api.fetchImpl,
+  });
+  assert.equal(code, 0, output);
+
+  const report = reportOf(out);
+  const [, sideBySide] = /## Models side by side([\s\S]*?)## Failed/.exec(report);
+  const [, portion] = /### text: portion error([\s\S]*)$/.exec(sideBySide);
+  assert.match(portion, /\| all \| 1 \| 1\.0% \| 2\.0% \|/);
+  assert.match(portion, /\| bread \| 1 \| 1\.0% \| 2\.0% \|/);
+  // Each model's own figure is still shown, and says it cannot rank them.
+  assert.match(report, /portion error, own answers \(n\): not comparable across models/);
+  assert.match(report, /\| claude-opus-5-6 \| text \| all \| 3\/3 \| 0 \| 0 \| 20\.7% \(3\) \|/);
+  assert.match(report, /\| claude-sonnet-5-6 \| text \| all \| 3\/3 \| 0 \| 0 \| 2\.0% \(1\) \|/);
+});
+
+test('a class with no meal every model can be compared on shows no portion figure', async () => {
+  const out = folder();
+  await run(['--out', out]);
+  const report = reportOf(out);
+  const [, photo] = /### photo: portion error([\s\S]*?)## Failed/.exec(report);
+  // Stand-in A answered the rice photo in katori, so neither model has a portion figure there.
+  assert.match(photo, /\| rice \| 0 \| - \| - \|/);
+  const [, text] = /### text: portion error([\s\S]*?)### photo/.exec(report);
+  // Of six text meals only the roti is comparable for both: A's 8.0% over five meals does not rank it against B.
+  assert.match(text, /\| all \| 1 \| 0\.0% \| 0\.0% \|/);
+});
+
+test('the protocol ranks models from the side-by-side tables only', () => {
+  const protocol = readFileSync(join(EVIDENCE, 'weighed-meal-protocol.md'), 'utf8');
+  const step = (n) => new RegExp(`## Step ${n}:[\\s\\S]*?(?=## Step|$)`).exec(protocol)[0];
+  for (const n of [6, 8]) assert.match(step(n), /Models side by side/, `step ${n}`);
+});

@@ -1,0 +1,15 @@
+# Signs in; without an entitlement the describe screen shows the locked state and the manual way.
+appId: ${APP_ID}
+---
+- runFlow: ../../../../journeys/flows/common/sign-in.yaml
+- runFlow:
+    file: common-open.yaml
+    env:
+      WAY: 'Describe a meal'
+- extendedWaitUntil:
+    visible: 'AI food suggestions are part of Pro'
+    timeout: 30000
+- assertVisible: 'Add it yourself'
+- assertNotVisible: 'What did you eat?'
+- takeScreenshot: ${SHOTS}/1-locked
+- back

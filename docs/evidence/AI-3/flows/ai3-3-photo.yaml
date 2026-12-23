@@ -1,0 +1,41 @@
+# H-09: the camera, one picture, send, review. The camera permission is Android's own dialog.
+appId: ${APP_ID}
+---
+- runFlow:
+    file: common-open.yaml
+    env:
+      WAY: 'Photograph a meal'
+- extendedWaitUntil:
+    visible: 'Allow camera|Take photo'
+    timeout: 30000
+- runFlow:
+    when:
+      visible: 'Allow camera'
+    commands:
+      - tapOn: 'Allow camera'
+      - extendedWaitUntil:
+          visible: 'While using the app|Only this time'
+          timeout: 20000
+      - tapOn: 'While using the app|Only this time'
+- extendedWaitUntil:
+    visible: 'Take photo'
+    timeout: 30000
+- takeScreenshot: ${SHOTS}/7-camera
+- scrollUntilVisible:
+    element: 'Take photo'
+- tapOn: 'Take photo'
+- scrollUntilVisible:
+    element: 'Send photo'
+    timeout: 30000
+- tapOn: 'Send photo'
+- extendedWaitUntil:
+    visible: 'Ticked items are added to.*'
+    timeout: 90000
+- takeScreenshot: ${SHOTS}/8-photo-review
+- scrollUntilVisible:
+    element: 'Discard suggestions'
+    timeout: 30000
+- tapOn: 'Discard suggestions'
+- extendedWaitUntil:
+    visible: 'Add food'
+    timeout: 30000

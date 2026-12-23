@@ -1,0 +1,12 @@
+# Opens the add-food sheet of the diary. ${WAY} is the row to tap.
+appId: ${APP_ID}
+---
+- tapOn: 'Food'
+- scrollUntilVisible:
+    element: 'Add food'
+    timeout: 30000
+- tapOn: 'Add food'
+- extendedWaitUntil:
+    visible: '${WAY}.*'
+    timeout: 20000
+- tapOn: '${WAY}.*'

@@ -4,6 +4,7 @@ import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { localDatabase, psqlFailure, REPO_ROOT } from '../../../../scripts/backend/local-stack.mjs';
 import { AI3_API_URL, AI3_PROJECT_ID } from '../../../../scripts/backend/replay-ai3.mjs';
+import { SETUP_STEPS } from '../../../../scripts/journeys/seed.mjs';
 
 // The synthetic member for AI-3's on-device run, on the disposable AI-3 replay only.
 //   node device-seed.mjs seed <replay dir> <account file>   a new onboarded member, not yet entitled; vault wake secrets
@@ -68,6 +69,12 @@ if (command === 'seed') {
       p_privacy: version('privacy'),
     },
   });
+  for (const [step, answers] of SETUP_STEPS)
+    await call('/rest/v1/rpc/save_setup_step_v1', {
+      key: anon,
+      token: session.access_token,
+      body: { p_step: step, p_answers: answers },
+    });
   await call('/rest/v1/rpc/ai_spend_cap_set_v1', {
     body: { p_daily_micros: 1_000_000_000, p_monthly_micros: 1_000_000_000 },
   });

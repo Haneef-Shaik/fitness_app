@@ -1,6 +1,7 @@
 # A failed answer keeps the words and the manual way; then H-18: delete one and turn the permission off.
 appId: ${APP_ID}
 ---
+- launchApp
 - runFlow:
     file: common-open.yaml
     env:
@@ -9,7 +10,7 @@ appId: ${APP_ID}
     visible: 'What did you eat.'
     timeout: 30000
 - tapOn: 'What did you eat.'
-- inputText: 'test:malformed'
+- inputText: 'soup test:malformed'
 - hideKeyboard
 - scrollUntilVisible:
     element: 'Get suggestions'
@@ -17,27 +18,27 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'No suggestions this time'
     timeout: 90000
-- assertVisible: 'test:malformed'
+- assertVisible: '.oup test:malformed'
 - scrollUntilVisible:
     element: 'Add it yourself'
-- takeScreenshot: ${SHOTS}/9-failed
+- takeScreenshot: 9-failed
 - scrollUntilVisible:
     element: 'AI history'
     direction: UP
 - tapOn: 'AI history'
 - extendedWaitUntil:
-    visible: '2 eggs and 1 roti'
+    visible: '.oup test:malformed'
     timeout: 30000
-- takeScreenshot: ${SHOTS}/10-history
+- assertVisible: '.*Failed.*'
+- takeScreenshot: 10-history
 - tapOn:
     text: 'Delete'
     index: 0
 - extendedWaitUntil:
     visible: 'Delete this analysis.'
     timeout: 20000
-- tapOn:
-    text: 'Delete'
-    index: 1
+# The dialog is modal: its button is the only Delete left to reach.
+- tapOn: 'Delete'
 - scrollUntilVisible:
     element: 'Turn off AI suggestions'
     timeout: 30000
@@ -45,4 +46,4 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element: 'AI suggestions are off.*'
     timeout: 30000
-- takeScreenshot: ${SHOTS}/11-off
+- takeScreenshot: 11-off

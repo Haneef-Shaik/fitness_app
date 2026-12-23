@@ -20,7 +20,7 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Take photo'
     timeout: 30000
-- takeScreenshot: ${SHOTS}/7-camera
+- takeScreenshot: 7-camera
 - scrollUntilVisible:
     element: 'Take photo'
 - tapOn: 'Take photo'
@@ -31,11 +31,11 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Ticked items are added to.*'
     timeout: 90000
-- takeScreenshot: ${SHOTS}/8-photo-review
+- takeScreenshot: 8-photo-review
 - scrollUntilVisible:
     element: 'Discard suggestions'
     timeout: 30000
 - tapOn: 'Discard suggestions'
 - extendedWaitUntil:
-    visible: 'Add food'
+    visible: 'Categories'
     timeout: 30000

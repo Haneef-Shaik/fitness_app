@@ -11,5 +11,5 @@ appId: ${APP_ID}
     timeout: 30000
 - assertVisible: 'Add it yourself'
 - assertNotVisible: 'What did you eat?'
-- takeScreenshot: ${SHOTS}/1-locked
+- takeScreenshot: 1-locked
 - back

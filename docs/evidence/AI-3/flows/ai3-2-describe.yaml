@@ -8,7 +8,7 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Send meals to an AI service.'
     timeout: 30000
-- takeScreenshot: ${SHOTS}/2-permission
+- takeScreenshot: 2-permission
 - scrollUntilVisible:
     element: 'Allow AI suggestions'
 - tapOn: 'Allow AI suggestions'
@@ -18,14 +18,14 @@ appId: ${APP_ID}
 - tapOn: 'What did you eat.'
 - inputText: '2 eggs and 1 roti'
 - hideKeyboard
-- takeScreenshot: ${SHOTS}/3-describe
+- takeScreenshot: 3-describe
 - scrollUntilVisible:
     element: 'Get suggestions'
 - tapOn: 'Get suggestions'
 - extendedWaitUntil:
     visible: 'Ticked items are added to.*'
     timeout: 90000
-- takeScreenshot: ${SHOTS}/4-review
+- takeScreenshot: 4-review
 - scrollUntilVisible:
     element: 'Add ticked items'
     timeout: 30000
@@ -34,12 +34,12 @@ appId: ${APP_ID}
     element: 'Added to your diary'
     direction: UP
     timeout: 30000
-- takeScreenshot: ${SHOTS}/5-added
+- takeScreenshot: 5-added
 - scrollUntilVisible:
     element: 'Go to food diary'
     timeout: 30000
 - tapOn: 'Go to food diary'
 - extendedWaitUntil:
-    visible: 'Add food'
+    visible: '266 kcal'
     timeout: 30000
-- takeScreenshot: ${SHOTS}/6-diary
+- takeScreenshot: 6-diary

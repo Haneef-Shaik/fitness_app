@@ -6,9 +6,15 @@ Run on 24 December 2026, about 03:05 to 03:28 IST. One phone, one pass; nothing 
 |---|---|
 | Phone | OnePlus CPH2381, Android 14 (Health Connect built in) |
 | App | `com.fitlog.app.journeys`, release build, APK sha256 `4b91f281c8d29e1fcc3a4f738f9cfed338663c8b7f076d4d9d70e05e262fddfc` |
-| Built from | `6834f68d` (`28449720` before the rebase onto AP-8) with `build-probe-apk.mjs` (this folder), before that rebase. The one later app change of this goal, `206a2d01`, alters the Apple Health adapter and draws the "Open" button only where the store has one; Android draws the same screen |
+| Built from | `28449720` with `build-probe-apk.mjs` (this folder). That commit is kept at `refs/ap10/pre-rebase`; its equivalent after the rebase onto AP-8 is `6834f68d`, which also holds AP-8's widgets, absent from this APK |
 | Backend | a disposable local replay with its own project id and ports, stopped afterwards; one synthetic member |
-| Recording | `device-sync.webp` (frames taken from the screen while the app or the permission request was in front; `screenrecord` crashes on this phone). `device-key-moments.webp` is nine of them |
+| Recording | `device-sync.webp`: an edited slide sequence, not real time. Screenshots were taken about once or twice a second while the app or the permission request was in front (`screenrecord` crashes on this phone): 1,077 frames, 216 distinct, of which 44 were picked by hand, kept in order and given chosen display times. `device-key-moments.webp` is nine of the frames |
+
+## Changes after this APK
+
+`206a2d01` (the Apple Health adapter; the screen draws "Open" only where the store has one) and `74bf15ea` (a running sync asks
+the phone's own session who is signed in, instead of the store's server-held check). The second changes a path Android uses.
+This run was online throughout, where the two checks answer alike; the offline and cold-start cases are covered by tests only.
 
 ## The owner's health data was not read
 

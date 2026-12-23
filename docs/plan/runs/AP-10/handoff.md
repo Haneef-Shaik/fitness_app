@@ -1,4 +1,4 @@
-# Handoff — AP-10 · Health Connect and Apple Health   attempt 1 · plan/ap-10-health-sync · code at b5002b43, rebased onto main 7dcb47a2
+# Handoff — AP-10 · Health Connect and Apple Health   attempt 1 · plan/ap-10-health-sync · code at 74bf15ea, rebased onto main 7dcb47a2
 
 **Outcome claimed.** Body weight syncs between FitLog and the phone's health app, in the directions the member turns on, from a
 new Connected apps screen (K-09). Shown on an Android phone with Health Connect. The Apple Health code and configuration are
@@ -19,9 +19,9 @@ written and unit-tested against the library's surface; nothing about it has run 
 
 | Gate | Where | Result |
 |---|---|---|
-| `pnpm check` | `b5002b43`, rebased on `main` `7dcb47a2` | exit 0; mobile 406 suites, 7,159 tests; domain 546 |
-| `expo export` for iOS and Android | same | exit 0 |
-| Android release build (journey build, AP-8's widget plugins and this one together) | same | BUILD SUCCESSFUL; minSdk 26; health permissions READ_WEIGHT and WRITE_WEIGHT only. Built, not run on a phone |
+| `pnpm check` | `74bf15ea`, rebased on `main` `7dcb47a2` (later commits are documents only) | exit 0; mobile 406 suites, 7,163 tests; domain 546 |
+| `expo export` for iOS and Android | `74bf15ea` | exit 0 |
+| Android release build (journey build, AP-8's widget plugins and this one together) | `b5002b43` (one JavaScript-only change since) | BUILD SUCCESSFUL; minSdk 26; health permissions READ_WEIGHT and WRITE_WEIGHT only. Built, not run on a phone |
 | `pnpm backend:test:replay-ap10` (health weight, body, account suites, SQL lint, contracts) | fresh disposable replay, before the rebase | exit 0 |
 | The `backend:test` chain's suites on a replay: 37 of 40 (`verify.mjs`, `verify-gym.mjs` and `verify-freezes.mjs` take no target, so they were **not run**) | fresh disposable replay, before the rebase, which changed nothing under `supabase/`, `scripts/backend/` or `packages/` | all 37 pass. 35 in one run; the two fixture suites take no target on the command line and were run through their exported checks |
 | `node --test scripts/backend/*.test.mjs`; `check-sql-sources.mjs` | before the rebase | 389 pass; 76 migrations, 75 unchanged |
@@ -38,6 +38,7 @@ outbox; the journey build and replay scripts; the settings screen patterns for K
 
 - `mutations-core.txt`: seven on loop, dedupe, revocation and single-flight, on the final code. All caught.
 - `mutations-review.txt`: eleven on the guards added after review. All caught.
+- `mutations-session.txt`: four on who is signed in during a run. All caught.
 - `mutations-sql.txt`: six on the migration's guards, on a disposable replay. All caught, and the restored suite passes.
 
 ## Review findings, closed
@@ -46,20 +47,22 @@ outbox; the journey build and replay scripts; the settings screen patterns for K
 are fixed in `6834f68d`, `145a132f` and `206a2d01`: two records of one weigh-in both imported; a skipped copy returning after an
 edit; Stop or sign-out ignored by a running sync; a sync before the first load; a written copy left behind when its entry moved
 before the window; the probe flag missing from `.env.example` (this failed a CI test) and from Metro's cache key; the listed
-missing tests. The fixes themselves were not sent back to the reviewers.
+missing tests. The fixes themselves were not sent back to the reviewers. A later second opinion on them found that the sign-out check added
+there used the store's server-held check, which on a cold start waits or refuses: a sync could stall, or skip writing offline.
+Fixed in `74bf15ea` (it asks the phone's own session, and stops only on another account or none).
 
 ## Review findings left open
 
-| Severity | Finding |
-|---|---|
-| Medium | An account erased **from another device** leaves this phone's sync choice and record ids (no weights) under its key. A deletion requested on this phone does clear them |
-| Low | A second account on a shared phone that turns Read on imports the health app's weights, which may be the first person's. The system asks only once per app |
-| Low | A failure while reading also stops that run's writing, and a failure while writing hides the imports already done |
-| Low | A weight the server already had (second phone, stale list) is counted as "added" |
-| Low | The deletion screen does not say that weights already copied to the health app stay there |
-| Low | The permission dialog's privacy link opens the app, not a privacy explanation. Needed before a store release |
-| Low | Untested: the types passed to HealthKit's status calls; that the plugin's HealthKit options and minSdk step are applied; in SQL, a null `sourceApp`, the table checks reached directly, two concurrent saves of one id |
-| Low | `HealthSyncSettings` in `ConnectedAppsScreen.tsx` is over the 50-line guide |
+| Severity | Where | Finding | Why it is left |
+|---|---|---|---|
+| Medium | `apps/mobile/src/features/auth/session-actions.ts:63` | An account erased **from another device** leaves this phone's sync choice and record ids (no weights) under its key. A deletion requested on this phone does clear them | The fix was written and reverted: clearing from the auth erasure path failed existing auth and data suites, at least partly because their AsyncStorage mocks have no `removeItem`. It is auth's sensitive path, for a key that holds no health value |
+| Low | `apps/mobile/src/features/health/ConnectedAppsScreen.tsx:118` | A second account on a shared phone that turns Read on imports the health app's weights, which may be the first person's. The system asks only once per app | Needs a product decision and copy; each account already has to turn it on itself |
+| Low | `apps/mobile/src/features/health/sync.ts:164` | A failure while reading also stops that run's writing, and a failure while writing hides the imports already done | Retried on the next run; nothing is lost or duplicated |
+| Low | `apps/mobile/src/features/health/sync.ts:99` | A weight the server already had (second phone, stale list) is counted as "added" | Wording of a count only; needs `saveBody` to return the server's answer |
+| Low | `apps/mobile/src/features/settings/DeleteAccountScreen.tsx` | The deletion screen does not say that weights already copied to the health app stay there | Account copy belongs with the erasure wording (PL); Stop's message already says it |
+| Low | `apps/mobile/plugins/with-health-sync.js:43` | The permission dialog's privacy link opens the app, not a privacy explanation | Store-release work (MS-8); nothing is published |
+| Low | `apps/mobile/src/features/health/platform.ios.ts:30`, the plugin, the migration | Untested: the types passed to HealthKit's status calls; that the plugin's HealthKit options and minSdk step are applied; in SQL, a null `sourceApp`, the table checks reached directly, two concurrent saves of one id | Below the Done-when boxes; the unique index backs the concurrent case |
+| Low | `apps/mobile/src/features/health/ConnectedAppsScreen.tsx:81` | `HealthSyncSettings` is over the 50-line guide | Readability only |
 
 ## Left undone, and why
 
@@ -90,7 +93,10 @@ missing tests. The fixes themselves were not sent back to the reviewers.
 None outstanding. Shared files were changed directly, in the smallest diff: `package.json` (the chain and a replay script),
 `apps/mobile/package.json` and the lockfile (three dependencies), `app.config.ts` (one plugin entry), `metro.config.js`,
 `.env.example`, ADR 004, `en.ts`/`hi.ts` (one spread each), `SettingsScreen.tsx` (one row), `account-device.ts`,
-`BodyEntryScreen.tsx`, `shell/routes.ts`, `app/_layout.tsx`, and in the data lane `api.ts`, `body-goal-commands.ts`, types.
+`BodyEntryScreen.tsx`, `shell/routes.ts`, `app/_layout.tsx`; in the data lane `api.ts`, `body-goal-commands.ts`,
+`database.types.ts`; the migration `20270111090000_ap10_health_weight.sql`, which replaces `private.body_save` and adds three
+columns and an index to `body_entries`; `packages/domain` (`bodyEntrySchema` gains the three fields, contract 0.33.0); and
+`scripts/backend` (a suite, a replay and its test).
 
 **Two repository guards were edited, on purpose.** `no-invented-data.test.ts` now allows `app/connected-apps.tsx` by exact path,
 as AP-5 did for `/import-history`; its title says so. `offline-cache-inventory.test.ts` lists the new settings file.
@@ -104,7 +110,7 @@ Three of the twelve commits had conflicts, all resolved by keeping both sides: `
 test, the device-write inventory and ADR 004 merged by themselves; the version table regenerated to the same text. The
 pre-rebase head is kept at `refs/ap10/pre-rebase` (`65fc4bec`). No migration or contract number collides.
 
-The device run used an APK built before the rebase.
+The device run used an APK built before the rebase and before `74bf15ea` (see `device.md`, "Changes after this APK").
 
 ## Decisions forced
 

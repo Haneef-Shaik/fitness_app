@@ -16,7 +16,8 @@ export const healthEn = {
   healthSyncNow: 'Sync now',
   healthLastSync: 'Last synced {when}',
   healthNeverSynced: 'Not synced yet',
-  healthResult: 'Added to FitLog: {imported}. Copied to {app}: {written}. Removed from {app}: {removed}.',
+  healthResult:
+    'Added to FitLog: {imported}. Copied to {app}: {written}. Removed from {app}: {removed}.',
   healthSomeFailed: 'Weights that could not be added: {count}. Sync again to retry.',
   healthOffline: 'You’re offline. Weights from {app} are added when you’re back online.',
   healthRevokedRead:
@@ -39,6 +40,10 @@ export const healthEn = {
   healthFrom: 'From {app}',
   healthProbeWrite: 'Write a test weight',
   healthProbeClear: 'Remove test weights',
+  healthProbeShow: 'Show test records',
+  healthProbeList: '{count} test records: {list}',
+  healthProbeFitLog: 'from FitLog',
+  healthProbeTest: 'test',
 };
 
 export const healthHi: Record<keyof typeof healthEn, string> = {
@@ -54,7 +59,8 @@ export const healthHi: Record<keyof typeof healthEn, string> = {
   healthSyncNow: 'अभी सिंक करें',
   healthLastSync: 'पिछला सिंक {when}',
   healthNeverSynced: 'अभी तक सिंक नहीं हुआ',
-  healthResult: 'FitLog में जोड़े: {imported}। {app} में कॉपी किए: {written}। {app} से हटाए: {removed}।',
+  healthResult:
+    'FitLog में जोड़े: {imported}। {app} में कॉपी किए: {written}। {app} से हटाए: {removed}।',
   healthSomeFailed: 'जो वज़न नहीं जुड़ सके: {count}। दोबारा कोशिश के लिए फिर सिंक करें।',
   healthOffline: 'आप ऑफ़लाइन हैं। {app} के वज़न ऑनलाइन होने पर जुड़ेंगे।',
   healthRevokedRead:
@@ -62,7 +68,8 @@ export const healthHi: Record<keyof typeof healthEn, string> = {
   healthRevokedWrite:
     '{app} अब FitLog को वज़न लिखने नहीं देता, इसलिए कॉपी करना रुक गया है। आपका इतिहास वैसा ही है।',
   healthAllowAgain: 'फिर अनुमति दें',
-  healthRefused: '{app} ने अनुमति नहीं दी। अगर वह अब नहीं पूछता, तो {app} के अंदर FitLog को अनुमति दें।',
+  healthRefused:
+    '{app} ने अनुमति नहीं दी। अगर वह अब नहीं पूछता, तो {app} के अंदर FitLog को अनुमति दें।',
   healthOpenApp: '{app} खोलें',
   healthStop: 'सिंक बंद करें',
   healthStopped:
@@ -77,4 +84,8 @@ export const healthHi: Record<keyof typeof healthEn, string> = {
   healthFrom: '{app} से',
   healthProbeWrite: 'एक टेस्ट वज़न लिखें',
   healthProbeClear: 'टेस्ट वज़न हटाएँ',
+  healthProbeShow: 'टेस्ट रिकॉर्ड दिखाएँ',
+  healthProbeList: '{count} टेस्ट रिकॉर्ड: {list}',
+  healthProbeFitLog: 'FitLog से',
+  healthProbeTest: 'टेस्ट',
 };

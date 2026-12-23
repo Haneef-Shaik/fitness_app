@@ -23,7 +23,8 @@ jest.mock('react-native-health-connect', () => ({
 const mocked = jest.mocked(hc);
 const store = healthStore!;
 const SINCE = '2026-12-12T00:00:00.000Z';
-const version = (api: number) => jest.spyOn(Platform, 'Version', 'get').mockReturnValue(api as never);
+const version = (api: number) =>
+  jest.spyOn(Platform, 'Version', 'get').mockReturnValue(api as never);
 const hcRecord = (id: string, kg: number, metadata: Record<string, unknown> = {}) => ({
   time: '2027-01-10T02:00:00Z',
   weight: { inKilograms: kg },

@@ -30,7 +30,9 @@ jest.mock('expo-router', () => ({
 jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
 jest.mock('expo-crypto', () => ({ randomUUID: () => '00000000-0000-4000-8000-000000000042' }));
 const mockSaveBody = jest.fn(async () => undefined);
-jest.mock('@/data/api', () => ({ saveBody: (...args: unknown[]) => mockSaveBody(...(args as [])) }));
+jest.mock('@/data/api', () => ({
+  saveBody: (...args: unknown[]) => mockSaveBody(...(args as [])),
+}));
 let mockMember: ReturnType<typeof member>;
 jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
 jest.mock('../platform', () => ({ healthStore: null, healthProbe: null }));
@@ -195,8 +197,25 @@ describe('ConnectedAppsScreen (K-09)', () => {
     expect(screen.getByText(t('healthAppleReadNote'))).toBeOnTheScreen();
   });
 
+  it('gives a journey build its test actions, and lists only what the filtered read returns', async () => {
+    const health = fakeHealthStore({
+      records: [{ externalId: 'a', weightKg: 64.5, marker: 'probe:x' }],
+    });
+    const probe = { write: jest.fn(async () => {}), clear: jest.fn(async () => {}) };
+    await open(health, probe as never);
+    await press(button(t('healthProbeWrite')));
+    expect(probe.write).toHaveBeenCalledWith(64.5);
+    await press(button(t('healthProbeShow')));
+    expect(
+      screen.getByText(tf('healthProbeList', { count: 1, list: '64.5 kg (test)' })),
+    ).toBeTruthy();
+    await press(button(t('healthProbeClear')));
+    expect(probe.clear).toHaveBeenCalled();
+  });
+
   it('shows no test actions without the probe', async () => {
     await open(fakeHealthStore());
     expect(screen.queryByRole('button', { name: t('healthProbeWrite') })).toBeNull();
+    expect(screen.queryByRole('button', { name: t('healthProbeShow') })).toBeNull();
   });
 });

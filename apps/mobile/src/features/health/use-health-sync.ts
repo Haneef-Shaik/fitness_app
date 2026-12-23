@@ -56,8 +56,7 @@ export function useHealthSync(health: HealthStore | null) {
         newId: () => Crypto.randomUUID(),
         online: !offline,
         // Another account signed in meanwhile gives this run nothing to copy.
-        entries: () =>
-          latest.current.profile.id === profile.id ? latest.current.data.body : [],
+        entries: () => (latest.current.profile.id === profile.id ? latest.current.data.body : []),
         commit: (work) => latest.current.store.onlineWrite(work),
         importEntry: (entry) =>
           saveBody(entry, { baseRevision: 0, operationId: Crypto.randomUUID() }),

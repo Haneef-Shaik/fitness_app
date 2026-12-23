@@ -7,17 +7,13 @@ import { useTheme } from '@/theme';
 import { AppButton, AppText, Banner, Header, Screen } from '@/ui';
 import { healthAppName } from './names';
 import { healthProbe, healthStore } from './platform';
+import { ProbeActions } from './ProbeActions';
+import { lookBackFrom } from './look-back';
 import type { HealthProbe } from './probe';
 import { saveHealthSettings, useHealthSettings, type HealthSettings } from './settings-store';
 import type { SyncOutcome } from './sync';
 import type { HealthAccess, HealthAvailability, HealthStore } from './types';
 import { clearHealthOutcome, useHealthSync } from './use-health-sync';
-
-/** A sync looks this far back from the day it was first turned on: what Health Connect lets an app read. */
-export const LOOK_BACK_DAYS = 30;
-const DAY_MS = 86_400_000;
-const lookBackFrom = (now: number) => new Date(now - LOOK_BACK_DAYS * DAY_MS).toISOString();
-const PROBE_WEIGHT_KG = 64.5;
 
 type Direction = keyof HealthAccess;
 type Notice = 'healthRefused' | 'healthStopped' | 'healthSaveFailed' | 'healthError' | null;
@@ -211,24 +207,14 @@ function HealthSyncSettings({ health, probe }: { health: HealthStore; probe: Hea
         label={tf('healthOpenApp', { app })}
         onPress={() => void act(() => health.openSettings(), 'healthError')}
       />
-      {on && (
-        <AppButton variant="outline" label={t('healthStop')} onPress={() => void stop()} />
-      )}
+      {on && <AppButton variant="outline" label={t('healthStop')} onPress={() => void stop()} />}
       {probe && (
-        <>
-          <AppButton
-            variant="secondary"
-            label={t('healthProbeWrite')}
-            onPress={() => void act(() => probe.write(PROBE_WEIGHT_KG), 'healthError')}
-          />
-          <AppButton
-            variant="secondary"
-            label={t('healthProbeClear')}
-            onPress={() =>
-              void act(() => probe.clear(settings.since ?? lookBackFrom(Date.now())), 'healthError')
-            }
-          />
-        </>
+        <ProbeActions
+          health={health}
+          probe={probe}
+          since={settings.since}
+          onFailure={() => setNoticeKey('healthError')}
+        />
       )}
     </View>
   );

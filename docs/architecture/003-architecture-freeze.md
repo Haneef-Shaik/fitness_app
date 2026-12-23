@@ -395,7 +395,7 @@ keep what their authors saw. This addendum supersedes them.
 ### 3.7 Identity provider
 
 - **Decision.**
-  - Supabase Auth provides email and password, phone OTP (+91 first), Google and Apple.
+  - Supabase Auth provides email (password or one-time code), Google and Apple; no sign-in by mobile number (OD23-PH, 21 Dec 2026).
   - The server derives the owner from `auth.uid()`. No v1 request body carries a user or owner ID; a
     gym ID is only a scope that the server authorises on every request.
   - `private.member_active()` requires an active profile, a verified email or phone, no ban or

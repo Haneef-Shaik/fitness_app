@@ -109,6 +109,12 @@ export function SettingsScreen() {
       route: '/logging-preferences',
     },
     {
+      title: t('widgetTitle'),
+      supporting: t('widgetRowSub'),
+      icon: 'smartphone',
+      route: '/widgets',
+    },
+    {
       title: t('setRowNotifications'),
       supporting: t('setRowNotificationsSub'),
       icon: 'notifications',

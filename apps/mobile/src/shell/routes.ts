@@ -93,6 +93,8 @@ export const ROUTES: readonly RouteRule[] = [
   personal('/data-privacy'),
   // AP-5: bring history over from another app.
   personal('/import-history'),
+  // AP-8: the home-screen widget's preview and lock-screen choice.
+  personal('/widgets'),
   personal('/account-exports'),
   personal('/account-export/[id]'),
   personal('/account-delete'),

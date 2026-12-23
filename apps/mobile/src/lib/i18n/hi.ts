@@ -2,6 +2,7 @@ import type { CopyKey } from './en';
 import { appHi } from './app';
 import { formatCopyHi } from './format-copy';
 import { foodHi } from './food-copy';
+import { foodAiHi } from './food-ai-copy';
 import { loggerHi } from './logger-copy';
 import { progressionHi } from './progression-copy';
 import { trainingHi } from './training-copy';
@@ -34,6 +35,7 @@ export const hi = {
   ...gymVisitHi,
   ...gymChallengeHi,
   ...foodHi,
+  ...foodAiHi,
   ...loggerHi,
   ...progressionHi,
   ...trainingHi,

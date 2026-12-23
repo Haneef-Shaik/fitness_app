@@ -118,9 +118,31 @@ describe('FoodScreen states and navigation', () => {
       params: { category: 'lunch', date: TODAY },
     });
     fireEvent.press(screen.getByRole('button', { name: 'Add food' }));
-    for (const label of ['Search foods', 'Scan a barcode', 'Quick add', 'Recipes', 'New food'])
+    for (const label of [
+      'Search foods',
+      'Scan a barcode',
+      'Photograph a meal',
+      'Describe a meal',
+      'Quick add',
+      'Recipes',
+      'New food',
+    ])
       expect(screen.getByRole('button', { name: new RegExp(label) })).toBeOnTheScreen();
-    expect(text()).not.toMatch(/Snap|Describe|Pro\b/);
+    // The plan's locked state lives on the AI screens (G15), never on this sheet.
+    expect(text()).not.toMatch(/Snap|Pro\b/);
+  });
+
+  it.each([
+    [/^Photograph a meal/, '/food-ai-photo'],
+    [/^Describe a meal/, '/food-ai-describe'],
+  ])('opens the AI way %s with the meal and date', async (name, pathname) => {
+    await renderKit(<FoodScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'Add food' }));
+    fireEvent.press(screen.getByRole('checkbox', { name: 'Dinner' }));
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name }));
+    });
+    expect(mockPush).toHaveBeenCalledWith({ pathname, params: { category: 'dinner', date: TODAY } });
   });
 
   it('sends the chosen way in with the chosen meal and date', async () => {

@@ -146,3 +146,9 @@ CAUGHT: a refused payment keeps the roster (apps/mobile/src/data/gym-outbox.ts)
 CAUGHT: any refused payment purges the roster (apps/mobile/src/data/gym-outbox.ts)
     failed: a payment refused for what it says (PT422) keeps the roster
 
+CAUGHT: a typed new member is cleared at a session end (apps/mobile/src/data/sign-out-copies.ts)
+    failed: a session that ended without the member asking › keeps the form of a member not yet added: it was typed here and is nowhere else
+
+CAUGHT: an unreadable record is overwritten (apps/mobile/src/data/copy-owner.ts)
+    failed: writes nothing over a record it could not read just then, so the earlier account is still owed later
+

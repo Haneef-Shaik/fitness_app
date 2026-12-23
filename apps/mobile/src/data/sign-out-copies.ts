@@ -27,8 +27,9 @@ const isMemberForm = (key: string) => /^gym:[^:]+:member:/.test(key);
 const isFormCopy = (key: string) =>
   isMemberForm(key) || key === 'nutrition-targets' || key === 'exercise-detail';
 
-/** What the phone holds of other people: a downloaded roster and the forms about its members. */
-const isGymCopy = (key: string) => key.startsWith(ROSTER_PREFIX) || isMemberForm(key);
+/** What the phone holds of other people from the server: a downloaded roster and the edit forms of its members. */
+const isGymCopy = (key: string) =>
+  key.startsWith(ROSTER_PREFIX) || (isMemberForm(key) && !key.endsWith(':member:new'));
 
 function keptDraft(key: string, value: unknown): unknown {
   const done = DONE_STATUS[key];

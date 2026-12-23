@@ -226,6 +226,15 @@ describe('a session that ended without the member asking', () => {
     expect(writes).toEqual([{ ...own, drafts: { __lastLoadedAt: 'then' } }]);
   });
 
+  it('keeps the form of a member not yet added: it was typed here and is nowhere else', async () => {
+    const own = saved({
+      drafts: { 'gym:g1:member:new': { name: 'Typed' }, [member]: { phone: '1' } },
+    });
+    const writes = fileWith(own);
+    await clearGymCopies(USER);
+    expect(writes[0]!.drafts).toEqual({ 'gym:g1:member:new': { name: 'Typed' } });
+  });
+
   it('leaves the account alone when it has signed in again meanwhile', async () => {
     const writes = fileWith(saved({ drafts: { [roster]: { rows: [] } } }));
     await clearGymCopies(USER, () => true);

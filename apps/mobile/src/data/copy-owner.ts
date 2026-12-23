@@ -17,9 +17,11 @@ const EMPTY: Kept = { holder: null, owed: [] };
 const isAccount = (value: unknown): value is string =>
   typeof value === 'string' && ACCOUNT.test(value);
 
+/** Fails when the store cannot be read, so a change never writes over a record it did not see. */
 async function read(): Promise<Kept> {
+  const raw = await deviceStore.getItem(KEY);
   try {
-    const stored = JSON.parse((await deviceStore.getItem(KEY)) ?? 'null') as Partial<Kept> | null;
+    const stored = JSON.parse(raw ?? 'null') as Partial<Kept> | null;
     return {
       holder: isAccount(stored?.holder) ? stored.holder : null,
       owed: Array.isArray(stored?.owed) ? stored.owed.filter(isAccount) : [],
@@ -63,9 +65,9 @@ export async function settleOwed(userId: string): Promise<void> {
   await change(({ holder, owed }) => ({ holder, owed: without(owed, userId) }));
 }
 
-export const owedAccounts = async (): Promise<readonly string[]> =>
-  queue.then(async () => (await read()).owed);
+const current = () => queue.then(read).catch(() => EMPTY);
+
+export const owedAccounts = async (): Promise<readonly string[]> => (await current()).owed;
 
 /** The account last signed in on this phone, however its session ended. */
-export const lastHolder = async (): Promise<string | null> =>
-  queue.then(async () => (await read()).holder);
+export const lastHolder = async (): Promise<string | null> => (await current()).holder;

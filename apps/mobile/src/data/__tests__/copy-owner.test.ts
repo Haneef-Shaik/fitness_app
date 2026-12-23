@@ -7,10 +7,11 @@ const B = '00000000-0000-4000-8000-000000000002';
 const KEY = 'fitlog.offline-copies';
 const mockValues = new Map<string, string>();
 let mockBroken = false;
+let mockReadBroken = false;
 jest.mock('@/features/auth/device-store', () => ({
   deviceStore: {
     getItem: async (key: string) => {
-      if (mockBroken) throw new Error('keychain locked');
+      if (mockBroken || mockReadBroken) throw new Error('keychain locked');
       return mockValues.get(key) ?? null;
     },
     setItem: async (key: string, value: string) => {
@@ -24,6 +25,7 @@ jest.mock('@/features/auth/device-store', () => ({
 beforeEach(() => {
   mockValues.clear();
   mockBroken = false;
+  mockReadBroken = false;
 });
 
 it('owes nothing for the first account and for the same account again', async () => {
@@ -67,4 +69,13 @@ it('fails soft when the phone cannot store it', async () => {
   await expect(noteOwed(A)).resolves.toBeUndefined();
   await expect(noteHolder(B)).resolves.toEqual([]);
   await expect(owedAccounts()).resolves.toEqual([]);
+});
+
+it('writes nothing over a record it could not read just then, so the earlier account is still owed later', async () => {
+  await noteHolder(A);
+  mockReadBroken = true;
+  await noteHolder(B);
+  await noteOwed(B);
+  mockReadBroken = false;
+  expect(await noteHolder(B)).toEqual([A]);
 });

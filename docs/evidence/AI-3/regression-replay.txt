@@ -85,3 +85,15 @@ ai passed, 11 checks on http://127.0.0.1:65301
 ai-replay passed, 3 checks on http://127.0.0.1:65301
 ai-function passed, 3 checks on http://127.0.0.1:65301
 AI-1 replay: all 3 suites, the SQL lint and the contract check passed on a fresh fitlog_ai1_replay (http://127.0.0.1:65301); the replay was stopped
+
+# At the final code, 23 December 2026: node scripts/backend/replay-ai3.mjs verify
+verify-ai-jobs passed, 19 checks on http://127.0.0.1:64101
+verify-ai-jobs-replay passed, 7 checks on http://127.0.0.1:64101
+ai passed, 11 checks on http://127.0.0.1:64101
+ai-function passed, 3 checks on http://127.0.0.1:64101
+supabase db lint found no warning or error in public, private, in supabase_db_fitlog_ai3_replay at http://127.0.0.1:64101
+AI-3 replay: all 4 suites, the SQL lint and the contract check passed on a fresh fitlog_ai3_replay (http://127.0.0.1:64101); the replay was stopped
+
+# node scripts/backend/replay-project.mjs verify (verify-identity-providers with its own fake issuer)
+identity providers passed, 17 checks on http://127.0.0.1:56421
+MB-1 replay: all 6 suites passed on a fresh fitlog_mb1_replay (http://127.0.0.1:56421); the replay was stopped

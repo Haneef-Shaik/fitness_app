@@ -2,7 +2,8 @@
 
 ## NF-09: accepted status under 1 s server time
 
-`nf09.json`, written by `verify-ai-jobs.mjs` during `node scripts/backend/replay-ai3.mjs verify` on 23 December 2026.
+`nf09.json`, written by `verify-ai-jobs.mjs` (with `AI3_NF09_OUT` set) on the AI-3 replay on 23 December 2026. The same check
+runs and must pass in every run of the suite.
 
 - 40 text requests from one member, each `ai_submit_v1` timed from the Node client to the reply, then cancelled.
 - p50 14.7 ms, p95 22.4 ms, maximum 24.6 ms. The check fails if any sample reaches 1,000 ms.

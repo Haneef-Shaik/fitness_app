@@ -13,7 +13,7 @@ proven against the fake provider only: no key, no spending, nothing registered, 
 | Box | Met | Evidence |
 |-----|-----|----------|
 | AC04, AI part: proposals never change totals, corrected confirmed values count exactly once, and raw output stays unchanged (tests) | yes | `verify-ai-jobs.mjs` "AC04: a described meal becomes a proposal that changes no total, then counts once with the corrections" and "a proposal that names a food of the member is computed from that food"; `verify-ai-jobs-replay.mjs` "stored proposals and raw output refuse updates and truncation"; `packages/domain/src/foodAi.test.ts`; mutations below. |
-| AC28: malformed output, timeouts and a hit cap keep the input and the manual path, and double confirmation gives one result (tests) | yes | `verify-ai-jobs.mjs` "AC28: a malformed, truncated, refused or non-food answer ends failed with the input kept", "a timeout or a 429 is retried after 5, 30 and 120 seconds", "AC28: a hit cap, or a cap of zero, refuses the request with nothing written", "AC28: confirmations sent at once create each item exactly once"; `food-ai-screens.test.tsx` (kept words, kept picture, same ids on a resend, lost confirmation, manual way). |
+| AC28: malformed output, timeouts and a hit cap keep the input and the manual path, and double confirmation gives one result (tests) | yes | `verify-ai-jobs.mjs` "AC28: a malformed, truncated, refused or non-food answer ends failed with the input kept", "a timeout or a 429 is retried after 5, 30 and 120 seconds", "AC28: a hit cap, or a cap of zero, refuses the request with nothing written", "AC28: confirmations sent at once create each item exactly once", "AC28: a retry under a hit cap is refused and keeps the failed analysis"; `food-ai-screens.test.tsx` (kept words, kept picture, same ids on a resend, lost confirmation, manual way). |
 | Uploads are private, size-checked and consent-gated, and accepted status under 1 s server time is asserted (NF-09, `docs/evidence/AI-3/`); ready and terminal timings on staging are OW-20 | yes | `verify-ai-jobs.mjs` "a photo is private, size-checked and analysed from its stored bytes", "food AI needs a listed account and AI permission", "another member and a signed-out caller reach nothing", "NF-09: 40 requests are each accepted in under 1000 ms"; `docs/evidence/AI-3/nf09.json` (p50 14.7, p95 22.4, max 24.6 ms, loopback on the development Mac). |
 | The AI screens pass through the UI on an Android release build against a local replay with the fake provider; the real-provider run is OW-20 | yes | `docs/evidence/AI-3/README.md`: OnePlus CPH2381, Android 14, release APK from `627fadda` (sha256 `2d147b82…`), four Maestro flows, captures and server checks; the locked and describe flows were run again end to end on a fresh replay. Commits after `627fadda` change no app behaviour (a lint-comment reason, formatting, three zod rules given names, tests). |
 
@@ -30,10 +30,10 @@ proven against the fake provider only: no key, no spending, nothing registered, 
 | Gate | Command | Result |
 |------|---------|--------|
 | check | `pnpm check` | exit 0: mobile 352 suites, 6308 tests, coverage 90.82 / 87.02 / 85.69 / 92.28 (floors 89 / 85 / 83 / 90); domain 358 tests pass; ratchet, format, types, lint and `plan:build --check` pass |
-| scripts | `node --test scripts/ci/*.test.mjs scripts/backend/*.test.mjs scripts/staging/*.test.mjs` | 546 pass, 0 fail, 0 skipped |
+| scripts | `node --test scripts/ci/*.test.mjs scripts/backend/*.test.mjs scripts/staging/*.test.mjs` | 546 pass, 0 fail, 0 skipped, at the final code |
 | sources | `check-sql-sources.mjs`, `check-auth-config.mjs` | pass |
-| AI-3 replay | `node scripts/backend/replay-ai3.mjs verify` (its suites, lint and contract check) | pass after `627fadda`; the same suites pass again in the full run below |
-| database suites | every `verify-*.mjs` on disposable replays, not `backend:test` (that targets the shared stack, which lacks this migration and was not changed) | `docs/evidence/AI-3/regression-replay.txt`: all pass but the three named under "Left undone" |
+| AI-3 replay | `node scripts/backend/replay-ai3.mjs verify` (its suites, lint and contract check) | at the final code: 19 + 7 + 11 + 3 checks, lint clean, `private.contracts` matches 0.25.0 (sha256 `de061f46…`) |
+| database suites | every `verify-*.mjs` on disposable replays, not `backend:test` (that targets the shared stack, which lacks this migration and was not changed) | `docs/evidence/AI-3/regression-replay.txt`: all pass but the two catalogue suites (see "Left undone"); identity providers passes through `replay-project.mjs verify` |
 | AI-1 replay | `node scripts/backend/replay-ai1.mjs verify` | 3 suites, lint and contract check pass |
 | export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | exit 0 |
 
@@ -69,9 +69,11 @@ Reviews: security (no critical or high), code (0 critical, 3 high, all fixed), t
 | low | `FoodAiHistoryScreen.tsx` | History loads when the screen opens only | Small |
 | low | `FoodAiAnalysisScreen.tsx` | The review draft stays on the device after the whole proposal is confirmed | Small; it is removed when the analysis is deleted |
 
-Test gaps the TDD review named and that were not added: `ACCOUNT_UNAVAILABLE` for a suspended account; `CAP_EXCEEDED`
-on retry; server input boundaries (date two days ahead, 2001 characters, unknown keys, a batch with one bad row, a unit
-the food lacks, another member's `foodId`, 40 and 41 rows); a picture of exactly 5 MiB.
+Test gaps the TDD review named and that were not added: `ACCOUNT_UNAVAILABLE` for a suspended account; server input
+boundaries (date two days ahead, 2001 characters, unknown keys, a batch with one bad row, a unit the food lacks, 40 and
+41 rows); a picture of exactly 5 MiB. Two it named were added after the mutation run and not mutation-checked on their
+own: the cap on retry (same guard as `the-cap-is-not-named`) and another member's `foodId` (the food lane's
+`food_snapshot` ownership rule).
 
 ## Left undone, and why
 
@@ -83,8 +85,9 @@ the food lacks, another member's `foodId`, 40 and 41 rows); a picture of exactly
 - Hindi strings are written but unreviewed (OW-13).
 - For OW-20: function secrets `AI_PROVIDER`, `AI_PROVIDER_API_KEY`, `AI_MEMBER_INPUT_APPROVED=DEC-08` (only after DEC-08
   is settled); Vault secrets `ai_worker_url` and `ai_worker_key`; a spend cap; `ai_tester_set_v1` for test accounts.
-- `verify-catalogue.mjs`, `verify-catalogue-guards.mjs` (need the loaded catalogue) and `verify-identity-providers.mjs`
-  (needs a mock identity provider) were not run in their own environments; this diff does not touch what they check.
+- `verify-catalogue.mjs` and `verify-catalogue-guards.mjs` ran on the AI-3 replay and failed: it has no loaded catalogue
+  ("only 0 distinct catalogue records are loaded; at least 500 are required"). Not run on a catalogue replay; this diff
+  touches no catalogue table or function.
 
 ## Found for other goals
 
@@ -124,5 +127,5 @@ the food lacks, another member's `foodId`, 40 and 41 rows); a picture of exactly
 - The full domain test was not run until `pnpm check`, and it failed: a trim or refine in an unexported schema is
   refused. The three rules are now exported with accept and reject vectors, so snapshot 0.25.0 was regenerated once
   (`db716fe4`). It was never on `main`, and `snapshot-contract` refuses to rewrite a snapshot recorded at HEAD, so I
-  removed my own file and manifest line and ran it with `FITLOG_CONTRACT_BASELINE` set to the merge base (as G22 did
+  removed my own file and manifest line and ran it with `FITLOG_CONTRACT_BASELINE` set to the merge base (as G20.api did
   for 0.17.0). Three schemas added; nothing changed or removed; the persisted section is the same.

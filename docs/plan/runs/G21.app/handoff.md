@@ -1,4 +1,4 @@
-# Handoff — G21.app · Programme template and offer screens        attempt 1 · plan/g21-app · code at 2b617989 (later commits are evidence and this handoff)
+# Handoff — G21.app · Programme template and offer screens        attempt 2 · plan/g21-app · code at 2b617989 (later commits are evidence and this handoff)
 
 **Outcome claimed.** Owners and managers manage programme templates and offers under More → Programmes, members preview, accept or decline a gym offer, and the two G20.app follow-ups on Today's calls are fixed.
 
@@ -7,15 +7,49 @@
 |-----|-----|----------|
 | AC26 passes through the UI in English and Hindi and both themes, covering accept, decline, withdrawn and error states | yes | `apps/mobile/src/features/gym/offers/__tests__/ac26.test.tsx` (the four theme x language axes for accept, decline, withdrawn and error, and the v1/v2 flow). Screen tests on a stateful fake of the G21.api routes, not a live backend. `cd apps/mobile && npx jest src/features/gym/offers`: 36 passed |
 | No T-route, trainer roster, coaching dashboard or measurement editor exists (route test) | yes | `apps/mobile/src/shell/__tests__/route-permissions-g21.test.ts`, with the pin table in `route-permissions.test.ts`. The member's own body screens and schedule are the named exceptions. `npx jest src/shell/__tests__/route-permissions-g21`: 13 passed |
-| O-23 and O-24 are built from frames the designer delivered and captured beside them in `docs/evidence/G21.app/` | yes, under the OD23-FR ruling | Frames in `docs/evidence/G21.app/figma/`, app captures in `docs/evidence/G21.app/captures/`. **All frames were drawn by an agent, not a human designer** (see below) |
+| O-23 and O-24 are built from frames the designer delivered and captured beside them in `docs/evidence/G21.app/` | **no** | Captures now exist for every O-23 and O-24 state. Four O-24 state frames could not be exported: Figma refused with its plan limit (below). The pairs are in the table under Box 3 |
 
 ### Box 3: what to know before accepting it
 - O-23, O-23a to c, O-24, O-24a and N-06 frames already existed in the Momentum file (`wukPwvkAsdpqByti0HNdDs`), drawn by an agent. For this goal an agent added six state frames on page "13 Owner workspace": O-23 empty `112:1233`, O-23 error `112:1250`, O-24 choose member `112:1267`, O-24 withdraw confirm `112:1284`, O-24 send failed `112:1301`, O-24 empty `112:1318`.
-- Only the two O-23 state frames are exported to `figma/`. The four O-24 state frames were not exported or looked at (the Figma tool-call limit was reached).
+- **Blocker.** On attempt 2 all four `download_assets` calls (112:1267, 112:1284, 112:1301, 112:1318) returned, verbatim: "You've reached the Figma MCP tool call limit on the Starter plan. Upgrade your plan for more tool calls: https://www.figma.com/files/team/1618319061710180382/all-projects?upgrade=mcp_rate_limit_paywall Use the whoami tool for more plan details. Learn more: https://developers.figma.com/docs/figma-mcp-server/rate-limits-access/". A read-only `use_figma` call on 73:690, 74:611, 112:1284 and 74:646 returned the same, so no frame was drawn or corrected either. `whoami` shows one plan, Starter, with a View seat. Those four frames have not been exported or compared with the app.
+- **To close box 3** (needs a Figma account with calls left): export the four frames into `figma/` under `O-24-<state>-<node>.png` and compare them with the captures named below. No rebuild or phone run should be needed.
+
+#### Frame and capture pairs (captures in `captures/`, `-light-en` and `-dark-en` unless one is named)
+| State | Frame | Export in `figma/` | Capture |
+|---|---|---|---|
+| O-23 hub | 73:690 | yes | `o23-hub` |
+| O-23 editor | 74:611 | yes | `o23a-edit`, `o23a-save-light-en`, `o23a-saved-light-en` |
+| O-23 day editor, superset | 88:1052 | yes | `o23b-day`, `o23b-superset-light-en` |
+| O-23 prescription | 88:1179 | yes | `o23c-prescription` |
+| O-23 empty | 112:1233 | yes | `o23-empty` |
+| O-23 error | 112:1250 | yes | `o23-error` |
+| O-24 offers | 73:724 | yes | `o24-offers`, `o24-offers-bottom-light-en` |
+| O-24 review | 74:646 | yes | `o24a-review`, `o24a-send-light-en` |
+| O-24 choose member | 112:1267 | **no** | `o24-choose-member`, `o24-choose-template` |
+| O-24 withdraw confirm | 112:1284 | **no** | `o24-withdraw` |
+| O-24 send failed | 112:1301 | **no** | `o24-send-failed-light-en` |
+| O-24 empty | 112:1318 | **no** | `o24-empty` |
+| O23-4 create template | decision: 74:611 | yes | `o23-create` |
+| O23-6 archive confirm | decision: 74:611, sheet as 112:1284 | 74:611 yes | `o23-archive-confirm-light-en` |
+| O23-7 reorder | decision: 73:690, controls as below | yes | `o23-actions` |
+| O24-4 sent | decision: 74:646 | yes | `o24-sent-light-en` |
+
+The O-23 empty and error frames match the app in content and actions. The differences: the app centres the state panel with an icon where the frames use a card; the error sentence is the app's per-cause message ("Something went wrong on our side", or the offline one) where the frame says "Check your connection"; the error's "Try again" sits under the message, not at the foot.
+
+#### Decisions for states with no frame of their own (OW-1 `figma-gaps.md` rows)
+These record which existing frame covers each; all were decided after the screens were built.
+- **O23-4 create:** the create screen is the 74:611 editor with no version line, empty fields, one untitled day and "Save template" instead of "Save version N".
+- **O23-6 archive confirm:** 74:611 draws "Archive template"; the step after it is the same bottom-sheet confirmation used for withdraw. The sheet says accepted copies stay and waiting offers can still be accepted.
+- **O23-7 reorder:** 73:690 is the list; reordering is "Move up" and "Move down" in a row's sheet, the same buttons the personal programme editor uses in place of dragging.
+- **O24-4 sent:** 74:646 after sending: the preview gives way to "Offer sent to <member>." with the frame's "Back to offers" button.
+
+#### Where 88:1179 and 88:1052 show more than the app
+- **88:1179 shows steppers, RPE and progression.** The app has numeric fields and neither RPE nor progression. PRD 16.2 asks for the same prescription fields as personal plans; `prescriptionSchema` (packages/domain `models.ts`), used by both, holds no RPE and no progression, so the template payload cannot carry them. The sheet is the personal editor's, reused. The frame should be corrected; that was not possible (the Figma limit).
+- **88:1052 shows superset grouping and drag handles.** Grouping is in the app: "Superset with next" appears when a day has a following exercise (`o23b-superset-light-en.png`). Drag handles are not: order is changed with "Move up" and "Move down", as in personal programmes.
 - The frames were not matched pixel for pixel. Known differences: a template's edit, offer, move and archive actions open in a sheet from its row (no frame draws them, or restore); an archived template is a card with a restore button; the editor's title reads "Programme templates" where `74:611` shows the template name; the new-offer screen's title reads "Offer a programme" with "Offer {name}" under it where `74:646` titles it "Offer {name}"; the version picker is a radio list, not a drop-down; the editor lists the days with a description and staff note instead of one day drop-down; the choose-member frame shows eligibility under each name (the app shows it after selection); the captures show no bottom tab bar; the withdraw and error frames place their buttons differently; O-24's "Review pending offer" button is not there (each pending card has Withdraw instead); the hub's second button is "Programme offers" where the frame has "Offer Strength block"; hub rows show day and exercise counts, not weeks and day names; "New offer" sits under the whole offer list, so it is off screen until scrolled. Sample data differs.
 
 ### How the captures were made
-The owner's attached phone (OnePlus CPH2381, `f24d6dbc`, 1080 x 2412), under `/private/tmp/fitlog-phone.lock`, app id `com.fitlog.app.journeys` only. No phone setting was changed: dark and light were chosen in the app's Appearance screen, Hindi in the test account's profile, and 200% text is a separate build (`--font-scale 2`, sha256 `d552c95415513971d777316a6d3718f2d6678efa59dc1a9f8865c09723f0e554`; hub, offers and the action sheet, in Hindi). 46 captures, named by frame, theme and language. APK: `node scripts/journeys/build-apk.mjs` at `2b617989` (release, sha256 `e576ce2081cc6c183d47a566732e3c6c7c75ad7ef4880f7e1ab969c82bd5904d`), pointed by `adb reverse` at my own disposable replay on 644xx, seeded by `seed.mjs` with made-up people, driven by `drive.sh` and `ui.mjs`. The status bar is cropped from every capture. The error state was produced by revoking the offer read on that replay only, then granting it back. In a last pass, on a fresh seed, the owner saved Strength block as v3, moved it down, archived and restored it, sent an offer to Meera and withdrew Kabir's, all from the app against the real server; each succeeded (`o23a-saved-light-en.png`, `o24-offers-bottom-light-en.png` show two of the states; the others were read from the screen text, not captured).
+The owner's attached phone (OnePlus CPH2381, `f24d6dbc`, 1080 x 2412), under `/private/tmp/fitlog-phone.lock`, app id `com.fitlog.app.journeys` only. No phone setting was changed: dark and light were chosen in the app's Appearance screen, Hindi in the test account's profile, and 200% text is a separate build (`--font-scale 2`, sha256 `d552c95415513971d777316a6d3718f2d6678efa59dc1a9f8865c09723f0e554`; hub, offers and the action sheet, in Hindi). 58 captures, named by frame, theme and language (12 added on attempt 2, same APK: the empty states from a gym seeded with `EMPTY=1`, the O-23 error by revoking the template list on my replay, the failed send by stopping my replay's API gateway, then sent again once it was back). APK: `node scripts/journeys/build-apk.mjs` at `2b617989` (release, sha256 `e576ce2081cc6c183d47a566732e3c6c7c75ad7ef4880f7e1ab969c82bd5904d`), pointed by `adb reverse` at my own disposable replay on 644xx, seeded by `seed.mjs` with made-up people, driven by `drive.sh` and `ui.mjs`. The status bar is cropped from every capture. The error state was produced by revoking the offer read on that replay only, then granting it back. In a last pass, on a fresh seed, the owner saved Strength block as v3, moved it down, archived and restored it, sent an offer to Meera and withdrew Kabir's, all from the app against the real server; each succeeded (`o23a-saved-light-en.png`, `o24-offers-bottom-light-en.png` show two of the states; the others were read from the screen text, not captured).
 
 **An emulator was used at first and is not counted.** I captured on a read-only `fitlog-test` emulator while the phone was locked by G19.app; the owner's standing rule is the attached phone only, so the emulator was stopped and every capture from it was deleted. Two defects seen there were fixed and are pinned by tests: stacked 96 dp buttons that pushed "Create template" off the hub (`7bcd06d3`), and white text on lime on the offer screens in dark (`d31fef98`, pinned by AC26). `2b617989` removes "keep current programme" wording when there is no current programme.
 
@@ -54,6 +88,7 @@ security-reviewer, code-reviewer and tdd-guide (sonnet) ran at `cdf821a4`. A sec
 - low · `features/gym/programmes/TemplateForm.tsx` · "Save version N+1" stays enabled right after a save with nothing changed · what the server does with an unchanged save was not checked.
 
 ## Left undone, and why
+- Box 3: the four O-24 state frames are not exported or compared (Figma plan limit, above).
 - TalkBack: not run (owner decision). Reduce Motion was not switched on the phone (no setting changes); the screens use the kit's sheets and buttons, which honour it.
 - Hindi strings for these screens are written by an agent and unreviewed.
 
@@ -62,7 +97,7 @@ security-reviewer, code-reviewer and tdd-guide (sonnet) ran at `cdf821a4`. A sec
 - G21.api: `gym_programme_command_v1` has no owner binding; only the client's `assertSignedIn` stops a command sent after an account switch.
 - G21.api: no cooldown on re-sending an offer after a decline, and no cap on pending offers.
 - The member's programme detail screen (lane S4) does not show that a programme came from a gym offer.
-- Figma: the team answered with a "Starter plan" tool-call limit, though it is noted as Professional.
+- Figma: the connected account is on the Starter plan with a View seat, though it is noted as Professional. This will block any later goal that needs frames.
 
 ## Requests for other lanes' files
 Overlap with `main` at `238696ff` (G19.app merged after this branch was cut; not rebased): `features/gym/GymCardScreen.tsx`, `features/gym/__tests__/my-gym-card.test.tsx`, `shell/routes.ts`, `shell/__tests__/route-permissions.test.ts`. The integrator should expect to resolve them.

@@ -1,5 +1,6 @@
 // G21.app evidence: a disposable gym with two templates and offers in every state, on this goal's own replay (644xx) only.
 //   REPLAY_DIR=<replay directory> node docs/evidence/G21.app/seed.mjs <credentials file outside the repository>
+// With EMPTY=1: only the owner and a gym with no template and no offer.
 // Everything is synthetic (example.invalid accounts, made-up names). Passwords are written to the credentials file only.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -59,6 +60,14 @@ ok(
   }),
   'gym.create',
 );
+if (process.env.EMPTY) {
+  // The empty states: a gym with no template and no offer.
+  const login = (account) => ({ id: account.id, email: account.email, password: account.password });
+  writeFileSync(out, JSON.stringify({ gymId, owner: login(owner) }), { mode: 0o600 });
+  chmodSync(out, 0o600);
+  console.log('seeded empty', gymId);
+  process.exit(0);
+}
 const member = {};
 for (const [key, name] of [
   ['priya', 'Priya Sharma'],

@@ -554,12 +554,12 @@
       "at": "2026-12-22T19:57:59.930Z"
     },
     "G21.api": {
-      "status": "in review",
-      "who": "implementer",
-      "ref": "plan/g21-api@59abae94",
+      "status": "done",
+      "who": "integrator",
+      "ref": "a983eb76",
       "note": "attempt 2 handed back, 3/3 boxes, ready for verification",
-      "by": "session:implementer",
-      "at": "2026-12-23T03:13:13.110Z"
+      "by": "session:integrator",
+      "at": "2026-12-23T03:31:50.295Z"
     },
     "G19.app": {
       "status": "claimed",

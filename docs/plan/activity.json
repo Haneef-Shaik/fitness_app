@@ -3173,5 +3173,17 @@
     "by": "session:implementer",
     "at": "2026-12-23T03:21:39.002Z",
     "id": "a-1797996099002-tn5zme"
+  },
+  {
+    "kind": "update",
+    "goal": "G21.api",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "a983eb76",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-23T03:31:50.295Z",
+    "id": "a-1797996710295-n8u6y7"
   }
 ]

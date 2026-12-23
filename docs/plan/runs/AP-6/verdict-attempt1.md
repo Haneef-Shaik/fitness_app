@@ -1,6 +1,6 @@
 # AP-6 attempt 1 verdict: FAIL (box 2)
 
-Verifier: goal-verifier, 23 Dec 2026, on branch plan/ap-6 as handed back (036ea53b). Written by the attempt 2 implementer from
+Verifier: goal-verifier, 23 Dec 2026, on branch plan/ap-6 as handed back (036ea53b then; d9f2f40a since the rebase). Written by the attempt 2 implementer from
 the verdict summary in its task.
 
 | Box | Verdict |

@@ -1,14 +1,31 @@
-# Handoff — AP-6 · Offline reads        attempt 2 · plan/ap-6 · app code at 27c9fc48 (later commits are docs and evidence only)
+# Handoff — AP-6 · Offline reads        attempt 2 · plan/ap-6 · app code at 8dfc516b (later commits are docs and evidence only)
 
 **Outcome claimed.** History, analytics and the diary open offline from what the phone last downloaded and say when that was,
 and what is kept on the phone is now bounded: downloads leave at sign-out and account switch, and gym records stay within
 PRD §20.1.1.
 
-The branch includes `main` at bc935c2e (AP-7).
+The branch sits linearly on `main` at 5cbb22f7 (AP-5 and AI-3 included). Commit hashes here are today's, after the
+integrator's linear rebase and the one onto 5cbb22f7; runs that Traps quotes were made on the same changes before them.
+
+## After verification: the merge gate on current `main`
+`pnpm check` failed once the branch sat on `main`: `offline-cache-inventory.test.ts` found four AI-3 files that write to the
+device with no decided rule (and the integrator's note is in the tracker). The rules, now recorded in that test:
+
+| File (`features/food/ai/`) | What it keeps after sign-out | Code |
+|------|------|------|
+| `FoodAiDescribeScreen.tsx` | the meal words typed and not yet accepted, with their resend ids, in the account's own encrypted file (unsent input, like a typed meal) | unchanged |
+| `ReviewPanel.tsx` | nothing: the review draft is a copy of the server's analysis, with any correction not yet confirmed. A session that ends on its own keeps it, as it keeps the member's records | `sign-out-copies.ts` drops `ai-review:*` |
+| `FoodAiHistoryScreen.tsx` | nothing: it only removes the draft of a deleted analysis; the list stays in memory | unchanged |
+| `photo-prepare.ts` (with `FoodAiPhotoScreen.tsx`) | nothing: the original is deleted once prepared and the copy when the screen goes | two leaks closed: a screen that left while the picture was being prepared (sign-out, back) now deletes the copy; an output that cannot be opened is deleted |
+
+The inventory also sees camera shots now (`takePictureAsync`, `saveAsync`), which adds `MealCamera.tsx`, and pins the two AI
+drafts. Nothing of one account can be sent as another: the Edge function's `upload` and `finalize` run `image_access_v1` with
+the caller's own token, `ai_accept` requires the photo to be the caller's, and `ai_confirm` logs each candidate once, so a
+dropped draft cannot log a meal twice. Red run `red-11-ai-files.txt`; 4 mutants in `mutation-checks.txt`.
 
 ## Attempt 2: what changed since the verdict
 Attempt 1 failed box 2 ([verdict](verdict-attempt1.md)): a role revoked or a gym offboarded was only purged by a screen under
-`/gym/[gymId]`, although the shell's own role read had already detected it. Fixed in e0607d31:
+`/gym/[gymId]`, although the shell's own role read had already detected it. Fixed in 5e07bc71:
 - `RosterSweeper` is mounted at the shell (`app/_layout.tsx`, inside `ShellProvider`) instead of the gym layout. It runs when
   the roles are read, at every later read and on each return to the foreground. No new server read, no contract change.
 - It purges by role only on a successful read. While the roles are loading or unreadable it applies the age and account rules
@@ -22,13 +39,13 @@ Attempt 1 failed box 2 ([verdict](verdict-attempt1.md)): a role revoked or a gym
 ## Done when
 | Box | Met | Evidence |
 |-----|-----|----------|
-| History, analytics and the diary open after a cold start in airplane mode with a last-sync time (journey on a release build) | yes | Journey `OFF` on the reference phone (OnePlus CPH2381, Android 14), release APK built from 27c9fc48 (`dirty: false`): `off-1-sign-in.yaml` and `off-2-offline-reads.yaml` passed, `PASS: 1 passed, 0 failed`, no problems. `docs/evidence/AP-6/OFF/` (summary, proxy log, step results, four screenshots) |
-| Gym and staff data are not cached offline beyond PRD §20.1.1 (test) | yes | `features/gym/roster/__tests__/roster-sweeper-shell.test.tsx` (a role gone at a cold start and on foreground with no gym screen open; loading, unavailable and failed reads; a role still held; unsent commands kept), `offline-cache-inventory.test.ts` (5 tests: the files that write to the phone are a decided list; no gym table is downloaded with the member's records; the roster keeps exactly the listed fields; no undecided gym draft; record fields stay out of form drafts), `features/gym/__tests__/member-form-offline.test.tsx`, `gym-sync-loop.test.ts` (expired rosters), `gym-outbox.test.ts` (reference and note; a refused payment), `sign-out-copies.test.ts` and `use-account-session-sign-out.test.tsx` (logout, account switch, a session that ended on its own, which also drops gym commands the server already has). The PRD line: "Purge all downloaded roster after72 hours without successful authorization refresh, logout/account switch, detected revocation or gym offboarding." |
+| History, analytics and the diary open after a cold start in airplane mode with a last-sync time (journey on a release build) | yes | Journey `OFF` on the reference phone (OnePlus CPH2381, Android 14), release APK built from 8dfc516b (`dirty: false`): `off-1-sign-in.yaml` and `off-2-offline-reads.yaml` passed, `PASS: 1 passed, 0 failed`, no problems. `docs/evidence/AP-6/OFF/` (summary, proxy log, step results, four screenshots) |
+| Gym and staff data are not cached offline beyond PRD §20.1.1 (test) | yes | `features/gym/roster/__tests__/roster-sweeper-shell.test.tsx` (a role gone at a cold start and on foreground with no gym screen open; loading, unavailable and failed reads; a role still held; unsent commands kept), `offline-cache-inventory.test.ts` (6 tests: the files that write to the phone are a decided list; the AI meal drafts are decided; no gym table is downloaded with the member's records; the roster keeps exactly the listed fields; no undecided gym draft; record fields stay out of form drafts), `features/gym/__tests__/member-form-offline.test.tsx`, `gym-sync-loop.test.ts` (expired rosters), `gym-outbox.test.ts` (reference and note; a refused payment), `sign-out-copies.test.ts` and `use-account-session-sign-out.test.tsx` (logout, account switch, a session that ended on its own, which also drops gym commands the server already has). The PRD line: "Purge all downloaded roster after72 hours without successful authorization refresh, logout/account switch, detected revocation or gym offboarding." |
 
 ## A fix found during AP-6: a refusal deleted unsent gym work
 `park` (native and web caches) kept only the unsent operations. The queued gym payments, visit marks and check-ins are
 drafts (`gym-outbox:v1`, `gym-checkin:v1`), so refusing an account (banned or disabled, not erased) deleted them. The fault
-predates this goal. Fixed in 6d567134:
+predates this goal. Fixed in a838d7fb:
 - Both caches park the unsent entries of the two queues with the operations, and put them back when the same account is
   admitted again, joined with anything queued since, each entry once.
 - They stay in that account's own encrypted store (never read by another account; each entry also carries its owner), and
@@ -46,7 +63,7 @@ No ledger row in `docs/plan/ACCEPTANCE.md` names AP-6, and `status.mjs show AP-6
 replay (`fitlog_ap6_replay`, ports 637xx; `tools/replay.mjs`), suite application id only. Sign in and download online; proxy
 off; force stop; airplane mode on; cold start; open the diary, food analytics, analytics and history; check; airplane mode off.
 - Both cuts are needed: `adb reverse` runs over USB and keeps working in airplane mode.
-- Proxy log: 47 requests passed while signing in; all 29 after that were refused, the first at the offline cold start, and
+- Proxy log: 34 requests passed while signing in; all 27 after that were refused, the first at the offline cold start, and
   none reached the server.
 - The airplane step waits 5 s after the app is killed before it starts counting (see Traps).
 - The journey also checks that the server still holds only what was seeded (3 sessions, 2 meal items).
@@ -73,18 +90,14 @@ off; force stop; airplane mode on; cold start; open the diary, food analytics, a
 ## Gates
 | Gate | Command | Result |
 |------|---------|--------|
-| check | `pnpm check` | exit 0 on 27c9fc48: 374 suites, 6687 mobile tests passed, coverage floors and touched-format hold |
-| native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | exit 0 on 27c9fc48, `Exported: .expo/export-native` |
-| journeys unit | `pnpm journeys:test` | exit 0 on 27c9fc48: 329 pass, 0 fail |
-| CI scripts | `node --test scripts/ci/*.test.mjs` | exit 0 on 27c9fc48: 131 pass, 0 fail |
-| backend | `pnpm backend:test` (shared local stack; run on 9d5fee3d plus one test, before the merge) | **failed (environment)**, exit 1: stopped in `verify-photos` (10 of 14, uploads answer 503 "name resolution failed") |
-| backend, rest of the chain | `node scripts/backend/verify-{inbox,push,ai,progression}.mjs` (same commit) | inbox 6, ai 11, progression 100 passed; push **1 of 13 failed** (the deployed function check) |
+| check | `pnpm check` | exit 0 on 8dfc516b: 382 suites, 6799 mobile tests passed, coverage floors and touched-format hold |
+| native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | exit 0 on 8dfc516b, `Exported: .expo/export-native` |
+| journeys unit | `pnpm journeys:test` | exit 0 on 8dfc516b: 329 pass, 0 fail |
+| CI scripts | `node --test scripts/ci/*.test.mjs` | exit 0 on 8dfc516b: 131 pass, 0 fail |
+| backend | `pnpm backend:test` | run by the integrator on the rebased branch (f647332c): passed, as the tracker records (24 December). Not rerun after it; only `apps/mobile/` and docs changed since |
 
-Those two rows are from attempt 1, when the shared stack had no edge-runtime container (`/functions/v1/...` answered 503
-"name resolution failed"); it was not started or restarted. Attempt 2 did not run the backend gate: the coordinator reports
-the shared stack now has every migration and leaves `pnpm backend:test` to the integrator. This branch changes no file under
-`supabase/`, `packages/` or `scripts/backend/` (`git diff --name-only main...HEAD` over those is empty), and no backend step
-reads app modules.
+My own backend run in attempt 1 failed for the environment (the shared stack had no edge-runtime container then; it was not
+started or restarted). This branch changes no file under `supabase/`, `packages/` or `scripts/backend/`.
 
 No migration, RPC or contract change. Contract 0.27.0 and prefix 20270104 were not used.
 
@@ -93,7 +106,7 @@ address or name, so dropping `reference` and `note` on confirm leaves nothing pr
 
 ## Red first
 `docs/evidence/AP-6/red-01-sign-out.txt`, `red-02-gym-leaks.txt`, `red-03-offline-reads.txt`, `red-04-review-findings.txt`,
-`red-05-session-end.txt`, `red-06-merge-review.txt`, `red-07-parked-queues.txt`, `red-08-airplane-settle.txt`, `red-09-session-end-queue.txt`, `red-10-shell-sweep.txt`. The journey's
+`red-05-session-end.txt`, `red-06-merge-review.txt`, `red-07-parked-queues.txt`, `red-08-airplane-settle.txt`, `red-09-session-end-queue.txt`, `red-10-shell-sweep.txt`, `red-11-ai-files.txt`. The journey's
 first version and its airplane step have no separate red capture.
 
 ## Inherited and used
@@ -103,26 +116,29 @@ first version and its airplane step have no separate red capture.
 | G19.cold (on `main`) | every session end without a refusal drops what a start could open (`dropPhoneCopies`); rewrites of one account's file take turns | yes; its suites pass on the merge. Its `ended` effect now also clears the gym copies, and its open low (a drop lost when the app is killed) is covered by this goal's two retries |
 
 ## Mutation checks
-71 guards broken one at a time, all caught, each with the failing test names: `docs/evidence/AP-6/mutation-checks.txt`.
+75 guards broken one at a time, all caught, each with the failing test names: `docs/evidence/AP-6/mutation-checks.txt`.
 
 ## Reviews
-- `code-reviewer`, `security-reviewer` and `tdd-guide` on the diff before 9d5fee3d. Fixed there: an account switch after a
+- `code-reviewer`, `security-reviewer` and `tdd-guide` on the diff before 3dd1b00b. Fixed there: an account switch after a
   session ended on its own did not clear; a clearing was tried only once; a re-sign-in could race the clearing; Ctrl-C could
   leave the phone in airplane mode; old member drafts kept contact details; join date and age were stored from the record;
   edit drafts of downloaded records survived sign-out; a confirmed payment kept its reference and note; inventory test gaps.
-- A second look found two PRD §20.1.1 gaps (a lost session kept the roster; a refused payment did not purge it): 4b2ab2d8.
-- `security-reviewer` on 9d5fee3d and 4b2ab2d8: the session-end clearing deleted a typed new-member form; one failed
-  secure-store read could overwrite the owed record. Fixed in 28a90fca.
-- `security-reviewer` on 28a90fca and the merge: no path showing another account's data; two lows (the owed retry missed
-  G19.cold's copies; sign-out still dropped the typed new-member form). Fixed in ce3d8b2a.
-- `security-reviewer` on ce3d8b2a and 6d567134: no path found that still deletes, doubles or exposes parked work; one high
+- A second look found two PRD §20.1.1 gaps (a lost session kept the roster; a refused payment did not purge it): 2d494550.
+- `security-reviewer` on 3dd1b00b and 2d494550: the session-end clearing deleted a typed new-member form; one failed
+  secure-store read could overwrite the owed record. Fixed in 70a8a7e7.
+- `security-reviewer` on 70a8a7e7 and the merge: no path showing another account's data; two lows (the owed retry missed
+  G19.cold's copies; sign-out still dropped the typed new-member form). Fixed in f4f023c4.
+- `security-reviewer` on f4f023c4 and a838d7fb: no path found that still deletes, doubles or exposes parked work; one high
   finding about how the queues record a refusal, listed below.
-- `code-reviewer` on 4b2ab2d8, 28a90fca, ce3d8b2a, 6d567134, 5892d91b and the merge resolutions: no critical or high.
+- `code-reviewer` on 2d494550, 70a8a7e7, f4f023c4, a838d7fb, f15957f6 and the merge resolutions: no critical or high.
 - `tdd-guide` on the same: two high, both guards with no test that would fail (clearings of one file taking turns; the web
   cache keeping one database per account). Both pinned. Both reviews also found that a session ending on its own kept sent
-  gym commands, and `tdd-guide` that the re-admission test sent no visit mark. All fixed in 4faa58e3, which no sub-agent
+  gym commands, and `tdd-guide` that the re-admission test sent no visit mark. All fixed in 18a3c3a8, which no sub-agent
   has reviewed.
-- Attempt 2: `code-reviewer` on e0607d31 (correctness and privacy): no critical or high; three lows, listed below.
+- Attempt 2: `code-reviewer` on 5e07bc71 (correctness and privacy): no critical or high; three lows, listed below.
+- `code-reviewer` on the AI-file rules: no critical or high. One medium (dropping the review draft also drops corrections not
+  yet confirmed) is the decision below; the recorded rule now says so. The inventory pattern was widened as it advised. Two
+  lows are listed below.
 
 ## Review findings left open
 | Severity | Where | Finding | Why left |
@@ -131,6 +147,9 @@ first version and its airplane step have no separate red capture.
 | low | `features/gym/roster/roster-store.ts` (`dropLostGymCopies`) | It decides whether there is anything to take from the store as it is before queued writes land, so a form or a confirmation being saved at that instant is missed. | The next role read or foreground takes it. |
 | low | `features/gym/roster/roster-store.ts` (`refreshRoster`) | A register download already on its way when the role goes can still be saved after the sweep. | The next role read or foreground takes it; the server refuses later reads. |
 | low | `features/gym/workspaces.ts` (`parseWorkspaces`) | A gym whose row does not parse (say a timezone the phone does not know) is skipped by a successful read, so it counts as a lost role. The sweep removed its roster this way before this change; it now takes member forms and sent commands too. | Needs a server row the app cannot read; unsent work stays. |
+| medium (reviewer's rating; decided) | `data/sign-out-copies.ts` | Signing out with an AI review open loses the rows the member added or corrected and had not confirmed. | The draft is seeded from the server's analysis and autosaved untouched, so keeping it keeps a record copy. The same rule as any unsaved edit of a record; the analysis can be reopened from AI history. |
+| low | `features/food/ai/photo-prepare.ts` | An app killed while a picture is prepared or previewed leaves the file in the app's cache (during preparation possibly the original, with its metadata). | No screen lists or reopens that folder, so no other account sees or sends it; the system clears the cache. A sweep of the camera, picker and manipulator folders is AI's to add. |
+| low (from AI-3) | `features/food/ai/FoodAiPhotoScreen.tsx`, `FoodAiDescribeScreen.tsx` | A send that answers after its screen has gone still navigates to the analysis. | The server filters by owner, so another account sees "not found". Not a write to the phone. |
 | low | gym form drafts | Typed payment, freeze, new-member and new-gym drafts survive a sign-out, a lost session and a role revocation. | Unsent input typed on this phone, not downloaded. A new member's form holds that person's contact details, in the staff account's encrypted file. |
 | low | `data/use-account-session.ts` | A session that ends on its own, with nobody signing in afterwards, keeps the member's own encrypted records. | MB-1.offline's rule: only the member or the server ends the cache. |
 | low | `data/use-account-session.ts` | The app killed between the sign-out removing the session and the owed record being written leaves the records until another account signs in (the gym and start copies still go at the next start). | A window of milliseconds; closing it means writing the record in the sign-out action itself. |
@@ -147,9 +166,11 @@ Nothing on the card.
 - S5: a refused visit mark or check-in has no resend or owner-reconciliation action (the high row above; PRD §20.1.1
   describes an owner or manager reconciliation).
 - S6: food analytics says "1 logged days" (no singular form).
+- AI: `send()` on the two AI input screens navigates after the screen has gone; nothing sweeps the photo cache folders after
+  a killed app (both in the table above).
 
 ## Requests for other lanes' files
-Changed here, outside S1, for the owners to know: `features/food/**` (S6), `features/gym/GymMembersScreen.tsx` and
+Changed here, outside S1, for the owners to know: `features/food/**` (S6; `features/food/ai/**` is AI-3's), `features/gym/GymMembersScreen.tsx` and
 `roster/roster-store.ts` (S5), `data/**` (S8), `states/CachedContent.tsx` and `features/auth/__tests__/session-actions.test.ts` (S3),
 `lib/i18n/states-copy.ts`, `lib/i18n/__tests__/root-language.test.tsx` and `features/progress/cached-state.ts` (S4),
 `scripts/journeys/**` and `journeys/**` (S7), `app/_layout.tsx`, `app/gym/[gymId]/_layout.tsx` and their root-layout tests.
@@ -158,6 +179,8 @@ Changed here, outside S1, for the owners to know: `features/food/**` (S6), `feat
 - Signing out removes downloaded records, including unsaved edits of those records (the draft is a copy of the record), and
   keeps queued operations and newly typed forms. The next sign-in needs a network before History shows anything.
 - "Never synced" is said only when there is no sync time and no record at all.
+- Food AI: the typed meal words stay in the account's own file at sign-out; the review of an analysis goes, unconfirmed
+  corrections included; no meal photo file is meant to outlive its screen.
 
 ## Traps hit
 - `renderHook(() => useAccountSession(jest.fn()))` restarts the hook's effect on every render; pass a stable function.
@@ -165,11 +188,13 @@ Changed here, outside S1, for the owners to know: `features/food/**` (S6), `feat
   the journey's own check, whose unit test had faked the wrong name.
 - `adb reverse` keeps working in airplane mode, so airplane mode alone does not cut a journey build off from its replay. The
   journey turns the proxy off as well and judges the proxy log.
-- One run on 6d567134 passed both flows and failed the journey's check with "1 request(s) reached the server while
+- One run on a838d7fb passed both flows and failed the journey's check with "1 request(s) reached the server while
   offline". It was a sign-in download already on its way when the proxy switched off, logged as `dropped`. The proxy runs in
   the runner's process and the adb calls block it, so requests cut off by the switch were logged after the check's start
   mark. Refused ones among them could also have satisfied "the app asked for something while offline" on their own. The
-  step now waits 5 s before taking the mark (5892d91b); the check still fails any request after it that is not refused.
+  step now waits 5 s before taking the mark (f15957f6); the check still fails any request after it that is not refused.
 - Three tests render the real root layout with a stubbed shell that has no roles. A component mounted at shell level needs a
   stub in each; the third (`root-language.test.tsx`) showed only in the full `pnpm check`.
+- A goal that lands while this one waits to merge can add device writes the inventory has never seen (AI-3 did). The test
+  fails at the merge gate, which is what it is for.
 - A replay port block can be taken by another goal between two runs (618 was, by `fitlog_ap1_replay`); this goal moved to 637.

@@ -4277,7 +4277,7 @@
    }
   },
   {
-   "name": "stall: the third failure after an override proposes a deload",
+   "name": "stall: a declined session is not one of the three",
    "input": {
     "rule": {
      "kind": "linear",
@@ -4423,6 +4423,205 @@
     ]
    },
    "expected": {
+    "action": "hold",
+    "reason": "below_minimum",
+    "target": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 4,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s4"
+    ],
+    "evidenceSetIds": [
+     "s4-1",
+     "s4-2",
+     "s4-3"
+    ]
+   }
+  },
+  {
+   "name": "stall: three failures after an override propose a deload",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s2",
+      "accepted": null,
+      "overridden": true,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s2-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s3",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s3-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s4",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s4-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s4-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s4-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s5",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s5-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s5-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s5-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
     "action": "deload",
     "reason": "stall",
     "target": {
@@ -4436,20 +4635,20 @@
      "durationSeconds": null
     },
     "evidenceSessionIds": [
-     "s2",
      "s3",
-     "s4"
+     "s4",
+     "s5"
     ],
     "evidenceSetIds": [
-     "s2-1",
-     "s2-2",
-     "s2-3",
      "s3-1",
      "s3-2",
      "s3-3",
      "s4-1",
      "s4-2",
-     "s4-3"
+     "s4-3",
+     "s5-1",
+     "s5-2",
+     "s5-3"
     ]
    }
   },
@@ -5980,6 +6179,1748 @@
      "s3"
     ],
     "evidenceSetIds": [
+     "s3-1",
+     "s3-2",
+     "s3-3"
+    ]
+   }
+  },
+  {
+   "name": "stall: two sessions with a light set hold the target",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": {
+       "loadKg": 60,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s2",
+      "accepted": {
+       "loadKg": 60,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s2-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "load_short",
+    "target": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s2"
+    ],
+    "evidenceSetIds": [
+     "s2-1",
+     "s2-2",
+     "s2-3"
+    ]
+   }
+  },
+  {
+   "name": "stall: three sessions with a light set propose a deload from the target",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": {
+       "loadKg": 60,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s2",
+      "accepted": {
+       "loadKg": 60,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s2-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s3",
+      "accepted": {
+       "loadKg": 60,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s3-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "deload",
+    "reason": "stall",
+    "target": {
+     "loadKg": 52.5,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1",
+     "s2",
+     "s3"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3",
+     "s2-1",
+     "s2-2",
+     "s2-3",
+     "s3-1",
+     "s3-2",
+     "s3-3"
+    ]
+   }
+  },
+  {
+   "name": "stall: light sets and missed reps at one load are one run",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s2",
+      "accepted": {
+       "loadKg": 60,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s2-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s3",
+      "accepted": {
+       "loadKg": 60,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s3-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-3",
+        "type": "working",
+        "reps": 4,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "deload",
+    "reason": "stall",
+    "target": {
+     "loadKg": 52.5,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 4,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1",
+     "s2",
+     "s3"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3",
+     "s2-1",
+     "s2-2",
+     "s2-3",
+     "s3-1",
+     "s3-2",
+     "s3-3"
+    ]
+   }
+  },
+  {
+   "name": "stall: a light session with a set left out neither counts nor breaks the run",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": {
+       "loadKg": 60,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s2",
+      "accepted": {
+       "loadKg": 60,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s2-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s3",
+      "accepted": {
+       "loadKg": 60,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s3-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s4",
+      "accepted": {
+       "loadKg": 60,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s4-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s4-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s4-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "deload",
+    "reason": "stall",
+    "target": {
+     "loadKg": 52.5,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1",
+     "s2",
+     "s4"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3",
+     "s2-1",
+     "s2-2",
+     "s2-3",
+     "s4-1",
+     "s4-2",
+     "s4-3"
+    ]
+   }
+  },
+  {
+   "name": "stall: a latest light session with a set left out holds",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": {
+       "loadKg": 60,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s2",
+      "accepted": {
+       "loadKg": 60,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s2-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s3",
+      "accepted": {
+       "loadKg": 60,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s3-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "load_short",
+    "target": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s3"
+    ],
+    "evidenceSetIds": [
+     "s3-1",
+     "s3-2"
+    ]
+   }
+  },
+  {
+   "name": "stall: light sessions under different targets are not one stall",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": {
+       "loadKg": 62.5,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s2",
+      "accepted": {
+       "loadKg": 62.5,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s2-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s3",
+      "accepted": {
+       "loadKg": 60,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s3-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "load_short",
+    "target": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s3"
+    ],
+    "evidenceSetIds": [
+     "s3-1",
+     "s3-2",
+     "s3-3"
+    ]
+   }
+  },
+  {
+   "name": "stall: lighter sets with nothing accepted are not held against a target",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s2",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s2-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s3",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s3-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "mixed_loads",
+    "target": {
+     "loadKg": null,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 55,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s3"
+    ],
+    "evidenceSetIds": [
+     "s3-1",
+     "s3-2",
+     "s3-3"
+    ]
+   }
+  },
+  {
+   "name": "stall: a declined session ends the light run and is not in it",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": {
+       "loadKg": 60,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s2",
+      "accepted": null,
+      "overridden": true,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s2-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s3",
+      "accepted": {
+       "loadKg": 60,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s3-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s4",
+      "accepted": {
+       "loadKg": 60,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s4-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s4-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s4-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "load_short",
+    "target": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s4"
+    ],
+    "evidenceSetIds": [
+     "s4-1",
+     "s4-2",
+     "s4-3"
+    ]
+   }
+  },
+  {
+   "name": "stall: a light session on the accepted deload counts from there",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": {
+       "loadKg": 60,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s2",
+      "accepted": {
+       "loadKg": 60,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": true,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s2-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s3",
+      "accepted": {
+       "loadKg": 60,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s3-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s4",
+      "accepted": {
+       "loadKg": 60,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s4-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s4-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s4-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "deload",
+    "reason": "stall",
+    "target": {
+     "loadKg": 52.5,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s2",
+     "s3",
+     "s4"
+    ],
+    "evidenceSetIds": [
+     "s2-1",
+     "s2-2",
+     "s2-3",
+     "s3-1",
+     "s3-2",
+     "s3-3",
+     "s4-1",
+     "s4-2",
+     "s4-3"
+    ]
+   }
+  },
+  {
+   "name": "stall: light sets with no weight step ask for one",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": null,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": {
+       "loadKg": 60,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s2",
+      "accepted": {
+       "loadKg": 60,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s2-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s3",
+      "accepted": {
+       "loadKg": 60,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s3-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 55,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-3",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "confirm_step",
+    "target": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1",
+     "s2",
+     "s3"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3",
+     "s2-1",
+     "s2-2",
+     "s2-3",
+     "s3-1",
+     "s3-2",
+     "s3-3"
+    ]
+   }
+  },
+  {
+   "name": "stall: double progression counts light sets too",
+   "input": {
+    "rule": {
+     "kind": "double",
+     "version": 1,
+     "increment": null,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 12,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": {
+       "loadKg": 20,
+       "reps": 9,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 9,
+        "loadKg": 20,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 9,
+        "loadKg": 20,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 9,
+        "loadKg": 17.5,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s2",
+      "accepted": {
+       "loadKg": 20,
+       "reps": 9,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s2-1",
+        "type": "working",
+        "reps": 9,
+        "loadKg": 20,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-2",
+        "type": "working",
+        "reps": 9,
+        "loadKg": 20,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-3",
+        "type": "working",
+        "reps": 9,
+        "loadKg": 17.5,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s3",
+      "accepted": {
+       "loadKg": 20,
+       "reps": 9,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s3-1",
+        "type": "working",
+        "reps": 9,
+        "loadKg": 20,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-2",
+        "type": "working",
+        "reps": 9,
+        "loadKg": 20,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-3",
+        "type": "working",
+        "reps": 9,
+        "loadKg": 17.5,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "deload",
+    "reason": "stall",
+    "target": {
+     "loadKg": 17.5,
+     "reps": 8,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 20,
+     "reps": 9,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1",
+     "s2",
+     "s3"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2",
+     "s1-3",
+     "s2-1",
+     "s2-2",
+     "s2-3",
      "s3-1",
      "s3-2",
      "s3-3"

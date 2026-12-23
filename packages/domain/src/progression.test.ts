@@ -321,6 +321,22 @@ for (const [name, last] of [
     assert.equal(propose([failing(1), failing(2, state(last)), failing(3)])!.action, 'hold');
   });
 
+test('a set below the accepted load counts towards the stall across workouts', () => {
+  const accepted = state({ decision: 'accepted' });
+  const light = (n: number, over: Partial<ProgressionState> = {}) => {
+    const s = session(n, 60, [5, 5], { progression: { ...accepted, ...over } });
+    return { ...s, sets: [s.sets[0]!, { ...s.sets[1]!, loadKg: 55 }] };
+  };
+  const third = propose([light(1), light(2), light(3)])!;
+  assert.equal(third.action, 'deload');
+  assert.equal(third.proposed.loadKg, 52.5);
+  // A declined suggestion starts a new baseline; a cancelled workout is not an attempt.
+  const declined = light(2, { decision: 'overridden' });
+  assert.equal(propose([light(1), declined, light(3)])!.action, 'hold');
+  const cancelled = { ...light(3), status: 'discarded' as const };
+  assert.equal(propose([light(1), light(2), cancelled])!.action, 'hold');
+});
+
 test('an exercise done twice in a workout is read from the instance the rule was on', () => {
   const ruled = session(1, 100, [5, 5]);
   const extra = uid(777);

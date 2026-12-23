@@ -27,21 +27,21 @@ language plpgsql stable set search_path = '' as $$
 declare
   total integer := jsonb_array_length(p_reads);
   last_key numeric := (p_reads -> -1 ->> 'key')::numeric;
-  baseline integer := 0;
   run jsonb := '[]'::jsonb;
   r jsonb;
 begin
-  for i in 0 .. total - 1 loop
+  for i in reverse total - 1 .. 0 loop
     r := p_reads -> i;
-    if (r ->> 'overridden')::boolean or (r ->> 'deload')::boolean then baseline := i; end if;
-  end loop;
-  for i in reverse total - 1 .. baseline loop
-    r := p_reads -> i;
+    -- PRD 24.1: an override starts a new baseline. The declined session is not itself a miss.
+    exit when (r ->> 'overridden')::boolean;
     -- An attempt with a set left out neither counts towards a stall nor ends one.
-    continue when not (r ->> 'complete')::boolean;
-    exit when not (r ->> 'failed')::boolean or (r ->> 'key') is null or abs((r ->> 'key')::numeric - last_key) > p_tolerance;
-    run := jsonb_build_array(r) || run;
-    exit when jsonb_array_length(run) = 3;
+    if (r ->> 'complete')::boolean then
+      exit when not (r ->> 'failed')::boolean or (r ->> 'key') is null or abs((r ->> 'key')::numeric - last_key) > p_tolerance;
+      run := jsonb_build_array(r) || run;
+      exit when jsonb_array_length(run) = 3;
+    end if;
+    -- Accepting a deload reset the streak: that session is the first that can count.
+    exit when (r ->> 'deload')::boolean;
   end loop;
   return run;
 end $$;
@@ -61,7 +61,7 @@ declare
   nothing jsonb := private.progression_target(null, null, null);
   reads jsonb := '[]'::jsonb;
   a jsonb; work jsonb; sets jsonb; last jsonb; used jsonb; run jsonb;
-  required integer; complete boolean; failed boolean; key numeric;
+  required integer; complete boolean; failed boolean; key numeric; light boolean;
   reps integer; lowest numeric; highest numeric; asked numeric; loads_missing boolean;
   factor numeric; step numeric; in_unit numeric; down numeric; added numeric; up numeric; at_top integer;
   done integer; cap integer; top jsonb;
@@ -93,8 +93,13 @@ begin
     select complete and coalesce(bool_or(coalesce((value ->> case mode when 'seconds' then 'durationSeconds' else 'reps' end)::numeric, 0) < required), false)
       into failed from jsonb_array_elements(sets);
     if mode = 'load' then
-      select case when bool_or((value ->> 'loadKg') is null) then null else min((value ->> 'loadKg')::numeric) end
+      select case when bool_or((value ->> 'loadKg') is null) then null else round(min((value ->> 'loadKg')::numeric), 6) end
         into key from jsonb_array_elements(sets);
+      -- A set below the accepted load has not met the target, so the attempt counts at that load.
+      asked := (a #>> '{accepted,loadKg}')::numeric;
+      light := coalesce(asked - key > 0.005, false);
+      failed := failed or (complete and light);
+      key := case when light then asked else key end;
     else
       key := required;
     end if;
@@ -153,16 +158,16 @@ begin
     return private.progression_out('hold', 'no_load', private.progression_target(null, reps_min, null),
       private.progression_target(null, greatest(reps, 1), null), used);
   end if;
+  -- The load the attempt was at: the accepted one when a set fell below it.
+  light := coalesce(lowest < asked - 0.005, false);
+  if light then lowest := asked; end if;
   nothing := private.progression_target(lowest, greatest(reps, 1), null);
-  if asked is not null and lowest < asked - 0.005 then
-    return private.progression_out('hold', 'load_short', private.progression_target(asked, reps_min, null),
-      private.progression_target(asked, greatest(reps, 1), null), used);
-  end if;
   if asked is null and highest - lowest > 0.005 then
     return private.progression_out('hold', 'mixed_loads', private.progression_target(null, reps_min, null), nothing, used);
   end if;
   if not (last ->> 'complete')::boolean then
-    return private.progression_out('hold', 'missed_sets', private.progression_target(lowest, reps_min, null), nothing, used);
+    return private.progression_out('hold', case when light then 'load_short' else 'missed_sets' end,
+      private.progression_target(lowest, reps_min, null), nothing, used);
   end if;
 
   factor := case rule ->> 'incrementUnit' when 'lb' then 0.45359237 else 1 end;
@@ -172,7 +177,8 @@ begin
   if (last ->> 'failed')::boolean then
     run := private.progression_stalled(reads, 0.005);
     if jsonb_array_length(run) < 3 then
-      return private.progression_out('hold', 'below_minimum', private.progression_target(lowest, reps_min, null), nothing, used);
+      return private.progression_out('hold', case when light then 'load_short' else 'below_minimum' end,
+        private.progression_target(lowest, reps_min, null), nothing, used);
     end if;
     if step is null then
       return private.progression_out('hold', 'confirm_step', private.progression_target(lowest, reps_min, null), nothing, run);

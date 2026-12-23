@@ -164,7 +164,7 @@ interface Read {
   /** The prescribed working sets: the first `sets` of them. */
   sets: ProgressionSet[];
   complete: boolean;
-  /** A performed value fell short of what was required. */
+  /** A performed value fell short of what was required, or a set went below the accepted load. */
   failed: boolean;
   /** What a stall compares: the load for loaded work, the required reps or seconds otherwise. */
   key: number | null;
@@ -183,13 +183,19 @@ function read(input: ProgressionInput, mode: Mode, attempt: ProgressionAttempt):
   const done = sets.map((s) => (mode === 'seconds' ? s.durationSeconds : s.reps) ?? 0);
   const loads = sets.map((s) => s.loadKg);
   const complete = sets.length >= prescription.sets;
+  const lowest =
+    mode === 'load' && sets.length && !loads.some((l) => l === null)
+      ? rounded(min(loads as number[]), 6)
+      : null;
+  const asked = attempt.accepted?.loadKg ?? null;
+  // A set below the accepted load has not met the target, so the attempt counts at that load.
+  const light = lowest !== null && asked !== null && asked - lowest > SAME_LOAD_KG;
   return {
     attempt,
     sets,
     complete,
-    failed: complete && done.some((value) => value < required),
-    key:
-      mode === 'load' ? (loads.some((l) => l === null) ? null : min(loads as number[])) : required,
+    failed: complete && (light || done.some((value) => value < required)),
+    key: mode !== 'load' ? required : light ? asked : lowest,
     required,
   };
 }
@@ -202,18 +208,18 @@ const evidence = (reads: readonly Read[]) => ({
 /** The latest run of failures at one load or target since the last override or accepted deload, oldest first. */
 function stalled(reads: readonly Read[], tolerance: number): Read[] {
   const last = reads.at(-1)!;
-  const baseline = reads.reduce(
-    (at, r, i) => (r.attempt.overridden || r.attempt.deload ? i : at),
-    0,
-  );
   const run: Read[] = [];
-  for (let i = reads.length - 1; i >= baseline; i -= 1) {
+  for (let i = reads.length - 1; i >= 0 && run.length < STALL_ATTEMPTS; i -= 1) {
     const r = reads[i]!;
+    // PRD 24.1: an override starts a new baseline. The declined session is not itself a miss.
+    if (r.attempt.overridden) break;
     // An attempt with a set left out neither counts towards a stall nor ends one.
-    if (!r.complete) continue;
-    if (!r.failed || r.key === null || Math.abs(r.key - last.key!) > tolerance) break;
-    run.unshift(r);
-    if (run.length === STALL_ATTEMPTS) break;
+    if (r.complete) {
+      if (!r.failed || r.key === null || Math.abs(r.key - last.key!) > tolerance) break;
+      run.unshift(r);
+    }
+    // Accepting a deload reset the streak: that session is the first that can count.
+    if (r.attempt.deload) break;
   }
   return run;
 }
@@ -245,23 +251,25 @@ function nextLoad(input: ProgressionInput, reads: Read[]): ProgressionOutcome {
   const least = rounded(min(lifted), 6);
   // A load within rounding of the target is the target, so the next step is taken from the target's own figure.
   const lowest = asked !== null && Math.abs(least - asked) <= SAME_LOAD_KG ? asked : least;
-  if (asked !== null && lowest < asked - SAME_LOAD_KG)
-    return out('hold', 'load_short', asked, repsMin, asked);
+  const light = asked !== null && lowest < asked - SAME_LOAD_KG;
+  // The load the attempt was at: the accepted one when a set fell below it.
+  const at = light ? asked : lowest;
   if (asked === null && Math.max(...lifted) - lowest > SAME_LOAD_KG)
     return out('hold', 'mixed_loads', null, repsMin, lowest);
-  if (!last.complete) return out('hold', 'missed_sets', lowest, repsMin, lowest);
+  if (!last.complete) return out('hold', light ? 'load_short' : 'missed_sets', at, repsMin, at);
 
   const factor = KG_PER_UNIT[rule.incrementUnit];
-  const inUnit = rounded(lowest / factor, 4);
+  const inUnit = rounded(at / factor, 4);
   const toKg = (value: number) => rounded(value * factor, 6);
 
   if (last.failed) {
     const run = stalled(reads, SAME_LOAD_KG);
-    if (run.length < STALL_ATTEMPTS) return out('hold', 'below_minimum', lowest, repsMin, lowest);
-    if (rule.step === null) return out('hold', 'confirm_step', lowest, repsMin, lowest, run);
+    if (run.length < STALL_ATTEMPTS)
+      return out('hold', light ? 'load_short' : 'below_minimum', at, repsMin, at);
+    if (rule.step === null) return out('hold', 'confirm_step', at, repsMin, at, run);
     const down = rounded(stepsIn((inUnit * DELOAD_PERCENT) / 100, rule.step), 4);
-    if (down <= 0) return out('hold', 'deload_floor', lowest, repsMin, lowest, run);
-    return out('deload', 'stall', toKg(down), repsMin, lowest, run);
+    if (down <= 0) return out('hold', 'deload_floor', at, repsMin, at, run);
+    return out('deload', 'stall', toKg(down), repsMin, at, run);
   }
   if (rule.kind === 'double' && reps < repsMax)
     return out('hold', 'add_reps', lowest, Math.min(repsMax, Math.max(repsMin, reps + 1)), lowest);

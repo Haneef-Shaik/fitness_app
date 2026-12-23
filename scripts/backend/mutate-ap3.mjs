@@ -33,8 +33,8 @@ export const MUTATIONS = [
   fn(
     'a left-out set is ignored',
     NEXT,
-    "if not (last ->> 'complete')::boolean then\n    return private.progression_out('hold', 'missed_sets', private.progression_target(lowest",
-    "if false then\n    return private.progression_out('hold', 'missed_sets', private.progression_target(lowest",
+    "if not (last ->> 'complete')::boolean then\n    return private.progression_out('hold', case when light",
+    "if false then\n    return private.progression_out('hold', case when light",
     'linear: a skipped set holds the load',
   ),
   fn(
@@ -43,6 +43,20 @@ export const MUTATIONS = [
     'lowest < asked - 0.005',
     'false',
     'lighter load than the accepted target',
+  ),
+  fn(
+    'a light set is not a miss',
+    NEXT,
+    'failed := failed or (complete and light);',
+    '',
+    'three sessions with a light set',
+  ),
+  fn(
+    'a light attempt is counted at what was lifted',
+    NEXT,
+    'key := case when light then asked else key end;',
+    '',
+    'light sets and missed reps at one load',
   ),
   fn(
     'a load within rounding is not snapped',
@@ -129,16 +143,16 @@ export const MUTATIONS = [
     'a met session breaks the run',
   ),
   fn(
-    'an override keeps the old baseline',
+    'a declined session counts as a miss',
     STALLED,
-    "(r ->> 'overridden')::boolean or ",
+    "exit when (r ->> 'overridden')::boolean;",
     '',
-    'an override starts a new baseline',
+    'a declined session is not one of the three',
   ),
   fn(
     'an accepted deload keeps the run',
     STALLED,
-    " or (r ->> 'deload')::boolean",
+    "exit when (r ->> 'deload')::boolean;",
     '',
     'an accepted deload resets the run',
   ),

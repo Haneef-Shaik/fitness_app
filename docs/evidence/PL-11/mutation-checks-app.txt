@@ -1,0 +1,28 @@
+CAUGHT any-reply-is-erased: "reply.success && reply.data.status === 'erased'" -> 'reply.success'
+    ● is not erased on unknown
+    ● a sign-in the server refused › asks a merely revoked session to sign in again, and keeps its unsent sets
+CAUGHT any-http-status-counts: 'if (response.status !== 200) return false;' -> ''
+    ● is not erased on an error status with an erased body
+CAUGHT no-deadline: 'await Promise.race([asked, late])' -> 'await asked'
+    ● gives up after the deadline, even if the request never settles
+CAUGHT server-never-asked: 'const asked = confirmedErased(userId);' -> 'const asked = Promise.resolve(false);'
+    ● a sign-in the server refused › tells an erased member so in plain words, and clears what the phone kept after parking it
+    ● a sign-in the server refused › asks a merely revoked session to sign in again, and keeps its unsent sets
+CAUGHT cleared-without-confirmation: 'if (!(await asked)) return false;' -> ''
+    ● a sign-in the server refused › asks a merely revoked session to sign in again, and keeps its unsent sets
+    ● a sign-in the server refused › asks to sign in again, and deletes nothing, when the status cannot be asked
+CAUGHT confirmation-not-cleared: 'await forget(true);\n  return true;\n}' -> 'return true;\n}'
+    ● a sign-in the server refused › tells an erased member so in plain words, and clears what the phone kept after parking it
+    ● a sign-in the server refused › still clears the phone when the member leaves the notice before the answer arrives
+CAUGHT notice-ignores-confirmation: 'if (erased) setConfirmed(refusedUser);' -> 'void erased;'
+    ● a sign-in the server refused › tells an erased member so in plain words, and clears what the phone kept after parking it
+    ● a sign-in the server refused › says it in Hindi to a Hindi member
+CAUGHT one-notice-for-both: "erased ? 'authErasedTitle' : 'authRefusedTitle'" -> "'authRefusedTitle'"
+    ● a sign-in the server refused › tells an erased member so in plain words, and clears what the phone kept after parking it
+    ● a sign-in the server refused › asks nothing when the refusal itself said the account is gone
+CAUGHT gate-refusal-never-says-erased: 'if ((await asked) && erasedRef.current) return erasedRef.current();' -> ''
+    ● a refusal the onboarding gate finds with a sign-in the phone still holds › tells an erased member so when the server refuses the session
+CAUGHT gate-unavailable-never-says-erased: 'if (await asked) erasedRef.current?.();' -> ''
+    ● a refusal the onboarding gate finds with a sign-in the phone still holds › tells an erased member so when the account reads as unavailable
+
+10 of 10 mutations caught; every file was restored

@@ -17,7 +17,8 @@
 
 Final grants were worked out by following every `create`, `create or replace` (which keeps existing
 privileges), `alter … rename`, `alter … set schema`, `drop`, `grant` and `revoke` in migration order.
-No migration grants any public function to `anon`. Each one revokes `PUBLIC` and `anon` at its own grant
+No migration grants any public function to `anon`, with one exception added on 23 December 2026:
+`account_erasure_status_v1` (§1.11). Every other one revokes `PUBLIC` and `anon` at its own grant
 site, and `20261017162313_explicit_api_grants.sql:7` revokes them for everything created before it.
 
 ## 1. Exposed RPCs: 9
@@ -220,6 +221,19 @@ The pure formula functions the definers call (`private.training_fact_rows_v1`, `
 `training_summary_v1`, `training_adherence_v1`, `previous_session_v1`, `training_decimal_v1`) are
 closed to every API role and tested directly by `scripts/backend/sql/training-fixtures.sql` against the
 shared fixture `packages/domain/fixtures/ac03-training.v1.json`.
+
+### 1.11 PL-11: the erasure signal (23 December 2026)
+
+Added by `20261229090000_pl11_erasure_status.sql`. A `security definer` function in `public` with
+`search_path = ''` (not an invoker wrapper, so `anon` keeps no `usage` on `private`). Grants: `anon`
+and `authenticated`; `PUBLIC` and `service_role` are revoked. It is the only function a signed-out
+caller may run; `plans-guards.sql` and `food-guards.sql` name this one signature. Tests are in
+`scripts/backend/verify-erasure-status.mjs` (`pnpm backend:test:replay-pl11`, disposable replay only),
+with guard mutations in `scripts/backend/mutate-pl11.mjs`.
+
+| RPC | Tested (verify-erasure-status.mjs) |
+|---|---|
+| `account_erasure_status_v1(uuid)` | live, revoked, never-existing, null and non-member ids are `unknown`; requested but unconfirmed is `unknown`; register-confirmed, purged and restore-imported ids are `erased`; POST only; per-address and overall rate limits with one refusal for every id; counters unreadable and pruned |
 
 **Gaps that cut across every RPC:**
 - no suite calls any RPC without a session, so none of the `anon` revocations is tested;

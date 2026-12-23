@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { localDateAt, summariseDiary } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
+import { cachedState } from '@/features/progress/cached-state';
 import { formatDate, formatMeasure, formatNumber, t, tf, weekdayName } from '@/lib/i18n';
 import { CachedContent } from '@/states/CachedContent';
 import { useTheme } from '@/theme';
@@ -69,7 +70,8 @@ function Bar({ bar, max }: { bar: DayBar; max: number }) {
 
 /** H-14 Nutrition analytics for a week or a month, from the one diary summary the domain shares with the server. */
 export function AnalyticsScreen() {
-  const { data, profile, offline, syncing } = useMember();
+  const member = useMember();
+  const { data, profile, syncing } = member;
   const { theme } = useTheme();
   const [preset, setPreset] = useState<RangePreset>('week');
   const today = localDateAt(new Date(), profile.timezone);
@@ -91,12 +93,7 @@ export function AnalyticsScreen() {
           onPress={() => setPreset('month')}
         />
       </View>
-      <CachedContent
-        staleReason={offline ? 'offline' : null}
-        lastUpdated={null}
-        timeZone={profile.timezone}
-        refreshing={syncing}
-      >
+      <CachedContent {...cachedState(member)} refreshing={syncing}>
         {model.loggedDays === 0 ? (
           <StatePanel
             kind="empty"

@@ -1,0 +1,22 @@
+  ✓ History opens with the saved records and the last-sync time (226 ms)
+  ✓ analytics opens with the saved records and the last-sync time (18 ms)
+  ✕ the diary opens with the saved records and the last-sync time (12 ms)
+  ✕ a meal of the diary opens with the saved records and the last-sync time (5 ms)
+  ✕ food analytics opens with the saved records and the last-sync time (7 ms)
+  ✕ History says nothing has synced yet, rather than passing an empty phone off as saved data (5 ms)
+  ✕ analytics says nothing has synced yet, rather than passing an empty phone off as saved data (12 ms)
+  ✕ the diary says nothing has synced yet, rather than passing an empty phone off as saved data (7 ms)
+  ✕ a meal of the diary says nothing has synced yet, rather than passing an empty phone off as saved data (4 ms)
+  ✕ food analytics says nothing has synced yet, rather than passing an empty phone off as saved data (2 ms)
+  ✕ says it in Hindi too (7 ms)
+  ● the diary opens with the saved records and the last-sync time
+  ● a meal of the diary opens with the saved records and the last-sync time
+  ● food analytics opens with the saved records and the last-sync time
+  ● History says nothing has synced yet, rather than passing an empty phone off as saved data
+  ● analytics says nothing has synced yet, rather than passing an empty phone off as saved data
+  ● the diary says nothing has synced yet, rather than passing an empty phone off as saved data
+  ● a meal of the diary says nothing has synced yet, rather than passing an empty phone off as saved data
+  ● food analytics says nothing has synced yet, rather than passing an empty phone off as saved data
+  ● says it in Hindi too
+Test Suites: 1 failed, 1 total
+Tests:       9 failed, 2 passed, 11 total

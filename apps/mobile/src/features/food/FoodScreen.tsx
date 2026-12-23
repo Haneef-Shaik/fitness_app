@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { localDateAt, summariseDiary } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
+import { cachedState } from '@/features/progress/cached-state';
 import { formatDate, formatMeasure, t } from '@/lib/i18n';
 import { CachedContent } from '@/states/CachedContent';
 import { useTheme } from '@/theme';
@@ -24,7 +25,8 @@ function mealSummary(group: MealGroup): string {
 
 /** H-01 Food: the day's diary. An empty day is "Not logged", never zero (AC18); the saved diary stays visible offline. */
 export function FoodScreen() {
-  const { data, profile, offline, syncing, store, drafts } = useMember();
+  const member = useMember();
+  const { data, profile, offline, syncing, store, drafts } = member;
   const { theme } = useTheme();
   const router = useRouter();
   const today = localDateAt(new Date(), profile.timezone);
@@ -66,12 +68,7 @@ export function FoodScreen() {
         />
         {day !== today && <Chip label={t('today')} tone="accent" onPress={() => setDay(today)} />}
       </View>
-      <CachedContent
-        staleReason={offline ? 'offline' : null}
-        lastUpdated={null}
-        timeZone={profile.timezone}
-        refreshing={syncing}
-      >
+      <CachedContent {...cachedState(member)} refreshing={syncing}>
         {offline && (
           <AppButton
             label={t('foodSyncRetry')}

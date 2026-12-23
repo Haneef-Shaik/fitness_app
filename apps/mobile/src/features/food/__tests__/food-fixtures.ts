@@ -101,6 +101,9 @@ export function memberFixture(
     data: { meals: [], foods: [], targets: [], recipes: [], favourites: [], ...over.data },
     offline: over.offline ?? false,
     syncing: false,
+    error: null,
+    authPaused: false,
+    lastLoadedAt: null,
     drafts: over.drafts ?? {},
     operations: [],
     store: {

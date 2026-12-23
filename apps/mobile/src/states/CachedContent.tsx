@@ -14,6 +14,8 @@ export interface CachedContentProps {
   lastUpdated: string | number | Date | null;
   /** The account's time zone, for the "Last updated" time. */
   timeZone: string;
+  /** Nothing has ever been downloaded here: the banner says so instead of calling what is below saved data. */
+  neverSynced?: boolean;
   /** A refresh is running: a thin bar shows above the content, which stays. */
   refreshing?: boolean;
   /** Offered when a refresh failed. */
@@ -29,13 +31,18 @@ export function CachedContent({
   staleReason,
   lastUpdated,
   timeZone,
+  neverSynced = false,
   refreshing = false,
   onRetry,
   children,
 }: PropsWithChildren<CachedContentProps>) {
   const { theme } = useTheme();
   const time = lastUpdated === null ? null : safeDateTime(lastUpdated, timeZone);
-  const message = time === null ? t('stateSavedData') : tf('stateSavedDataUpdated', { time });
+  const message = neverSynced
+    ? t('stateNeverSynced')
+    : time === null
+      ? t('stateSavedData')
+      : tf('stateSavedDataUpdated', { time });
   return (
     <View style={{ gap: theme.spacing.md }}>
       {staleReason === 'offline' && (

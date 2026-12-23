@@ -5,6 +5,8 @@ import { View } from 'react-native';
 import { localDateAt, type NutrientKey } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { sendOperation } from '@/data/api';
+import { cachedState } from '@/features/progress/cached-state';
+import { CachedContent } from '@/states/CachedContent';
 import { formatDate, formatMeasure, t, tf, type CopyKey } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Banner, Card, Chip, Header, ListRow, Screen, StatePanel } from '@/ui';
@@ -24,7 +26,8 @@ const TILES: readonly { key: NutrientKey; label: CopyKey; unit: 'kcal' | 'g' }[]
 
 /** H-02 Meal: one meal's items and total (a value an item lacks stays unknown), with edit, delete and undo, copy and add. */
 export function MealScreen() {
-  const { data, profile, store, drafts } = useMember();
+  const member = useMember();
+  const { data, profile, store, drafts, syncing } = member;
   const { theme } = useTheme();
   const { category = 'breakfast', date = localDateAt(new Date(), profile.timezone) } =
     useLocalSearchParams<{
@@ -71,77 +74,79 @@ export function MealScreen() {
     <Screen>
       <Header title={categoryLabel(category)} back />
       <AppText tone="muted">{formatDate(date, 'weekdayDayMonth')}</AppText>
-      <Card>
-        <AppText variant="label" tone="muted">
-          {t('foodMealTotals')}
-        </AppText>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.lg }}>
-          {TILES.map(({ key, label, unit }) => (
-            <View key={key} testID={`meal-total-${key}`}>
-              <AppText variant="caption" tone="muted">
-                {t(label)}
-              </AppText>
-              <AppText variant="title">{formatMeasure(totals[key].known, unit)}</AppText>
-            </View>
-          ))}
-        </View>
-        {TILES.some(({ key }) => totals[key].incomplete) && (
-          <AppText variant="caption" tone="muted">
-            {t('incomplete')}
+      <CachedContent {...cachedState(member)} refreshing={syncing}>
+        <Card>
+          <AppText variant="label" tone="muted">
+            {t('foodMealTotals')}
+          </AppText>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.lg }}>
+            {TILES.map(({ key, label, unit }) => (
+              <View key={key} testID={`meal-total-${key}`}>
+                <AppText variant="caption" tone="muted">
+                  {t(label)}
+                </AppText>
+                <AppText variant="title">{formatMeasure(totals[key].known, unit)}</AppText>
+              </View>
+            ))}
+          </View>
+          {TILES.some(({ key }) => totals[key].incomplete) && (
+            <AppText variant="caption" tone="muted">
+              {t('incomplete')}
+            </AppText>
+          )}
+        </Card>
+        {deleted && (
+          <Banner
+            kind="success"
+            message={tf('foodItemDeleted', { name: deleted.name })}
+            actionLabel={t('undo')}
+            onAction={undo}
+          />
+        )}
+        {!!error && (
+          <AppText tone="error" accessibilityRole="alert">
+            {error}
           </AppText>
         )}
-      </Card>
-      {deleted && (
-        <Banner
-          kind="success"
-          message={tf('foodItemDeleted', { name: deleted.name })}
-          actionLabel={t('undo')}
-          onAction={undo}
-        />
-      )}
-      {!!error && (
-        <AppText tone="error" accessibilityRole="alert">
-          {error}
-        </AppText>
-      )}
-      {items.length === 0 ? (
-        <StatePanel
-          kind="empty"
-          title={t('foodMealNone')}
-          body={t('foodMealNoneBody')}
-          icon="restaurant"
-        />
-      ) : (
-        <View style={{ gap: theme.spacing.md }}>
-          {items.map((item) => (
-            <Card key={item.id} tone="high">
-              <ListRow
-                title={item.label}
-                supporting={`${formatMeasure(item.nutrients.kcal, 'kcal')} · ${formatMeasure(item.nutrients.protein, 'g')} ${t('protein')}${item.estimate ? ` · ${t('estimate')}` : ''}`}
-              />
-              {itemKind(item) === 'recipe' && (
-                <AppText variant="caption" tone="muted">
-                  {t('foodRecipeItemNote')}
-                </AppText>
-              )}
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-                {itemKind(item) !== 'recipe' && (
-                  <Chip
-                    label={`${t('foodEditItem')} ${item.label}`}
-                    icon="edit"
-                    onPress={() => setEditing(item.id)}
-                  />
-                )}
-                <Chip
-                  label={`${t('foodDeleteItem')} ${item.label}`}
-                  icon="delete"
-                  onPress={() => void change('meal.delete', item.id, item.label, item.revision)}
+        {items.length === 0 ? (
+          <StatePanel
+            kind="empty"
+            title={t('foodMealNone')}
+            body={t('foodMealNoneBody')}
+            icon="restaurant"
+          />
+        ) : (
+          <View style={{ gap: theme.spacing.md }}>
+            {items.map((item) => (
+              <Card key={item.id} tone="high">
+                <ListRow
+                  title={item.label}
+                  supporting={`${formatMeasure(item.nutrients.kcal, 'kcal')} · ${formatMeasure(item.nutrients.protein, 'g')} ${t('protein')}${item.estimate ? ` · ${t('estimate')}` : ''}`}
                 />
-              </View>
-            </Card>
-          ))}
-        </View>
-      )}
+                {itemKind(item) === 'recipe' && (
+                  <AppText variant="caption" tone="muted">
+                    {t('foodRecipeItemNote')}
+                  </AppText>
+                )}
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+                  {itemKind(item) !== 'recipe' && (
+                    <Chip
+                      label={`${t('foodEditItem')} ${item.label}`}
+                      icon="edit"
+                      onPress={() => setEditing(item.id)}
+                    />
+                  )}
+                  <Chip
+                    label={`${t('foodDeleteItem')} ${item.label}`}
+                    icon="delete"
+                    onPress={() => void change('meal.delete', item.id, item.label, item.revision)}
+                  />
+                </View>
+              </Card>
+            ))}
+          </View>
+        )}
+      </CachedContent>
       <AppButton label={t('addFood')} icon="add" onPress={() => setAdding(true)} />
       {items.length > 0 && (
         <AppButton

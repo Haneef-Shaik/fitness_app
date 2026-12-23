@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { database, execError, rows, scalar, exec } from './account-harness.mjs';
+import { confirmThroughAi } from './analytics-ai-fixtures.mjs';
 import { logMeal, nutrients, quickMeal } from './food-harness.mjs';
 import { preview as importPreview, importRows } from './g17-fixtures.mjs';
 import { sqlOn } from './g18-fixtures.mjs';
@@ -209,7 +210,9 @@ async function suite({ h, check, ids, gyms, options, target }) {
   // ------------------------------------------------------------ food and AI
   await check('meal_confirmed: logging a meal is one event with its operation id', async () => {
     const eater = await member('eater');
-    const meal = quickMeal(localDate(eater.timezone), SENTINEL.meal, nutrients(512));
+    // Yesterday's meal: noon today is still ahead of a morning run, and a future time is clamped to now.
+    const daysAgo = (days) => localDate(eater.timezone, new Date(Date.now() - days * 86_400_000));
+    const meal = quickMeal(daysAgo(1), SENTINEL.meal, nutrients(512));
     const op = operation(eater, 'meal.log', meal.id, 0, { meal });
     await applyOk(h, eater, op);
     one(eater.id, 'meal_confirmed', op.id);
@@ -222,7 +225,7 @@ async function suite({ h, check, ids, gyms, options, target }) {
     );
     const copy = operation(eater, 'meal.copy', randomUUID(), 0, {
       sourceDate: meal.localDate,
-      destinationDate: localDate(eater.timezone, new Date(Date.now() - 86_400_000)),
+      destinationDate: daysAgo(2),
       timezone: eater.timezone,
     });
     await applyOk(h, eater, copy);
@@ -335,6 +338,26 @@ async function suite({ h, check, ids, gyms, options, target }) {
       );
       one(who.id, 'analysis_confirmed', operationId);
       one(who.id, 'meal_confirmed', operationId);
+    },
+  );
+  await check(
+    'analysis_confirmed through AI-3 itself, where its migration is applied: two items, one event of each',
+    async () => {
+      if (!scalar(db, `select to_regclass('private.ai_confirmations') is not null`)) return;
+      const who = await member('ai-confirm');
+      const { submitOp, confirmOp, mealItemIds } = await confirmThroughAi(h, db, who);
+      assert.equal(
+        scalar(
+          db,
+          `select count(*) from public.meal_items where id in ('${mealItemIds.join("','")}')`,
+        ),
+        2,
+        'both meals saved',
+      );
+      one(who.id, 'analysis_started', submitOp);
+      one(who.id, 'analysis_ready', submitOp);
+      one(who.id, 'analysis_confirmed', confirmOp);
+      one(who.id, 'meal_confirmed', confirmOp);
     },
   );
   await check(

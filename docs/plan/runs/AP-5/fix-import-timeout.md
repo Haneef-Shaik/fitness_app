@@ -1,4 +1,4 @@
-# AP-5 follow-up: the food import's statement timeout (24 Dec 2026)
+# AP-5 follow-up: the food import's statement timeout and the restore drill (24 Dec 2026)
 
 Branch `fix/ap-5-import-timeout`. AP-5 stays Done; no status file is changed.
 
@@ -20,7 +20,7 @@ member's whole diary.
 
 ## Fix
 
-Migration `20270108100000_ap5_time_zone_lookup.sql`:
+Migration `20270110090000_ap5_time_zone_lookup.sql`:
 
 - `private.time_zone_names`, filled from `pg_timezone_names` when the migration runs, closed to the API roles.
 - `private.is_time_zone`: the table first, the view for a name the table lacks. A zone the server gains later is still
@@ -54,35 +54,43 @@ Before the fix the hosted server was several times slower than this Mac. It has 
 Seen failing before the fix: the save budget (then 2,000 ms) at 2,451 ms, the 500-workout request at 3,949 ms, the lookup
 check (no table), and the long diary at 4,858 ms.
 
+## The restore drill
+
+`verify-erasure.mjs`, "restoring the pre-erasure snapshot into a scratch database", failed on `main`:
+`private.import_secret` (`20270105090200`) defaulted its secret to `extensions.gen_random_bytes(32)`, and the drill's
+backup holds only `public`, `private`, `auth` and `storage`, so `pg_restore` could not create the table. A backup that does
+not restore loses the key every imported record's id is derived from.
+
+Migration `20270110090100_ap5_import_secret_restorable.sql` drops that default. The one row already exists and nothing adds
+another; the secret and the ids derived from it are unchanged. A dump taken before the migration is applied still carries
+the default, and needs `extensions.gen_random_bytes` present to restore.
+
+The hosted chain does not run the drill, so `verify-parity.mjs` now has `backup: no table needs a schema the backup leaves
+out`, read from the catalogue (defaults, constraints, indexes and types). Seen failing before the migration (and the drill
+with it, 1 of 11), then passing; the mutation that restores the default fails it.
+
 ## Runs
 
-At the final code (`main` merged in at e9016480, AP-12):
+At the final code (`main` merged in at a8e2a911, PL-9), from one fresh disposable stack (the PL-10 replay project, which has
+storage):
 
-- `node --test scripts/backend/*.test.mjs`: 356 of 356. `check-sql-sources` and `check-auth-config`: passed.
-- Every database suite in `backend:test` (39), in its order, on one disposable stack (the PL-10 replay project, which has
-  storage), then the SQL lint: none failed. `verify.mjs` has the shared stack's URL written into it, so a temporary copy
-  with that URL changed was run; the contract and fixture checks were called with the replay's directory.
+- `node --test scripts/backend/*.test.mjs`: 387 of 387. `check-sql-sources` and `check-auth-config`: passed.
+- Every database suite in `backend:test` (40), in its order: none failed. `verify.mjs` has the shared stack's URL written
+  into it, so a temporary copy with that URL changed was run; the contract and fixture checks were called with the replay's
+  directory.
+- `verify-erasure.mjs`: 11 of 11. SQL lint: passed.
+- The new backup mutation: caught.
+- `pnpm check`: passed.
 
-Earlier, at the same function and test code:
+Earlier, before the restore fix and before PL-9 was merged:
 
-- `node scripts/backend/mutate-ap5.mjs <replay>`: 28 of 28 mutations caught (before `main` was merged).
+- `node scripts/backend/mutate-ap5.mjs <replay>`: 28 of 28 mutations caught (before any merge of `main`).
 - `node scripts/backend/replay-ap5.mjs verify`: all 41 suites, with AP-12 merged.
-- `node scripts/backend/replay-pl10.mjs verify` (before AP-12): every suite but `verify-erasure.mjs` (below).
-- `pnpm check`: passed with AP-12 merged.
 
-AP-6 reached `main` after the last merge. It changes nothing under `supabase/` or `scripts/backend/` and merges cleanly.
-No app code differs from `main` in this branch, so no export was run.
+No app code differs from `main` in this branch, so no export was run. The review agents saw the timeout fix, not the restore
+fix that followed.
 
-The migration is `20270108100000`. It was asked to sit before `20270108`, but AP-12's `20270108090000` reached `main`
-first, and `check-sql-sources` refuses a new migration that sorts before the latest one there.
-
-## Found, not fixed: the restore drill fails on `main`
-
-`verify-erasure.mjs`, "restoring the pre-erasure snapshot into a scratch database": `private.import_secret`
-(`20270105090200`) defaults its secret to `extensions.gen_random_bytes(32)`, and the drill dumps only `public`, `private`,
-`auth` and `storage`, so `pg_restore` cannot create the table. Restoring a dump by hand showed this as the only error beyond
-the two the drill allows; nothing in it concerns this migration. Hosted `backend:test` does not run the drill. One
-possible fix, not tried: a new migration that drops the column default (the one row already exists).
+Both migrations are numbered after PL-9's `20270109090000`.
 
 ## Left open
 

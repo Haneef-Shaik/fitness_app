@@ -27,10 +27,7 @@ export function fitLogWidgetLayout(props: IosWidgetProps, environment: WidgetEnv
   const ground = locked ? [] : [containerBackground(palette.card, 'widget')];
   if (view.kind !== 'figures')
     return (
-      <VStack
-        alignment="leading"
-        modifiers={[...ground, widgetURL(props.links.today)]}
-      >
+      <VStack alignment="leading" modifiers={[...ground, widgetURL(props.links.today)]}>
         <Text modifiers={[font({ size: 17, weight: 'bold' }), ...ink]}>{view.title}</Text>
         <Text modifiers={[font({ size: 12 }), lineLimit(2), ...ink]}>{view.hint}</Text>
         {view.kind === 'stale' ? (
@@ -46,19 +43,12 @@ export function fitLogWidgetLayout(props: IosWidgetProps, environment: WidgetEnv
     <VStack alignment="leading">
       <Text modifiers={[font({ size: 11, weight: 'bold' }), ...ink]}>{workout.label}</Text>
       <Text
-        modifiers={[
-          font({ size: locked ? 15 : 19, weight: 'bold' }),
-          lineLimit(1),
-          secret,
-          ...ink,
-        ]}
+        modifiers={[font({ size: locked ? 15 : 19, weight: 'bold' }), lineLimit(1), secret, ...ink]}
       >
         {workout.title}
       </Text>
       {workout.detail && !locked ? (
-        <Text modifiers={[font({ size: 12 }), lineLimit(1), secret, ...ink]}>
-          {workout.detail}
-        </Text>
+        <Text modifiers={[font({ size: 12 }), lineLimit(1), secret, ...ink]}>{workout.detail}</Text>
       ) : null}
     </VStack>
   ) : null;

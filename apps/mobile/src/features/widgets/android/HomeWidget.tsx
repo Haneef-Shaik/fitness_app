@@ -38,7 +38,11 @@ function WorkoutPanel({ workout, skin }: { workout: WorkoutView; skin: WidgetSki
         text={workout.label}
         maxLines={1}
         truncate="END"
-        style={{ fontSize: type.labelMedium.fontSize, fontFamily: font.bold, color: palette.onAccent }}
+        style={{
+          fontSize: type.labelMedium.fontSize,
+          fontFamily: font.bold,
+          color: palette.onAccent,
+        }}
       />
       <TextWidget
         text={workout.title}

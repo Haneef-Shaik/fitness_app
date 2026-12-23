@@ -41,7 +41,11 @@ export function LockWidget({ view, skin }: { view: WidgetView; skin: WidgetSkin 
             text={workout ? workout.title : view.date}
             maxLines={1}
             truncate="END"
-            style={{ fontSize: type.titleMedium.fontSize, fontFamily: font.bold, color: palette.ink }}
+            style={{
+              fontSize: type.titleMedium.fontSize,
+              fontFamily: font.bold,
+              color: palette.ink,
+            }}
           />
         </FlexWidget>
         {protein !== null && (
@@ -60,7 +64,11 @@ export function LockWidget({ view, skin }: { view: WidgetView; skin: WidgetSkin 
         text={[view.date, view.asOf].join(' · ')}
         maxLines={1}
         truncate="END"
-        style={{ fontSize: type.labelSmall.fontSize, fontFamily: font.regular, color: palette.muted }}
+        style={{
+          fontSize: type.labelSmall.fontSize,
+          fontFamily: font.regular,
+          color: palette.muted,
+        }}
       />
     </FlexWidget>
   );

@@ -27,7 +27,11 @@ export function WidgetPreview({
     <Card tone="surface" style={{ padding: theme.spacing.sm, gap: theme.spacing.sm }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
         {view.workout !== null && (
-          <Card tone="accent" radius="list" style={{ flexGrow: 3, flexBasis: 160, justifyContent: 'center' }}>
+          <Card
+            tone="accent"
+            radius="list"
+            style={{ flexGrow: 3, flexBasis: 160, justifyContent: 'center' }}
+          >
             <AppText variant="labelLarge" style={ink}>
               {view.workout.label}
             </AppText>
@@ -42,7 +46,11 @@ export function WidgetPreview({
           </Card>
         )}
         {view.protein !== null && protein !== null && (
-          <Card tone="high" radius="list" style={{ flexGrow: 2, flexBasis: 140, alignItems: 'center' }}>
+          <Card
+            tone="high"
+            radius="list"
+            style={{ flexGrow: 2, flexBasis: 140, alignItems: 'center' }}
+          >
             {protein.grams !== null && view.protein.ratio !== null ? (
               <ProgressRing
                 value={protein.grams}

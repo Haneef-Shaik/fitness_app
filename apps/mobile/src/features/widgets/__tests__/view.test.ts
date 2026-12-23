@@ -56,8 +56,18 @@ describe('widgetView', () => {
   });
 
   it.each([
-    [{ state: 'active' as const, name: 'Push day', sets: 1 }, 'In progress', 'Push day', '1 set logged'],
-    [{ state: 'active' as const, name: 'Push day', sets: 5 }, 'In progress', 'Push day', '5 sets logged'],
+    [
+      { state: 'active' as const, name: 'Push day', sets: 1 },
+      'In progress',
+      'Push day',
+      '1 set logged',
+    ],
+    [
+      { state: 'active' as const, name: 'Push day', sets: 5 },
+      'In progress',
+      'Push day',
+      '5 sets logged',
+    ],
     [{ state: 'done' as const, name: null, sets: 2 }, 'Done', 'Workout', '2 sets logged'],
     [{ state: 'planned' as const, name: null, exercises: null }, 'Planned', 'Workout', null],
     [{ state: 'none' as const }, 'Workout', 'Nothing planned', 'Tap to start one'],
@@ -78,13 +88,23 @@ describe('widgetView', () => {
 
   it('says a partly stated total is a lower bound and draws no ring share for it', () => {
     const view = figures({ protein: { grams: 20, target: 140, incomplete: true } });
-    expect(view.protein).toMatchObject({ amount: '≥20 g', note: 'At least; some food has no protein', ratio: null });
+    expect(view.protein).toMatchObject({
+      amount: '≥20 g',
+      note: 'At least; some food has no protein',
+      ratio: null,
+    });
     const unstated = figures({ protein: { grams: null, target: null, incomplete: true } });
-    expect(unstated.protein).toMatchObject({ amount: '—', note: 'Protein not stated', target: null });
+    expect(unstated.protein).toMatchObject({
+      amount: '—',
+      note: 'Protein not stated',
+      target: null,
+    });
   });
 
   it('caps the ring at a full turn', () => {
-    expect(figures({ protein: { grams: 200, target: 140, incomplete: false } }).protein?.ratio).toBe(1);
+    expect(
+      figures({ protein: { grams: 200, target: 140, incomplete: false } }).protein?.ratio,
+    ).toBe(1);
   });
 
   it('writes a spoken sentence carrying every figure and its time', () => {

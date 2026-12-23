@@ -2,7 +2,10 @@
  * The Android widgets through the library's own tree builder, so a prop it cannot convert fails here and not on a phone.
  * Only the native module is faked.
  */
-import { buildWidgetTree, type WidgetTree } from 'react-native-android-widget/src/api/build-widget-tree';
+import {
+  buildWidgetTree,
+  type WidgetTree,
+} from 'react-native-android-widget/src/api/build-widget-tree';
 import { renderWidget } from '../android/render';
 import { ringSvg } from '../android/ring';
 import { HOME_WIDGET, LOCK_WIDGET } from '../links';

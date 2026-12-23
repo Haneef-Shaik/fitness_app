@@ -1,5 +1,11 @@
 import { emptyMemberData, type MemberData } from '@/data/types';
-import type { MealItem, NutritionTarget, Occurrence, Programme, WorkoutSession } from '@fitlog/domain';
+import type {
+  MealItem,
+  NutritionTarget,
+  Occurrence,
+  Programme,
+  WorkoutSession,
+} from '@fitlog/domain';
 
 export const USER = '11111111-1111-4111-8111-111111111111';
 export const OTHER_USER = '22222222-2222-4222-8222-222222222222';
@@ -29,7 +35,9 @@ export function target(protein: number | null): NutritionTarget {
   } as unknown as NutritionTarget;
 }
 
-export function session(over: Partial<WorkoutSession> & { setCount?: number } = {}): WorkoutSession {
+export function session(
+  over: Partial<WorkoutSession> & { setCount?: number } = {},
+): WorkoutSession {
   const { setCount = 0, ...rest } = over;
   return {
     id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',

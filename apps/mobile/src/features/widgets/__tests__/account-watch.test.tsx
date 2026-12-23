@@ -27,10 +27,13 @@ function harness() {
       return { data: { subscription: { unsubscribe } } };
     },
   };
-  const view = render(
-    <WidgetAccountWatch auth={auth as never} publisher={{ sessionChanged }} />,
-  );
-  return { emit: (...args: Parameters<Listener>) => listener(...args), sessionChanged, unsubscribe, view };
+  const view = render(<WidgetAccountWatch auth={auth as never} publisher={{ sessionChanged }} />);
+  return {
+    emit: (...args: Parameters<Listener>) => listener(...args),
+    sessionChanged,
+    unsubscribe,
+    view,
+  };
 }
 
 describe('WidgetAccountWatch', () => {

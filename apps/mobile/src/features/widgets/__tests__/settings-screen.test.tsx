@@ -115,8 +115,16 @@ describe('WidgetSettingsScreen', () => {
   });
 
   it.each([
-    ['the launcher takes the request', () => Promise.resolve(true), 'Your home screen asks you to confirm.'],
-    ['the launcher cannot be asked', () => Promise.resolve(false), /Press and hold your home screen/],
+    [
+      'the launcher takes the request',
+      () => Promise.resolve(true),
+      'Your home screen asks you to confirm.',
+    ],
+    [
+      'the launcher cannot be asked',
+      () => Promise.resolve(false),
+      /Press and hold your home screen/,
+    ],
     ['asking fails', () => Promise.reject(new Error('no')), /Press and hold your home screen/],
   ])('adds the widget: %s', async (_name, answer, line) => {
     jest.mocked(pinWidget).mockImplementation(answer);

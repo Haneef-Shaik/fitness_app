@@ -119,8 +119,11 @@ describe('app.config native identity and splash', () => {
     expect(lock).toMatchObject({ name: LOCK_WIDGET, widgetCategory: 'home_screen|keyguard' });
     // Half an hour is the shortest Android allows: what redraws a widget after midnight with the app closed.
     for (const widget of [home, lock]) expect(widget?.updatePeriodMillis).toBe(30 * 60 * 1000);
-    for (const font of plugin?.[1].fonts ?? ['missing']) expect(existsSync(join(appRoot, font))).toBe(true);
-    const bundled = (plugin?.[1].fonts ?? []).map((font) => font.split('/').pop()?.replace('.ttf', ''));
+    for (const font of plugin?.[1].fonts ?? ['missing'])
+      expect(existsSync(join(appRoot, font))).toBe(true);
+    const bundled = (plugin?.[1].fonts ?? []).map((font) =>
+      font.split('/').pop()?.replace('.ttf', ''),
+    );
     for (const locale of ['en', 'hi'] as const)
       for (const font of Object.values(widgetFonts(locale))) expect(bundled).toContain(font);
   });

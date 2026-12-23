@@ -22,8 +22,7 @@ export async function redrawWidgets(snapshot: WidgetSnapshot | null): Promise<vo
     WIDGET_NAMES.map((widgetName) =>
       requestWidgetUpdate({
         widgetName,
-        renderWidget: (info) =>
-          renderWidget(widgetName, snapshot, now, info, getCurrentLocale()),
+        renderWidget: (info) => renderWidget(widgetName, snapshot, now, info, getCurrentLocale()),
       }),
     ),
   );

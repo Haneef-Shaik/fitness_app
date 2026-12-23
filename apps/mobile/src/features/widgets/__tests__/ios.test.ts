@@ -60,7 +60,10 @@ describe('iosTimeline', () => {
 
 interface Node {
   type: string;
-  props: Record<string, unknown> & { children?: unknown; modifiers?: { name: string; value: unknown }[] };
+  props: Record<string, unknown> & {
+    children?: unknown;
+    modifiers?: { name: string; value: unknown }[];
+  };
 }
 
 /** Runs the layout's serialized text the way the widget extension does, with stand-in components. */
@@ -70,7 +73,9 @@ function runLayout(source: string, props: unknown, environment: unknown): Node {
   // What the extension provides as globals. A reference to anything else (app code, a theme) throws here, as it
   // would on the phone.
   const scope: Record<string, unknown> = {
-    ...Object.fromEntries(['HStack', 'Image', 'Link', 'Spacer', 'Text', 'VStack'].map((n) => [n, n])),
+    ...Object.fromEntries(
+      ['HStack', 'Image', 'Link', 'Spacer', 'Text', 'VStack'].map((n) => [n, n]),
+    ),
     ...Object.fromEntries(
       [
         'containerBackground',

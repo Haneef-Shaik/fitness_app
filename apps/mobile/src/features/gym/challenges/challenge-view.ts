@@ -1,6 +1,6 @@
 import type { Challenge, Standings } from '@/data/gym-challenges-api';
 import { commandErrorKey } from '@/features/gym/screens/command-error';
-import { formatDate, t, tf, type CopyKey } from '@/lib/i18n';
+import { formatDate, getCurrentLocale, pluralCategory, t, tf, type CopyKey } from '@/lib/i18n';
 
 // The pure rules of the challenge screens. A challenge's end date is excluded (PRD 17), so people are shown, and type, the day
 // before it. Nothing here ranks or counts anything: that is the server's (G22.api).
@@ -73,6 +73,10 @@ export function phaseText(challenge: Challenge, today: string): string {
   return tf('chlDaysLeft', { count: daysBetween(today, challenge.endsOn) });
 }
 
+/** The words beside a figure that is drawn on its own: the singular for one. */
+export const wordsFor = (count: number, one: CopyKey, other: CopyKey) =>
+  t(pluralCategory(count, getCurrentLocale()) === 'one' ? one : other);
+
 export const toFinish = (target: number, count: number) => Math.max(0, target - count);
 
 /** The challenge to open first: one running now (mine before others), then one still to come, then one I was in. */
@@ -122,6 +126,7 @@ const BEHIND = new Set([
   'week_not_missed',
   'referral_voided',
   'challenge_exists',
+  'challenge_closed',
 ]);
 export const isBehind = (error: unknown) => {
   const hint = (error as { hint?: unknown } | null)?.hint;

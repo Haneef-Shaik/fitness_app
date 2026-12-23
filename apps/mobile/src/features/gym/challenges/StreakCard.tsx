@@ -8,7 +8,7 @@ import { formatDate, formatNumber, t, tf, type CopyKey } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, Dialog, Icon } from '@/ui';
 import type { IconName } from '@/ui/icon-glyphs';
-import { adjustmentText } from './challenge-view';
+import { adjustmentText, wordsFor } from './challenge-view';
 import { ErrorLine } from './ErrorLine';
 import { ShareCardSheet } from './ShareCardSheet';
 import { useCommand } from './use-command';
@@ -122,7 +122,7 @@ export function StreakCard({
                 <AppText variant="number" testID="streak-weeks">
                   {formatNumber(streak.weeks)}
                 </AppText>
-                <AppText>{t('chlStreakWeeks')}</AppText>
+                <AppText>{wordsFor(streak.weeks, 'chlStreakWeeksOne', 'chlStreakWeeks')}</AppText>
               </View>
               <AppText variant="titleMedium">
                 {tf('chlStreakCurrent', {
@@ -166,7 +166,11 @@ export function StreakCard({
                       key: 'streak',
                       label: t('chlStreakTitle'),
                       figure: formatNumber(streak.weeks),
-                      caption: t('chlShareStreakCaption'),
+                      caption: wordsFor(
+                        streak.weeks,
+                        'chlShareStreakCaptionOne',
+                        'chlShareStreakCaption',
+                      ),
                     },
                   ]}
                   onDismiss={() => setSharing(false)}

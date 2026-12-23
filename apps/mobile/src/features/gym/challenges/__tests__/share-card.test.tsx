@@ -235,3 +235,34 @@ describe('cutting a Hindi name', () => {
     expect(wrapText('ककक्षत', 5, 1)).toEqual(['कक…']);
   });
 });
+
+describe.each(['en', 'hi'] as const)('the exported card at a count of one (%s)', (locale) => {
+  const words = () => exported().split('|');
+
+  it('says one visit day, not days', async () => {
+    answer({
+      gym_challenges_v1: list([listed({}, enrolled)]),
+      gym_challenge_standings_v1: standings({
+        you: { rank: 2, displayName: 'Asha V.', count: 1, reachedAt: null, adjustments: [] },
+      }),
+      gym_my_streak_v1: streak(),
+    });
+    await show(<MemberChallengeScreen />, { locale });
+    await press(t('chlShare'));
+    await press(t('chlShareSend'));
+    expect(words()).toContain('1');
+    expect(words()).toContain(t('chlShareVisitsCaptionOne'));
+    expect(words()).not.toContain(t('chlShareVisitsCaption'));
+  });
+
+  it('says a streak of one week in the singular', async () => {
+    answer({
+      gym_challenges_v1: list([]),
+      gym_my_streak_v1: streak({ weeks: 1 }),
+    });
+    await show(<MemberChallengeScreen />, { locale });
+    await press(t('chlStreakShare'));
+    await press(t('chlShareSend'));
+    expect(words()).toContain(t('chlShareStreakCaptionOne'));
+  });
+});

@@ -34,6 +34,8 @@ M=[
  ('gym colour kept after opting out',C+'ShareCardArt.tsx','const fill = gymName === null ? colors.primaryContainer : colors.gymBrand;','const fill = colors.gymBrand;',T+'share-card'),
  ('cut between a letter and its sign',C+'share-card.ts','while (end > 0 && (MARK.test(letters[end]!) || letters[end - 1] === VIRAMA)) end -= 1;','',T+'share-card'),
  ('picture removed before the sheet returns',C+'share-card.ts','    await Sharing.shareAsync(file.uri,','    file.delete();\n    await Sharing.shareAsync(file.uri,',T+'share-card'),
+ ('plural words used for one',C+'challenge-view.ts',"t(pluralCategory(count, getCurrentLocale()) === 'one' ? one : other)",'t(other)',T+'share-card'),
+ ('closed challenge left joinable',C+'challenge-view.ts',"  'challenge_closed',\n]);","]);",T+'member-challenge'),
 ]
 out=[]
 ok=True

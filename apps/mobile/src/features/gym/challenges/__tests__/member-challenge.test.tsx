@@ -232,7 +232,7 @@ describe('N-07 opting in and out', () => {
   it('repeats a command with the same id after no answer, and a new id after a refusal', async () => {
     const answers = [
       { refused: { message: 'TypeError: Network request failed', code: '' } },
-      { refused: { message: 'closed', code: 'PT422', hint: 'challenge_closed' } },
+      { refused: { message: 'minor', code: 'PT422', hint: 'not_adult' } },
       {
         challengeId: CHALLENGE,
         enrolled: true,
@@ -246,7 +246,7 @@ describe('N-07 opting in and out', () => {
     await press(t('chlJoinConfirm'));
     expect(screen.getByText(t('ownErrOffline'))).toBeTruthy();
     await press(t('chlJoinConfirm'));
-    expect(screen.getByText(t('chlErrClosed'))).toBeTruthy();
+    expect(screen.getByText(t('chlErrNotAdult'))).toBeTruthy();
     await press(t('chlJoinConfirm'));
     const ids = sent('gym_challenge_member_v1').map((command) => command.id);
     expect(ids[1]).toBe(ids[0]);
@@ -480,4 +480,35 @@ describe('N-07 edges', () => {
       expect(screen.getByRole('button', { name: t('tryAgain') })).toBeTruthy();
     },
   );
+});
+
+describe('N-07 after the challenge closed under me', () => {
+  it('reads again and takes Join away', async () => {
+    let closed = false;
+    const out = { enrolled: false, joinedAt: null, alias: null };
+    const ended = { status: 'closed', closedAt: '2026-12-23T05:00:00+00:00' };
+    answer({
+      ...notJoined(),
+      gym_challenges_v1: () => list([listed(closed ? ended : {}, out)]),
+      gym_challenge_member_v1: () => {
+        closed = true;
+        return { refused: { message: 'x', code: 'PT422', hint: 'challenge_closed' } };
+      },
+    });
+    await show(<MemberChallengeScreen />);
+    await press(t('chlJoin'));
+    await press(t('chlJoinConfirm'));
+    expect(screen.getByText(t('chlEnded'))).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t('chlJoin') })).toBeNull();
+    expect(screen.queryByRole('button', { name: t('chlJoinConfirm') })).toBeNull();
+  });
+});
+
+describe.each(['en', 'hi'] as const)('N-07 at a count of one (%s)', (locale) => {
+  it('speaks of one week in the singular', async () => {
+    answer({ ...notJoined(), gym_my_streak_v1: streak({ weeks: 1 }) });
+    await show(<MemberChallengeScreen />, { locale });
+    expect(screen.getByText(t('chlStreakWeeksOne'))).toBeTruthy();
+    expect(screen.queryByText(t('chlStreakWeeks'))).toBeNull();
+  });
 });

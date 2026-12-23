@@ -56,7 +56,7 @@ function ChallengeCard({
 }) {
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
-  const command = useCommand();
+  const command = useCommand(onChanged);
 
   async function close() {
     setClosing(false);

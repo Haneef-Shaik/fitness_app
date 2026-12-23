@@ -6,7 +6,7 @@ import { LoadGate, useLoad } from '@/features/gym/screens/use-load';
 import { formatNumber, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, WavyProgress } from '@/ui';
-import { adjustmentText, TITLE_KEYS, toFinish } from './challenge-view';
+import { adjustmentText, TITLE_KEYS, toFinish, wordsFor } from './challenge-view';
 import { Board } from './Podium';
 import { ShareCardSheet, type Achievement } from './ShareCardSheet';
 
@@ -18,7 +18,7 @@ function achievements(you: Mine, challenge: Challenge): Achievement[] {
       key: 'visits',
       label: t('chlShareVisits'),
       figure: formatNumber(you.count),
-      caption: t('chlShareVisitsCaption'),
+      caption: wordsFor(you.count, 'chlShareVisitsCaptionOne', 'chlShareVisitsCaption'),
     },
     {
       key: 'rank',

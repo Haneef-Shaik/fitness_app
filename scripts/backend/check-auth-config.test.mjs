@@ -54,10 +54,10 @@ test('a test number written in a form the reader cannot parse is still refused',
   assert.match(problemsOf(`${config}\n[auth.sms]\ntest_otp = { a = "1" }\n`), /test number/);
 });
 
-test('a remote block may not turn phone sign-in back on', () => {
+test('a remote block is refused: it could turn phone sign-in back on for a hosted project', () => {
   assert.match(
     problemsOf(`${config}\n[remotes.x.auth.sms]\nenable_signup = true\n`),
-    /\[remotes\.x\.auth\.sms\] enable_signup must be false/,
+    /a \[remotes\.\*\] block/,
   );
 });
 

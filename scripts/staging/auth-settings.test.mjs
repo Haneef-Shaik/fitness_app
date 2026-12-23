@@ -171,6 +171,23 @@ test('GUARD: a body holding a forbidden key is refused before any request', asyn
   assert.equal(f.calls.length, 0);
 });
 
+test('GUARD: a staging project with mobile-number sign-in or SMS auto-confirm on fails the run, and nothing is patched', async () => {
+  for (const current of [{ external_phone_enabled: true }, { sms_autoconfirm: true }]) {
+    const f = fake({ current });
+    await assert.rejects(
+      () =>
+        applySettings({
+          env: ENV,
+          body: stagingAuthSettings({ templates: TEMPLATES, config }),
+          api: f.api,
+          write() {},
+        }),
+      new RegExp(Object.keys(current)[0]),
+    );
+    assert.ok(!f.calls.some((c) => c.method === 'PATCH'));
+  }
+});
+
 test('a refused PATCH is reported with its status and no body text', async () => {
   const f = fake({ patchStatus: 400 });
   await assert.rejects(

@@ -100,7 +100,14 @@ export async function applySettings({
   const read = await call(path);
   if (!read.ok)
     throw new Error(`reading the staging auth settings failed with status ${read.status}`);
-  const changed = changedKeys(await read.json(), body);
+  const current = await read.json();
+  // Read only: no phone key is ever sent from here. A project someone switched on by hand fails the run (OD23-PH).
+  const on = ['external_phone_enabled', 'sms_autoconfirm'].filter((key) => current?.[key] === true);
+  if (on.length)
+    throw new Error(
+      `mobile-number sign-in is off by decision, but staging has ${on.join(' and ')} on; turn it off in the dashboard`,
+    );
+  const changed = changedKeys(current, body);
   write(
     `staging auth settings: ${changed.length ? `will change ${changed.join(', ')}` : 'already as reviewed'}\n`,
   );

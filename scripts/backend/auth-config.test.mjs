@@ -35,3 +35,37 @@ test('the committed config passes, and a test number in any written form fails c
       body,
     );
 });
+
+test('any [remotes.*] block is refused, however it is written: it can change auth for a hosted project', () => {
+  const variants = [
+    '[remotes.staging.auth.sms]\nenable_confirmations = false',
+    '[remotes."staging".auth.sms]\nenable_signup = true',
+    '[remotes.staging.auth]\nsms.enable_confirmations = false',
+    '[remotes.staging]\nauth.sms.enable_signup = true',
+    '[ remotes . staging ]\nproject_id = "x"',
+    '["remotes".staging]\nproject_id = "x"',
+  ];
+  for (const body of variants)
+    assert.match(localConfigProblems(`${config}\n${body}\n`).join(), /remotes/, body);
+  assert.match(
+    localConfigProblems(`remotes.staging.project_id = "x"\n${config}`).join(),
+    /remotes/,
+  );
+});
+
+test('the phone, SMS and hook settings are read only in their plain form, and anything else fails closed', () => {
+  const variants = [
+    '[auth.sms]\nvonage.enabled = true',
+    '[auth.sms]\nvonage = { enabled = true }',
+    '[auth]\nhook.send_sms.enabled = true',
+    '[auth]\nsms = { enable_signup = true }',
+    '[auth]\n"sms".enable_confirmations = false',
+    '[auth.sms."vonage"]\nenabled = true',
+    '[auth . sms . vonage]\nenabled = true',
+    '["auth".sms]\nenable_signup = true',
+    '[auth.hook]\nsend_sms = { enabled = true }',
+  ];
+  for (const body of variants)
+    assert.notDeepEqual(localConfigProblems(`${config}\n${body}\n`), [], body);
+  assert.notDeepEqual(localConfigProblems(`auth.sms.enable_signup = true\n${config}`), []);
+});

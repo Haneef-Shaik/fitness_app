@@ -37,8 +37,33 @@ export function parseToml(text) {
   return doc;
 }
 
-const REMOTE = /^remotes\.[\w-]+\./;
 const PROVIDER = /^auth\.sms\.(?!test_otp$)[\w-]+$/;
+/** A `[remotes.x]` table or `remotes.x` key, quoted or spaced or not: it changes the settings of a hosted project. */
+const REMOTES = /^\s*(?:\[+\s*)?["']?remotes\b/m;
+
+/**
+ * The reader below understands only plain `[table]` headers and `key = value` lines. An SMS or hook setting written any other
+ * way (dotted, quoted, spaced or inline) would slip past it, so it is refused rather than read.
+ */
+function unreadableAuth(text) {
+  let table = '';
+  for (const line of text.split(/\r?\n/)) {
+    const header = TABLE.exec(line);
+    if (header) {
+      table = header[1].trim();
+      if (/auth/.test(table) && /["'\s]/.test(table)) return true;
+      continue;
+    }
+    const pair = /^\s*([^#=[\]][^=]*)=\s*(.*)$/.exec(line);
+    if (!pair) continue;
+    const [key, value] = [pair[1].trim(), pair[2]];
+    if (table === '' && /^["']?auth\b/.test(key)) return true;
+    if (table === 'auth' && /^["']?(sms|hook)\b/.test(key)) return true;
+    if (/^auth\.(sms|hook)\b/.test(table) && (/[."']/.test(key) || value.startsWith('{')))
+      return true;
+  }
+  return false;
+}
 
 /** Every way a config.toml text would let someone sign in by mobile number, or send an SMS. Empty when it is off. */
 export function localConfigProblems(text) {
@@ -54,15 +79,19 @@ export function localConfigProblems(text) {
       '[auth.sms] enable_confirmations must be true: off, a phone added to an account counts as verified with no code',
     );
   for (const [name, pairs] of Object.entries(doc)) {
-    const local = name.replace(REMOTE, '');
-    if (name !== local && local === 'auth.sms' && pairs.enable_signup !== undefined) {
-      if (pairs.enable_signup !== 'false') problems.push(`[${name}] enable_signup must be false`);
-    }
-    if (PROVIDER.test(local) && pairs.enabled === 'true')
+    if (PROVIDER.test(name) && pairs.enabled === 'true')
       problems.push(`[${name}] enables an SMS provider`);
-    if (local === 'auth.hook.send_sms' && pairs.enabled === 'true')
+    if (name === 'auth.hook.send_sms' && pairs.enabled === 'true')
       problems.push(`[${name}] enables the send_sms hook`);
   }
+  if (REMOTES.test(text))
+    problems.push(
+      'a [remotes.*] block changes a hosted project; use scripts/backend/hosted-auth.mjs',
+    );
+  if (unreadableAuth(text))
+    problems.push(
+      'an auth SMS or hook setting is written in a form this check cannot read; use a plain table and key',
+    );
   return problems;
 }
 

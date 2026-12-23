@@ -6,5 +6,5 @@ All three Done-when boxes met. 81 shared vectors pass in TypeScript and SQL; 22 
 
 Changed after the verified commit, and covered by the integrator's gates rather than by the verifier:
 - the integration fix the verifier asked for: no rule fields in the gym template editor;
-- a SQL rounding fix (six places, as TypeScript) and one more vector;
+- a SQL rounding fix (six places, as TypeScript) and three more vectors (84 now) with two more SQL mutations (24 of 24 caught);
 - two rebases, and contract 0.23.0 regenerated over 0.21.0.

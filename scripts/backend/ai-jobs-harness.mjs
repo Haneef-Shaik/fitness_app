@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { createAiGateway } from '../../supabase/functions/_shared/ai/gateway.ts';
 import { testProvider } from '../../supabase/functions/_shared/ai/test-provider.ts';
@@ -64,6 +65,51 @@ export function jpegBytes(n = 4_096, width = 640, height = 480) {
   ]).copy(bytes, 0);
   bytes.set([0xff, 0xd9], n - 2);
   return bytes;
+}
+
+/**
+ * A member's status reads in a transaction that stays open until `release()`: what a poll in flight looks like to the rest
+ * of the database. PostgREST's own role and claims, in a psql session this process holds, so the order is not left to timing.
+ */
+function holdReads(container, token, analysisId) {
+  const claims = Buffer.from(token.split('.')[1], 'base64url').toString().replaceAll("'", "''");
+  const child = spawn(
+    'docker',
+    // prettier-ignore
+    ['exec', '-i', container, 'psql', '-U', 'postgres', '-d', 'postgres', '-X', '-q', '-At', '-v', 'ON_ERROR_STOP=1'],
+    { stdio: ['pipe', 'pipe', 'pipe'] },
+  );
+  let out = '';
+  let errors = '';
+  child.stderr.on('data', (chunk) => (errors += chunk));
+  const closed = new Promise((resolve) => child.on('close', resolve));
+  const release = async () => {
+    child.stdin.end('rollback;\n');
+    await closed;
+  };
+  return new Promise((resolve, reject) => {
+    const fail = (why) => {
+      clearTimeout(timer);
+      child.kill();
+      reject(new Error(`the held read ${why}: ${errors.slice(0, 500)}`));
+    };
+    const timer = setTimeout(() => fail('did not answer in 30 s'), 30_000);
+    closed.then((code) => fail(`ended early (${code})`));
+    child.stdout.on('data', (chunk) => {
+      out += chunk;
+      if (!out.includes('held\n')) return;
+      clearTimeout(timer);
+      resolve({ status: /read:(\w+)/.exec(out)?.[1], release });
+    });
+    child.stdin.write(`begin;
+set local role authenticated;
+select 'claims' from set_config('request.jwt.claims', '${claims}', true);
+select 'read:' || (public.ai_analysis_v1('${analysisId}') ->> 'status');
+select 'list' from public.ai_analyses_v1(30);
+select 'status' from public.ai_food_status_v1();
+select 'held';
+`);
+  });
 }
 
 export function aiJobs({ h, ids, target, options, send }) {
@@ -213,8 +259,11 @@ export function aiJobs({ h, ids, target, options, send }) {
   const confirm = (m, analysisId, items, operationId = randomUUID()) =>
     ok(m, 'ai_confirm_v1', { p_command: { operationId, analysisId, items } });
 
+  const openReads = (m, analysisId) => holdReads(db.container, m.token, analysisId);
+
   return {
     db,
+    openReads,
     serviceKey,
     service,
     sql,

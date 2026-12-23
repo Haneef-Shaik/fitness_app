@@ -446,6 +446,23 @@ async function suite(context) {
     },
   );
 
+  await check('a status read still open does not stop a wake from claiming the job', async () => {
+    const m = await member();
+    const sent = describe(m);
+    await submit(m, sent);
+    const poll = await ai.openReads(m, sent.id);
+    try {
+      assert.equal(poll.status, 'queued');
+      const run = await work();
+      const left = await sql(`select status from private.ai_analyses where id='${sent.id}'`);
+      assert.equal(left, 'ready', `the wake claimed ${run.claimed} and left the job ${left}`);
+    } finally {
+      await poll.release();
+      // A job this check left queued must not be taken by a later check's worker.
+      await ok(m, 'ai_cancel_v1', { p_id: sent.id });
+    }
+  });
+
   await check(
     'at most two analyses run at once, and a replayed submit answers with the first',
     async () => {

@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 import { verifyContracts } from './verify-contracts.mjs';
 import { invokedDirectly, projectId, REPO_ROOT, spawnRunner } from './local-stack.mjs';
 import { G21_SUITES } from './replay-g21.mjs';
+import { G22_OWN_SUITES } from './replay-g22.mjs';
 
 // A disposable local Supabase project for G18.join (joining a gym without a verified phone). It is a copy of supabase/ with its own
 // project_id and 648xx ports, so it never shares a container, volume or port with the shared stack (553xx) or any other replay.
@@ -103,6 +104,7 @@ export const stop = (dir, run = spawnRunner) => supabase(['stop', '--no-backup']
 /** Every suite of the G21.api replay (every gym suite on main), bound to this replay, plus the G18.join suite. */
 export const G18JOIN_SUITES = [
   ...G21_SUITES.map(([script]) => [script, G18JOIN_API_URL]),
+  ...G22_OWN_SUITES.map((script) => [script, G18JOIN_API_URL]),
   ['scripts/backend/verify-gym-join.mjs', G18JOIN_API_URL],
 ];
 const runSuite = (script, args) =>

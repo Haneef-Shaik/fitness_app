@@ -218,7 +218,6 @@ export function JoinGymFlow({ initialCode = '', onLinked, onDecline, onOpenPermi
     claiming.current = true;
     setBusy(true);
     setProblem(null);
-    setWaitNote(null);
     let refused = false;
     try {
       await withdrawJoin(waiting.requestId);

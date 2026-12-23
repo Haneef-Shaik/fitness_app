@@ -62,6 +62,7 @@ const E = {
   cap: 'at most five times on one invite',
   slot: 'no longer holds the slot',
   listGone: 'staff list: a requester who is banned',
+  privacy: 'privacy: a confirmed link',
   grants: 'grants:',
   erasure: 'erasure:',
 };
@@ -216,6 +217,12 @@ export const MUTATIONS = [
     COMMAND,
     'or previous.actor_id<>uid or previous.input_hash<>fingerprint',
     '',
+  ),
+  ddl(
+    E.privacy,
+    'body-entries-open-to-others',
+    'create policy g18join_leak on public.body_entries for select to authenticated using (true)',
+    'drop policy g18join_leak on public.body_entries',
   ),
   // ---- staff decisions ----
   fn(

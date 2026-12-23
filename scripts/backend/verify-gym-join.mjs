@@ -873,6 +873,13 @@ export async function suite({ h, check, options }) {
       async () => {
         const p = await pendingFor(true);
         ok(await confirmJoin(h, owner, gym, p.request.requestId, p.request.matchCode), 'confirm');
+        assert.equal(linked(p.invite.member.id), p.user.id, 'the link exists');
+        sql(
+          `set session_replication_role=replica;
+           insert into public.body_entries(id,owner_id,measured_at,local_date,timezone,weight_kg) values(gen_random_uuid(),'${p.user.id}',now(),current_date,'Asia/Kolkata',71.5);
+           insert into public.workout_sessions(id,owner_id,name,started_at,local_date,timezone,status,instances) values(gen_random_uuid(),'${p.user.id}','Private session',now(),current_date,'Asia/Kolkata','completed','[]');
+           insert into public.meal_items(id,owner_id,label,quantity,unit,category,consumed_at,local_date,timezone,source,kcal) values(gen_random_uuid(),'${p.user.id}','Private meal',1,'g','snack',now(),current_date,'Asia/Kolkata','manual',100);`,
+        );
         for (const staff of [owner, manager, desk])
           for (const table of ['profiles', 'body_entries', 'meal_items', 'workout_sessions']) {
             const column = table === 'profiles' ? 'id' : 'owner_id';
@@ -881,10 +888,14 @@ export async function suite({ h, check, options }) {
             });
             assert.deepEqual(out.data, [], `${table} leaked`);
           }
-        const mine = await h.call(`/rest/v1/profiles?id=eq.${p.user.id}&select=id`, {
-          token: p.user.token,
-        });
-        assert.equal(mine.data.length, 1, 'positive control');
+        // Positive control: the records exist and their owner reads them.
+        for (const table of ['profiles', 'body_entries', 'meal_items', 'workout_sessions']) {
+          const column = table === 'profiles' ? 'id' : 'owner_id';
+          const mine = await h.call(`/rest/v1/${table}?${column}=eq.${p.user.id}`, {
+            token: p.user.token,
+          });
+          assert.equal(mine.data.length, 1, `${table}: positive control`);
+        }
       },
     );
   } finally {

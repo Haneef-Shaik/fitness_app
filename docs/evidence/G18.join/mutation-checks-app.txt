@@ -11,4 +11,9 @@ CAUGHT more-entry-for-front-desk: ● More offers exactly the screens the permis
 CAUGHT unknown-session-needs-staff: ● only a session without a confirmed phone needs the gym to confirm; an unknown session does not decide
 CAUGHT unconfirmed-phone-counts: ● only a session without a confirmed phone needs the gym to confirm; an unknown session does not decide
 CAUGHT request-code-shape-unchecked: ● a code of the wrong shape never reaches the server
+CAUGHT linked-invite-hidden-by-restore: ● a request that changed elsewhere › an invite opened by a link stays on its own code, not another gym’s waiting screen
+CAUGHT only-newest-request-restored: ● a request that changed elsewhere › an open request is restored even when a newer one was closed
+CAUGHT refused-withdraw-not-reread: ● a request that changed elsewhere › a withdraw the server no longer accepts shows what the gym decided
+CAUGHT stale-wait-note: ● a request that changed elsewhere › a note from an earlier check does not follow onto a new request
+CAUGHT refresh-failure-undoes-unlink: ● a refresh that fails after the unlink does not report the unlink as failed
 0 missed

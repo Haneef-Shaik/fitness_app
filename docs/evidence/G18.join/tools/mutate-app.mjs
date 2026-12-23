@@ -105,6 +105,44 @@ const MUTATIONS = [
   ],
 ];
 
+MUTATIONS.push(
+  [
+    'linked-invite-hidden-by-restore',
+    'src/features/gym/join/JoinGymFlow.tsx',
+    'if (initialCode) return;\n    let current',
+    'let current',
+    FLOW,
+  ],
+  [
+    'only-newest-request-restored',
+    'src/features/gym/join/JoinGymFlow.tsx',
+    'requests.flatMap((request) => waitingFrom(request) ?? [])',
+    '[waitingFrom(latest)]',
+    FLOW,
+  ],
+  [
+    'refused-withdraw-not-reread',
+    'src/features/gym/join/JoinGymFlow.tsx',
+    'if (refused) await recheck(waiting);',
+    '',
+    FLOW,
+  ],
+  [
+    'stale-wait-note',
+    'src/features/gym/join/JoinGymFlow.tsx',
+    'setWaitNote(null);\n    try {\n      const result = await requestJoin',
+    'try {\n      const result = await requestJoin',
+    FLOW,
+  ],
+  [
+    'refresh-failure-undoes-unlink',
+    'src/features/gym/UnlinkAccount.tsx',
+    '.catch(() => undefined)',
+    '.catch(() => setMessage(t("ownErrGeneral")))',
+    UNLINK,
+  ],
+);
+
 const only = process.argv.slice(2);
 let missed = 0;
 for (const [name, file, find, replace, test] of MUTATIONS) {

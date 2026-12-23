@@ -9,6 +9,7 @@ import {
   applyOk,
   applyRefused,
   buildProgramme,
+  code,
   GLOBAL_BENCH,
   localDate,
   operation,
@@ -266,6 +267,25 @@ export async function suite({ h, check, ids, options }) {
     });
     await applyRefused(h, a, stale, '40001');
     assert.equal((await session()).instances[0].progression.decision, 'accepted');
+  });
+
+  await check('progression: two different answers sent at once, exactly one wins', async () => {
+    const answer = (decision) =>
+      operation(a, 'session.update', sessionId, revision, {
+        session: {
+          ...workout,
+          instances: [{ ...instance, progression: { ...state, decision } }],
+        },
+      });
+    const both = await Promise.all([
+      apply(h, a, answer('overridden')),
+      apply(h, a, answer('accepted')),
+    ]);
+    assert.equal(both.filter((out) => out.ok).length, 1);
+    assert.equal(code(both.find((out) => !out.ok)), '40001');
+    revision += 1;
+    assert.equal((await session()).revision, revision);
+    assert.deepStrictEqual(await sets(), performed);
   });
 
   await check('progression: another member cannot answer for this one', async () => {

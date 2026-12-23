@@ -147,6 +147,32 @@ describe.each([
     await press('See my workouts');
     expect(mockPush).toHaveBeenCalledWith('/history');
   });
+
+  it('shows a workout that is already imported before saving, and does not offer it', async () => {
+    mockImport.mockImplementation(answer(() => ({ state: 'same', revision: 1 })));
+    await pick(file);
+    await check();
+    const count = sent(0).workouts.length;
+    expect(
+      screen.getByText(`New: 0 · Same time: 0 · Changed: 0 · Already in: ${count} · Deleted: 0`),
+    ).toBeOnTheScreen();
+    expect(screen.getAllByText('Already imported')).toHaveLength(count);
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+  });
+
+  it('shows a workout at the same time as one logged here before saving, unticked', async () => {
+    mockImport.mockImplementation(answer(() => ({ state: 'overlap' })));
+    await pick(file);
+    await check();
+    const count = sent(0).workouts.length;
+    expect(
+      screen.getByText(`New: 0 · Same time: ${count} · Changed: 0 · Already in: 0 · Deleted: 0`),
+    ).toBeOnTheScreen();
+    const boxes = screen.getAllByRole('checkbox', { name: /Another record at the same time/ });
+    expect(boxes).toHaveLength(count);
+    boxes.forEach((box) => expect(box).not.toBeChecked());
+    expect(mockImport.mock.calls.every(([, apply]) => apply === false)).toBe(true);
+  });
 });
 
 it('previews a food CSV with each row’s own units and time zone, and saves it', async () => {

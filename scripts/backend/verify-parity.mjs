@@ -288,6 +288,24 @@ export async function suite({ h, check, ids, options }) {
     },
   );
 
+  await check('reschedule: two moves of one workout sent at once, exactly one wins', async () => {
+    const { a, rows, on } = await scheduled('race');
+    const count = (await rows()).length;
+    const [row] = await on(first);
+    const send = (date) =>
+      h.rpc(
+        'reschedule_occurrence_v1',
+        { p_id: row.id, p_revision: row.revision, p_date: date },
+        a.token,
+      );
+    const both = await Promise.all([send(free), send(addDays(today, 5))]);
+    assert.equal(both.filter((r) => r.ok).length, 1, both.map(brief).join(' '));
+    assert.equal(code(both.find((r) => !r.ok)), '40001');
+    const after = await rows();
+    assert.equal(after.length, count);
+    assert.equal(after.filter((r) => r.original_date === first).length, 1);
+  });
+
   await check('reschedule: moving back to its own date clears the move', async () => {
     const { a, rows, on } = await scheduled('back');
     const count = (await rows()).length;
@@ -549,6 +567,36 @@ export async function suite({ h, check, ids, options }) {
       assert.equal(anon.ok, false);
     },
   );
+
+  await check(
+    'import: a file imported a second time shows as already imported, whichever app made it',
+    async () => {
+      for (const source of ['hevy', 'fitnotes', 'strong']) {
+        const a = await activeMember(h, `import-again-${source}`, ids);
+        const body = { ...request([importedWorkout(daysAgo(6), [importedSet()])]), source };
+        await run(a, body, true);
+        const again = await run(a, body, false);
+        assert.deepEqual(
+          again.items.map((i) => i.state),
+          ['same'],
+          source,
+        );
+        assert.equal((await run(a, body, true)).created, 0, source);
+        assert.equal((await owned('workout_sessions', a)).length, 1, source);
+      }
+    },
+  );
+
+  await check('import: the same save sent twice at once writes one set of records', async () => {
+    const a = await activeMember(h, 'import-race', ids);
+    const sets = [importedSet(), importedSet({ reps: 6 })];
+    const body = request([importedWorkout(daysAgo(6), sets)]);
+    const both = await Promise.all([run(a, body, true), run(a, body, true)]);
+    assert.deepEqual(both.map((r) => r.created).sort(), [0, 1]);
+    assert.equal((await owned('workout_sessions', a)).length, 1);
+    assert.equal((await owned('performed_sets', a)).length, 2);
+    assert.equal((await owned('exercises', a)).length, 1);
+  });
 
   await check('import: a bad item refuses the whole request and saves nothing', async () => {
     const a = await activeMember(h, 'import-bad', ids);

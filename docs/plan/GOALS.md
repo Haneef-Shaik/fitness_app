@@ -2327,6 +2327,7 @@ is chosen. Split from AI-2 (OD23-AI2): there is no AI provider key until OW-3.la
 
 **Done when.**
 - [ ] The store adapter verifies real store notifications, and pending, cancel, replayed and refunded purchases leave the entitlement equal to the store's state (AC27, `docs/evidence/G15.app/`)
+- [ ] `store-v1/verify` is rate limited before a real store adapter is enabled (test)
 - [ ] Sandbox purchase and restore work on Android and iOS, including pending verification and conflicts, and the DEC-06 ledger row has a pass result
 
 ### MS-8 · Depth and polish

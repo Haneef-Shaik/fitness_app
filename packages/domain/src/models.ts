@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { micronutrientsSchema } from './micronutrients.ts';
 import { progressionRuleSchema, progressionStateSchema } from './progression.ts';
 
 export const id = z.uuid();
@@ -164,6 +165,8 @@ export const foodSchema = z.object({
   referenceQuantity: finite.positive(),
   referenceUnit: z.enum(['g', 'ml', 'serving']),
   nutrients: nutrientsSchema,
+  // Absent when the source states none (and on rows written before AP-12).
+  micronutrients: micronutrientsSchema.optional(),
   servings: z.array(
     z.object({ name, quantity: finite.positive(), unit: z.enum(['g', 'ml', 'serving']) }),
   ),
@@ -181,6 +184,7 @@ export const mealItemSchema = z.object({
   quantity: finite.positive(),
   unit: name,
   nutrients: nutrientsSchema,
+  micronutrients: micronutrientsSchema.optional(),
   category: name,
   consumedAt: timestamp,
   localDate,

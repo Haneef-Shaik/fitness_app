@@ -99,6 +99,10 @@
     {
       "version": "0.30.0",
       "sha256": "04e58614fcb445d443f527bce5c66cd374f4244018bd455cbddd8b1ebffe0463"
+    },
+    {
+      "version": "0.31.0",
+      "sha256": "eea808803e3d8a57aab56c116dc3f9461f1c822684dd0a28cabb6fa0ce2b8eec"
     }
   ]
 }

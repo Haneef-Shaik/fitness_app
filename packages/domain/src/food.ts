@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { micronutrientsSchema } from './micronutrients.ts';
 import { id, localDate, name, nutrientsSchema, note, timestamp, timezone } from './models.ts';
 import type { Food, Nutrients } from './models.ts';
 
@@ -36,6 +37,8 @@ export const foodDraftSchema = z.strictObject({
   referenceQuantity: positive.max(MAX_GRAMS_OR_ML),
   referenceUnit: foodUnit,
   nutrients: nutrientsSchema,
+  /** Omitted: the food keeps what it had while its reference amount is unchanged. */
+  micronutrients: micronutrientsSchema.optional(),
   servings: z.array(foodPortionSchema).max(50),
   source: note,
 });

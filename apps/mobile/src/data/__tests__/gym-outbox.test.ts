@@ -141,3 +141,19 @@ test('a staff write from the roster is refused at the queue when no downloaded r
   expect(gymOperations(store)).toEqual([]);
   expect(gymCommand).not.toHaveBeenCalled();
 });
+
+// AP-6, PRD 20.1.1: once the server holds a payment, the phone has no reason to keep its reference or the staff note.
+test('a confirmed payment keeps the amount and receipt, never the payment reference or the note', async () => {
+  const { store } = fixture();
+  jest.mocked(gymCommand).mockResolvedValue({ receipt: 'TEST/2026/000003' });
+  const payload = { amountPaise: 10000, reference: 'UPI-SENTINEL-1', note: 'SENTINEL-NOTE' };
+  await queueGymCommand(store, gym, 'payment.record', payload, mutation);
+  await syncGymOutbox(store);
+  expect(gymCommand).toHaveBeenCalledWith(gym, 'payment.record', payload, mutation, profile.id);
+  expect(gymOperations(store)[0]).toMatchObject({
+    status: 'confirmed',
+    payload: { amountPaise: 10000 },
+    result: { receipt: 'TEST/2026/000003' },
+  });
+  expect(JSON.stringify(gymOperations(store))).not.toContain('SENTINEL');
+});

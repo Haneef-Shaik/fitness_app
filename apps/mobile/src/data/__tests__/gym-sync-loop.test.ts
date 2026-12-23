@@ -91,6 +91,9 @@ test('drops an expired roster when the store opens, on the timer and at the fore
   await jest.advanceTimersByTimeAsync(0);
   expect(drafts['gym-roster:v1:gym-a']).not.toBeNull();
   drafts['gym-roster:v1:gym-a'] = roster(73);
+  await jest.advanceTimersByTimeAsync(15_000);
+  expect(drafts['gym-roster:v1:gym-a']).toBeNull();
+  drafts['gym-roster:v1:gym-a'] = roster(73);
   foreground();
   await jest.advanceTimersByTimeAsync(0);
   expect(drafts['gym-roster:v1:gym-a']).toBeNull();

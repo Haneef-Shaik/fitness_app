@@ -13,6 +13,14 @@ const mockResolve = jest.fn();
 let mockAuthHandler: ((event: string, session: Session | null) => void) | null = null;
 
 jest.mock('../sign-out-copies', () => ({ clearSyncedCopies: jest.fn(async () => {}) }));
+const mockValues = new Map<string, string>();
+jest.mock('@/features/auth/device-store', () => ({
+  deviceStore: {
+    getItem: async (key: string) => mockValues.get(key) ?? null,
+    setItem: async (key: string, value: string) => void mockValues.set(key, value),
+    removeItem: async (key: string) => void mockValues.delete(key),
+  },
+}));
 jest.mock('@/lib/supabase', () => ({
   authStorageKey: null,
   supabase: {
@@ -55,6 +63,7 @@ beforeEach(() => {
   mockDetail.mockReturnValue({ refused: false, erased: false });
   mockResolve.mockReset();
   mockAuthHandler = null;
+  mockValues.clear();
 });
 
 async function signedIn(result: unknown = { kind: 'online', session: sessionOf(USER) }) {
@@ -92,9 +101,43 @@ describe('clearing on the way out', () => {
 
   it('another account taking the session clears the first one, never its own', async () => {
     await signedIn();
+    await emit('SIGNED_IN', sessionOf(USER));
     await emit('SIGNED_IN', sessionOf(OTHER));
-    expect(clear).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(clear).toHaveBeenCalledTimes(1));
     expect(clear.mock.calls[0]![0]).toBe(USER);
+  });
+
+  it('clears the first account even when its session ended on its own before the other signed in', async () => {
+    mockDeliberate.mockReturnValue(false);
+    await signedIn();
+    await emit('SIGNED_IN', sessionOf(USER));
+    await emit('SIGNED_OUT', null);
+    expect(clear).not.toHaveBeenCalled();
+    await emit('SIGNED_IN', sessionOf(OTHER));
+    await waitFor(() => expect(clear).toHaveBeenCalledTimes(1));
+    expect(clear.mock.calls[0]![0]).toBe(USER);
+  });
+
+  it('clears at the next start what a killed app had not finished clearing', async () => {
+    mockValues.set('fitlog.offline-copies', JSON.stringify({ holder: USER, owed: [USER] }));
+    mockResolve.mockResolvedValue({ kind: 'signed_out' });
+    renderHook(() => useAccountSession(onRecovery));
+    await waitFor(() => expect(clear).toHaveBeenCalledTimes(1));
+    expect(clear.mock.calls[0]![0]).toBe(USER);
+  });
+
+  it('keeps a failed clearing owed, and settles one that worked', async () => {
+    const owedNow = () =>
+      (JSON.parse(mockValues.get('fitlog.offline-copies') ?? '{}') as { owed?: string[] }).owed;
+    clear.mockRejectedValueOnce(new Error('disk full'));
+    await signedIn();
+    await emit('SIGNED_OUT', null);
+    await waitFor(() => expect(owedNow()).toEqual([USER]));
+    await emit('SIGNED_IN', sessionOf(USER));
+    await waitFor(() => expect(owedNow()).toEqual([]));
+    await emit('SIGNED_OUT', null);
+    await waitFor(() => expect(clear).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(owedNow()).toEqual([]));
   });
 
   it('a renewed token of the same account clears nothing', async () => {
@@ -121,6 +164,7 @@ describe('clearing on the way out', () => {
     expect(view.result.current.state.phase).toBe('offline');
     await emit('SIGNED_IN', sessionOf(OTHER));
     expect(view.result.current.state.phase).toBe('online');
+    await waitFor(() => expect(clear).toHaveBeenCalled());
     expect(clear.mock.calls[0]![0]).toBe(USER);
   });
 

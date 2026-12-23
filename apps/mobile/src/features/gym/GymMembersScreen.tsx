@@ -33,7 +33,7 @@ function ExistingMemberForm({ memberId }: { memberId: string }) {
   );
 }
 /** What the form takes from the member's record: never kept on the phone unless staff change it (PRD 20.1.1). */
-const FROM_RECORD = ['name', 'phone', 'email', 'notes'] as const;
+const FROM_RECORD = ['name', 'phone', 'email', 'notes', 'joinedOn', 'age'] as const;
 function GymMemberForm({ member }: { member?: GymMember }) {
   const { gym, role } = useGym();
   const router = useRouter();

@@ -1,5 +1,5 @@
 import { removalMark, removedSince } from '@/data/copy-removals';
-import { trackClose } from '@/data/store-closing';
+import { rewriteInTurn, trackClose } from '@/data/store-closing';
 import { deviceAdmits, firstRun, forgetAccount } from '../session-actions';
 import { OWNER } from './support';
 
@@ -139,6 +139,24 @@ describe('forgetting an account the server took back (D17)', () => {
 });
 
 describe('the order of forgetting', () => {
+  it('erases only after a rewrite of the file that was already running, so it cannot write the data back', async () => {
+    const order: string[] = [];
+    const cache = cacheHolding({});
+    cache.clear.mockImplementation(async () => void order.push('erase'));
+    mockCache.open.mockResolvedValue(cache);
+    let release!: () => void;
+    const rewrite = rewriteInTurn(OWNER, async () => {
+      await new Promise<void>((resolve) => (release = resolve));
+      order.push('rewrite');
+    });
+    const forgetting = forgetAccount(OWNER, { erased: true });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(order).toEqual([]);
+    release();
+    await Promise.all([rewrite, forgetting]);
+    expect(order).toEqual(['rewrite', 'erase']);
+  });
+
   it('waits for the open store of the account to close before it clears the cache', async () => {
     const order: string[] = [];
     let closed: () => void = () => {};

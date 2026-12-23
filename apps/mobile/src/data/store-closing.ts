@@ -35,3 +35,8 @@ export function rewriteInTurn<T>(userId: string, rewrite: () => Promise<T>): Pro
   });
   return run;
 }
+
+/** Resolves once the rewrites already queued for the account are done: a store opened now reads what they left (AP-6). */
+export async function afterRewrites(userId: string): Promise<void> {
+  await rewriting.get(userId);
+}

@@ -1,0 +1,8 @@
+  ● the order of forgetting › erases only after a rewrite of the file that was already running, so it cannot write the data back
+  ● what stays after a sign-out › drops the edit drafts of downloaded records, which hold a copy of them
+  ● clearing the file on the phone › holds back whoever asks to run after it until the rewrite is done
+  ● clearing the file on the phone › waits for the open store to finish its last write before it reads
+  ● a confirmed payment keeps the amount and receipt, never the payment reference or the note
+  ● writes to the device only from files whose content was decided
+Test Suites: 4 failed, 5 passed, 9 total
+Tests:       6 failed, 118 passed, 124 total

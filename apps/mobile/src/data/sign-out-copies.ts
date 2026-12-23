@@ -20,6 +20,10 @@ const DONE_STATUS: Readonly<Record<string, string>> = {
 
 const isDownload = (key: string) => key === LAST_LOADED_KEY || key.startsWith(ROSTER_PREFIX);
 
+/** Forms that are filled from a record, so their draft is a copy of it: the edit of a gym member, the targets, a picked exercise. */
+const isFormCopy = (key: string) =>
+  /^gym:[^:]+:member:/.test(key) || key === 'nutrition-targets' || key === 'exercise-detail';
+
 function keptDraft(key: string, value: unknown): unknown {
   const done = DONE_STATUS[key];
   if (done === undefined || !Array.isArray(value)) return value;
@@ -30,14 +34,20 @@ export function keptAfterSignOut({ data, operations, drafts }: Persisted): Persi
   const unsent = operations.filter(isUnsynced);
   const waiting = new Set(unsent.map((operation) => operation.entityId));
   const kept = emptyMemberData() as unknown as Record<string, unknown>;
-  for (const list of COLLECTIONS)
-    kept[list] = ((data[list] ?? []) as { id: string }[]).filter((e) => waiting.has(e.id));
+  const gone: string[] = [];
+  for (const list of COLLECTIONS) {
+    const held = (data[list] ?? []) as { id: string }[];
+    kept[list] = held.filter((e) => waiting.has(e.id));
+    gone.push(...held.filter((e) => !waiting.has(e.id)).map((e) => e.id));
+  }
+  // The edit form of a record names it in its key (`body-entry-<id>`, `food:<id>`), and goes with the record.
+  const editsDropped = (key: string) => gone.some((id) => key.endsWith(id));
   return {
     data: kept as unknown as MemberData,
     operations: unsent,
     drafts: Object.fromEntries(
       Object.entries(drafts)
-        .filter(([key]) => !isDownload(key))
+        .filter(([key]) => !isDownload(key) && !isFormCopy(key) && !editsDropped(key))
         .map(([key, value]) => [key, keptDraft(key, value)]),
     ),
   };

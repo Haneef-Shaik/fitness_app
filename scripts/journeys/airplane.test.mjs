@@ -71,3 +71,21 @@ test('passes the offline stretch only when every request made in it was refused,
   const reached = await step(device, state, { set: 'check' }, proxy);
   assert.match(reached.problems[0], /reached the server/);
 });
+
+test('puts the phone back when the run is stopped from outside, and says when it would not go off', async () => {
+  const device = phone();
+  const before = process.listeners('exit');
+  await step(device, { cleanups: [] }, { set: 'on' });
+  const [onExit] = process.listeners('exit').filter((l) => !before.includes(l));
+  assert.ok(onExit, 'nothing runs when the process exits');
+  onExit();
+  assert.equal(device.mode(), 'disabled');
+  process.removeListener('exit', onExit);
+
+  const state = { cleanups: [] };
+  const stuck = phone();
+  await step(stuck, state, { set: 'on' });
+  const refusing = { adb: (serial, args) => (args[4] ? '' : stuck.deps.adb(serial, args)) };
+  const off = await run({ serial: 'abc', state, args: { set: 'off' }, proxy: proxyOf() }, refusing);
+  assert.match(off.problems.join(), /airplane mode is enabled/);
+});

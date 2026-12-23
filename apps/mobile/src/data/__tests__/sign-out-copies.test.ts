@@ -2,7 +2,7 @@ import type { Operation } from '@fitlog/domain';
 import { emptyMemberData, type LocalCache, type MemberData } from '../types';
 import type { Persisted } from '../cache-rows';
 import { clearSyncedCopies, keptAfterSignOut } from '../sign-out-copies';
-import { trackClose } from '../store-closing';
+import { afterRewrites, rewriteInTurn, trackClose } from '../store-closing';
 import { openCache } from '../cache';
 
 // AP-6 and PRD 20.1.1: what was downloaded leaves the phone at sign-out; what has not reached the server yet does not.
@@ -98,6 +98,24 @@ describe('what stays after a sign-out', () => {
     ]);
   });
 
+  it('drops the edit drafts of downloaded records, which hold a copy of them', () => {
+    const kept = keptAfterSignOut(
+      saved({
+        operations: [op('programmes-1', 'pending')],
+        drafts: {
+          'body-entry-body-1': { weight: '81.5' },
+          'food:foods-2': { name: 'Paneer' },
+          'programme:programmes-1': { name: 'unsent edit' },
+          'gym:g1:member:m1': { phone: '+919800000001' },
+          'nutrition-targets': { kcal: '2300' },
+          'exercise-detail': { name: 'My press' },
+          'body-entry': { weight: '80' },
+        },
+      }),
+    );
+    expect(Object.keys(kept.drafts).sort()).toEqual(['body-entry', 'programme:programmes-1']);
+  });
+
   it('never changes what it was given', () => {
     const input = saved({ drafts: { 'gym-roster:v1:abc': {} } });
     const before = JSON.stringify(input);
@@ -151,6 +169,21 @@ describe('clearing the file on the phone', () => {
     open.mockResolvedValue(cache as unknown as LocalCache);
     await expect(clearSyncedCopies(USER)).rejects.toThrow('disk full');
     expect(cache.close).toHaveBeenCalled();
+  });
+
+  it('holds back whoever asks to run after it until the rewrite is done', async () => {
+    const order: string[] = [];
+    let release!: () => void;
+    const slow = rewriteInTurn(USER, async () => {
+      await new Promise<void>((resolve) => (release = resolve));
+      order.push('rewrite');
+    });
+    const waiting = afterRewrites(USER).then(() => order.push('open'));
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(order).toEqual([]);
+    release();
+    await Promise.all([slow, waiting]);
+    expect(order).toEqual(['rewrite', 'open']);
   });
 
   it('waits for the open store to finish its last write before it reads', async () => {

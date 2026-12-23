@@ -13,6 +13,7 @@ export async function run({ serial, state, args, proxy }, deps = { adb }) {
     if (!state.airplaneTurnedOn) return;
     put(false);
     state.airplaneTurnedOn = false;
+    if (state.onExit) process.removeListener('exit', state.onExit);
   };
   const problems = [];
   if (args.set === 'on') {
@@ -20,13 +21,19 @@ export async function run({ serial, state, args, proxy }, deps = { adb }) {
       // Registered before the change: a failure in between still puts the phone back.
       state.airplaneTurnedOn = true;
       state.cleanups.push(restore);
+      // Ctrl-C ends the runner without its clean-ups; `exit` still runs, and this adb call is synchronous.
+      state.onExit = () => restore();
+      process.once('exit', state.onExit);
       put(true);
     }
     state.offlineFrom = proxy.log().length;
-  } else if (args.set === 'off') restore();
+  }
+  const turnedOn = state.airplaneTurnedOn === true;
+  if (args.set === 'off') restore();
   const mode = read();
-  const wanted = args.set === 'off' ? null : 'enabled';
-  if (wanted && mode !== wanted) problems.push(`airplane mode is ${mode}, not ${wanted}`);
+  // Off again only if this run turned it on: a phone that was already in airplane mode stays in it.
+  const wanted = args.set !== 'off' ? 'enabled' : turnedOn ? 'disabled' : mode;
+  if (mode !== wanted) problems.push(`airplane mode is ${mode}, not ${wanted}`);
   if (args.set === 'check') {
     const since = proxy.log().slice(state.offlineFrom ?? 0);
     const reached = since.filter((entry) => entry.outcome !== 'refused');

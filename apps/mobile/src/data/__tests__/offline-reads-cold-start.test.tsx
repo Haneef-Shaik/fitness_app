@@ -126,6 +126,13 @@ it('calls records without a sync time saved data, not a phone never synced', asy
   expect(screen.queryByText(t('stateNeverSynced'))).toBeNull();
 });
 
+it('says when it last synced even if the member had logged nothing then', async () => {
+  await coldStartOffline(emptyMemberData(), { [LAST_LOADED_KEY]: SYNCED_AT });
+  await renderKit(<FoodScreen />);
+  expect(screen.getByText(/Last updated .*4 Dec/)).toBeOnTheScreen();
+  expect(screen.queryByText(t('stateNeverSynced'))).toBeNull();
+});
+
 it('says it in Hindi too', async () => {
   setCurrentLocale('hi');
   await coldStartOffline(emptyMemberData(), {});

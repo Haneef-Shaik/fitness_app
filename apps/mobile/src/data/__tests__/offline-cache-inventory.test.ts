@@ -26,13 +26,22 @@ const matching = (pattern: RegExp) =>
     .sort();
 
 const WRITES =
-  /\b(saveDraft|mutateDraft|useDraft|setItem|setItemAsync|openDatabaseAsync|writeAsStringAsync|downloadFileAsync)\(|new File\(|indexedDB\.open|localStorage\./;
+  /\b(saveDraft|mutateDraft|useDraft|setItem|setItemAsync|openDatabaseAsync|writeAsStringAsync|downloadFileAsync)(<[^()]*>)?\(|\bcache\.write\(|new File\(|indexedDB\.open|localStorage\./;
 
 /** Every file that writes to the device, and what it keeps there. */
 const KEEPS: Record<string, string> = {
   'data/cache.native.ts': 'the member’s own encrypted file and its key',
   'data/cache.web.ts': 'the same on the web build',
   'data/member-store.ts': 'the store’s draft calls',
+  'data/member-session.ts': 'the profile of the account that opened',
+  'data/sign-out-copies.ts': 'writes back less than was there',
+  'data/copy-owner.ts': 'account ids whose downloads are on the phone',
+  'data/commit-benchmark.ts': 'synthetic records, in measurement builds only',
+  'features/food/CustomFoodScreen.tsx': 'typed custom food',
+  'features/food/RecipeEditScreen.tsx': 'typed recipe',
+  'features/training/programmes/ProgrammeEditScreen.tsx': 'typed programme',
+  'features/training/logger/TapBenchmarkScreen.tsx':
+    'synthetic records, in measurement builds only',
   'data/useDraft.ts': 'unsaved form input',
   'data/onboarding.ts': 'the unfinished eligibility form',
   'data/gym-card-cache.ts': 'the member’s own gym card',
@@ -89,13 +98,38 @@ it('downloads no gym table with the member’s own records', () => {
   );
 });
 
-it('keeps none of a member’s contact details or administrative notes in the roster', () => {
-  const forbidden = ['phone', 'email', 'address', 'notes', 'tags', 'externalId', 'reference'];
-  expect(ROSTER_FIELDS.filter((field) => (forbidden as string[]).includes(field))).toEqual([]);
+it('keeps in the roster exactly the fields PRD 20.1.1 lists', () => {
+  expect([...ROSTER_FIELDS].sort()).toEqual([
+    'ageStatus',
+    'archived',
+    'creditAmountPaise',
+    'dueAmountPaise',
+    'id',
+    'linkState',
+    'name',
+    'number',
+    'revision',
+    'status',
+    'validThrough',
+  ]);
+});
+
+it('keeps no gym draft beyond the ones decided', () => {
+  const keys = FILES.filter((f) => f.name.startsWith('features/gym/')).flatMap((f) =>
+    [...f.text.matchAll(/\buseDraft(?:<[^()]*>)?\(\s*([`'])(.*?)\1/g)].map((m) => m[2]!),
+  );
+  expect(keys.sort()).toEqual([
+    'gym-create',
+    'gym:${gym.id}:freeze:${memberId}',
+    "gym:${gym.id}:member:${member?.id ?? 'new'}",
+    'gym:${gym.id}:membership:${memberId}',
+    'gym:${gym.id}:payment:${memberId}',
+    'gym:${gym.id}:plan',
+  ]);
 });
 
 it('leaves what a gym form filled from a record out of its draft, wherever that is private', () => {
-  const PRIVATE = /\b(phone|email|address|notes):\s*(member|account)\b/;
+  const PRIVATE = /\b(phone|email|address|notes):\s*[A-Za-z_][A-Za-z0-9_]*\??\./;
   const offenders = FILES.filter(
     (f) =>
       f.name.startsWith('features/gym/') && /\buseDraft\(/.test(f.text) && PRIVATE.test(f.text),

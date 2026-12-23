@@ -29,7 +29,7 @@ import { loadProfileEarly } from './profile-prefetch';
 import { openMemberStore } from './member-session';
 import { startGymSync } from './gym-sync-loop';
 import { gateSessionDeps, type Renewal } from './renewal';
-import { trackClose } from './store-closing';
+import { afterRewrites, trackClose } from './store-closing';
 import { isErasure, isServerRefusal } from './session-outcome';
 import { useAccountSession } from './use-account-session';
 import { CommitBenchmarkScreen } from './CommitBenchmarkScreen';
@@ -149,6 +149,8 @@ function MemberWorkspace({
     let instance: MemberStore | undefined;
     const opening = (async () => {
       markStartup('workspace-mount');
+      // A clearing of this account's file that is still running finishes first, so it never writes over the new store (AP-6).
+      await afterRewrites(userId);
       const cache = await openCache(userId);
       markStartup('cache-open');
       if (!active) {

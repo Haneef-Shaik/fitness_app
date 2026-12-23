@@ -165,7 +165,9 @@ export function syncGymOutbox(store: MemberStore): Promise<void> {
           operation.id,
           owner,
         );
-        patch = { result, status: 'confirmed', error: null };
+        // The server holds it now: the payment reference and the staff note have no reason to stay on the phone (PRD 20.1.1).
+        const { reference: _reference, note: _note, ...payload } = operation.payload;
+        patch = { result, status: 'confirmed', error: null, payload };
       } catch (e) {
         // The request was made under another account (the session changed after the check). Nothing was applied. Leave the
         // operation queued, and stop the pass to keep the order: it goes out when its own account is signed in.

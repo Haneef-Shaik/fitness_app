@@ -100,6 +100,8 @@ Record a decision in this format:
 
 **AI-3 follow-ups (23 December 2026, AI-3 not yet merged).** On a build that contains AI-3, rerun the Maestro flows `ms-f-1-diary` and `perm-2-log-food`, because the add-food sheet gains two rows above Quick add. S1's `supabase/config.toml` `verify_jwt` blocks: AI-3's branch adds `[functions.worker-v1]` (a shared S1 file, listed in its handoff), and AI-1's request for `[functions.ai-check-v1]` with `verify_jwt = true` is still not on `main`.
 
+**Two Docker engines, two shared stacks (23 December 2026).** The docker context is `orbstack` (started 20:21 IST), which runs its own older copy of the `fitlog_rebuild_20261017` volume, idle since 18 December; the migrations applied from 19 to 23 December most likely went to a Docker Desktop copy that is not running. Nothing was reset. The 19 missing migrations (`20261220090000` to `20261231090000`) were applied forward on the OrbStack copy after a backup, and `pnpm backend:test` on `main` (16e14085) then exited 0. **Before any `backend:test`, integrators check `docker context show` and the newest applied migration.**
+
 The product owner selected trainer removal and explicitly delegated remaining product decisions.
 PROD records do not assert counsel/vendor/licensing approval or completed implementation. Actual
 external gates remain in PRD27. Reset evidence/statuses preserved; the product-decision pass changed no app code. The subsequent Figma pass is recorded below.

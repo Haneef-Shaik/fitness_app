@@ -59,7 +59,7 @@ finding below and [device.md](../../../evidence/AP-8/device.md).
 | Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` at `47d32be1` | exit 0, `Exported: .expo/export-native` |
 | Android release build | `node scripts/journeys/build-apk.mjs` at `c3ba4dce` | `BUILD SUCCESSFUL`; installed and driven on the phone |
 | iOS project | `expo prebuild --platform ios --no-install --clean` at `f98ae3ec` | `ExpoWidgetsTarget` with `FitLogWidget.swift` (small, medium, accessory rectangular), app group `group.com.fitlog.app`. Not compiled: no Xcode here |
-| Backend | not run | nothing under `supabase/`, `packages/domain/`, `scripts/backend/` or `src/data/` changed; no SQL, so no contract or migration |
+| Backend | not run | nothing under `supabase/`, `packages/domain/` or `scripts/backend/` changed. Under `src/data/` the only change is one entry in a Jest inventory test, which runs in `pnpm check`; no runtime data code and no SQL, so no contract or migration |
 
 ## Inherited and used
 
@@ -134,6 +134,7 @@ These edits are **in the diff**, because the box cannot work without them. Pleas
 | File | Lane | Edit and why |
 |------|------|--------------|
 | `features/settings/SettingsScreen.tsx` | S5 | one row opening the widget settings (the privacy choice needs a way in) |
+| `data/__tests__/offline-cache-inventory.test.ts` | AP-6 (added after the rebase) | one entry for `features/widgets/store.ts`: AP-6's guard requires every file that writes to the device to be listed |
 | `features/settings/account-device.ts` and its test | S5 | account deletion clears the widget |
 | `lib/i18n/en.ts`, `hi.ts`, new `widget-copy.ts` | S4 | the new strings, spread in with one line each |
 | `app.config.ts`, `lib/__tests__/app-config.test.ts` | not listed in §5 | the two widget plugins |

@@ -59,6 +59,13 @@ export const MUTATIONS = [
     'light sets and missed reps at one load',
   ),
   fn(
+    'a lighter all-out set advances',
+    NEXT,
+    "if (top ->> 'loadKg') is null or lowest - (top ->> 'loadKg')::numeric > 0.005 then",
+    'if false then',
+    'a lighter all-out set',
+  ),
+  fn(
     'a load within rounding is not snapped',
     NEXT,
     'if asked is not null and abs(lowest - asked) <= 0.005 then lowest := asked; end if;',

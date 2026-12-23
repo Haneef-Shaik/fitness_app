@@ -141,6 +141,8 @@ const rounded = (value: number, places: number) => Math.round(value * 10 ** plac
 /** Whole multiples of `step` that fit in `value`, as a value. */
 const stepsIn = (value: number, step: number) => Math.floor(value / step + 1e-9) * step;
 const min = (values: readonly number[]) => Math.min(...values);
+/** How far `a` is above `b` without floating-point dust, so TypeScript and SQL agree at the tolerance itself. */
+const above = (a: number, b: number) => rounded(a - b, 6);
 
 /** The rule's kind against the exercise: the reason it cannot apply, or null. */
 function refusal(kind: ProgressionKind, exercise: ProgressionInput['exercise']) {
@@ -189,7 +191,7 @@ function read(input: ProgressionInput, mode: Mode, attempt: ProgressionAttempt):
       : null;
   const asked = attempt.accepted?.loadKg ?? null;
   // A set below the accepted load has not met the target, so the attempt counts at that load.
-  const light = lowest !== null && asked !== null && asked - lowest > SAME_LOAD_KG;
+  const light = lowest !== null && asked !== null && above(asked, lowest) > SAME_LOAD_KG;
   return {
     attempt,
     sets,
@@ -215,7 +217,7 @@ function stalled(reads: readonly Read[], tolerance: number): Read[] {
     if (r.attempt.overridden) break;
     // An attempt with a set left out neither counts towards a stall nor ends one.
     if (r.complete) {
-      if (!r.failed || r.key === null || Math.abs(r.key - last.key!) > tolerance) break;
+      if (!r.failed || r.key === null || Math.abs(above(r.key, last.key!)) > tolerance) break;
       run.unshift(r);
     }
     // Accepting a deload reset the streak: that session is the first that can count.
@@ -250,11 +252,11 @@ function nextLoad(input: ProgressionInput, reads: Read[]): ProgressionOutcome {
   const lifted = loads as number[];
   const least = rounded(min(lifted), 6);
   // A load within rounding of the target is the target, so the next step is taken from the target's own figure.
-  const lowest = asked !== null && Math.abs(least - asked) <= SAME_LOAD_KG ? asked : least;
-  const light = asked !== null && lowest < asked - SAME_LOAD_KG;
+  const lowest = asked !== null && Math.abs(above(least, asked)) <= SAME_LOAD_KG ? asked : least;
+  const light = asked !== null && above(asked, lowest) > SAME_LOAD_KG;
   // The load the attempt was at: the accepted one when a set fell below it.
   const at = light ? asked : lowest;
-  if (asked === null && Math.max(...lifted) - lowest > SAME_LOAD_KG)
+  if (asked === null && above(Math.max(...lifted), lowest) > SAME_LOAD_KG)
     return out('hold', 'mixed_loads', null, repsMin, lowest);
   if (!last.complete) return out('hold', light ? 'load_short' : 'missed_sets', at, repsMin, at);
 
@@ -280,6 +282,9 @@ function nextLoad(input: ProgressionInput, reads: Read[]): ProgressionOutcome {
       return out('hold', 'no_top_set', lowest, repsMin, lowest);
     if (all.slice(0, -1).some((s) => (s.reps ?? 0) < repsMin))
       return out('hold', 'below_minimum', lowest, repsMin, lowest);
+    // An extra all-out set is outside the prescribed ones, so its load is checked here.
+    if (top.loadKg === null || above(lowest, top.loadKg) > SAME_LOAD_KG)
+      return out('hold', 'top_short', lowest, repsMin, lowest);
     if ((top.reps ?? 0) < (rule.threshold ?? repsMax))
       return out('hold', 'top_short', lowest, repsMin, lowest);
   }

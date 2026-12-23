@@ -203,6 +203,10 @@ begin
         where ord < jsonb_array_length(work) and coalesce((value ->> 'reps')::integer, 0) < reps_min) then
       return private.progression_out('hold', 'below_minimum', private.progression_target(lowest, reps_min, null), nothing, used);
     end if;
+    -- An extra all-out set is outside the prescribed ones, so its load is checked here.
+    if (top ->> 'loadKg') is null or lowest - (top ->> 'loadKg')::numeric > 0.005 then
+      return private.progression_out('hold', 'top_short', private.progression_target(lowest, reps_min, null), nothing, used);
+    end if;
     if coalesce((top ->> 'reps')::integer, 0) < coalesce((rule ->> 'threshold')::integer, reps_max) then
       return private.progression_out('hold', 'top_short', private.progression_target(lowest, reps_min, null), nothing, used);
     end if;

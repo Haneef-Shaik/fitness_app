@@ -7926,6 +7926,241 @@
      "s3-3"
     ]
    }
+  },
+  {
+   "name": "amrap: a lighter all-out set beyond the prescribed sets does not advance",
+   "input": {
+    "rule": {
+     "kind": "amrap",
+     "version": 1,
+     "increment": null,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 2,
+     "repsMin": 5,
+     "repsMax": 8,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": {
+       "loadKg": 60,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": "s1-3",
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 20,
+        "loadKg": 40,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "top_short",
+    "target": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2"
+    ]
+   }
+  },
+  {
+   "name": "amrap: a lighter all-out set with nothing accepted does not advance",
+   "input": {
+    "rule": {
+     "kind": "amrap",
+     "version": 1,
+     "increment": null,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 2,
+     "repsMin": 5,
+     "repsMax": 8,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": "s1-3",
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 20,
+        "loadKg": 40,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "top_short",
+    "target": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2"
+    ]
+   }
+  },
+  {
+   "name": "linear: a set exactly the rounding tolerance under the target is the target",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 2,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": {
+       "loadKg": 60,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 59.995,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "increase",
+    "reason": "met_all",
+    "target": {
+     "loadKg": 62.5,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2"
+    ]
+   }
   }
  ]
 }

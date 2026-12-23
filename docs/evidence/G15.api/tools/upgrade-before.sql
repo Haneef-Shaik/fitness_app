@@ -2,6 +2,9 @@
 insert into auth.users(id,instance_id,aud,role,email,email_confirmed_at) values
  ('aaaaaaaa-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000000','authenticated','authenticated','upgrade-tester@example.test',now()),
  ('aaaaaaaa-0000-4000-8000-000000000002','00000000-0000-0000-0000-000000000000','authenticated','authenticated','upgrade-other@example.test',now());
+insert into public.profiles(id,display_name,date_of_birth,status,terms_version,privacy_version) values
+ ('aaaaaaaa-0000-4000-8000-000000000001','Upgrade tester','1990-01-01','active','1','1'),
+ ('aaaaaaaa-0000-4000-8000-000000000002','Upgrade other','1990-01-01','active','1','1');
 insert into private.ai_testers(user_id) values('aaaaaaaa-0000-4000-8000-000000000001');
 -- The jobs behind the analyses are not what is migrated, so their foreign key is skipped.
 set session_replication_role=replica;

@@ -1,0 +1,11 @@
+bash docs/evidence/G15.api/tools/upgrade-check.sh <G15 replay>  (2026-12-24, disposable replay, synthetic rows)
+events 1 reserve same-day=true billed_before=false
+events 2 reserve,consume same-day=true billed_before=true
+events 3 reserve,consume same-day=true billed_before=false
+events 4 reserve,consume,release same-day=true billed_before=false
+events 5 reserve,release same-day=true billed_before=false
+used today text=2 yesterday photo=1
+grants 1 days=30 operator=migration
+tester pro_active other free
+test list gone=true route gone=true
+upgrade check passed

@@ -433,8 +433,16 @@ async function suite(context) {
         'utf8',
       );
       const open = /\[functions\.billing-webhook-v1\]\nverify_jwt = false/.test(config);
-      assert.equal((await ask('billing-webhook-v1', {})).status, open ? 503 : 401);
-      assert.equal((await ask('store-v1/verify', {})).status, 401, 'purchases need a session');
+      // With no header at all, as a store sends it (the harness's own calls add the API key).
+      const bare = async (path) =>
+        (
+          await fetch(`${target.apiUrl}/functions/v1/${path}`, {
+            method: 'POST',
+            body: '{}',
+          })
+        ).status;
+      assert.equal(await bare('billing-webhook-v1'), open ? 503 : 401);
+      assert.equal(await bare('store-v1/verify'), 401, 'purchases need a token');
       assert.equal(await count(), before);
     },
   );

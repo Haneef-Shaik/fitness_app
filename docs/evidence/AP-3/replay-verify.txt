@@ -1,6 +1,6 @@
 # AP-3 database runs, 23 Dec 2026, disposable local replay fitlog_ap3_replay (ports 6544x). Synthetic data only.
 
-## Run 1: node scripts/backend/replay-ap3.mjs verify (fresh replay, commit cf2380d8)
+## Run 1: node scripts/backend/replay-ap3.mjs verify (fresh replay, commit 9708d274, rebased on main f9422bf6)
 Local identity integration passed, 37 checks: profile ownership; no direct or private onboarding path; disabled, deletion-pending and banned accounts and revoked sessions refused on GoTrue and PostgREST; GraphQL closed (tripwire).
 onboarding passed, 29 checks on http://127.0.0.1:65441
 auth email passed, 10 checks on http://127.0.0.1:65441
@@ -35,11 +35,11 @@ logging passed, 15 checks on http://127.0.0.1:65441
 set-merge passed, 15 checks on http://127.0.0.1:65441
 history passed, 11 checks on http://127.0.0.1:65441
 manage passed, 14 checks on http://127.0.0.1:65441
-progression passed, 97 checks on http://127.0.0.1:65441
+progression passed, 100 checks on http://127.0.0.1:65441
 No schema errors found
 {"results":[],"message":"db lint"}
 supabase db lint found no warning or error in public, private, in supabase_db_fitlog_ap3_replay at http://127.0.0.1:65441
-private.contracts matches the persisted section of contract 0.23.0 (packages/domain/contracts/0.23.0.json, sha256 17b8e22d9e34f7e3096f356fb98d9b3a8d73c8c0c576f069ed591c1cdc88c359, as manifest.json records): 8 schemas (days, exercise, food, goal, instances, mea
+private.contracts matches the persisted section of contract 0.23.0 (packages/domain/contracts/0.23.0.json, sha256 3c917a776058e9d7e06fd1a519f9fa21265d928582d933e6178dbfb4d3085597, as manifest.json records): 8 schemas (days, exercise, food, goal, instances, mea
 AP-3 replay: all 40 suites passed on a fresh fitlog_ap3_replay (http://127.0.0.1:65441); the replay was stopped
 
 ## Run 2: second fresh replay, suites the runner does not list, run one at a time (commit 8afaa3b0, before the stall-rule commits)

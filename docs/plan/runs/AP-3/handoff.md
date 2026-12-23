@@ -1,11 +1,11 @@
-# Handoff — AP-3 · Progression engine: next session's targets, by rule        attempt 1 · plan/ap-3-progression-engine · cf2380d8
+# Handoff — AP-3 · Progression engine: next session's targets, by rule        attempt 1 · plan/ap-3-progression-engine · 9708d274
 
 **Outcome claimed.** A workout started from a plan with rules opens each ruled exercise with a proposed target and its reason; the member takes it or keeps their own numbers, and no performed set or plan is written. The third box (the DEC-17 ledger row) is moving to AP-5, which closes the row; AP-3's fixtures and results for it are recorded below and the row is untouched.
 
 ## Done when
 | Box | Met | Evidence |
 |-----|-----|----------|
-| Linear, double progression through a rep range, an AMRAP top set, added time and bodyweight reps have shared vectors that pass in TypeScript and SQL; missed reps never advance the load; a stall proposes a deload | yes | 81 vectors in `packages/domain/fixtures/progression.v1.json`. TypeScript: `node --import tsx --test src/progression.test.ts` in `packages/domain`, 114 pass, 0 fail. SQL: `node scripts/backend/verify-progression.mjs <replay> http://127.0.0.1:65441` runs every vector through `private.progression_next` ("progression passed, 97 checks"). Mutations: `docs/evidence/AP-3/mutation-domain.txt` (35 of 35), `mutation-sql.txt` (22 of 22) |
+| Linear, double progression through a rep range, an AMRAP top set, added time and bodyweight reps have shared vectors that pass in TypeScript and SQL; missed reps never advance the load; a stall proposes a deload | yes | 84 vectors in `packages/domain/fixtures/progression.v1.json`. TypeScript: `node --import tsx --test src/progression.test.ts` in `packages/domain`, 117 pass, 0 fail. SQL: `node scripts/backend/verify-progression.mjs <replay> http://127.0.0.1:65441` runs every vector through `private.progression_next` ("progression passed, 100 checks"). Mutations: `docs/evidence/AP-3/mutation-domain.txt` (35 of 35), `mutation-sql.txt` (24 of 24) |
 | The starter programmes carry structured rules, the logger shows each target and its reason, the member can override it, and performed sets are never rewritten (tests) | yes | Starters: `content/programmes/starter-programmes.json` (version 2), `scripts/content/templates.test.mjs` "AP-3: every starter prescription that a rule can serve carries one", `catalogue.test.mjs` "AP-3: a programme rule must be a known kind". Logger: `apps/mobile/src/features/training/logger/__tests__/progression-logger.test.tsx` ("shows the target and why, and prefills it only once taken", "lets the member keep their own numbers", "offers no answer once a working set is logged", "is kept on the workout, queued as session.update, and leaves every performed set as it was"). Server: `verify-progression` "accepting writes the decision and no set and no plan", "the same accept sent twice applies once", "an answer against a stale workout is refused", "another member cannot answer for this one". Opt-in: `__tests__/prescription-rule.test.tsx` |
 | The DEC-17 (MS-8) row has a pass result | **no** (moving to AP-5) | The coordinator is moving this box to AP-5, which closes the row. The card in this branch still lists it. AP-3's fixtures and results for the row are under "Acceptance evidence"; the row is left `open` |
 
@@ -15,9 +15,9 @@
 | DEC-17 (MS-8), "Member P2 numeric fixtures and implementation verified" | disposable replay `fitlog_ap3_replay`, `node:test` and jest, 23 Dec 2026 | AP-3's part passes; AP-5's part not started | see below | no (AP-5 closes the row) |
 
 AP-3's part, for AP-5 to cite when it writes the row:
-- **Fixtures:** `packages/domain/fixtures/progression.v1.json`, 81 hand-written vectors, sha256 `eb6bceeebd02809c30e7a122a15f780095affce1ae08909b3b455c1fa7273f1b`.
-- **TypeScript:** `packages/domain/src/progression.test.ts`, 114 pass, 0 fail.
-- **SQL:** `scripts/backend/verify-progression.mjs` on a disposable replay, 97 checks pass (`docs/evidence/AP-3/replay-verify.txt`).
+- **Fixtures:** `packages/domain/fixtures/progression.v1.json`, 84 hand-written vectors, sha256 `3ca102af038a489f00600161c447f54912ac6e328232c853d653641906694bb4`.
+- **TypeScript:** `packages/domain/src/progression.test.ts`, 117 pass, 0 fail.
+- **SQL:** `scripts/backend/verify-progression.mjs` on a disposable replay, 100 checks pass (`docs/evidence/AP-3/replay-verify.txt`).
 - **Guards:** `docs/evidence/AP-3/mutation-domain.txt` and `mutation-sql.txt`.
 - **App:** `progression-logger.test.tsx` and `prescription-rule.test.tsx`.
 
@@ -31,12 +31,12 @@ AP-3's part, for AP-5 to cite when it writes the row:
 ## Gates
 | Gate | Command | Result |
 |------|---------|--------|
-| check | `pnpm check` | exit 0: mobile 331 suites, 5991 tests; domain 456 pass; lint, types, format, plan build check |
+| check | `pnpm check` | exit 0: mobile 340 suites, 6170 tests; domain 467 pass; lint, types, format, plan build check |
 | CI scripts | `node --test scripts/ci/*.test.mjs` | 131 pass, 0 fail |
 | Backend unit | `node --test scripts/backend/*.test.mjs` | 314 pass, 0 fail |
 | SQL sources | `node scripts/backend/check-sql-sources.mjs` | 62 unchanged, 1 new |
-| Database | `node scripts/backend/replay-ap3.mjs verify` (fresh replay, ports 6544x) | all 40 suites passed, `db lint` no warning or error, `private.contracts` matches 0.23.0 (`docs/evidence/AP-3/replay-verify.txt`, run 1, commit `cf2380d8`) |
-| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | iOS and Android exported at `3f90434f` (the final code) |
+| Database | `node scripts/backend/replay-ap3.mjs verify` (fresh replay, ports 6544x) | all 40 suites passed, `db lint` no warning or error, `private.contracts` matches 0.23.0 (`docs/evidence/AP-3/replay-verify.txt`, run 1, commit `9708d274`) |
+| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | iOS and Android exported at `9708d274` (the final code) |
 | Seed check | `pnpm content:seed-check` | fails in scenario 3 on this branch **and on unmodified `main`** (`18ffdc7c`), with identical output; scenarios 1 (which checks the starter templates), 2 and 4 pass. See "Found for other goals" |
 
 `pnpm backend:test` was **not** run against the shared 55321 stack: that stack does not have this migration, and applying it there was out of bounds. The suites the replay runner does not list were run one at a time on a separate AP-3 replay (same file, run 2), before the stall-rule commits, which change only `progression_stalled` and `progression_next` and the domain engine: `verify-body`, `verify-inbox`, `verify-fixtures`, `verify-body-fixtures` pass; `verify.mjs` (hard-wired to 55321, and it writes `session.create`, so it reads the changed `instances` contract) passes from a scratch copy pointed at the replay, with one seed exercise inserted. `verify-push` is 12 of 13: the failing check calls the `push-dispatch-v1` Edge Function, which the replay excludes. `verify-photos` was not run: it needs `storage-api`, also excluded.
@@ -49,7 +49,7 @@ AP-3's part, for AP-5 to cite when it writes the row:
 | CT-1 | starter templates are accepted by the `days` contract | yes for the first seed-check scenario, with rules; see "Found for other goals" for the third |
 
 ## Mutation checks
-Domain: 35 guards broken one at a time in `progression.ts`, each failing a named test (`docs/evidence/AP-3/mutation-domain.txt`, driven by a scratch script, not committed). SQL: `node scripts/backend/mutate-ap3.mjs <replay>`, 22 of 22 (`mutation-sql.txt`). App: removing the spread in `session-model.ts` `planFor` fails "keeps the rule when the exercise is grouped into a superset mid-workout".
+Domain: 35 guards broken one at a time in `progression.ts`, each failing a named test (`docs/evidence/AP-3/mutation-domain.txt`, driven by a scratch script, not committed). SQL: `node scripts/backend/mutate-ap3.mjs <replay>`, 24 of 24 (`mutation-sql.txt`). App: removing the spread in `session-model.ts` `planFor` fails "keeps the rule when the exercise is grouped into a superset mid-workout".
 
 ## Review findings
 Reviewers: code-reviewer, security-reviewer, tdd-guide (sonnet).
@@ -83,8 +83,16 @@ Left open:
 ## Requests for other lanes' files
 - Lanes touched: S4 (i18n, Train), S3 (logger screens), S8 (domain, data, migration), `scripts/backend/`, `scripts/content/` and `content/`.
 - Shared files: `package.json` (`backend:test` now ends with `verify-progression.mjs`; new `backend:test:replay-ap3`), `packages/domain/src/index.ts` (one export).
-- **Integration:** (1) the shared stack needs `20261231090000` applied before `pnpm backend:test` passes. (2) `main` has moved to contract 0.20.0 (G18.join): on rebase keep `CONTRACT_VERSION` 0.23.0, keep main's 0.20.0 manifest entry, and regenerate `0.23.0.json` and its hash; G18.join's migration does not touch `private.contracts` or `plan_prescription`. If a goal merged first changes `days` or `instances`, the two `update private.contracts` statements in the migration must be regenerated too (they replace the whole schema).
+- **Integration:** (1) the shared stack needs `20261231090000` applied before `pnpm backend:test` passes. (2) The branch sits on `main` `f9422bf6` with 0.23.0 regenerated over 0.20.0; after PL-11 and AI-1 merge, regenerate `0.23.0.json` and its hash again, and if either changes `days` or `instances`, the two `update private.contracts` statements in the migration too (they replace the whole schema).
 - **Contract number:** the manifest accepts a gap (`manifestProblems` only requires strictly increasing versions), so 0.23.0 can stay although 0.22.0 is unused; nothing needs renumbering for the gap. It does mean a goal that merges **after** AP-3 cannot use 0.21.0 or 0.22.0: if PL-11 (0.21.0) is not merged first, it must renumber above 0.23.0. If 0.22.0 is preferred for AP-3 instead: set `CONTRACT_VERSION`, delete `0.23.0.json` and its manifest entry, run the domain snapshot script, and update the two "0.23.0" comments in the migration.
+
+## After verification, before merge (23 Dec 2026)
+The verifier passed `d9918439`; these three changes follow it. The branch was then rebased onto `main` `f9422bf6` (G18.join, G21.app); the verified commits are kept on the local branch `plan/ap-3-verified-d9918439`.
+- **Gym template editor (G21.app).** Templates carry no rules (`templateSavePayloadSchema` and `private.gym_template_rx` refuse `progression`), so `TemplateForm` passes `unit={null}` to `PrescriptionSheet`, which then shows no rule fields and adds no rule. Test: `programme-screens.test.tsx` "offers staff no progression rule, and saves no progression" (failed before the change).
+- **Tolerance.** SQL now rounds every 0.005 kg comparison to six places, as TypeScript does. Two vectors failed on the replay before the change; two SQL mutations pin it.
+- **Double progression.** A vector pins the reading in decision 7: accepted 10, nine done three times in 8-12, holds and is not a miss.
+- **Contract.** 0.23.0 regenerated over `main`'s 0.20.0 (sha256 `3c917a776058e9d7e06fd1a519f9fa21265d928582d933e6178dbfb4d3085597`). Regeneration over PL-11 and AI-1 is the integrator's.
+- **Gates on the rebased code:** `pnpm check` exit 0 (mobile 340 suites, 6170 tests; domain 467 pass), CI scripts 131/0, backend unit 314/0, `replay-ap3 verify` 40 of 40 with lint and contract clean, SQL mutations 24 of 24, iOS and Android export.
 
 ## Decisions forced (for the tracker decision log)
 1. A target is proposed at start and applied only when accepted; an answer closes at the first working set.

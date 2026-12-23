@@ -67,7 +67,16 @@ After merging `main` (d85b234f, PL-10), with the migration renumbered `202701071
 - `node scripts/backend/replay-pl10.mjs verify`: every suite but `verify-erasure.mjs`, which fails one check (below).
 - `pnpm check`: passed.
 
-The migration is numbered after PL-10's so that a database that already applied `20270107090000` takes it in order.
+After merging `main` again (e9016480, AP-12, which adds another per-row trigger on `meal_items`):
+
+- `replay-ap5.mjs verify`: all 41 suites on a fresh replay, contract 0.31.0 matches; 400 meals saved in 111 to 175 ms,
+  500 one-set workouts in 867 ms.
+- `pnpm check`: passed.
+- AP-6 reached `main` during that run. It changes nothing under `supabase/` or `scripts/backend/` and merges cleanly; it was
+  not merged here. No app code differs from `main` in this branch, so no export was run.
+
+The migration is numbered after PL-10's (and before AP-12's) so that a database that already applied `20270107090000` takes it in order.
+A database that already applied AP-12's `20270108090000` needs `supabase db push --include-all`.
 
 ## Found, not fixed: the restore drill fails on `main`
 

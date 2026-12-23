@@ -17,16 +17,16 @@ async function clearErased(userId: string): Promise<void> {
 }
 
 /**
- * Forgets a refused account and finds out whether it was erased (PL-11). `erased` is what the refusal itself said, in which
- * case the caller is already showing the erased notice; when it did not say, the server is asked while the account's sets
- * are parked, and only its confirmation deletes them. The confirmation is written down before anything is cleared, and the
+ * Forgets a refused account and finds out whether it was erased (PL-11). `erased` is what the refusal itself said; when it
+ * did not say, the server is asked while the account's sets are parked, and only its confirmation deletes them. It never
+ * marks the member told: only the notice on screen does. The confirmation is written down before anything is cleared, and the
  * clearing runs after the parking has finished, never beside it. Fails soft: the refusal is already written, and what is
  * unfinished is taken up at the next start.
  */
 export async function forgetRefused(userId: string, erased: boolean): Promise<boolean> {
   inHand.add(userId);
   try {
-    const noted = pending.add(userId, erased ? { erased: true, told: true } : {});
+    const noted = pending.add(userId, erased ? { erased: true } : {});
     if (erased) {
       await noted;
       await clearErased(userId);

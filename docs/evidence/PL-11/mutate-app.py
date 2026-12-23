@@ -1,22 +1,29 @@
-# PL-11 app guard mutations. Each breaks one guard, runs the two erasure test files, and restores the file.
+# PL-11 app guard mutations. Each breaks one guard, runs the three erasure test files, and restores the file.
 #   python3 -I docs/evidence/PL-11/mutate-app.py
 import pathlib, subprocess
 ROOT=str(pathlib.Path(__file__).resolve().parents[3]/'apps/mobile')
-TESTS=['src/data/__tests__/erasure-signal.test.ts','src/data/__tests__/erasure-notice.test.tsx']
+TESTS=['src/data/__tests__/erasure-signal.test.ts','src/data/__tests__/erasure-notice.test.tsx','src/features/auth/__tests__/erasure-pending.test.ts']
 M=[
  ('any-reply-is-erased','src/data/erasure-signal.ts',"reply.success && reply.data.status === 'erased'","reply.success"),
  ('any-http-status-counts','src/data/erasure-signal.ts',"if (response.status !== 200) return false;",""),
  ('no-deadline','src/data/erasure-signal.ts',"await Promise.race([asked, late])","await asked"),
  ('longer-deadline','src/data/erasure-signal.ts',"ERASURE_ASK_TIMEOUT_MS = 5000","ERASURE_ASK_TIMEOUT_MS = 600000"),
- ('server-never-asked','src/features/auth/forget-refused.ts',"const asked = noted.then(() => confirmedErased(userId));","const asked = noted.then(() => false);"),
+ ('server-never-asked','src/features/auth/forget-refused.ts',"const gone = await confirmedErased(userId);","const gone = false;"),
  ('cleared-without-confirmation','src/features/auth/forget-refused.ts',"if (!(await asked)) return false;",""),
  ('confirmation-not-cleared','src/features/auth/forget-refused.ts',"    await clearErased(userId);\n    return true;\n  } finally","    return true;\n  } finally"),
  ('clear-beside-park','src/features/auth/forget-refused.ts',"await forgetAccount(userId, { erased: false }).catch","void forgetAccount(userId, { erased: false }).catch"),
- ('failed-clear-dropped','src/features/auth/forget-refused.ts',"if (cleared) await pending.remove(userId);","await pending.remove(userId);"),
+ ('failed-clear-marked-done','src/features/auth/forget-refused.ts',"if (cleared) await pending.update(userId, { cleared: true });","await pending.update(userId, { cleared: true });"),
+ ('late-notice-lost-after-leaving','src/data/use-account-session.ts',"if (!refusedErased) tell(refusedUser);","void tell;"),
+ ('late-notice-lost-at-the-gate','src/data/use-account-session.ts',"else if (erased) tell(userId);","else void erased;"),
+ ('dropped-once-cleared-but-untold','src/features/auth/erasure-pending.ts',"!(entry.cleared && entry.told)","!entry.cleared"),
+ ('told-never-written','src/data/use-account-session.ts',"if (toldUser) void noteErasureTold(toldUser);","void noteErasureTold;"),
+ ('stored-untold-ignored-at-launch','src/data/use-account-session.ts',"void untoldErasure().then(told);","void untoldErasure;"),
+ ('confirmation-not-written-down','src/features/auth/forget-refused.ts',"if (gone) await pending.add(userId, { erased: true });",""),
+ ('another-member-interrupted','src/data/use-account-session.ts',"now.phase === 'signed_out' ? { phase: 'refused', userId: null, erased: true, gone } : now,","({ phase: 'refused', userId: null, erased: true, gone }),"),
  ('pending-never-retried','src/data/use-account-session.ts',"void retryPendingErasures().then","void Promise.resolve(null).then"),
  ('readmitted-still-asked','src/features/auth/forget-refused.ts',"if (!refused) {","if (false) {"),
- ('retry-notice-missing','src/data/use-account-session.ts',"now.phase === 'signed_out' ? { phase: 'refused', userId: null, erased: true } : now","now"),
- ('notice-ignores-confirmation','src/data/use-account-session.ts',"if (erased) setConfirmed(refusedUser);","void erased;"),
+ ('retry-notice-missing','src/data/use-account-session.ts',"void retryPendingErasures().then(told);","void retryPendingErasures();"),
+ ('notice-ignores-confirmation','src/data/use-account-session.ts',"setConfirmed(refusedUser);","void setConfirmed;"),
  ('confirmation-shows-for-anyone','src/data/use-account-session.ts',"state.userId === confirmed","confirmed !== null"),
  ('one-notice-for-both','src/features/auth/AccountRefused.tsx',"erased ? 'authErasedTitle' : 'authRefusedTitle'","'authRefusedTitle'"),
  ('gate-keeps-the-error-panel','src/features/auth/OnboardingGate.tsx',"if (onRefused) return onRefused(userId, isErasure(failure));",""),

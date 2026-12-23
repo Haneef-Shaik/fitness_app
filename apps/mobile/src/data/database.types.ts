@@ -2708,6 +2708,29 @@ export type Database = {
       };
       account_lifecycle_overdue_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       account_status_v1: { Args: Record<PropertyKey, never>; Returns: string };
+      ai_analyses_v1: { Args: { p_limit?: number }; Returns: Json };
+      ai_analysis_v1: { Args: { p_id: string }; Returns: Json };
+      ai_cancel_v1: { Args: { p_id: string }; Returns: Json };
+      ai_confirm_v1: { Args: { p_command: Json }; Returns: Json };
+      ai_consent_set_v1: { Args: { p_decision: string }; Returns: Json };
+      ai_delete_v1: { Args: { p_id: string }; Returns: Json };
+      ai_dismiss_v1: { Args: { p_id: string }; Returns: Json };
+      ai_dispatch_v1: {
+        Args: { p_dispatch: string; p_micros: number; p_model: string };
+        Returns: Json;
+      };
+      ai_finish_v1: { Args: { p_dispatch: string; p_report: Json }; Returns: Json };
+      ai_food_status_v1: { Args: Record<PropertyKey, never>; Returns: Json };
+      ai_image_purged_v1: { Args: { p_asset_id: string }; Returns: Json };
+      ai_images_expired_v1: { Args: { p_limit?: number }; Returns: Json };
+      ai_job_claim_v1: {
+        Args: { p_lease_seconds?: number; p_limit?: number; p_worker: string };
+        Returns: Json;
+      };
+      ai_retry_v1: {
+        Args: { p_id: string; p_new_id: string; p_operation_id: string };
+        Returns: Json;
+      };
       ai_spend_cap_set_v1: {
         Args: { p_daily_micros: number; p_monthly_micros: number };
         Returns: Json;
@@ -2728,6 +2751,8 @@ export type Database = {
         Returns: Json;
       };
       ai_spend_summary_v1: { Args: Record<PropertyKey, never>; Returns: Json };
+      ai_submit_v1: { Args: { p_request: Json }; Returns: Json };
+      ai_tester_set_v1: { Args: { p_entitled: boolean; p_user: string }; Returns: undefined };
       apply_operation_v1: { Args: { p_operation: Json }; Returns: Json };
       asset_purge_target_v1: { Args: { p_asset_id: string }; Returns: Json };
       asset_purged_v1: { Args: { p_asset_id: string }; Returns: Json };

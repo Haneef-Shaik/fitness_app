@@ -571,7 +571,7 @@ end $$;
 
 -- Server-assigned candidate IDs, and each item matched to the member's or the shared catalogue when a food carries its name
 -- and unit; anything else stays visibly the model's estimate.
-create function private.ai_candidates(p_uid uuid,p_items jsonb) returns jsonb language plpgsql stable security definer set search_path='' as $$
+create function private.ai_candidates(p_uid uuid,p_items jsonb) returns jsonb language plpgsql volatile security definer set search_path='' as $$
 declare item jsonb;out jsonb:='[]'::jsonb;f record;amount jsonb;n jsonb;fid uuid;ver integer;
 begin
  for item in select * from jsonb_array_elements(p_items) loop

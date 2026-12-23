@@ -294,7 +294,8 @@ async function suite(context) {
         );
         assert.equal(
           await sql(`select allowance from private.ai_analyses where id='${sent.id}'`),
-          'released',
+          // A delivered "not food" answer keeps the allowance; a failed provider restores it (PRD 10.3).
+          code === 'NOT_FOOD' ? 'consumed' : 'released',
         );
         await refused(
           m,
@@ -418,6 +419,8 @@ async function suite(context) {
         ),
       );
       assert.equal(sentAtOnce.filter((r) => r.ok).length, 2);
+      for (const row of await ok(crowd, 'ai_analyses_v1'))
+        await ok(crowd, 'ai_cancel_v1', { p_id: row.id });
       const twin = await member();
       const same = describe(twin, 'twice at once');
       const both = await Promise.all([submit(twin, same), submit(twin, same)]);

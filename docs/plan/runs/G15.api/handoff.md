@@ -157,7 +157,9 @@ weaker member check than `member_active`, the body limit applied after buffering
 ## Left undone, and why
 
 - `pnpm backend:test` itself was not run: it uses the shared 55321 stack, which this run may not touch. Its `verify*`
-  suites ran on the disposable replay instead (see Gates); the integrator should run it. One command, `node scripts/backend/verify-contracts.mjs` with no arguments, defaulted to 55321 and
+  suites ran on the disposable replay instead (see Gates); the integrator should run it. Before running it on 55321, apply
+  `20270112090000` and restart that stack from the merged checkout, so it serves the new functions and config: a 401 or 404
+  in `verify-pro`'s "deployed store function" check means a stale stack, not a code defect. One command, `node scripts/backend/verify-contracts.mjs` with no arguments, defaulted to 55321 and
   ran one read-only `SELECT` there; nothing was written.
 - `mutate-ai3.mjs` was updated for the new entitlement text but not run (it needs the AI-3 replay). Its
   `anyone-is-entitled` break was applied by hand on the G15 replay and `verify-ai-jobs` failed as expected.

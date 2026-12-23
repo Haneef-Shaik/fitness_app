@@ -3221,5 +3221,17 @@
     "by": "session:implementer",
     "at": "2026-12-23T03:59:51.506Z",
     "id": "a-1797998391506-ljlvoz"
+  },
+  {
+    "kind": "update",
+    "goal": "G22.api",
+    "from": "claimed",
+    "to": "in review",
+    "who": "implementer",
+    "ref": "plan/g22-api@a3882bdf",
+    "note": "attempt 1 handed back, 2/2 boxes, ready for verification",
+    "by": "session:implementer",
+    "at": "2026-12-23T04:06:00.646Z",
+    "id": "a-1797998760646-k1ucz7"
   }
 ]

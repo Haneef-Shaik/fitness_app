@@ -1,0 +1,52 @@
+# AP-3 database runs, 23 Dec 2026, disposable local replay fitlog_ap3_replay (ports 6544x). Synthetic data only.
+
+## Run 1: node scripts/backend/replay-ap3.mjs verify (fresh replay, commit 8afaa3b0)
+Local identity integration passed, 37 checks: profile ownership; no direct or private onboarding path; disabled, deletion-pending and banned accounts and revoked sessions refused on GoTrue and PostgREST; GraphQL closed (tripwire).
+onboarding passed, 29 checks on http://127.0.0.1:65441
+auth email passed, 10 checks on http://127.0.0.1:65441
+AC16 SQL check passed for packages/domain/fixtures/ac16-dates-units.v1.json (sha256 297bf023fa6bafd97aeafdda0d6eb8683e8e679a2c37da75273e330cc76c8280, received unchanged): ac16: 10 conversions, 4 display conversions, 9 local dates, 14 day ranges, 1 skipped date
+gym tenancy passed, 370 checks on http://127.0.0.1:65441
+gym roles passed, 23 checks on http://127.0.0.1:65441
+gym jobs passed, 14 checks on http://127.0.0.1:65441
+plans passed, 36 checks on http://127.0.0.1:65441
+schedule passed, 32 checks on http://127.0.0.1:65441
+snapshots passed, 6 checks on http://127.0.0.1:65441
+food passed, 39 checks on http://127.0.0.1:65441
+diary passed, 11 checks on http://127.0.0.1:65441
+gym finance passed, 19 checks on http://127.0.0.1:65441
+gym register passed, 7 checks on http://127.0.0.1:65441
+gym import passed, 16 checks on http://127.0.0.1:65441
+gym lifecycle passed, 16 checks on http://127.0.0.1:65441
+freeze projection passed, 8 checks
+gym owner id passed, 31 checks on http://127.0.0.1:65441
+gym link passed, 49 checks on http://127.0.0.1:65441
+gym messages passed, 22 checks on http://127.0.0.1:65441
+gym visits passed, 24 checks on http://127.0.0.1:65441
+gym visit history passed, 19 checks on http://127.0.0.1:65441
+gym visit eligibility passed, 12 checks on http://127.0.0.1:65441
+gym renewal reminders passed, 31 checks on http://127.0.0.1:65441
+gym retention alerts passed, 27 checks on http://127.0.0.1:65441
+gym retention privacy passed, 8 checks on http://127.0.0.1:65441
+verify-gym-challenges passed, 17 checks on http://127.0.0.1:65441
+verify-gym-streaks passed, 9 checks on http://127.0.0.1:65441
+verify-gym-referrals passed, 11 checks on http://127.0.0.1:65441
+verify-gym-challenge-privacy passed, 15 checks on http://127.0.0.1:65441
+logging passed, 15 checks on http://127.0.0.1:65441
+set-merge passed, 15 checks on http://127.0.0.1:65441
+history passed, 11 checks on http://127.0.0.1:65441
+manage passed, 14 checks on http://127.0.0.1:65441
+progression passed, 82 checks on http://127.0.0.1:65441
+No schema errors found
+{"results":[],"message":"db lint"}
+supabase db lint found no warning or error in public, private, in supabase_db_fitlog_ap3_replay at http://127.0.0.1:65441
+private.contracts matches the persisted section of contract 0.23.0 (packages/domain/contracts/0.23.0.json, sha256 17b8e22d9e34f7e3096f356fb98d9b3a8d73c8c0c576f069ed591c1cdc88c359, as manifest.json records): 8 schemas (days, exercise, food, goal, instances, mea
+AP-3 replay: all 40 suites passed on a fresh fitlog_ap3_replay (http://127.0.0.1:65441); the replay was stopped
+
+## Run 2: second fresh replay, suites the runner does not list, run one at a time
+body passed, 9 checks on http://127.0.0.1:65441
+inbox passed, 6 checks on http://127.0.0.1:65441
+verify-fixtures: training.v1 SQL check passed (16 set, 3 session, 5 record, 5 summary, 8 previous, 4 adherence vectors)
+verify-body-fixtures: body-goals.v1 SQL check passed (5 daily, 5 seven-day, 3 weekly, 11 goal, 13 strength vectors)
+verify.mjs (scratch copy bound to 65441, one seed exercise inserted): Local backend integration passed: adult eligibility, status protection, owner isolation, one active workout, idempotence, stale-revision conflicts, set commit and finish.
+verify-push: 12 of 13 passed; the one failure calls /functions/v1/push-dispatch-v1 and the replay excludes edge-runtime.
+verify-photos: not run, the replay excludes storage-api.

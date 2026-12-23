@@ -1,0 +1,82 @@
+# Handoff — AP-3 · Progression engine: next session's targets, by rule        attempt 1 · plan/ap-3-progression-engine · e0705353
+
+**Outcome claimed.** A workout started from a plan with rules opens each ruled exercise with a proposed target and its reason; the member takes it or keeps their own numbers, and no performed set or plan is written. The third box (the DEC-17 ledger row) is **not** met: it also covers AP-5, which is not Done.
+
+## Done when
+| Box | Met | Evidence |
+|-----|-----|----------|
+| Linear, double progression through a rep range, an AMRAP top set, added time and bodyweight reps have shared vectors that pass in TypeScript and SQL; missed reps never advance the load; a stall proposes a deload | yes | 66 vectors in `packages/domain/fixtures/progression.v1.json`. TypeScript: `node --import tsx --test src/progression.test.ts` in `packages/domain`, 98 pass, 0 fail. SQL: `node scripts/backend/verify-progression.mjs <replay> http://127.0.0.1:65441` runs every vector through `private.progression_next` ("progression passed, 82 checks"). Mutations: `docs/evidence/AP-3/mutation-domain.txt` (30 of 30), `mutation-sql.txt` (19 of 19) |
+| The starter programmes carry structured rules, the logger shows each target and its reason, the member can override it, and performed sets are never rewritten (tests) | yes | Starters: `content/programmes/starter-programmes.json` (version 2), `scripts/content/templates.test.mjs` "AP-3: every starter prescription that a rule can serve carries one", `catalogue.test.mjs` "AP-3: a programme rule must be a known kind". Logger: `apps/mobile/src/features/training/logger/__tests__/progression-logger.test.tsx` ("shows the target and why, and prefills it only once taken", "lets the member keep their own numbers", "offers no answer once a working set is logged", "is kept on the workout, queued as session.update, and leaves every performed set as it was"). Server: `verify-progression` "accepting writes the decision and no set and no plan", "the same accept sent twice applies once", "an answer against a stale workout is refused", "another member cannot answer for this one". Opt-in: `__tests__/prescription-rule.test.tsx` |
+| The DEC-17 (MS-8) row has a pass result | **no** | The row "Member P2 numeric fixtures and implementation verified" is proved by AP-5 **and** AP-3. AP-5 is only Ready (e1RM v2 and the import fixtures do not exist), so a `pass` would be false although AP-3 is listed last. Row left `open`. AP-3's half: the fixtures and runs in the two rows above. When AP-5 is Done, the row can be written citing both |
+
+## Acceptance evidence
+| Ledger row | Run (build or environment, date) | Result | Evidence | Row written here? |
+|------------|----------------------------------|--------|----------|-------------------|
+| DEC-17 (MS-8) | local replay `fitlog_ap3_replay` and jest, 23 Dec 2026 | AP-3's part passes | above | no (AP-5 outstanding) |
+
+## How it works
+- **Rule** on the plan's prescription (`progression`: kind, version, `step`, `increment`, `incrementUnit`, `threshold`, `maxSeconds`). Optional, so old rows and caches parse.
+- **State** on the workout's exercise instance (`progression`: action, reason, proposed, base, decision, evidence session and set ids, `amrapSetId`). Worked out once at start (`newWorkoutSession`), not at render.
+- **Answer** is `store.updateWorkout` → `session.update`. No new operation kind; `apply_operation_v1` is not redefined.
+- **Prefill** uses the target only once accepted (PRD 24.1: recommendations apply after acceptance).
+- **Server:** migration `20261231090000_ap3_progression.sql`: `private.progression_next` (the SQL mirror; no route calls it), `private.plan_prescription` keeps the rule, `private.contracts` rows `days` and `instances` at contract 0.23.0.
+
+## Gates
+| Gate | Command | Result |
+|------|---------|--------|
+| check | `pnpm check` | exit 0: mobile 331 suites, 5991 tests; domain 440 pass; lint, types, format, plan build check |
+| CI scripts | `node --test scripts/ci/*.test.mjs` | 131 pass, 0 fail |
+| Backend unit | `node --test scripts/backend/*.test.mjs` | 314 pass, 0 fail |
+| SQL sources | `node scripts/backend/check-sql-sources.mjs` | 62 unchanged, 1 new |
+| Database | `node scripts/backend/replay-ap3.mjs verify` (fresh replay, ports 6544x) | all 40 suites passed, `db lint` no warning or error, `private.contracts` matches 0.23.0 (`docs/evidence/AP-3/replay-verify.txt`, run 1, commit `8afaa3b0`; the only later code change is one app copy string) |
+| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | exported |
+
+`pnpm backend:test` was **not** run against the shared 55321 stack: that stack does not have this migration, and applying it there was out of bounds. Suites the replay runner does not list were run one at a time on a second fresh AP-3 replay (same file, run 2): `verify-body`, `verify-inbox`, `verify-fixtures`, `verify-body-fixtures` pass; `verify.mjs` (hard-wired to 55321, and it writes `session.create`, so it reads the changed `instances` contract) passes from a scratch copy pointed at the replay, with one seed exercise inserted. `verify-push` is 12 of 13: the failing check calls the `push-dispatch-v1` Edge Function, which the replay excludes. `verify-photos` was not run: it needs `storage-api`, also excluded.
+
+## Inherited and used
+| From | Claim | Held? |
+|------|-------|-------|
+| MS-3 / MB-2 | a workout keeps its own copy of the plan; live edits never change the plan | yes: the answer and the confirmed step are written to the workout only |
+| MB-3 | `session.update` is applied once per operation id and refused when stale | yes: `verify-progression` |
+| CT-1 | starter templates are accepted by the `days` contract | yes for the first seed-check scenario, with rules; see "Found for other goals" for the third |
+
+## Mutation checks
+Domain: 30 guards broken one at a time in `progression.ts`, each failing a named test (`docs/evidence/AP-3/mutation-domain.txt`, driven by a scratch script, not committed). SQL: `node scripts/backend/mutate-ap3.mjs <replay>`, 19 of 19 (`mutation-sql.txt`). App: removing the spread in `session-model.ts` `planFor` fails "keeps the rule when the exercise is grouped into a superset mid-workout".
+
+## Review findings
+Reviewers: code-reviewer, security-reviewer, tdd-guide (sonnet).
+
+Fixed (commit `0cb3c005`): High, history read the first matching instance in a workout, so an ad hoc set could become the baseline; Medium, a carried step replaced the plan's own increment; Low, the editor allowed a longest hold under the planned one; nine test gaps (marked top set, override and accepted deload carried into the history, lowest load, extra sets, accepted time prefill, timed stall targets, step precedence, set order, plan-edit fields, pounds tolerance). Also found while fixing: a load within rounding of the target drifted the next step. A final pass reworded the "no earlier session" reason, which was false after a plan edit.
+
+Left open:
+- Low · `packages/domain/src/progression.ts` (`load_short` returns before the stall check) · a member who lowers one set below an accepted load each time gets "stay on the target" and never a deload. PRD 24.1's "same load" does not say how to count mixed sets; changing it needs a product decision.
+- Low, pre-existing · `20261221090000_ap2_session_relink.sql:117` · `programme.save` and `session.*` have no payload size cap (the food and manage paths do).
+
+## Left undone, and why
+- DEC-17 row: see box 3.
+- No phone or emulator run: no box asks for one. The card reuses `AiProposalCard` (docs/22 violet "coach proposes").
+- Hindi strings are unreviewed (OW-13), like the rest of the catalogue.
+- `verify-push` Edge Function check and `verify-photos`: not run on a replay (see Gates).
+
+## Found for other goals
+- **No starter-programme picker in the app** (`authPlanStarters` says they are not available), so the starters' rules reach a member only once a picker exists. A member opts in today through the prescription sheet.
+- `pnpm content:seed-check` fails its third scenario, "member-owned other-version": `private.guard_exercise_version` (migration `20261206090000`) raises "A new exercise starts at version 1" before the seed's own refusal. This diff does not touch it.
+- Repeating a workout from history builds a plan with no rules.
+
+## Requests for other lanes' files
+- Lanes touched: S4 (i18n, Train), S3 (logger screens), S8 (domain, data, migration), `scripts/backend/`, `scripts/content/` and `content/`.
+- Shared files: `package.json` (`backend:test` now ends with `verify-progression.mjs`; new `backend:test:replay-ap3`), `packages/domain/src/index.ts` (one export).
+- **Integration:** (1) the shared stack needs `20261231090000` applied before `pnpm backend:test` passes; (2) contract 0.23.0 sits above unmerged 0.20.0–0.22.0: after they merge, regenerate the snapshot and, if any of them changes `days` or `instances`, the two `update private.contracts` statements in the migration (they replace the whole schema).
+
+## Decisions forced (for the tracker decision log)
+1. A target is proposed at start and applied only when accepted; an answer closes at the first working set.
+2. The AMRAP set is marked on the workout's exercise (`amrapSetId`), not as a new set field or type.
+3. The equipment `step` is confirmed by the member and separate from `increment`. The editor prefills 2.5 kg barbell / 1 kg dumbbell (5 / 2.5 lb); starters leave it empty and the logger asks. A step confirmed in a workout is carried to later ones.
+4. History: once an exercise has been done under a rule, only work under the plan as it stands counts; before that, any earlier work does. Editing sets, range, load, time or rule kind starts a new baseline.
+5. A session with fewer sets than prescribed holds, and neither counts towards a stall nor breaks it.
+6. Timed and bodyweight targets grow from the weakest set performed (+5 s, +1 rep), capped by `maxSeconds` / the upper rep bound.
+
+## Traps hit
+- The member store treats the same set values at the same instant as one tap: advance the fake clock between `logSet` calls.
+- `jsonb_build_object` is STABLE: an IMMUTABLE plpgsql function using it fails `supabase db lint`.
+- `verify-fixtures.mjs` takes a SQL path, not a replay directory, so it cannot be listed in a replay runner.

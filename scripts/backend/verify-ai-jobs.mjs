@@ -43,7 +43,7 @@ async function suite(context) {
   await ai.cap(1_000_000_000_000);
 
   await check(
-    'food AI needs a listed account and AI permission, and a refusal writes and spends nothing',
+    'food AI needs Pro and AI permission, and a refusal writes and spends nothing',
     async () => {
       const stranger = await member({ entitled: false });
       const silent = await member({ consented: false });
@@ -536,7 +536,10 @@ async function suite(context) {
         p_lease_seconds: 60,
       });
       assert.equal(job.analysisId, lapsed.id);
-      await service('ai_tester_set_v1', { p_user: m.id, p_entitled: false });
+      // Access ends by the clock, so only the dispatch itself can notice.
+      await sql(
+        `insert into private.pro_grants(user_id,action,expires_at,reason,operator_label) values('${m.id}','grant',now(),'lapsed','verify')`,
+      );
       assert.deepEqual(
         await service('ai_dispatch_v1', {
           p_dispatch: job.dispatchId,
@@ -549,7 +552,7 @@ async function suite(context) {
         [(await get(m, lapsed.id)).status, (await get(m, lapsed.id)).failureCode],
         ['permission_blocked', 'PRO_REQUIRED'],
       );
-      await service('ai_tester_set_v1', { p_user: m.id, p_entitled: true });
+      await ai.grantPro(m);
 
       // Permission gone between claim and dispatch, without the close that the RPC does itself.
       const unwilling = describe(m, 'no longer willing');
@@ -645,7 +648,7 @@ async function suite(context) {
       const sent = describe(m);
       await submit(m, sent);
       await work();
-      await service('ai_tester_set_v1', { p_user: m.id, p_entitled: false });
+      await ai.revokePro(m);
       await ok(m, 'ai_consent_set_v1', { p_decision: 'withdrawn' });
       const calls = ai.calls.length;
       const [egg] = (await get(m, sent.id)).candidates;
@@ -925,7 +928,15 @@ async function suite(context) {
         ['ai_job_claim_v1', { p_worker: 'member', p_limit: 1, p_lease_seconds: 60 }],
         ['ai_dispatch_v1', { p_dispatch: randomUUID(), p_model: AI_MODEL.id, p_micros: HELD }],
         ['ai_finish_v1', { p_dispatch: randomUUID(), p_report: { outcome: 'failed' } }],
-        ['ai_tester_set_v1', { p_user: other.id, p_entitled: true }],
+        [
+          'pro_grant_v1',
+          {
+            p_user: other.id,
+            p_expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+            p_reason: 'self service',
+            p_operator: 'member',
+          },
+        ],
         ['ai_images_expired_v1', { p_limit: 1 }],
         ['ai_image_purged_v1', { p_asset_id: randomUUID() }],
       ])
@@ -935,7 +946,7 @@ async function suite(context) {
           `${name} is refused to a member`,
         );
       assert.equal(
-        await sql(`select count(*) from unnest(array['ai_analyses','ai_outputs','ai_proposals','ai_confirmations','ai_testers']) t,
+        await sql(`select count(*) from unnest(array['ai_analyses','ai_outputs','ai_proposals','ai_confirmations','pro_grants']) t,
           unnest(array['anon','authenticated']) r
           where has_table_privilege(r,'private.'||t,'select,insert,update,delete')`),
         '0',

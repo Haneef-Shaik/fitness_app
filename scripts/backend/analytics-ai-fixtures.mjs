@@ -6,9 +6,9 @@ import { localDate } from './plans-harness.mjs';
 
 // PL-10: one analysis driven through AI-3's own member RPCs, so the event catalog is checked against the real
 // confirmations table and not only a stand-in. Runs only where AI-3's migration is applied, on a disposable replay: it
-// adds a spend cap when there is none, and marks the account as an AI tester.
+// adds a spend cap when there is none, and gives the account a day's Pro grant.
 
-/** Submits a text meal as an AI tester and marks its call dispatched, as the worker would before asking the model. */
+/** Submits a text meal as a Pro member and marks its call dispatched, as the worker would before asking the model. */
 async function submitThroughAi(h, db, who) {
   const call = async (name, body) => ok(await h.rpc(name, body, who.token));
   if (scalar(db, 'select count(*) from private.ai_spend_caps') === 0)
@@ -16,7 +16,11 @@ async function submitThroughAi(h, db, who) {
       db,
       'insert into private.ai_spend_caps(daily_micros,monthly_micros) values (100000000,1000000000)',
     );
-  exec(db, `insert into private.ai_testers(user_id) values ('${who.id}') on conflict do nothing`);
+  exec(
+    db,
+    `insert into private.pro_grants(user_id,action,expires_at,reason,operator_label)
+     values ('${who.id}','grant',now()+interval '1 day','analytics fixture','verify')`,
+  );
   await call('ai_consent_set_v1', { p_decision: 'accepted' });
   const analysisId = randomUUID();
   const submitOp = randomUUID();

@@ -277,7 +277,8 @@ async function suite(context) {
       const left =
         await sql(`begin; select private.erasure_purge_rows('${m.id}'); select (select count(*) from private.ai_analyses where owner_id='${m.id}')
       +(select count(*) from private.ai_outputs where owner_id='${m.id}')+(select count(*) from private.ai_proposals where owner_id='${m.id}')
-      +(select count(*) from private.ai_confirmations where owner_id='${m.id}')+(select count(*) from private.ai_testers where user_id='${m.id}'); rollback;`);
+      +(select count(*) from private.ai_confirmations where owner_id='${m.id}')+(select count(*) from private.pro_grants where user_id='${m.id}')
+      +(select count(*) from private.ai_allowance_events where owner_id='${m.id}'); rollback;`);
       assert.equal(
         left
           .split('\n')

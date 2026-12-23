@@ -115,18 +115,60 @@ select 'held';
   });
 }
 
+/**
+ * A transaction that runs `statement` as postgres and stays open until `release()`, so a check can queue calls behind its
+ * locks and choose their order instead of leaving it to timing.
+ */
+export function holdSql(container, statement) {
+  const child = spawn(
+    'docker',
+    // prettier-ignore
+    ['exec', '-i', container, 'psql', '-U', 'postgres', '-d', 'postgres', '-X', '-q', '-At', '-v', 'ON_ERROR_STOP=1'],
+    { stdio: ['pipe', 'pipe', 'pipe'] },
+  );
+  let out = '';
+  let errors = '';
+  child.stderr.on('data', (chunk) => (errors += chunk));
+  const closed = new Promise((resolve) => child.on('close', resolve));
+  const release = async () => {
+    child.stdin.end('commit;\n');
+    assert.equal(await closed, 0, `the held transaction ended badly: ${errors.slice(0, 500)}`);
+  };
+  return new Promise((resolve, reject) => {
+    const fail = (why) => {
+      clearTimeout(timer);
+      child.kill();
+      reject(new Error(`the held transaction ${why}: ${errors.slice(0, 500)}`));
+    };
+    const timer = setTimeout(() => fail('did not answer in 30 s'), 30_000);
+    closed.then((code) => fail(`ended early (${code})`));
+    child.stdout.on('data', (chunk) => {
+      out += chunk;
+      if (!out.includes('held\n')) return;
+      clearTimeout(timer);
+      resolve({ release });
+    });
+    child.stdin.write(`begin;
+set local idle_in_transaction_session_timeout = '60s';
+${statement};
+select 'held';
+`);
+  });
+}
+
 export function aiJobs({ h, ids, target, options, send }) {
   const db = localDatabase({
     projectDir: options.projectDir,
     expectedApiUrl: options.expectedApiUrl ?? target.apiUrl,
   });
-  const serviceKey = JSON.parse(
+  const keys = JSON.parse(
     spawnRunner(
       'pnpm',
       ['exec', 'supabase', 'status', '-o', 'json', '--workdir', options.projectDir ?? REPO_ROOT],
       { cwd: REPO_ROOT },
     ).stdout,
-  ).SERVICE_ROLE_KEY;
+  );
+  const serviceKey = keys.SERVICE_ROLE_KEY;
   const service = async (name, args = {}) => okData(await serviceRpc(h, name, args), name);
 
   /** psql as postgres: one value per line. */
@@ -150,10 +192,25 @@ export function aiJobs({ h, ids, target, options, send }) {
     return out;
   };
 
+  /** The operator's expiring Pro grant: how a test account, or a staging tester, may use food AI (G15.api). */
+  const grantPro = (m, hours = 24) =>
+    service('pro_grant_v1', {
+      p_user: m.id,
+      p_expires_at: new Date(Date.now() + hours * 3_600_000).toISOString(),
+      p_reason: 'synthetic account of a backend check',
+      p_operator: 'backend-check',
+    });
+  const revokePro = (m) =>
+    service('pro_revoke_v1', {
+      p_user: m.id,
+      p_reason: 'synthetic account of a backend check',
+      p_operator: 'backend-check',
+    });
+
   let serial = 0;
   async function member({ entitled = true, consented = true } = {}) {
     const m = await activeMember(h, `ai3-${serial++}`, ids);
-    if (entitled) await service('ai_tester_set_v1', { p_user: m.id, p_entitled: true });
+    if (entitled) await grantPro(m);
     if (consented) await ok(m, 'ai_consent_set_v1', { p_decision: 'accepted' });
     return m;
   }
@@ -274,6 +331,8 @@ export function aiJobs({ h, ids, target, options, send }) {
     ok,
     refused,
     member,
+    grantPro,
+    revokePro,
     request,
     describe,
     submit,

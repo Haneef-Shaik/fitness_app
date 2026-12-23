@@ -40,7 +40,7 @@ const ddl = (name, expect, apply, restore) => ({ name, expect, kind: 'ddl', appl
 const ACCEPT = 'private.ai_accept(uuid,uuid,uuid,text,text,text,uuid,date,text,text,uuid)';
 const DISPATCH = 'private.ai_dispatch_open(uuid,text,bigint)'; // PL-9 wraps the old name in a flag check
 const CONFIRM = 'private.ai_confirm(jsonb)';
-const LISTED = 'needs a listed account and AI permission';
+const LISTED = 'needs Pro and AI permission';
 const AT_ONCE = 'confirmations sent at once';
 const LOST = 'a lost call is never sent again';
 const CANCEL = 'cancel and withdrawal before dispatch';
@@ -62,8 +62,8 @@ export const MUTATIONS = [
     'anyone-is-entitled',
     LISTED,
     'private.ai_entitled(uuid)',
-    "where t.user_id=p_uid and p.status='active')",
-    "where t.user_id=p_uid and p.status='active') or true",
+    "(private.pro_entitlement(p_uid)->>'entitled')::boolean",
+    'true',
   ),
   fn(
     'permission-is-assumed',

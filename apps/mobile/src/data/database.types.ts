@@ -2773,7 +2773,6 @@ export type Database = {
       };
       ai_spend_summary_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       ai_submit_v1: { Args: { p_request: Json }; Returns: Json };
-      ai_tester_set_v1: { Args: { p_entitled: boolean; p_user: string }; Returns: undefined };
       analytics_record_v1: {
         Args: { p_event: string; p_operation_id: string; p_user: string };
         Returns: boolean;
@@ -3073,6 +3072,15 @@ export type Database = {
         };
         Returns: Json;
       };
+      pro_grant_v1: {
+        Args: { p_expires_at: string; p_operator: string; p_reason: string; p_user: string };
+        Returns: Json;
+      };
+      pro_revoke_v1: {
+        Args: { p_operator: string; p_reason: string; p_user: string };
+        Returns: Json;
+      };
+      pro_status_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       push_claim_v1: { Args: { p_limit?: number }; Returns: Json };
       push_device_register_v1: { Args: { p_platform: string; p_token: string }; Returns: boolean };
       push_device_unregister_v1: { Args: Record<PropertyKey, never>; Returns: boolean };
@@ -3142,6 +3150,10 @@ export type Database = {
           p_query?: string;
           p_scope?: string;
         };
+        Returns: Json;
+      };
+      store_apply_v1: {
+        Args: { p_event_id?: string; p_purchase: Json; p_user?: string };
         Returns: Json;
       };
       target_preview_v1: { Args: { p_effective: string }; Returns: Json };

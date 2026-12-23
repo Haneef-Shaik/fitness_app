@@ -57,7 +57,8 @@ async function graph({ h, check, ids, gyms, db }) {
               'notifications','private.push_outbox','private.account_exports','private.account_job_operations',
               'private.gym_programme_copies',
               'private.push_tokens','private.push_deliveries',
-              'private.ai_testers','private.ai_analyses','private.ai_outputs','private.ai_proposals','private.ai_confirmations'])) order by 1`,
+              'private.ai_analyses','private.ai_outputs','private.ai_proposals','private.ai_confirmations',
+              'private.pro_grants','private.store_purchases','private.ai_allowance_events'])) order by 1`,
       );
       assert.deepEqual(
         kept.map((row) => row.ref),
@@ -201,6 +202,8 @@ const PRD_EXPORT_LIST = {
   'gym programme provenance': ['gym_programme_copies'],
   // AI-3: the member's own AI food requests, what the model answered, the proposals with their corrections and what was added.
   'AI food records': ['ai_analyses', 'ai_outputs', 'ai_proposals', 'ai_confirmations'],
+  // G15.api: the member's own Pro access, their subscription as the store last reported it, and the daily AI counts.
+  'Pro access and AI allowance': ['pro_grants', 'store_purchases', 'ai_allowance_events'],
 };
 const WORKER = 'mb7-verify-worker';
 
@@ -216,6 +219,17 @@ function aiRecordSql(memberId) {
       values ('${analysis}', 1, '${memberId}', 'model', '[]');
     insert into private.ai_confirmations(analysis_id, candidate_id, owner_id, meal_item_id, corrected, operation_id)
       values ('${analysis}', '${candidate}', '${memberId}', '${randomUUID()}', false, '${randomUUID()}');`;
+}
+
+/** G15.api: a Pro grant, a store subscription and one analysis's allowance, as the operator, the store and AI-3 would leave. */
+function proRecordSql(memberId) {
+  const analysis = randomUUID();
+  return `insert into private.pro_grants(user_id, action, expires_at, reason, operator_label)
+      values ('${memberId}', 'grant', now() + interval '1 day', 'export fixture', 'verify');
+    insert into private.store_purchases(provider, purchase_id, owner_id, state, expires_at, as_of)
+      values ('standin', 'export-${analysis}', '${memberId}', 'active', now() + interval '1 day', now());
+    insert into private.ai_allowance_events(owner_id, analysis_id, kind, usage_day, event)
+      values ('${memberId}', '${analysis}', 'text', current_date, 'reserve');`;
 }
 
 async function exportChecks({ h, check, ids, db, target }) {
@@ -235,6 +249,12 @@ async function exportChecks({ h, check, ids, db, target }) {
       ]).status,
       0,
       'a provenance row is seeded',
+    );
+  for (const member of [a, b])
+    assert.equal(
+      db.psql(['-v', 'ON_ERROR_STOP=1', '-c', proRecordSql(member.id)]).status,
+      0,
+      'the Pro records are seeded',
     );
   // AI-3: one finished analysis each, with its raw answer, proposal and confirmation, as a confirmed meal would leave.
   for (const member of [a, b])

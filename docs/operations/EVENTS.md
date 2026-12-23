@@ -66,7 +66,8 @@ What counts, and what does not:
 - `freeze_decided` is a decision on a request. Withdrawing a request (`freeze.cancel`) and ending an approved freeze early
   (`freeze.unfreeze`) record nothing.
 - `history_previous_opened` is the Previous screen. The previous values shown inside the logger and an exercise page, and the
-  comparison of a finished workout with the one before it, are not openings of it.
+  comparison of a finished workout with the one before it, are not openings of it (the PRD lists comparison and previous as
+  separate features, sections 19.2 and 21.3).
 - `meal_confirmed` and `analysis_confirmed` are one per command, however many items it saves.
 - An imported history file (`import_history_v1`) records nothing. Workouts and meals brought over from another app were not
   started, committed, finished or confirmed in FitLog; counting them would report activation and weekly logging that did not

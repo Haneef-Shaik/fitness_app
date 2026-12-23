@@ -27,16 +27,16 @@ The card's box 1 changed on `main` (12fbbe83, OD23-PL10). This branch's copy of 
 
 ### Box 1: event, writers, recorder, check
 
-Writers were read from `pg_proc.prosrc` on a replay with AI-3 applied (pattern search for inserts and updates of each source
-table); `supabase/functions` on `main` writes none of them directly.
+Writers were read from `pg_proc.prosrc` on a replay with every `main` migration applied, AI-3 and AP-5 included (pattern
+search for inserts and updates of each source table); `supabase/functions` on `main` writes none of them directly.
 
 | Event | Writers of the source | Recorder (trigger) | Checks |
 |---|---|---|---|
 | signup_started, signup_completed | GoTrue on `auth.users` | `analytics_account_created`, `_confirmed` | sign-up request; confirming the address; a row that arrives confirmed; the admin route |
 | onboarding_completed | `activate_member`, `update_preferences`, `save_setup_step` | `analytics_profile` | finishing onboarding |
-| workout_started, workout_finished | `apply_member_operation_core` (`session.finish` is the only route to completed) | `analytics_member_command` | the start command; finishing |
-| set_committed | `apply_member_operation_core`, `apply_set_commit` | `analytics_member_command` | a set |
-| meal_confirmed | `meal_save` (`meal.log`), `meal_copy` (`meal.copy`), `ai_confirm` | `analytics_member_command`, `analytics_ai_confirmed` | logging a meal; AI-3 itself |
+| workout_started, workout_finished | `apply_member_operation_core` (`session.finish` is the only member command that completes one). `import_workout` inserts completed ones: deliberately not recorded | `analytics_member_command` | the start command; finishing |
+| set_committed | `apply_member_operation_core`, `apply_set_commit`. `import_workout`: deliberately not recorded | `analytics_member_command` | a set |
+| meal_confirmed | `meal_save` (`meal.log`), `meal_copy` (`meal.copy`), `ai_confirm`. `import_meal`: deliberately not recorded | `analytics_member_command`, `analytics_ai_confirmed` | logging a meal; AI-3 itself |
 | history_previous_opened | the Previous screen (only entry: History) | `analytics_record_v1` | once per operation id; `history-screens.test.tsx` |
 | analysis_started | `ai_accept` (submit and retry) | `analytics_analysis_queued` | queueing; AI-3 itself |
 | analysis_ready, analysis_failed | `ai_finish`, `ai_close`, `ai_expire`, the job routines, all through `private.jobs.status` | `analytics_analysis_ended` | finished; failed; AI-3 itself for both |
@@ -45,7 +45,7 @@ table); `supabase/functions` on `main` writes none of them directly.
 | purchase_verified | none yet (G15.api) | `analytics_emit` | the server-only emitter |
 | gym_import_completed | `gym_import_command` | `analytics_gym_command` | a register import |
 | invite_sent | `gym_invite_command` | `analytics_gym_command` | a real invite |
-| gym_linked | `gym_invite_claim`, `gym_join_command` | `analytics_gym_link` | claiming; a confirmed join request |
+| gym_linked | `gym_invite_claim`, `gym_join_command` (`gym_unlink` and `gym_lifecycle_command` only clear a link) | `analytics_gym_link` | claiming; a confirmed join request |
 | visit_saved | `gym_checkin`, `gym_visit_command` (`record`, accepted `reconcile`, `import`) | `analytics_gym_command` | staff record; member check-in; reconcile; device file; repeated visit ID |
 | payment_recorded | `gym_command_core`, directly and as `finance.group` steps | `analytics_gym_command` | a payment; a finance group step |
 | freeze_decided | `freeze_action` | `analytics_gym_command` | approve and reject |
@@ -57,9 +57,13 @@ Judged not to be these events (written in EVENTS.md): `freeze.cancel` and `freez
 previous values shown inline in the logger and exercise page, and the compare screen, are not openings of the Previous
 screen. `visit_saved` counts commands, so an imported file is one event.
 
-**For the verifier to weigh:** AP-5 reached `main` during this attempt. Its `import_history_v1` writes completed workouts,
-sets and meals straight into the tables, with no command row, so no event fires. That is deliberate: imported past history is
-not a workout or meal logged in FitLog, and counting it would report activation that did not happen (written in EVENTS.md).
+**History import is not counted (decided).** AP-5 reached `main` during this attempt. Its `import_history_v1` writes
+completed workouts, sets and meals straight into the tables and writes no `mutation_outcomes` row, which is what the member
+trigger watches, so no event fires. Imported past history is not a workout or meal logged in FitLog, and counting it would
+report activation that did not happen.
+
+**Compare is not Previous (decided).** A finished workout opens `/compare` directly. The PRD lists comparison and previous as
+separate features (`docs/PRD.md` lines 1228 and 1424), so it records nothing.
 
 ## Privacy, for OW-6
 
@@ -128,7 +132,8 @@ handlers; the broken-sink check now also calls the recorder directly. By hand in
 - **G15.api:** call `private.analytics_emit('purchase_verified', <user>, <operation id>)` inside the verified purchase command.
 - **Integrator:** `main` has moved (AI-3, the PL-10 card, AP-5). `git merge-tree` showed conflicts in
   `packages/domain/src/contract.ts`, `packages/domain/contracts/manifest.json` and `apps/mobile/src/data/database.types.ts`:
-  keep both sides, keep 0.30.0 the newest contract and regenerate its snapshot. The confirmation trigger attaches because
+  keep both sides, keep 0.30.0 the newest contract and regenerate its snapshot over 0.28.0. The inventory section (below) may
+  conflict too. The confirmation trigger attaches because
   AI-3's migration sorts first; a database that somehow got PL-10 before AI-3 needs a migration calling
   `select private.analytics_attach_ai();`.
 - **OW-6 / DEC-04:** the notice above; no analytics retention period is set.
@@ -137,7 +142,8 @@ handlers; the broken-sink check now also calls the recorder directly. By hand in
 
 Small edits outside S1's lane that the card needs: `apps/mobile/src/data/analytics.ts` (new, S8), `PreviousScreen.tsx` (one
 call, S4) and its test, `packages/domain/` (S8: `analytics.ts`, contract 0.30.0), `package.json` (one script) and
-`database.types.ts` (the new RPC).
+`database.types.ts` (the new RPC), and `docs/evidence/QA-9/rpc-test-inventory.md` (S7; one section for
+`analytics_record_v1`, as docs/23 requires). AP-5 added its §1.12 at the same place on `main`: keep both.
 
 **Contract order:** 0.30.0 merges after 0.25.0 (AI-3) and 0.28.0 (AP-5), both now on `main`. Not rebased here.
 
@@ -148,6 +154,7 @@ call, S4) and its test, `packages/domain/` (S8: `analytics.ts`, contract 0.30.0)
 - Events are not in the personal export (PRD 22.3 lists none) and are deleted at erasure.
 - Gym events are recorded under whoever acted; the event never names the member acted on.
 - `visit_saved` is one per command that saves a visit.
+- An imported history file records no events; neither does the compare screen.
 
 ## Traps hit
 

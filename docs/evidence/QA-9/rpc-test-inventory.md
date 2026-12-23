@@ -271,6 +271,16 @@ AP-5 also changed private functions behind these other RPCs:
 | `refresh_schedules_v1` (§1.4) | a moved workout is not generated again (:255, :309) |
 | `goal_progress_v1` (no row in this file) | a v1 baseline from 20 reps still reads as progress (:170) |
 
+### 1.13 PL-10: product analytics events (24 December 2026)
+
+Added by `20270107090000_pl10_analytics.sql`: a `security invoker` wrapper over a `private` definer that requires an active
+member. Grants: `authenticated` only. Tests are in `scripts/backend/verify-analytics.mjs`
+(`pnpm backend:test:replay-pl10`, disposable replay only), with guard mutations in `scripts/backend/mutate-pl10.mjs`.
+
+| RPC | Tested (verify-analytics.mjs) |
+|---|---|
+| `analytics_record_v1(text,uuid,uuid)` | recorded once per operation id (a replay returns false); a send for another account, a server-only event and an unknown name record nothing; 200 a day per account; no sign-in refused |
+
 **Gaps that cut across every RPC:**
 - at the phase 1 head no suite called any RPC without a session, so none of the `anon` revocations was tested (later suites do call without one, for example §1.11);
 - no suite uses the `manager` role.

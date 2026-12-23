@@ -619,7 +619,6 @@ export async function suite({ h, check, options }) {
             '0',
             table,
           );
-        assert.equal(noonOn(day(0)).length, 24);
         refused(await challengesOf(h, stranger, gym), 404, /Gym record not found/, 'stranger');
         refused(await challengesOf(h, desk, gym), 403, /owner or a manager/, 'front desk');
         ok(await challengesOf(h, manager, gym), 'manager');

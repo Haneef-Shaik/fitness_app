@@ -5,13 +5,26 @@ import {
   CHALLENGE_RULES,
   CHALLENGE_TITLES,
   challengeAliasValid,
+  challengeClosedSchema,
   challengeCommandSchema,
+  challengeCreatedSchema,
   challengeDisplayName,
+  challengeJoinedSchema,
+  challengeLeftSchema,
   challengeMemberCommandSchema,
+  challengesSchema,
   challengeStandingsSchema,
+  myReferralsSchema,
   myStreakSchema,
   rankChallengeEntries,
+  referralCodeSchema,
   referralCommandSchema,
+  referralCorrectedSchema,
+  referralRecordedSchema,
+  referralRevokedSchema,
+  referralsSchema,
+  streakDisplaySchema,
+  streakFrozenSchema,
   streakLength,
   streakTokenMonth,
 } from './gymChallenges.ts';
@@ -158,4 +171,41 @@ test("a member standings row never carries a member id or another member's visit
 test('a hidden streak carries no numbers', () => {
   assert.ok(myStreakSchema.safeParse({ hidden: true, streak: null }).success);
   assert.equal(myStreakSchema.safeParse({ hidden: false }).success, false);
+});
+
+// Real answers captured from the disposable replay by scripts/backend/capture-g22-samples.mjs while the four G22.api suites ran.
+interface Sample {
+  rpc: string;
+  kind?: string;
+  data: unknown;
+}
+const sampleSchemas: Record<string, { safeParse(v: unknown): { success: boolean } }> = {
+  'gym_challenge_command_v1|challenge.create': challengeCreatedSchema,
+  'gym_challenge_command_v1|challenge.close': challengeClosedSchema,
+  'gym_challenge_member_v1|challenge.join': challengeJoinedSchema,
+  'gym_challenge_member_v1|challenge.leave': challengeLeftSchema,
+  'gym_challenge_member_v1|streak.freeze': streakFrozenSchema,
+  'gym_challenge_member_v1|streak.display': streakDisplaySchema,
+  'gym_challenge_member_v1|referral.code': referralCodeSchema,
+  'gym_challenge_member_v1|referral.code.revoke': referralRevokedSchema,
+  'gym_referral_command_v1|referral.record': referralRecordedSchema,
+  'gym_referral_command_v1|referral.correct': referralCorrectedSchema,
+  'gym_challenges_v1|': challengesSchema,
+  'gym_challenge_standings_v1|': challengeStandingsSchema,
+  'gym_my_streak_v1|': myStreakSchema,
+  'gym_my_referrals_v1|': myReferralsSchema,
+  'gym_referrals_v1|': referralsSchema,
+};
+
+test('every real answer of every route and command kind parses under its published schema', () => {
+  const { samples } = fixture('gym-challenge-samples.v1.json') as { samples: Sample[] };
+  const covered = new Set<string>();
+  for (const { rpc, kind, data } of samples) {
+    const key = `${rpc}|${kind ?? ''}`;
+    const schema = sampleSchemas[key];
+    assert.ok(schema, `no schema for ${key}`);
+    assert.ok(schema.safeParse(data).success, `${key}: ${JSON.stringify(data).slice(0, 300)}`);
+    covered.add(key);
+  }
+  assert.deepEqual([...covered].sort(), Object.keys(sampleSchemas).sort());
 });

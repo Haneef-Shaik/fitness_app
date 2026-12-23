@@ -97,6 +97,7 @@ const CLOSED_TABLES = 'the tables are closed to every signed-in role';
 const REGISTRY = 'every new table is registered';
 const UNLINK = 'unlinking removes the standing';
 const HISTORY = 'the opt-in keeps its notice version';
+const ANY_VISIT = 'a date counts when any of its visits is eligible';
 const TOTALS = 'an opt-out before the close leaves the totals too';
 const FOREIGN = "another gym's challenge is not found";
 const ROW_GUARD = 'a referral row only ends, once';
@@ -842,6 +843,23 @@ export const MUTATIONS = [
     'alter table private.gym_referral_corrections disable trigger gym_referral_corrections_append_only',
     'alter table private.gym_referral_corrections enable trigger gym_referral_corrections_append_only',
     'corrections are append-only',
+  ),
+  fn(
+    'streak-reads-counting-visit-only',
+    'streaks',
+    ANY_VISIT,
+    VIEW,
+    'private.participation_days(p_gym,p_member,cur-7*n,cur-7*n+6)',
+    'private.gym_eligible_days(p_gym,p_member,cur-7*n,cur-7*n+6)',
+    'a date is eligible when any of its visits is',
+  ),
+  ddl(
+    'two-live-codes',
+    'referrals',
+    ROW_GUARD,
+    'drop index private.gym_referral_codes_one_live',
+    'create unique index gym_referral_codes_one_live on private.gym_referral_codes(gym_id,member_id) where revoked_at is null',
+    'the database itself holds one live code per member',
   ),
   // ---- totals, another gym, replays and the races of an unlink ----
   fn(

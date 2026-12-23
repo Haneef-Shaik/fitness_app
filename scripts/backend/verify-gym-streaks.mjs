@@ -22,6 +22,7 @@ import {
   day,
   freezeAt,
   freezeRefusedAt,
+  join,
   keys,
   memberCmd,
   mondayOf,
@@ -32,6 +33,7 @@ import {
   streakAt,
   streakOf,
   termFor,
+  visits,
   visitsOn,
 } from './g22-fixtures.mjs';
 
@@ -114,8 +116,38 @@ export async function suite({ h, check, options }) {
           status: 'met',
         });
         assert.equal(out.streak.freezeWeek, null, 'nothing to freeze in a met week');
+        const joined = await add();
+        await join(h, joined.user, gym, c.challengeId);
         const board = ok(await standingsOf(h, owner, gym, c.challengeId), 'board');
+        assert.ok(rowFor(board, joined.memberId), 'control: an opted-in member has a row');
         assert.equal(rowFor(board, p.memberId), undefined);
+      },
+    );
+
+    await check(
+      'a date counts when any of its visits is eligible, not only the counting one',
+      async () => {
+        const p = await add();
+        const monday = addDays(thisWeek, -7);
+        // The account was linked at noon on Monday: the morning visit is not eligible, the evening one is.
+        sql(
+          `insert into private.gym_link_events(gym_id,member_id,actor_id,kind,created_at) values('${gym}','${p.memberId}','${p.user.id}','invite_claimed','${at(monday, '12:00')}')`,
+        );
+        await visits(h, sql, owner, gym, p.memberId, [
+          at(monday, '09:00'),
+          at(monday, '18:00'),
+          at(addDays(monday, 1), '18:00'),
+          at(addDays(monday, 2), '18:00'),
+        ]);
+        const got = await mine(p);
+        assert.equal(got.streak.recent[0].eligibleDays, 3);
+        assert.equal(got.streak.weeks, 1);
+        refused(
+          await memberCmd(h, p.user, gym, 'streak.freeze', { weekStart: monday }),
+          422,
+          'week_not_missed',
+          'the week was met',
+        );
       },
     );
 

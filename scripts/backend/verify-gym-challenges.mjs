@@ -29,7 +29,6 @@ import {
   leave,
   memberCmd,
   mondayOf,
-  noonOn,
   player,
   refused,
   rowFor,
@@ -832,7 +831,6 @@ export async function suite({ h, check, options }) {
           'streak freeze',
         );
         await leave(h, p.user, g.gym, c.challengeId);
-        assert.equal(noonOn(day(0)).slice(0, 10), day(0));
       },
     );
   } finally {

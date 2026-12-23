@@ -365,6 +365,13 @@ export async function suite({ h, check, options }) {
         const friend = await lead({}, g);
         const referralId = randomUUID();
         ok(await record(owner, code, friend.memberId, g.gym, referralId), 'record');
+        assert.match(
+          sql.fails(
+            `insert into private.gym_referral_codes(code,gym_id,member_id) values('ZZZZZZZZZZ','${g.gym}','${a.memberId}')`,
+          ),
+          /gym_referral_codes_one_live/,
+          'the database holds one live code per member',
+        );
         ok(await memberCmd(h, a.user, g.gym, 'referral.code.revoke'), 'revoke');
         const only = /changes only by ending it|are not deleted/;
         for (const change of [

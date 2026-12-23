@@ -31,3 +31,11 @@ CAUGHT  the-ledger-can-be-edited: not ok - the ledger and the caps are append-on
 CAUGHT  a-member-may-reserve: not ok - no member or visitor can reach the ledger or change a cap
 
 28 of 28 mutations caught; database guards restored
+
+# rerun of one mutation after its test moved from ai-gateway.test.mjs to ai-check.test.mjs
+baseline green: unit
+baseline green: scripts/backend/verify-ai.mjs
+baseline green: scripts/backend/verify-ai-replay.mjs
+CAUGHT  any-caller-may-check: not ok - the check answers only an operator POST naming a sample, and sends only the built-in sample
+
+1 of 1 mutations caught; database guards restored

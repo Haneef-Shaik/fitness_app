@@ -1,0 +1,31 @@
+# fresh AI-1 replay (653xx), 23 Dec 2026: the push suite and every MB-7 replay suite against the schema with 20261230090000
+PASS scripts/backend/verify-push.mjs
+PASS scripts/backend/verify-account.mjs
+PASS scripts/backend/verify-erasure.mjs
+PASS scripts/backend/verify-inbox.mjs
+PASS scripts/backend/verify-timezone.mjs
+PASS scripts/backend/verify-worker-crash.mjs
+PASS scripts/backend/verify-body.mjs
+PASS scripts/backend/verify-photos.mjs
+PASS scripts/backend/verify-history.mjs
+PASS scripts/backend/verify-logging.mjs
+PASS scripts/backend/verify-plans.mjs
+PASS scripts/backend/verify-schedule.mjs
+PASS scripts/backend/verify-snapshots.mjs
+PASS scripts/backend/verify-plans-guards.mjs
+PASS scripts/backend/verify-food.mjs
+PASS scripts/backend/verify-diary.mjs
+PASS scripts/backend/verify-food-guards.mjs
+PASS scripts/backend/verify-identity.mjs
+PASS scripts/backend/verify-onboarding.mjs
+PASS scripts/backend/verify-identity-guards.mjs
+PASS scripts/backend/verify-gym.mjs
+PASS scripts/backend/verify-freezes.mjs
+PASS scripts/backend/verify-gym-tenancy.mjs
+PASS scripts/backend/verify-gym-roles.mjs
+PASS scripts/backend/verify-gym-jobs.mjs
+PASS scripts/backend/verify-gym-finance.mjs
+PASS scripts/backend/verify-gym-register.mjs
+PASS scripts/backend/verify-gym-import.mjs
+PASS scripts/backend/verify-gym-lifecycle.mjs
+29 of 29 suites passed; failed

@@ -41,9 +41,11 @@ call). Until both secrets are set the deployed function does not start, which is
 | Standard | `pnpm check` | exit 0: mobile 329 suites, 5958 tests; coverage floors unchanged |
 | Backend unit tests | `node --test scripts/backend/*.test.mjs` | 346 of 346, 0 skipped |
 | CI script tests | `node --test scripts/ci/*.test.mjs` | 131 of 131, 0 skipped |
+| Staging script tests | `node --test scripts/staging/*.test.mjs` | 70 of 70, 0 skipped |
 | Backend on a replay (653xx) | `pnpm backend:test:replay-ai1` (ledger, replay-only ledger, deployed function, SQL lint, contracts) | exit 0: 11 + 3 + 3 checks, lint clean, contract 0.19.0 matches |
+| Existing database suites on the same kind of replay | `verify-push.mjs` and the 28 suites of `replay-account.mjs` `REPLAY_SUITES` (identity, plans, food, logging, training, body, photos, account, erasure, inbox among them) | 29 of 29 suites passed (`docs/evidence/AI-1/regression-replay.txt`). The gym suites of `backend:test` were not run |
 | Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android` | exit 0, iOS and Android bundled |
-| `pnpm backend:test` | not run | it targets the shared 55321 stack, which does not have this migration; the replay stands in |
+| `pnpm backend:test` | not run | it targets the shared 55321 stack, which does not have this migration; the replays stand in |
 
 ## Inherited and used
 | From | Claim | Held? |
@@ -74,6 +76,11 @@ base64; SDK reload and one test that could not fail. The fixes were not re-revie
   reservation is still recorded and counted.
 - low · `scripts/backend/verify-ai.mjs` · on a shared stack it appends ledger and cap rows that cannot be removed, and counts
   toward that local stack's caps.
+
+## Merge order
+The migration is `20261230`; G18.join (`20261228`) and PL-11 (`20261229`) are unmerged. `scripts/staging/deploy.mjs` runs
+`db push` without `--include-all`, so if AI-1 reaches staging first, an earlier-dated migration merged later would be refused
+as out of order. Merge AI-1 after those two, or handle the order deliberately.
 
 ## Left undone, and why
 - No call to the real provider, and no live model-list request: no key (OW-18).

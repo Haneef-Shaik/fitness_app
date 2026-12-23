@@ -8232,4 +8232,6 @@ Changed outside the gym-app lane, over both attempts:
 - `uptime` load from other agents' replays: each run waited for a load under 6.
 - P1-P5 and P3b passed before the security review. Phone lock released, journey app uninstalled, replay `fitlog_g19app_replay` removed.
 
+
+_**Hosted CI on main 4f886b9d (pushed 23 December, fast-forward): RED, fix pending.** Mobile foundation (51256448945) success. CI guard (51256448919) and Backend replay (51256448936) failed at "Test the CI helper and the workflow guard"; the replay's later steps were skipped, so the hosted replay has not run on this code. Cause, reproduced locally (`node --test scripts/ci/*.test.mjs`: 130 pass, 1 fail): the app reads `EXPO_PUBLIC_G19_PROBE` but `apps/mobile/.env.example` does not list it. The fix is the line `EXPO_PUBLIC_G19_PROBE=` in that file; the integrator may not edit it, so it was not made. The integration gates do not run `scripts/ci/*.test.mjs`, which is why they passed._
 </details>

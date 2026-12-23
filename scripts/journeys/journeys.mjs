@@ -173,10 +173,10 @@ export const JOURNEYS = Object.freeze({
       { proxy: { mode: 'pass' } },
     ],
     check: ({ server }) =>
-      server.sessions.length === 3 && server.meals.length === 2
+      server.sessions.length === 3 && server.mealItems.length === 2
         ? []
         : [
-            `reading offline changed the server: ${server.sessions.length} workouts, ${server.meals.length} meals`,
+            `reading offline changed the server: ${server.sessions.length} workouts, ${server.mealItems.length} meals`,
           ],
   },
   AC01: {

@@ -288,9 +288,10 @@ test('AP-6 reads offline only between turning airplane mode on and checking it h
 test('AP-6 writes nothing: the server holds what was seeded and no more', () => {
   const server = {
     sessions: [1, 2, 3].map((n) => ({ id: `s${n}` })),
-    meals: [1, 2].map((n) => ({ id: `m${n}` })),
+    // The names verify-server.mjs's reader returns: meals are `mealItems`.
+    mealItems: [1, 2].map((n) => ({ id: `m${n}` })),
   };
   assert.deepEqual(JOURNEYS.OFF.check({ server }), []);
-  const more = { ...server, meals: [...server.meals, { id: 'm3' }] };
+  const more = { ...server, mealItems: [...server.mealItems, { id: 'm3' }] };
   assert.notDeepEqual(JOURNEYS.OFF.check({ server: more }), []);
 });

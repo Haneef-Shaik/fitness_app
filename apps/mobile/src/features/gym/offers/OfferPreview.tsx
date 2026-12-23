@@ -3,6 +3,7 @@ import { localDateAt, type PlanDay } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { acceptOffer, declineOffer } from '@/data/gym-offers-api';
 import { formatDate, t, tf } from '@/lib/i18n';
+import { useTheme } from '@/theme';
 import { AppButton, AppText, Banner, Card, Sheet } from '@/ui';
 import { DaysPreview } from '../programmes/DaysPreview';
 import { offerErrorKey } from '../programmes/offer-copy';
@@ -26,6 +27,8 @@ export function OfferPreview({
   readonly days: readonly PlanDay[];
   readonly reload: () => void;
 }) {
+  const { theme } = useTheme();
+  const ink = { color: theme.colors.onPrimaryContainer };
   const { store, profile } = useMember();
   const inFlight = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -75,8 +78,10 @@ export function OfferPreview({
       )}
       <DaysPreview days={days} />
       <Card tone="accent">
-        <AppText variant="titleMedium">{t('moCopyTitle')}</AppText>
-        <AppText>{t('moCopyBody')}</AppText>
+        <AppText variant="titleMedium" style={ink}>
+          {t('moCopyTitle')}
+        </AppText>
+        <AppText style={ink}>{t('moCopyBody')}</AppText>
       </Card>
       <AppText tone="muted">{t('moNoReplace')}</AppText>
       {problem && <Banner kind="error" message={problem} />}

@@ -103,6 +103,14 @@ beforeEach(() => {
   };
 });
 
+/** Words on the accent card take the ink made for it: the default ink is unreadable on lime in dark. */
+const onAccent = (scheme: 'dark' | 'light', ...words: string[]) => {
+  for (const text of words)
+    expect(StyleSheet.flatten(screen.getByText(text).props.style).color).toBe(
+      themeFor(scheme).colors.onPrimaryContainer,
+    );
+};
+
 const AXES = [
   ['dark', 'en'],
   ['light', 'en'],
@@ -120,7 +128,9 @@ describe.each(AXES)('AC26 through the screens, %s %s', (scheme, locale) => {
     expect(screen.getByText(t('moNoReplace'))).toBeTruthy();
     const title = screen.getByText('Strength block');
     expect(StyleSheet.flatten(title.props.style).color).toBe(themeFor(scheme).colors.onSurface);
+    onAccent(scheme, t('moCopyTitle'), t('moCopyBody'));
     await press(t('moAccept'));
+    onAccent(scheme, t('moOwnedTitle'), t('moOwnedBody'));
     expect(fake.state.copies).toHaveLength(1);
     expect(screen.getByText(t('moReadyTitle'))).toBeTruthy();
     expect(screen.getByText(t('moOwnedBody'))).toBeTruthy();

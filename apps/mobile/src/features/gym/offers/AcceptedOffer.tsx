@@ -4,12 +4,15 @@ import { localDateAt } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { listProgrammeSources } from '@/data/gym-offers-api';
 import { formatDate, t, tf } from '@/lib/i18n';
+import { useTheme } from '@/theme';
 import { AppButton, AppText, Banner, Card } from '@/ui';
 import { LoadGate, useLoad } from '../screens/use-load';
 import type { MemberOffer } from './MemberOfferScreen';
 
 /** N-06a: the member owns a copy. Making it the weekly programme is their own, separate press. */
 export function AcceptedOffer({ offer }: { readonly offer: MemberOffer }) {
+  const { theme } = useTheme();
+  const ink = { color: theme.colors.onPrimaryContainer };
   const { profile } = useMember();
   const { state, reload } = useLoad(listProgrammeSources, [offer.id]);
   return (
@@ -28,8 +31,10 @@ export function AcceptedOffer({ offer }: { readonly offer: MemberOffer }) {
         })}
       </AppText>
       <Card tone="accent">
-        <AppText variant="titleMedium">{t('moOwnedTitle')}</AppText>
-        <AppText>{t('moOwnedBody')}</AppText>
+        <AppText variant="titleMedium" style={ink}>
+          {t('moOwnedTitle')}
+        </AppText>
+        <AppText style={ink}>{t('moOwnedBody')}</AppText>
       </Card>
       <LoadGate state={state} onRetry={reload}>
         {(sources) => (

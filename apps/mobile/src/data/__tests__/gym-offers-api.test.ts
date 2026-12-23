@@ -38,7 +38,7 @@ describe('staff reads are parsed against the contract', () => {
     await expect(listTemplates(GYM)).resolves.toEqual(sample('gym_programme_templates_v1'));
     expect(mockRpc).toHaveBeenCalledWith('gym_programme_templates_v1', {
       p_gym: GYM,
-      p_archived: 'all',
+      p_archived: 'include',
     });
   });
 

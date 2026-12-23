@@ -2,8 +2,9 @@ import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import {
   GYM_ID,
   memberState,
+  mockDismissTo,
+  mockNavigation,
   mockPush,
-  mockReplace,
   mockRouteParams,
   resetScreenState,
   setRole,
@@ -362,7 +363,7 @@ describe('O-24a a new offer', () => {
     });
     expect(screen.getByText(tf('gpSentTo', { member: PRIYA.name }))).toBeTruthy();
     await press(t('gpBackOffers'));
-    expect(mockReplace).toHaveBeenCalledWith({
+    expect(mockDismissTo).toHaveBeenCalledWith({
       pathname: '/gym/[gymId]/programme-offers',
       params: { gymId: GYM_ID },
     });
@@ -448,5 +449,176 @@ describe('both themes, Hindi and large text', () => {
     await show(<OffersScreen />, { scheme, locale });
     expect(screen.getByText(t('gpPrivacy'))).toBeTruthy();
     expect(within(screen.root).queryAllByText(/\{[a-z]+\}/i)).toEqual([]);
+  });
+});
+
+/** Asks the screen to be left, as the header arrow or the system back does; true when the screen held it. */
+const leave = async () => {
+  const preventDefault = jest.fn();
+  await act(async () => {
+    mockNavigation.leaving.forEach((l) =>
+      l({ preventDefault, data: { action: { type: 'GO_BACK' } } }),
+    );
+  });
+  return preventDefault.mock.calls.length > 0;
+};
+
+describe('review fixes: what a lost answer, a conflict or a back press must not lose', () => {
+  const edit = async () => {
+    mockRouteParams.templateId = TEMPLATE_ID;
+    await show(<TemplateEditScreen />);
+  };
+  const name = () => screen.getByLabelText(t('programmeName')).props.value as string;
+
+  it('moves past an archived template to the shown neighbour', async () => {
+    const [first] = fake.state.templates;
+    const copy = (n: number, label: string, archived: boolean) => ({
+      ...first!,
+      id: `00000000-0000-4000-8000-000000000${n}`,
+      archived,
+      versions: [{ ...first!.versions[0]!, name: label }],
+    });
+    fake.state.templates.push(copy(501, 'Old block', true), copy(502, 'Leg block', false));
+    await show(<TemplatesScreen />);
+    await press(tf('gpMoveDownNamed', { name: 'Strength block' }));
+    expect(fake.state.templates.filter((x) => !x.archived).map((x) => x.versions[0]!.name)).toEqual(
+      ['Leg block', 'Strength block'],
+    );
+  });
+
+  it('keeps what is typed while a save is still going', async () => {
+    await edit();
+    await type(t('programmeName'), 'Saved name');
+    let release = () => {};
+    const rpc = fake.rpc;
+    fake.rpc = async (route: string, args?: any) => {
+      if (route === 'gym_programme_command_v1')
+        await new Promise<void>((resolve) => (release = resolve));
+      return rpc(route, args);
+    };
+    await press(tf('gpSaveVersion', { version: 2 }));
+    await type(t('programmeName'), 'Typed later');
+    await act(async () => release());
+    expect(name()).toBe('Typed later');
+    expect(screen.queryByText(tf('gpSaved', { version: 2 }))).toBeNull();
+    expect(screen.getByRole('button', { name: tf('gpSaveVersion', { version: 3 }) })).toBeTruthy();
+  });
+
+  it('a save whose answer was lost is replayed, not applied twice', async () => {
+    await edit();
+    await type(t('programmeName'), 'Once');
+    fake.state.lose.add('gym_programme_command_v1');
+    await press(tf('gpSaveVersion', { version: 2 }));
+    await press(tf('gpSaveVersion', { version: 2 }));
+    expect(fake.state.templates[0]!.versions).toHaveLength(2);
+    expect(screen.getByText(tf('gpSaved', { version: 2 }))).toBeTruthy();
+  });
+
+  it('a send whose answer was lost is replayed as the same single offer', async () => {
+    mockRouteParams.templateId = TEMPLATE_ID;
+    await show(<NewOfferScreen />);
+    await press(PRIYA.name);
+    fake.state.lose.add('gym_programme_command_v1');
+    await press(t('gpSend'));
+    await press(t('gpSend'));
+    expect(fake.state.offers).toHaveLength(1);
+    expect(screen.getByText(tf('gpSentTo', { member: PRIYA.name }))).toBeTruthy();
+  });
+
+  it('a new template that was saved but edited after a lost answer offers the saved version', async () => {
+    await show(<TemplateEditScreen />);
+    await type(t('programmeName'), 'Fresh block');
+    await press(t('trainEditUntitledDay'));
+    await type(t('dayName'), 'Push');
+    await press(t('addExercise'));
+    await press(EXERCISE.name);
+    await press(t('trainEditDone'));
+    fake.state.lose.add('gym_programme_command_v1');
+    await press(t('gpSaveNew'));
+    await type(t('programmeName'), 'Fresh block B');
+    await press(t('gpSaveNew'));
+    expect(screen.getByText(t('gpHint_template_exists'))).toBeTruthy();
+    await press(t('gpReloadLatest'));
+    expect(name()).toBe('Fresh block');
+    expect(screen.getByRole('button', { name: tf('gpSaveVersion', { version: 2 }) })).toBeTruthy();
+  });
+
+  it('an archive whose answer was lost does not swallow a later archive', async () => {
+    await show(<TemplatesScreen />);
+    fake.state.lose.add('gym_programme_command_v1');
+    await press(tf('gpArchiveNamed', { name: 'Strength block' }));
+    await press(t('gpArchiveConfirm'));
+    screen.unmount();
+    await show(<TemplatesScreen />);
+    await press(tf('gpRestoreNamed', { name: 'Strength block' }));
+    await press(tf('gpArchiveNamed', { name: 'Strength block' }));
+    await press(t('gpArchiveConfirm'));
+    expect(fake.state.templates[0]!.archived).toBe(true);
+  });
+
+  it('drops a list already on screen when the next read is refused', async () => {
+    seedOffers();
+    await show(<OffersScreen />);
+    expect(screen.getAllByText(UNLINKED.name, { exact: false }).length).toBeGreaterThan(0);
+    await press(tf('gpWithdrawNamed', { member: UNLINKED.name }));
+    fake.state.fail.set('gym_programme_command_v1', { code: '42501', message: 'x' });
+    fake.state.fail.set('gym_offers_v1', { code: '42501', message: 'x' });
+    await press(t('gpWithdrawConfirm'));
+    expect(screen.queryByText(UNLINKED.name, { exact: false })).toBeNull();
+    expect(screen.queryByText(PRIYA.name, { exact: false })).toBeNull();
+  });
+
+  it('back from a day closes the day and keeps the edit', async () => {
+    await edit();
+    await press('Push');
+    await type(t('dayName'), 'Push heavy');
+    expect(await leave()).toBe(true);
+    expect(screen.getByText('Push heavy')).toBeTruthy();
+    expect(screen.getByLabelText(t('programmeName'))).toBeTruthy();
+  });
+
+  it('leaving with unsaved edits asks first; keeping them stays, discarding leaves', async () => {
+    await edit();
+    expect(await leave()).toBe(false);
+    await type(t('programmeName'), 'Half done');
+    expect(await leave()).toBe(true);
+    expect(screen.getByText(t('gpDiscardTitle'))).toBeTruthy();
+    expect(mockNavigation.dispatch).not.toHaveBeenCalled();
+    await press(t('gpKeepEditing'));
+    expect(name()).toBe('Half done');
+    expect(await leave()).toBe(true);
+    await press(t('gpDiscard'));
+    expect(mockNavigation.dispatch).toHaveBeenCalledWith({ type: 'GO_BACK' });
+  });
+
+  it('after a save there is nothing to ask about', async () => {
+    await edit();
+    await type(t('programmeName'), 'Done');
+    await press(tf('gpSaveVersion', { version: 2 }));
+    expect(await leave()).toBe(false);
+  });
+
+  it('shows the day notes the member will get', async () => {
+    fake.state.templates[0]!.versions[0]!.days[0]!.notes = 'Warm up the shoulders first.';
+    mockRouteParams.templateId = TEMPLATE_ID;
+    await show(<NewOfferScreen />);
+    await press(PRIYA.name);
+    expect(screen.getByText('Warm up the shoulders first.')).toBeTruthy();
+  });
+
+  it('archives from the editor, and changes a prescription in a day', async () => {
+    await edit();
+    await press('Push');
+    await act(async () => {
+      fireEvent.press(screen.getByText(EXERCISE.name));
+    });
+    await type(t('setCount'), '5');
+    await press(t('save'));
+    await press(t('trainEditDone'));
+    await press(tf('gpSaveVersion', { version: 2 }));
+    expect(fake.state.commands[0]!.payload.days[0].exercises[0].sets).toBe(5);
+    await press(t('gpArchiveConfirm'));
+    await press(t('gpArchiveConfirm'), 1);
+    expect(fake.state.templates[0]!.archived).toBe(true);
   });
 });

@@ -130,6 +130,10 @@ export function createFake() {
     reads: [] as string[],
     /** The next call of this route fails with this error, once. */
     fail: new Map<string, unknown>(),
+    /** The next call of this route is applied, then its answer is lost, once. */
+    lose: new Set<string>(),
+    /** What each command id already answered: the server replays it rather than applying the command again. */
+    done: new Map<string, unknown>(),
   };
   let n = 700;
   const latest = (t: Template) => t.versions[t.versions.length - 1]!;
@@ -183,9 +187,17 @@ export function createFake() {
 
   function command(c: { id: string; kind: string; payload: any }) {
     state.commands.push(c);
+    if (state.done.has(c.id)) return state.done.get(c.id);
+    const result = apply(c);
+    state.done.set(c.id, result);
+    return result;
+  }
+
+  function apply(c: { id: string; kind: string; payload: any }) {
     const p = c.payload;
     if (c.kind === 'template.save') {
       let t = state.templates.find((x) => x.id === p.templateId);
+      if (t && p.baseVersion === 0) throw { code: 'PT409', hint: 'template_exists', message: 'x' };
       if (t && latest(t).version !== p.baseVersion)
         throw { code: 'PT409', hint: 'version_changed', message: 'x' };
       if (!t) {
@@ -260,6 +272,7 @@ export function createFake() {
     }
     const o = offer(p.offerId);
     if (o.status === 'accepted') throw { code: 'PT409', hint: 'already_accepted', message: 'x' };
+    if (o.status === 'declined') throw { code: 'PT409', hint: 'already_declined', message: 'x' };
     o.status = 'withdrawn';
     o.decidedAt = AT;
     return { offerId: o.id, status: 'withdrawn' };
@@ -271,7 +284,13 @@ export function createFake() {
       case 'gym_programme_command_v1':
         return command(args.p_command);
       case 'gym_programme_templates_v1':
-        return state.templates.map(listRow);
+        if (!['exclude', 'include', 'only'].includes(args.p_archived))
+          throw { code: 'PT422', message: 'Invalid filter' };
+        return state.templates
+          .map(listRow)
+          .filter((t) =>
+            args.p_archived === 'include' ? true : t.archived === (args.p_archived === 'only'),
+          );
       case 'gym_programme_template_v1': {
         const t = template(args.p_template);
         const v = t.versions[(args.p_version ?? latest(t).version) - 1]!;
@@ -384,7 +403,10 @@ export function createFake() {
       return { data: null, error: failure };
     }
     try {
-      return { data: JSON.parse(JSON.stringify(answer(name, args))), error: null };
+      const data = JSON.parse(JSON.stringify(answer(name, args)));
+      if (state.lose.delete(name))
+        return { data: null, error: { code: '', message: 'Network request failed' } };
+      return { data, error: null };
     } catch (error) {
       return { data: null, error };
     }

@@ -26,8 +26,10 @@ function Editor({ templateId }: { readonly templateId: string | null }) {
   // Grows each time the person asks for the latest version after a conflict, so the form restarts from what was read.
   const [attempt, setAttempt] = useState(0);
   const id = templateId ?? blank.plan.id;
+  // A new template that the server already holds (a lost answer, or a later conflict) is read like any other, by its own id.
   const { state, reload } = useLoad(
-    async () => (templateId ? draftFromDetail(await getTemplate(gym.id, templateId)) : blank),
+    async () =>
+      templateId || attempt > 0 ? draftFromDetail(await getTemplate(gym.id, id)) : blank,
     [gym.id, id, attempt],
   );
   return (

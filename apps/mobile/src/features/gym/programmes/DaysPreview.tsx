@@ -11,6 +11,7 @@ export function DaysPreview({ days }: { readonly days: readonly PlanDay[] }) {
           <AppText variant="titleMedium" accessibilityRole="header">
             {day.name}
           </AppText>
+          {day.notes !== '' && <AppText tone="muted">{day.notes}</AppText>}
           {day.exercises.map((e) => (
             <AppText key={e.id}>{`${e.exercise.name} · ${prescriptionLine(e)}`}</AppText>
           ))}

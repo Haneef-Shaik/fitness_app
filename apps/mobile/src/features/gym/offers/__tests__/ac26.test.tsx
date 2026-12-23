@@ -173,6 +173,54 @@ describe.each(AXES)('AC26 through the screens, %s %s', (scheme, locale) => {
 });
 
 describe('a state that changed while the member was looking', () => {
+  it('dates the copy in the member\u2019s own time zone too', async () => {
+    seed('accepted');
+    fake.state.offers[0]!.decidedAt = '2026-12-21T20:00:00+00:00';
+    await open();
+    const meta = tf('moReadyMeta', {
+      template: 'Strength block',
+      gym: GYM_NAME,
+      version: 1,
+      date: formatDate('2026-12-22'),
+    });
+    expect(screen.getByText(meta)).toBeTruthy();
+  });
+
+  it('keeps the offer when a decline gets no answer', async () => {
+    seed();
+    await open();
+    fake.state.fail.set('gym_offer_decline_v1', { code: '', message: 'Network request failed' });
+    await press(t('moDecline'));
+    await press(t('moDecline'), 1);
+    expect(shows(t('moFailed'))).toBe(true);
+    expect(fake.state.offers[0]!.status).toBe('pending');
+    expect(screen.getByRole('button', { name: t('moAccept') })).toBeTruthy();
+  });
+
+  it('says so when the copy cannot be made current', async () => {
+    seed();
+    await open();
+    await press(t('moAccept'));
+    saveProgramme.mockImplementationOnce(async () => {
+      await new Promise((resolve) => setImmediate(resolve));
+      throw new Error('disk');
+    });
+    await press(t('moMakeCurrent'));
+    expect(screen.getByText(t('ownErrGeneral'))).toBeTruthy();
+    expect(screen.getByRole('button', { name: t('moMakeCurrent') })).toBeTruthy();
+  });
+
+  it.each([
+    ['pending', 'moAccept', 'अपनी कॉपी स्वीकार करें'],
+    ['accepted', 'moReadyTitle', 'आपकी कॉपी तैयार है'],
+    ['declined', 'moDeclinedTitle', 'आपने यह ऑफ़र मना कर दिया'],
+    ['withdrawn', 'moWithdrawnTitle', 'यह ऑफ़र वापस ले लिया गया'],
+  ] as const)('the %s state is really written in Hindi', async (status, _key, words) => {
+    seed(status);
+    await open({ locale: 'hi' });
+    expect(screen.getAllByText(words).length).toBeGreaterThan(0);
+  });
+
   it('dates the offer and the copy in the member\u2019s own time zone, not UTC', async () => {
     seed();
     fake.state.offers[0]!.sentAt = '2026-12-20T20:00:00+00:00';
@@ -293,10 +341,12 @@ it('AC26 end to end: v1 offered, the template moves to v2, accepted twice, one v
   mockRouteParams.offerId = sent;
   await show(<MemberOfferScreen />);
   expect(shows(tf('moMeta', { date: formatDate('2026-12-20'), version: 1, days: 1 }))).toBe(true);
-  await press(t('moAccept'));
+  // The second accept is the same button on a screen that is out of date: the offer was accepted from another phone meanwhile.
   await act(async () => {
     await fake.rpc('gym_offer_accept_v1', { p_offer: sent });
   });
+  await press(t('moAccept'));
+  expect(screen.getByText(t('moReadyTitle'))).toBeTruthy();
   expect(fake.state.copies.map((c) => c.version)).toEqual([1]);
   expect(shows(GYM_NAME)).toBe(true);
   screen.unmount();

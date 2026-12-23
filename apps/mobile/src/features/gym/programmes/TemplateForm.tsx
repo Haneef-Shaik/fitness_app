@@ -5,7 +5,8 @@ import type { Programme, templateResultSchema } from '@fitlog/domain';
 import type { z } from 'zod';
 import { formatCount, t, tf, type CopyKey } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Banner, Card, Field, ListRow } from '@/ui';
+import { AppButton, AppText, Banner, Card, Field, ListRow, Sheet } from '@/ui';
+import { useLeaveGuard } from '@/features/training/history/use-leave-guard';
 import { ArchiveSheet } from './ArchiveSheet';
 import { DayEditor } from '@/features/training/programmes/DayEditor';
 import { PrescriptionSheet } from '@/features/training/programmes/PrescriptionSheet';
@@ -21,6 +22,10 @@ import { draftProblem, savePayload, type TemplateDraft } from './template-draft'
 import { useOfferCommand } from './use-offer-command';
 
 type Saved = z.infer<typeof templateResultSchema>;
+
+/** Everything a save would send except the version it starts from. */
+const contentOf = (draft: TemplateDraft) =>
+  JSON.stringify(savePayload({ ...draft, baseVersion: 0 }));
 
 /** The form of one template version being edited; a successful save moves it on to the version the server made. */
 export function TemplateForm({
@@ -42,13 +47,19 @@ export function TemplateForm({
   const [picking, setPicking] = useState(false);
   const [problem, setProblem] = useState<CopyKey | null>(null);
   const [saved, setSaved] = useState<number | null>(null);
+  // What the server last held for this form; anything else typed since is unsaved.
+  const [clean, setClean] = useState(() => contentOf(initial));
   const [archived, setArchived] = useState(initial.plan.archived);
   const [confirmingArchive, setConfirmingArchive] = useState(false);
   const { plan, baseVersion } = draft;
-  const change = (next: Programme) => {
-    setSaved(null);
-    setDraft({ ...draft, plan: next });
-  };
+  const dirty = contentOf(draft) !== clean;
+  const change = (next: Programme) => setDraft({ ...draft, plan: next });
+  // Back from a day only closes the day; back with unsaved edits asks first.
+  const guard = useLeaveGuard(!archived && (dayId !== null || dirty));
+  if (guard.pending && dayId !== null) {
+    guard.stay();
+    setDayId(null);
+  }
   const day = plan.days.find((d) => d.id === dayId) ?? null;
   const sheetRx = day?.exercises.find((e) => e.id === rx) ?? null;
 
@@ -57,10 +68,13 @@ export function TemplateForm({
     setProblem(found);
     setSaved(null);
     if (found) return;
-    const result = await command.send({ kind: 'template.save', payload: savePayload(draft) });
+    const sent = draft;
+    const result = await command.send({ kind: 'template.save', payload: savePayload(sent) });
     if (!result.ok) return;
     const { version } = onSaved(result.data);
-    setDraft({ ...draft, baseVersion: version });
+    // The fields stay live while the save goes: only the version moves, and what was typed meanwhile stays unsaved.
+    setDraft((current) => ({ ...current, baseVersion: version }));
+    setClean(contentOf(sent));
     setSaved(version);
   }
 
@@ -165,10 +179,7 @@ export function TemplateForm({
         value={draft.staffNote}
         multiline
         maxLength={500}
-        onChangeText={(staffNote) => {
-          setSaved(null);
-          setDraft({ ...draft, staffNote });
-        }}
+        onChangeText={(staffNote) => setDraft({ ...draft, staffNote })}
       />
       <AppText variant="titleMedium" accessibilityRole="header">
         {t('gpDays')}
@@ -220,12 +231,15 @@ export function TemplateForm({
         <Banner
           kind="error"
           message={t(command.problem)}
-          {...(command.problem === 'gpHint_version_changed'
+          {...(command.problem === 'gpHint_version_changed' ||
+          command.problem === 'gpHint_template_exists'
             ? { actionLabel: t('gpReloadLatest'), onAction: onReadLatest }
             : {})}
         />
       )}
-      {saved !== null && <Banner kind="success" message={tf('gpSaved', { version: saved })} />}
+      {saved !== null && !dirty && (
+        <Banner kind="success" message={tf('gpSaved', { version: saved })} />
+      )}
       <AppButton
         label={baseVersion > 0 ? tf('gpSaveVersion', { version: baseVersion + 1 }) : t('gpSaveNew')}
         large
@@ -240,6 +254,17 @@ export function TemplateForm({
           variant="secondary"
           onPress={() => setConfirmingArchive(true)}
         />
+      )}
+      {guard.pending && dayId === null && (
+        <Sheet
+          visible
+          title={t('gpDiscardTitle')}
+          closeLabel={t('gpKeepEditing')}
+          onDismiss={guard.stay}
+        >
+          <AppText>{t('gpDiscardBody')}</AppText>
+          <AppButton label={t('gpDiscard')} onPress={guard.leave} />
+        </Sheet>
       )}
       {confirmingArchive && (
         <ArchiveSheet

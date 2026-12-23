@@ -101,7 +101,8 @@ function TemplateList({
                 onPress={() => {
                   void run({
                     kind: 'template.move',
-                    payload: { templateId: template.id, position: template.position - 1 },
+                    // The server counts archived templates in a position, so aim at the shown neighbour's, not one place along.
+                    payload: { templateId: template.id, position: active[index - 1]!.position },
                   });
                 }}
               />
@@ -112,7 +113,7 @@ function TemplateList({
                 onPress={() => {
                   void run({
                     kind: 'template.move',
-                    payload: { templateId: template.id, position: template.position + 1 },
+                    payload: { templateId: template.id, position: active[index + 1]!.position },
                   });
                 }}
               />

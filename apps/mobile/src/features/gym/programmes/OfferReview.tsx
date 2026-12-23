@@ -54,7 +54,7 @@ export function OfferReview({
   }
 
   const toOffers = () =>
-    router.replace({ pathname: '/gym/[gymId]/programme-offers', params: { gymId: gym.id } });
+    router.dismissTo({ pathname: '/gym/[gymId]/programme-offers', params: { gymId: gym.id } });
 
   if (sent) {
     return (

@@ -39,7 +39,8 @@ export function useOfferCommand(gymId: string) {
     try {
       await store.assertSignedIn();
       const data = await sendOfferCommand({ id, gymId, ...request } as OfferCommand);
-      failed.current.delete(request.kind);
+      // Anything that went through may have changed what an older, unanswered request meant: none of their ids is replayed now.
+      failed.current.clear();
       return { ok: true, data };
     } catch (error) {
       const key = offerErrorKey(error);

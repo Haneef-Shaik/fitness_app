@@ -38,7 +38,7 @@ async function ask<S extends z.ZodType>(
 
 // ---------------------------------------------------------------- staff
 export const listTemplates = (gymId: string) =>
-  ask(templateListSchema, 'gym_programme_templates_v1', { p_gym: gymId, p_archived: 'all' });
+  ask(templateListSchema, 'gym_programme_templates_v1', { p_gym: gymId, p_archived: 'include' });
 
 export const getTemplate = (gymId: string, templateId: string, version?: number) =>
   ask(templateDetailSchema, 'gym_programme_template_v1', {

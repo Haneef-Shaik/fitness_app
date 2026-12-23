@@ -925,7 +925,7 @@ describe('what a refusal or a new capture gap takes away (G20.app follow-ups)', 
     };
   };
 
-  it.each(['42501', 'PT403'])(
+  it.each(['42501', 'PT403', 'PT404'])(
     'drops the loaded lists after a refusal %s, so a retry never redraws old names or contact buttons',
     async (code) => {
       const app = appStateListeners();

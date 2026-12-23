@@ -30,10 +30,13 @@ export function isConnectionProblem(error: unknown): boolean {
   return hasEmptyCode(error) || NETWORK.test(messageOf(error));
 }
 
-/** The server refused this account (no permission, or a role that was withdrawn): what was read before may no longer be theirs to see. */
+/**
+ * The server refused this account: what was read before may no longer be theirs to see. 42501 is a role without the permission;
+ * PT404 is an account with no role left in the gym at all (the server does not say the gym exists).
+ */
 export function isRefusal(error: unknown): boolean {
   const code = (error as { code?: unknown } | null)?.code;
-  return code === '42501' || code === 'PT403';
+  return code === '42501' || code === 'PT403' || code === 'PT404';
 }
 
 /** Which sentence a failed gym command is shown as. The server's own message is never put on screen. */

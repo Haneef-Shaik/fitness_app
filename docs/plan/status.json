@@ -618,12 +618,12 @@
       "at": "2026-12-23T03:59:51.506Z"
     },
     "G22.app": {
-      "status": "claimed",
-      "who": "implementer",
-      "ref": "plan/g22-app",
+      "status": "done",
+      "who": "integrator",
+      "ref": "00264200",
       "note": "claimed 23 Dec, attempt 1",
-      "by": "session:implementer",
-      "at": "2026-12-23T06:12:02.785Z"
+      "by": "session:integrator",
+      "at": "2026-12-23T06:54:54.540Z"
     },
     "PL-11": {
       "status": "claimed",

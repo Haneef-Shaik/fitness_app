@@ -1,0 +1,22 @@
+{
+  "actions": [],
+  "keyboard": [],
+  "coldStarts": [],
+  "screens": [],
+  "contrasts": [],
+  "steady": [],
+  "modules": [
+    {
+      "name": "airplane",
+      "airplaneMode": "enabled"
+    },
+    {
+      "name": "airplane",
+      "airplaneMode": "enabled"
+    },
+    {
+      "name": "airplane",
+      "airplaneMode": "disabled"
+    }
+  ]
+}

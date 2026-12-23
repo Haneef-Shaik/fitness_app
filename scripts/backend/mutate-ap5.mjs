@@ -18,6 +18,8 @@ const MEAL = 'private.import_meal(uuid,text,jsonb,jsonb,boolean)';
 const IMPORT = 'private.import_history(jsonb,boolean)';
 const COMMIT = 'private.apply_set_commit(jsonb)';
 const UUID = 'private.import_uuid(text)';
+const RECORD = 'private.validate_member_record()';
+const ZONE = 'private.is_time_zone(text)';
 const fn = (name, signature, from, to, expect) => ({
   name,
   kind: 'function',
@@ -171,6 +173,43 @@ export const MUTATIONS = [
     "or false and exists (select 1 from jsonb_array_elements(p_import -> 'exercises') e where not exists (",
     'unused, repeated or too many',
   ),
+  fn(
+    'a meal takes any zone',
+    RECORD,
+    'if not private.is_time_zone(new.timezone) then',
+    'if false then',
+    'an unknown or miswritten zone',
+  ),
+  fn(
+    'a workout takes any zone',
+    RECORD,
+    'if not private.is_time_zone(new.timezone) or',
+    'if false or',
+    'an unknown or miswritten zone',
+  ),
+  fn(
+    'a zone the server gained since is refused',
+    ZONE,
+    'return exists (select 1 from pg_catalog.pg_timezone_names where name = p_name);',
+    'return false;',
+    'one gained since is still accepted',
+  ),
+  fn(
+    'every saved row reads the zone files again',
+    ZONE,
+    'from private.time_zone_names where name = p_name',
+    'from private.time_zone_names where false',
+    'a food file of 2,000 rows',
+  ),
+  {
+    name: 'a long diary is read for every new meal',
+    kind: 'ddl',
+    suite: 'parity',
+    apply: 'drop index public.meal_items_time_idx',
+    restore: 'create index meal_items_time_idx on public.meal_items(owner_id, consumed_at)',
+    expect: 'against years of meals',
+    why: 'a long diary is read for every new meal',
+  },
   {
     name: 'the import internals are open to members',
     kind: 'ddl',

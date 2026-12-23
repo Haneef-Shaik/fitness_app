@@ -890,11 +890,15 @@ export async function suite({ h, check, ids, options }) {
     }
   });
 
-  // The API role has an 8 s statement timeout; a file at the row limit has to fit inside it.
-  const timed = async (label, work) => {
+  // The API role has an 8 s statement timeout; a file at the row limit has to fit inside it. A save is held to a quarter
+  // of that here, because a slower server than this one has to fit too.
+  const SAVE_BUDGET_MS = 2000;
+  const timed = async (label, work, budget = Infinity) => {
     const start = performance.now();
     const out = await work();
-    process.stdout.write(`    ${label}: ${Math.round(performance.now() - start)} ms\n`);
+    const took = Math.round(performance.now() - start);
+    process.stdout.write(`    ${label}: ${took} ms\n`);
+    assert.ok(took < budget, `${label} took ${took} ms; it must take under ${budget} ms`);
     return out;
   };
 
@@ -906,8 +910,10 @@ export async function suite({ h, check, ids, options }) {
     const preview = await timed('check 2,000 meals', () => run(a, foodRequest(meals), false));
     assert.equal(preview.items.length, 2000);
     for (let at = 0; at < meals.length; at += 400)
-      await timed(`save meals ${at + 1} to ${at + 400}`, () =>
-        run(a, foodRequest(meals.slice(at, at + 400)), true),
+      await timed(
+        `save meals ${at + 1} to ${at + 400}`,
+        () => run(a, foodRequest(meals.slice(at, at + 400)), true),
+        SAVE_BUDGET_MS,
       );
     assert.equal((await owned('meal_items', a, '&select=id&limit=3000')).length >= 1000, true);
   });
@@ -923,16 +929,96 @@ export async function suite({ h, check, ids, options }) {
     const preview = await timed('check 2,000 sets', () => run(a, request(workouts), false));
     assert.equal(preview.items.length, 200);
     for (let at = 0; at < workouts.length; at += 50)
-      await timed(`save workouts ${at + 1} to ${at + 50}`, () =>
-        run(a, request(workouts.slice(at, at + 50)), true),
+      await timed(
+        `save workouts ${at + 1} to ${at + 50}`,
+        () => run(a, request(workouts.slice(at, at + 50)), true),
+        SAVE_BUDGET_MS,
       );
   });
+
+  // Every new row is compared with what the member already holds, so a long diary must not slow the check down.
+  await check('import: a food file is checked in time against years of meals', async () => {
+    const a = await activeMember(h, 'import-long-diary', ids);
+    sql(`insert into public.meal_items (id, owner_id, label, quantity, unit, kcal, category, consumed_at, local_date, timezone,
+           source, confirmed, estimate, revision)
+         select gen_random_uuid(), '${a.id}', 'Held ' || g, 1, 'piece', 1, 'Lunch', t, (t at time zone 'UTC')::date, 'UTC',
+           'manual', true, true, 1
+         from (select g, now() - make_interval(hours => g) as t from generate_series(1, 30000) g) held;
+         analyze public.meal_items;`);
+    const meals = Array.from({ length: 2000 }, (_, i) =>
+      meal({ key: `long-${i}`, label: `Food ${i}`, consumedAt: daysAgo(2 + (i % 300)) }),
+    );
+    const preview = await timed(
+      'check 2,000 meals against 30,000 held',
+      () => run(a, foodRequest(meals), false),
+      SAVE_BUDGET_MS,
+    );
+    assert.equal(preview.items.length, 2000);
+  });
+
+  // importBatches fills a request with up to 500 sets, so one-set workouts are the most rows one request can write.
+  await check('import: a request of 500 one-set workouts is saved in time', async () => {
+    const a = await activeMember(h, 'import-many-workouts', ids);
+    const workouts = Array.from({ length: 500 }, (_, i) =>
+      importedWorkout(daysAgo(2 + i), [importedSet()]),
+    );
+    const saved = await timed(
+      'save 500 one-set workouts',
+      () => run(a, request(workouts), true),
+      SAVE_BUDGET_MS,
+    );
+    assert.equal(saved.created, 500);
+  });
+
+  // ---------------------------------------------------------------- the zone check behind every saved row
+  await check(
+    'time zones: an unknown or miswritten zone is still refused on a saved row',
+    async () => {
+      const a = await activeMember(h, 'zone-refused', ids);
+      await run(a, foodRequest([meal()]), true);
+      await run(a, request([importedWorkout(daysAgo(3), [importedSet()])]), true);
+      for (const table of ['meal_items', 'workout_sessions']) {
+        const [row] = await owned(table, a);
+        const moveTo = (name) =>
+          h.call(`/rest/v1/${table}?id=eq.${row.id}`, {
+            method: 'PATCH',
+            admin: true,
+            body: { timezone: name },
+          });
+        // PostgreSQL itself would read the last three as zones.
+        for (const bad of ['Mars/Olympus', '', 'asia/kolkata', 'IST', 'Foo+3']) {
+          const out = await moveTo(bad);
+          assert.equal(out.ok, false, `${table} accepted ${JSON.stringify(bad)}`);
+          assert.equal(code(out), '22023', `${table} ${JSON.stringify(bad)}: ${message(out)}`);
+        }
+        // The same offset under another name, so the row's local date still holds.
+        assert.equal((await moveTo('Asia/Colombo')).ok, true, table);
+      }
+    },
+  );
+
+  await check(
+    'time zones: the lookup holds every zone the server knows, and one gained since is still accepted',
+    async () => {
+      assert.equal(
+        sql(`select count(*) from pg_catalog.pg_timezone_names z
+             where not exists (select 1 from private.time_zone_names c where c.name = z.name);`),
+        '0',
+      );
+      // Rolled back: the lookup is left as it was.
+      const out = sql(`begin;
+        delete from private.time_zone_names where name = 'Asia/Colombo';
+        select private.is_time_zone('Asia/Colombo');
+        rollback;`);
+      assert.equal(out, 't');
+    },
+  );
 
   await check('reschedule: the private functions are closed to the API roles', async () => {
     const open = sql(
       `select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
        cross join unnest(array['anon','authenticated']) as r(role)
-       where n.nspname = 'private' and p.proname in ('slot_recurs','epley_e1rm','refresh_schedule','reconcile_schedule','import_exercises','import_workout','import_meal','exercise_snapshot','import_uuid')
+       where n.nspname = 'private' and p.proname in ('slot_recurs','epley_e1rm','refresh_schedule','reconcile_schedule','import_exercises','import_workout','import_meal','exercise_snapshot','import_uuid','is_time_zone')
          and has_function_privilege(r.role, p.oid, 'execute');`,
     );
     assert.equal(open, '0');

@@ -50,12 +50,12 @@
       "at": "2026-10-25T14:35:15.136Z"
     },
     "AI-1": {
-      "status": "in review",
+      "status": "done",
       "who": "integrator",
-      "ref": "5fc5673d",
+      "ref": "87b0f686",
       "note": "verifier passed attempt 1; merges after PL-11",
       "by": "session:integrator",
-      "at": "2026-12-23T07:55:53.710Z"
+      "at": "2026-12-23T09:47:21.067Z"
     },
     "AR-1": {
       "status": "done",

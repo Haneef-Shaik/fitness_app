@@ -8,8 +8,8 @@ import { sweepAllRosters } from './roster-store';
 /**
  * Renders nothing. Mounted at the shell, so it runs whichever screen is showing: it removes downloaded gym copies that
  * are past their limits when the app opens, whenever the account's roles are read again, and each time the app returns
- * to the foreground. A roster 72 hours old, one that belongs to another account, and everything held of a gym where the
- * account's staff role is gone are deleted here (PRD 20.1.1). It never purges on a guess: while the roles are loading or
+ * to the foreground. A roster 72 hours old or belonging to another account is deleted here, and for a gym where the
+ * account's staff role is gone, its roster, member edit forms and sent commands (PRD 20.1.1). It never purges on a guess: while the roles are loading or
  * cannot be read it only applies the age and account rules.
  */
 export function RosterSweeper() {

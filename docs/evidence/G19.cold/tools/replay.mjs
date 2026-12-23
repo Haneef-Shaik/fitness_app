@@ -18,7 +18,8 @@ if (!['create', 'start', 'keys', 'stop', 'jwt'].includes(action) || !dir) {
 }
 if (action === 'create') stack.create(dir);
 if (action === 'jwt') {
-  if (!/^\d{2,5}$/.test(seconds ?? '')) throw new Error('jwt needs the access token life in seconds');
+  if (!/^\d{2,5}$/.test(seconds ?? ''))
+    throw new Error('jwt needs the access token life in seconds');
   const config = join(dir, 'supabase', 'config.toml');
   writeFileSync(
     config,

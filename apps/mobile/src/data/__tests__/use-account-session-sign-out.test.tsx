@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { Session } from '@supabase/supabase-js';
 import { useAccountSession } from '../use-account-session';
 import { clearGymCopies, clearSyncedCopies } from '../sign-out-copies';
+import { dropPhoneCopies } from '../phone-copies';
 
 // AP-6: a sign-out the member asked for, or another account taking the session, clears the first account's downloaded records.
 
@@ -12,6 +13,7 @@ const mockDetail = jest.fn();
 const mockResolve = jest.fn();
 let mockAuthHandler: ((event: string, session: Session | null) => void) | null = null;
 
+jest.mock('../phone-copies', () => ({ dropPhoneCopies: jest.fn(async () => {}) }));
 jest.mock('../sign-out-copies', () => ({
   clearGymCopies: jest.fn(async () => {}),
   clearSyncedCopies: jest.fn(async () => {}),
@@ -58,12 +60,14 @@ jest.mock('../cold-start', () => ({
 const sessionOf = (id: string) => ({ user: { id } }) as unknown as Session;
 const clear = jest.mocked(clearSyncedCopies);
 const clearGym = jest.mocked(clearGymCopies);
+const dropStart = jest.mocked(dropPhoneCopies);
 // Stable: a new function on each render would restart the hook's effect.
 const onRecovery = jest.fn();
 
 beforeEach(() => {
   clear.mockClear();
   clearGym.mockClear();
+  dropStart.mockClear();
   mockDeliberate.mockReturnValue(true);
   mockDetail.mockReturnValue({ refused: false, erased: false });
   mockResolve.mockReset();
@@ -216,6 +220,8 @@ describe('the gym copies when a session ends on its own', () => {
     await waitFor(() => expect(clearGym).toHaveBeenCalledTimes(1));
     expect(clearGym.mock.calls[0]![0]).toBe(USER);
     expect(clearGym.mock.calls[0]![1]!()).toBe(false);
+    // G19.cold's start copies go on the same retry, so a drop the app was killed during is finished.
+    expect(dropStart.mock.calls[0]![0]).toBe(USER);
   });
 
   it('a phone nobody has signed in on clears nothing', async () => {

@@ -35,6 +35,7 @@ const KEEPS: Record<string, string> = {
   'data/member-store.ts': 'the store’s draft calls',
   'data/member-session.ts': 'the profile of the account that opened',
   'data/sign-out-copies.ts': 'writes back less than was there',
+  'data/phone-copies.ts': 'writes back less than was there (G19.cold)',
   'data/copy-owner.ts': 'account ids whose downloads are on the phone',
   'data/commit-benchmark.ts': 'synthetic records, in measurement builds only',
   'features/food/CustomFoodScreen.tsx': 'typed custom food',

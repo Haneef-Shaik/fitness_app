@@ -16,6 +16,8 @@ import {
 import { discardAccountSnapshot } from '@/features/auth/snapshot-prefetch';
 import { discardShellAccess } from '@/shell/access-prefetch';
 import { startColdStart, takeColdStart, warmOnline } from './cold-start-session';
+import { noteRemoval } from './copy-removals';
+import { dropPhoneCopies } from './phone-copies';
 import { discardProfile } from './profile-prefetch';
 import { recheckAdmission } from './recheck-admission';
 import { createRenewal, type Renewal } from './renewal';
@@ -72,14 +74,17 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
       now.phase === 'signed_out' ? { phase: 'refused', userId: null, erased: true, gone } : now,
     );
   }, []);
+  /**
+   * The account whose session ended without a refusal: what a start could open from this phone for it goes (G19.cold), and so
+   * do the gym copies (AP-6, PRD 20.1.1).
+   */
+  const [ended, setEnded] = useState<{ readonly userId: string } | null>(null);
   const refusing = useRef<((userId: string, erased?: boolean) => void) | null>(null);
   /** Accounts whose downloaded records have to go: signed out of, or taken over from by another account (AP-6). */
   const [owed, setOwed] = useState<readonly string[]>([]);
   const clearFor = useCallback((ids: readonly string[]) => {
     if (ids.length) setOwed(ids);
   }, []);
-  /** The account whose session ended, however it did: its gym copies go (PRD 20.1.1). A new list each time, to run again. */
-  const [ended, setEnded] = useState<readonly string[]>([]);
   /** Records who is signed in; whoever was here before, however that session ended, is cleared. */
   const holds = useCallback((userId: string) => void noteHolder(userId).then(clearFor), [clearFor]);
 
@@ -89,9 +94,12 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
     let active = true;
     // One refusal is handled once, whichever of the sign-out event and the renewal reports it first; a new sign-in re-arms it.
     let handled = false;
+    const sessionEnded = (userId: string) => {
+      noteRemoval(userId);
+      setEnded({ userId });
+    };
     const signedOut = () => {
-      const gone = known.current;
-      if (gone) setEnded([gone]);
+      if (known.current !== null) sessionEnded(known.current);
       known.current = null;
       discardShellAccess();
       discardProfile();
@@ -128,6 +136,7 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
       if (event === 'PASSWORD_RECOVERY') onRecovery(true);
       if (next) {
         handled = false;
+        if (known.current !== null && known.current !== next.user.id) sessionEnded(known.current);
         known.current = next.user.id;
         holds(next.user.id);
         // An account opened offline keeps its own tree: a renewed token changes nothing it shows. Another account never does.
@@ -166,7 +175,7 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
           case 'signed_out':
             setState({ phase: 'signed_out' });
             // Nobody is signed in: an end this app never saw, or a clearing that failed, is made good here.
-            void lastHolder().then((holder) => holder && setEnded([holder]));
+            void lastHolder().then((holder) => holder && setEnded({ userId: holder }));
             break;
           case 'refused':
             known.current = result.userId;
@@ -226,10 +235,13 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
     }
   }, [owed]);
 
-  // A failure is soft: the next start with nobody signed in runs it again.
+  // Runs after the screens of that account have unmounted, so their store's last write is already being waited for.
+  // A failure is soft: the next start with nobody signed in runs both again.
   useEffect(() => {
-    for (const userId of ended)
-      void clearGymCopies(userId, () => known.current === userId).catch(() => undefined);
+    if (!ended) return;
+    const isBack = () => known.current === ended.userId;
+    void dropPhoneCopies(ended.userId, isBack).catch(() => undefined);
+    void clearGymCopies(ended.userId, isBack).catch(() => undefined);
   }, [ended]);
 
   // The cache of a refused account goes once the screen that held it has closed its store (forgetAccount waits for that).

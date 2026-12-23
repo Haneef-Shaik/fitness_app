@@ -17,6 +17,7 @@ import {
 import { AppButton, AppText, Banner, Dialog, Field, Header, Screen } from '@/ui';
 import { BODY_FIELDS, LENGTH_FIELDS, validateBodyDraft, type BodyField } from './body-model';
 import { fieldName, metricText } from './body-text';
+import { healthAppName } from '@/features/health/names';
 import { useBodyFields } from './use-body-fields';
 import { writeFailureCopy } from './write-errors';
 
@@ -152,6 +153,12 @@ export function BodyEntryScreen() {
       <Header title={t(existing ? 'bodyEditTitle' : 'addBody')} back />
       {offline && (
         <Banner kind="offline" title={t('bodyDraftTitle')} message={t('bodyDraftBody')} />
+      )}
+      {/* AP-10: an imported weight says which health app it came from. */}
+      {existing?.source && (
+        <AppText variant="caption" tone="muted">
+          {tf('healthFrom', { app: healthAppName(existing.source) })}
+        </AppText>
       )}
       {fields.map((field) => (
         <Field

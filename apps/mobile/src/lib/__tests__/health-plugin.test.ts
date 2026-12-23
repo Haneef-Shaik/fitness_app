@@ -5,6 +5,7 @@ import config from '../../../app.config';
  * AP-10: the native settings weight sync needs. Health Connect permissions are the two weight ones and nothing else, the
  * install floor is the one Health Connect's library needs, and HealthKit gets its reasons without background delivery.
  */
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- the config plugin is CommonJS, as Expo loads it
 const plugin = require('../../../plugins/with-health-sync') as {
   (input: Record<string, unknown>): Record<string, unknown>;
   HEALTH_PERMISSIONS: readonly string[];

@@ -50,5 +50,9 @@ test('half a provenance, an unknown source and oversized ids are refused', () =>
     { source: 'health_connect', externalId: 'hc-1', sourceApp: 'x'.repeat(201) },
   ];
   for (const over of bad)
-    assert.equal(bodyEntrySchema.safeParse({ ...entry, ...over }).success, false, JSON.stringify(over).slice(0, 60));
+    assert.equal(
+      bodyEntrySchema.safeParse({ ...entry, ...over }).success,
+      false,
+      JSON.stringify(over).slice(0, 60),
+    );
 });

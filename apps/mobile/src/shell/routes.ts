@@ -91,6 +91,8 @@ export const ROUTES: readonly RouteRule[] = [
   personal('/notification-settings'),
   personal('/ai-permission'),
   personal('/data-privacy'),
+  // AP-10: weight sync with Health Connect and Apple Health (K-09).
+  personal('/connected-apps'),
   // AP-5: bring history over from another app.
   personal('/import-history'),
   // AP-8: the home-screen widget's preview and lock-screen choice.

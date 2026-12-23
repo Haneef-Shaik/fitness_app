@@ -25,7 +25,8 @@ export function typed(n: number, over: Partial<BodyEntry> = {}): BodyEntry {
 
 type Seed = Pick<HealthWeight, 'externalId' | 'weightKg' | 'marker'>;
 const seeded = (seed: Seed): HealthWeight => ({
-  measuredAt: '2027-01-09T02:00:00.000Z',
+  // In the past for any clock the tests run on: a sync refuses a weight from the future.
+  measuredAt: '2026-12-20T02:00:00.000Z',
   sourceApp: 'com.example.scale',
   ...seed,
 });

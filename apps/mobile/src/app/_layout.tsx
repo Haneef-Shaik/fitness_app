@@ -14,6 +14,7 @@ import { rootScreenOptions } from '@/shell/root-screen-options';
 import { ShellProvider } from '@/shell/ShellProvider';
 import { RosterSweeper } from '@/features/gym/roster/RosterSweeper';
 import { PushUpkeep } from '@/features/settings/PushUpkeep';
+import { HealthUpkeep } from '@/features/health/HealthUpkeep';
 import { ReminderUpkeep } from '@/features/settings/ReminderUpkeep';
 import { WidgetAccountWatch } from '@/features/widgets/WidgetAccountWatch';
 import { WidgetUpkeep } from '@/features/widgets/WidgetUpkeep';
@@ -142,6 +143,8 @@ function AppLayout() {
               <ReminderUpkeep />
               {/* Keeps this phone's push registration in step with its permission (PL-6); off unless the build enables push. */}
               <PushUpkeep />
+              {/* Keeps body weight in step with the phone's health app, for a member who turned that on (AP-10). */}
+              <HealthUpkeep />
               {/* Takes the copies of a gym where the staff role is gone, whichever screen is open (PRD 20.1.1). */}
               <RosterSweeper />
               {/* Keeps the home-screen widgets on the committed records (AP-8). */}

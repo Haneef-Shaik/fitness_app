@@ -50,6 +50,9 @@ jest.mock('@/features/widgets/WidgetAccountWatch', () => ({
 // PL-6's push upkeep is mounted beside it; a stub shows it is there.
 const mockPushUpkeep = jest.fn(() => null);
 jest.mock('@/features/settings/PushUpkeep', () => ({ PushUpkeep: () => mockPushUpkeep() }));
+// AP-10's weight sync upkeep, the same way.
+const mockHealthUpkeep = jest.fn(() => null);
+jest.mock('@/features/health/HealthUpkeep', () => ({ HealthUpkeep: () => mockHealthUpkeep() }));
 // AP-6: the sweep of the gym copies is mounted at the shell, so it runs whichever screen is open; a stub shows it is there.
 const mockRosterSweeper = jest.fn(() => null);
 jest.mock('@/features/gym/roster/RosterSweeper', () => ({
@@ -92,6 +95,7 @@ describe('root layout specimen gate', () => {
     expect(mockRosterSweeper).toHaveBeenCalled();
     expect(mockWidgetUpkeep).toHaveBeenCalled();
     expect(mockWidgetWatch).toHaveBeenCalled();
+    expect(mockHealthUpkeep).toHaveBeenCalled();
   });
 
   it('gives the root stack its per-screen options: the start route and the member tabs open without an animation (QA-3.cold)', async () => {

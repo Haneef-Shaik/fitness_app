@@ -20,6 +20,7 @@ import { manageEn } from './manage-copy';
 import { relinkEn } from './relink-copy';
 import { bodyMapEn } from './body-map-copy';
 import { barcodeEn } from './barcode-copy';
+import { healthEn } from './health-copy';
 import { importEn } from './import-copy';
 import { widgetEn } from './widget-copy';
 import { sessionEditEn } from './session-edit-copy';
@@ -49,6 +50,7 @@ export const en = {
   ...relinkEn,
   ...bodyMapEn,
   ...barcodeEn,
+  ...healthEn,
   ...importEn,
   ...widgetEn,
   appearance: 'Appearance',

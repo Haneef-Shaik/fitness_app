@@ -5,11 +5,7 @@
 // supported floor is Android 10, API 29 (docs/architecture/004), so no supported phone is dropped.
 // iOS (HealthKit, @kingstinct/react-native-healthkit): the entitlement and the two usage reasons, with no background
 // delivery: weight syncs while the app is open. The device proof is OW-17.
-const {
-  AndroidConfig,
-  withGradleProperties,
-  withPlugins,
-} = require('expo/config-plugins');
+const { AndroidConfig, withGradleProperties, withPlugins } = require('expo/config-plugins');
 
 const HEALTH_PERMISSIONS = Object.freeze([
   'android.permission.health.READ_WEIGHT',

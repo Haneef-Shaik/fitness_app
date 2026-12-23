@@ -238,7 +238,9 @@ export const bodyEntrySchema = z
     'Enter a measurement or note',
   )
   .refine(
-    (e) => (e.source === null) === (e.externalId === null) && (e.source !== null || e.sourceApp === null),
+    (e) =>
+      (e.source === null) === (e.externalId === null) &&
+      (e.source !== null || e.sourceApp === null),
     'An imported entry needs its source and external id',
   );
 export type BodyEntry = z.infer<typeof bodyEntrySchema>;

@@ -21,6 +21,7 @@ import { manageHi } from './manage-copy';
 import { relinkHi } from './relink-copy';
 import { bodyMapHi } from './body-map-copy';
 import { barcodeHi } from './barcode-copy';
+import { healthHi } from './health-copy';
 import { sessionEditHi } from './session-edit-copy';
 import { substitutionHi } from './substitution-copy';
 import { importHi } from './import-copy';
@@ -53,6 +54,7 @@ export const hi = {
   ...relinkHi,
   ...bodyMapHi,
   ...barcodeHi,
+  ...healthHi,
   appearance: 'दिखावट',
   appearanceIntro: 'अपना ध्यान बनाए रखें। चुनें कि आपके डिवाइस पर FitLog कैसा दिखे।',
   colorScheme: 'रंग थीम',

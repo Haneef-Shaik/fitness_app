@@ -74,6 +74,33 @@ describe('BodyEntryScreen (I-02, I-02a)', () => {
     expect(mockBack).toHaveBeenCalled();
   });
 
+  it('says which health app an imported weight came from, and keeps it an edit', async () => {
+    const imported = body('2026-12-04', 70.2, {
+      source: 'health_connect',
+      externalId: 'hc-1',
+      sourceApp: 'com.example.scale',
+    });
+    mockMember = memberFixture({ data: { body: [imported] } });
+    mockParams = { id: imported.id };
+    await renderKit(<BodyEntryScreen />);
+    await settle();
+    expect(screen.getByText('From Health Connect')).toBeOnTheScreen();
+    await act(async () => fireEvent.press(screen.getByText('Save')));
+    expect(mockSaveBody).toHaveBeenCalledWith(expect.objectContaining({ id: imported.id }), {
+      baseRevision: 1,
+      operationId: '00000000-0000-4000-8000-00000000c0de',
+    });
+  });
+
+  it('shows no source for a weight typed in FitLog', async () => {
+    const typed = body('2026-12-04', 70.2);
+    mockMember = memberFixture({ data: { body: [typed] } });
+    mockParams = { id: typed.id };
+    await renderKit(<BodyEntryScreen />);
+    await settle();
+    expect(screen.queryByText(/^From /)).toBeNull();
+  });
+
   it('refuses an empty entry and a weight out of range, without sending', async () => {
     await renderKit(<BodyEntryScreen />);
     await act(async () => fireEvent.press(screen.getByText('Save')));

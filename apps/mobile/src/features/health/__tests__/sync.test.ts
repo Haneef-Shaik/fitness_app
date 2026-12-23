@@ -5,7 +5,7 @@ import { syncWeight, type SyncDeps } from '../sync';
 import { fakeHealthStore, typed, OWNER } from './health-fixtures';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
-  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
 const NOW = Date.parse('2027-01-11T12:00:00.000Z');

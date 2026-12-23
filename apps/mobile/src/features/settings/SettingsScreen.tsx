@@ -133,6 +133,12 @@ export function SettingsScreen() {
       route: '/data-privacy',
     },
     {
+      title: t('healthTitle'),
+      supporting: t('healthRowSub'),
+      icon: 'smartphone',
+      route: '/connected-apps',
+    },
+    {
       title: t('impTitle'),
       supporting: t('impRowSub'),
       icon: 'history',

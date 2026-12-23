@@ -43,6 +43,8 @@ jest.mock('expo-router', () => {
   };
 });
 // SC-6's reminder upkeep reads the member workspace, which this test replaces; it is tested on its own.
+// AP-10's weight sync upkeep, the same way (features/health/__tests__).
+jest.mock('@/features/health/HealthUpkeep', () => ({ HealthUpkeep: () => null }));
 jest.mock('@/features/settings/ReminderUpkeep', () => ({ ReminderUpkeep: () => null }));
 // AP-6's sweep of the gym copies reads it too; `roster-sweeper-shell.test.tsx` covers it.
 jest.mock('@/features/gym/roster/RosterSweeper', () => ({ RosterSweeper: () => null }));

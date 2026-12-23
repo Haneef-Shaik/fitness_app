@@ -106,8 +106,7 @@ async function run(deps: SyncDeps): Promise<SyncOutcome> {
   const write = settings.write && granted.write;
   if (!read && !write) return { state: 'paused', revoked };
 
-  const brought =
-    read && deps.online ? await bringIn(deps, since) : { imported: 0, failed: 0 };
+  const brought = read && deps.online ? await bringIn(deps, since) : { imported: 0, failed: 0 };
   const sent = write ? await writeOut(deps, settings, since) : { written: 0, removed: 0 };
   await saveHealthSettings(deps.ownerId, (current) => ({
     ...current,

@@ -26,7 +26,7 @@ const matching = (pattern: RegExp) =>
     .sort();
 
 const WRITES =
-  /\b(saveDraft|mutateDraft|useDraft|setItem|setItemAsync|openDatabaseAsync|writeAsStringAsync|downloadFileAsync)(<[^()]*>)?\(|\bcache\.write\(|new File\(|indexedDB\.open|localStorage\./;
+  /\b(saveDraft|mutateDraft|useDraft|setItem|setItemAsync|openDatabaseAsync|writeAsStringAsync|downloadFileAsync|takePictureAsync|saveAsync)(<[^()]*>)?\(|\bcache\.write\(|new File\(|indexedDB\.open|localStorage\./;
 
 /** Every file that writes to the device, and what it keeps there. */
 const KEEPS: Record<string, string> = {
@@ -58,10 +58,12 @@ const KEEPS: Record<string, string> = {
     'meal words typed and not yet accepted, with their resend ids: unsent input, kept at sign-out',
   'features/food/ai/FoodAiHistoryScreen.tsx':
     'nothing: it only removes the review draft of a deleted analysis',
+  'features/food/ai/MealCamera.tsx':
+    'a camera shot in the cache folder, handed to photo-prepare, which deletes it',
   'features/food/ai/ReviewPanel.tsx':
-    'the server’s analysis with the member’s edits: a record copy, dropped at sign-out',
+    'a copy of the server’s analysis, dropped at sign-out with any correction not yet confirmed',
   'features/food/ai/photo-prepare.ts':
-    'a meal photo while its screen is open: the original deleted once prepared, the copy when the screen goes',
+    'a meal photo while its screen is open: the original deleted once prepared, the copy when the screen goes; a killed app leaves the file in the cache, which nothing reads',
   'features/food/PortionSheet.tsx': 'typed portion',
   'features/food/QuickAddScreen.tsx': 'typed meal',
   'features/food/TargetsScreen.tsx': 'typed targets',

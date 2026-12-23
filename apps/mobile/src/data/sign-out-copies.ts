@@ -18,7 +18,8 @@ const isMemberEdit = (key: string) => memberEditGym(key) !== null;
 
 /**
  * Forms that are filled from a record, so their draft is a copy of it: the edit of a gym member, the targets, a picked exercise,
- * and the review of an AI meal analysis (the server's candidates, which it gives again; a candidate is logged only once).
+ * and the review of an AI meal analysis (the server's candidates, which it gives again; corrections not yet confirmed go with
+ * it, as with any edit of a record, and a candidate is logged only once).
  */
 const isFormCopy = (key: string) =>
   isMemberEdit(key) ||

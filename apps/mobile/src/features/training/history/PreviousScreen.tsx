@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { previousOccurrence, type PreviousQuery, type WorkoutSession } from '@fitlog/domain';
+import { useScreenEvent } from '@/data/analytics';
 import { useMember } from '@/data/MemberProvider';
 import { formatDate, t } from '@/lib/i18n';
 import { useTheme } from '@/theme';
@@ -15,7 +16,8 @@ type By = 'exercise' | 'muscle' | 'day';
 /** F-05: the last time the member did an exercise, a muscle or a plan day, found without knowing the date (PRD 8.1, AC02). */
 export function PreviousScreen() {
   const { sessionId } = useLocalSearchParams<{ sessionId?: string }>();
-  const { data } = useMember();
+  const { data, profile } = useMember();
+  useScreenEvent('history_previous_opened', profile.id);
   const router = useRouter();
   const { theme } = useTheme();
   const [by, setBy] = useState<By | null>(null);

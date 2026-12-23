@@ -31,6 +31,10 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => '00000000-0000-4000-8000-00000000900d' }));
+const mockScreenEvent = jest.fn();
+jest.mock('@/data/analytics', () => ({
+  useScreenEvent: (event: string, userId: string) => mockScreenEvent(event, userId),
+}));
 const mockBack = jest.fn();
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
@@ -262,6 +266,11 @@ describe('F-03 Workout', () => {
 });
 
 describe('F-05 Previous workout (AC02)', () => {
+  it('records that history was opened, for the signed-in account (PL-10)', async () => {
+    mockScreenEvent.mockClear();
+    await renderKit(<PreviousScreen />);
+    expect(mockScreenEvent).toHaveBeenCalledWith('history_previous_opened', mockMember.profile.id);
+  });
   it('finds the last chest workout without a date, leaves out the draft, and shows a no-match as such', async () => {
     await renderKit(<PreviousScreen />);
     expect(screen.getByText('Pick an exercise, muscle or plan day to find it.')).toBeOnTheScreen();

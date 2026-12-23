@@ -2759,6 +2759,10 @@ export type Database = {
       ai_spend_summary_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       ai_submit_v1: { Args: { p_request: Json }; Returns: Json };
       ai_tester_set_v1: { Args: { p_entitled: boolean; p_user: string }; Returns: undefined };
+      analytics_record_v1: {
+        Args: { p_event: string; p_operation_id: string; p_user: string };
+        Returns: boolean;
+      };
       apply_operation_v1: { Args: { p_operation: Json }; Returns: Json };
       asset_purge_target_v1: { Args: { p_asset_id: string }; Returns: Json };
       asset_purged_v1: { Args: { p_asset_id: string }; Returns: Json };

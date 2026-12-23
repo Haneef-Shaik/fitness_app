@@ -46,8 +46,9 @@ export function useHealthSync(health: HealthStore | null) {
    */
   const sync = useCallback(
     async ({ asked = false }: { asked?: boolean } = {}) => {
-      if (!health) return null;
-      const { profile, offline } = latest.current;
+      const { profile, offline, lastLoadedAt } = latest.current;
+      // Before the first load the history looks empty, and everything in the health app would look new.
+      if (!health || lastLoadedAt === null) return null;
       const result = await syncWeight({
         store: health,
         ownerId: profile.id,
@@ -55,8 +56,9 @@ export function useHealthSync(health: HealthStore | null) {
         now: Date.now,
         newId: () => Crypto.randomUUID(),
         online: !offline,
-        // Another account signed in meanwhile gives this run nothing to copy.
-        entries: () => (latest.current.profile.id === profile.id ? latest.current.data.body : []),
+        entries: () => latest.current.data.body,
+        // The member's own store refuses once another account, or none, is signed in.
+        assertSignedIn: () => latest.current.store.assertSignedIn(),
         commit: (work) => latest.current.store.onlineWrite(work),
         importEntry: (entry) =>
           saveBody(entry, { baseRevision: 0, operationId: Crypto.randomUUID() }),

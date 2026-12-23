@@ -37,32 +37,58 @@ export interface ImportContext {
   readonly timezone: string;
   readonly now: number;
   readonly newId: () => string;
+  /** External ids left out before as copies (see `copies`); they stay out. */
+  readonly skipped?: readonly string[];
+}
+
+export interface ImportPlan {
+  readonly drafts: readonly BodyEntry[];
+  /** External ids left out as a copy of a weight already here, or of another record being taken now. */
+  readonly copies: readonly string[];
+}
+
+interface Moment {
+  readonly measuredAt: string;
+  readonly weightKg: number | null;
+}
+
+/** One measurement held twice: the same instant and, to within ten grams, the same weight. */
+const sameMeasurement = (a: Moment, b: Moment) =>
+  Date.parse(a.measuredAt) === Date.parse(b.measuredAt) &&
+  a.weightKg !== null &&
+  b.weightKg !== null &&
+  Math.abs(a.weightKg - b.weightKg) < SAME_WEIGHT_KG;
+
+/** Splits the records into those to take and those that only repeat a weight already here or already taken. */
+function setAsideCopies(records: readonly HealthWeight[], entries: readonly BodyEntry[]) {
+  return records.reduce<{ fresh: readonly HealthWeight[]; copies: readonly string[] }>(
+    ({ fresh, copies }, record) =>
+      entries.some((e) => sameMeasurement(e, record)) ||
+      fresh.some((r) => sameMeasurement(r, record))
+        ? { fresh, copies: [...copies, record.externalId] }
+        : { fresh: [...fresh, record], copies },
+    { fresh: [], copies: [] },
+  );
 }
 
 /** The body entries to create. `entries` must include deleted ones: what a member deleted stays deleted. */
 export function planImport(
   records: readonly HealthWeight[],
   entries: readonly BodyEntry[],
-  { source, ownerId, timezone, now, newId }: ImportContext,
-): BodyEntry[] {
+  { source, ownerId, timezone, now, newId, skipped = [] }: ImportContext,
+): ImportPlan {
   const known = new Set(entries.filter((e) => e.source === source).map((e) => e.externalId));
-  const held = entries.map((e) => ({ at: Date.parse(e.measuredAt), kg: e.weightKg }));
-  const alreadyHere = (record: HealthWeight) =>
-    held.some(
-      (e) =>
-        e.at === Date.parse(record.measuredAt) &&
-        e.kg !== null &&
-        Math.abs(e.kg - record.weightKg) < SAME_WEIGHT_KG,
-    );
-  const fresh = records.filter(
+  const left = new Set(skipped);
+  const candidates = records.filter(
     (record, index) =>
       !record.marker?.startsWith(FITLOG_MARKER) &&
       storable(record, now) &&
       !known.has(record.externalId) &&
-      records.findIndex((r) => r.externalId === record.externalId) === index &&
-      !alreadyHere(record),
+      !left.has(record.externalId) &&
+      records.findIndex((r) => r.externalId === record.externalId) === index,
   );
-  return fresh.map((record) => {
+  const { fresh, copies } = setAsideCopies(candidates, entries);
+  const drafts = fresh.map((record) => {
     const measuredAt = new Date(record.measuredAt).toISOString();
     return bodyEntrySchema.parse({
       id: newId(),
@@ -82,6 +108,7 @@ export function planImport(
         record.sourceApp && record.sourceApp.length <= MAX_ID_LENGTH ? record.sourceApp : null,
     });
   });
+  return { drafts, copies };
 }
 
 export interface ExportPlan {
@@ -97,11 +124,14 @@ export function planExport(
   since: string,
 ): ExportPlan {
   const from = Date.parse(since);
+  // A copy already written is kept in step wherever its entry is dated now.
+  const inReach = (e: BodyEntry) =>
+    Date.parse(e.measuredAt) >= from || exported[e.id] !== undefined;
   const writes = entries.flatMap((e) =>
     e.source === null &&
     e.deletedAt === null &&
     e.weightKg !== null &&
-    Date.parse(e.measuredAt) >= from &&
+    inReach(e) &&
     exported[e.id] !== e.revision
       ? [
           {

@@ -39,7 +39,12 @@ jest.mock('../platform', () => ({ healthStore: null, healthProbe: null }));
 
 const member = (over: { offline?: boolean; body?: ReturnType<typeof typed>[] } = {}) => {
   const base = memberFixture(over.offline === undefined ? {} : { offline: over.offline });
-  return { ...base, data: { ...base.data, body: over.body ?? [] } };
+  return {
+    ...base,
+    lastLoadedAt: '2027-01-11T00:00:00.000Z',
+    data: { ...base.data, body: over.body ?? [] },
+    store: { ...base.store, assertSignedIn: jest.fn(async () => {}) },
+  };
 };
 const flush = () => act(async () => {});
 const read = () => screen.getByRole('switch', { name: /^Read weight from/ });
@@ -107,6 +112,52 @@ describe('ConnectedAppsScreen (K-09)', () => {
       screen.getByText(tf('healthResult', { ...APP, imported: 1, written: 0, removed: 0 })),
     ).toBeOnTheScreen();
     expect(screen.getByText(/^Last synced /)).toBeOnTheScreen();
+  });
+
+  it('sends an imported weight as a new entry that keeps where it came from', async () => {
+    await open(fakeHealthStore({ records: [{ externalId: 'a', weightKg: 70, marker: null }] }));
+    await press(read());
+    await flush();
+    expect(mockSaveBody).toHaveBeenCalledWith(
+      expect.objectContaining({
+        source: 'health_connect',
+        externalId: 'a',
+        sourceApp: 'com.example.scale',
+        weightKg: 70,
+      }),
+      expect.objectContaining({ baseRevision: 0 }),
+    );
+  });
+
+  it('keeps the first start date when a direction is turned on again', async () => {
+    await on({ read: false, write: false, since: '2026-12-01T00:00:00.000Z' });
+    await open(fakeHealthStore());
+    await press(read());
+    await flush();
+    expect((await loadHealthSettings(OWNER)).since).toBe('2026-12-01T00:00:00.000Z');
+  });
+
+  it('looks back 30 days, not further', async () => {
+    await open(fakeHealthStore());
+    await press(read());
+    await flush();
+    const { since } = await loadHealthSettings(OWNER);
+    expect(Date.now() - Date.parse(since!)).toBeLessThan(31 * 86_400_000);
+  });
+
+  it('says when the choice could not be saved', async () => {
+    await open(fakeHealthStore());
+    jest.spyOn(AsyncStorage, 'setItem').mockRejectedValueOnce(new Error('disk full'));
+    await press(read());
+    await flush();
+    expect(screen.getByText(tf('healthSaveFailed', APP))).toBeOnTheScreen();
+    expect(read()).not.toBeChecked();
+  });
+
+  it('says when writing was removed', async () => {
+    await on();
+    await open(fakeHealthStore({ access: { read: true, write: false } }));
+    expect(screen.getByText(tf('healthRevokedWrite', APP))).toBeOnTheScreen();
   });
 
   it('stays off when the health app refuses, and offers to open it', async () => {

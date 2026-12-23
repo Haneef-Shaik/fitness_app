@@ -54,6 +54,14 @@ const flags: Record<string, Flag> = {
       else process.env.EXPO_PUBLIC_SENTRY_TEST_EVENT = value;
     },
   },
+  // AP-10: the health probe flag is inlined into features/health/platform.android.ts.
+  EXPO_PUBLIC_HEALTH_PROBE: {
+    read: () => process.env.EXPO_PUBLIC_HEALTH_PROBE,
+    write: (value) => {
+      if (value === undefined) delete process.env.EXPO_PUBLIC_HEALTH_PROBE;
+      else process.env.EXPO_PUBLIC_HEALTH_PROBE = value;
+    },
+  },
   EXPO_PUBLIC_APP_ENV: {
     read: () => process.env.EXPO_PUBLIC_APP_ENV,
     write: (value) => {

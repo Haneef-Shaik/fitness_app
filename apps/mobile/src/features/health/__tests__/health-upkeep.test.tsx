@@ -14,12 +14,17 @@ jest.mock('expo-crypto', () => ({ randomUUID: () => '00000000-0000-4000-8000-000
 jest.mock('@/data/api', () => ({ saveBody: jest.fn(async () => undefined) }));
 let mockBody = [typed(1)];
 let mockOffline = false;
+let mockLoadedAt: string | null = '2027-01-11T00:00:00.000Z';
 jest.mock('@/data/MemberProvider', () => ({
   useMember: () => ({
     profile: { id: '00000000-0000-4000-8000-000000000001', timezone: 'Asia/Kolkata' },
     data: { body: mockBody },
     offline: mockOffline,
-    store: { onlineWrite: async (work: () => Promise<void>) => work() },
+    lastLoadedAt: mockLoadedAt,
+    store: {
+      onlineWrite: async (work: () => Promise<void>) => work(),
+      assertSignedIn: async () => {},
+    },
   }),
 }));
 jest.mock('../platform', () => ({ healthStore: null, healthProbe: null }));
@@ -38,6 +43,7 @@ beforeEach(async () => {
   resetHealthOutcomes();
   mockBody = [typed(1)];
   mockOffline = false;
+  mockLoadedAt = '2027-01-11T00:00:00.000Z';
   listeners.length = 0;
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
     listeners.push(listener as (state: AppStateStatus) => void);
@@ -98,6 +104,43 @@ it('reads again as soon as the connection is back', async () => {
   await flush();
   await flush();
   expect(health.read).toHaveBeenCalledTimes(1);
+});
+
+it('waits for the first load, so nothing is compared with an empty history', async () => {
+  await turnOn();
+  mockLoadedAt = null;
+  mockBody = [];
+  const health = fakeHealthStore();
+  const view = render(<HealthUpkeep health={health} />);
+  await flush();
+  await flush();
+  expect(health.availability).not.toHaveBeenCalled();
+
+  mockLoadedAt = '2027-01-11T00:00:00.000Z';
+  view.rerender(<HealthUpkeep health={health} />);
+  await flush();
+  await flush();
+  expect(health.availability).toHaveBeenCalled();
+});
+
+it('copies an edit and takes back a deletion as they happen', async () => {
+  await turnOn();
+  const health = fakeHealthStore();
+  const view = render(<HealthUpkeep health={health} />);
+  await flush();
+  await flush();
+
+  mockBody = [typed(1, { weightKg: 70, revision: 2 })];
+  view.rerender(<HealthUpkeep health={health} />);
+  await flush();
+  await flush();
+  expect(health.records()).toMatchObject([{ weightKg: 70 }]);
+
+  mockBody = [typed(1, { weightKg: 70, revision: 3, deletedAt: '2027-01-11T00:00:00.000Z' })];
+  view.rerender(<HealthUpkeep health={health} />);
+  await flush();
+  await flush();
+  expect(health.records()).toEqual([]);
 });
 
 it('does nothing on a device with no health store', async () => {

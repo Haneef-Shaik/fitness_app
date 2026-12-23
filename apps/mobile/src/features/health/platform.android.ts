@@ -26,12 +26,16 @@ const MAX_PAGES = 50;
 const MANUAL_ENTRY = 3;
 /** The journey build's application id (scripts/journeys/config.mjs). */
 export const PROBE_ORIGIN = 'com.fitlog.app.journeys';
+/** A journey build talks to a disposable stack on this computer; a build pointed anywhere else never probes. */
+const LOCAL_BACKEND = /^http:\/\/127\.0\.0\.1:\d+$/;
 /**
  * Set only in the journey build used for the device run (docs/evidence/AP-10). It limits every read to records the
  * journey app itself wrote, so the run never reads the phone owner's health data, and it can write a test weight that
  * carries no FitLog marker, standing in for another app's. No store or development build sets it.
  */
-const PROBING = process.env.EXPO_PUBLIC_HEALTH_PROBE === '1';
+const PROBING =
+  process.env.EXPO_PUBLIC_HEALTH_PROBE === '1' &&
+  LOCAL_BACKEND.test(process.env.EXPO_PUBLIC_SUPABASE_URL ?? '');
 
 async function ready() {
   if (!(await initialize())) throw new Error('Health Connect could not start');

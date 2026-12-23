@@ -1,0 +1,25 @@
+== stop mid-run ignored: CAUGHT Tests:       2 failed, 92 passed, 94 total
+    ● syncWeight › Stop pressed during a sync ends it: no further imports and no write
+    ● syncWeight › does nothing more once the member has signed out
+== sign-out ignored: CAUGHT Tests:       1 failed, 93 passed, 94 total
+    ● syncWeight › does nothing more once the member has signed out
+== copies within one read kept: CAUGHT Tests:       1 failed, 93 passed, 94 total
+    ● planImport › takes one of two records with different ids, the same instant and weight
+== skipped copies forgotten: CAUGHT Tests:       1 failed, 93 passed, 94 total
+    ● syncWeight › remembers a skipped copy, so correcting the entry does not bring it back
+== skipped never pruned: CAUGHT Tests:       1 failed, 93 passed, 94 total
+    ● syncWeight › forgets a skipped copy once the health store no longer holds it
+== moved entry not rewritten: CAUGHT Tests:       1 failed, 93 passed, 94 total
+    ● planExport › writes again a copy whose entry was moved to before the window
+== sync before first load: CAUGHT Tests:       1 failed, 93 passed, 94 total
+    ● waits for the first load, so nothing is compared with an empty history
+== upkeep ignores load: CAUGHT Tests:       1 failed, 93 passed, 94 total
+    ● waits for the first load, so nothing is compared with an empty history
+== probe any backend: CAUGHT Tests:       3 failed, 91 passed, 94 total
+    ● the journey-build probe › stays off in a build pointed at , whatever the flag says
+    ● the journey-build probe › stays off in a build pointed at https://127.0.0.1.example.com, whatever the flag says
+    ● the journey-build probe › stays off in a build pointed at https://project.supabase.co, whatever the flag says
+== tolerance widened: CAUGHT Tests:       1 failed, 93 passed, 94 total
+    ● planImport › calls weights within ten grams at one instant the same, and no further apart
+== unreadable settings crash: CAUGHT Tests:       1 failed, 93 passed, 94 total
+    ● reads not JSON as off

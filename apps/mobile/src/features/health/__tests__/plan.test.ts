@@ -34,14 +34,21 @@ const record = (over: Partial<HealthWeight> = {}): HealthWeight => ({
   ...over,
 });
 let made = 0;
-const plan = (records: HealthWeight[], entries: BodyEntry[] = []) =>
+const planned = (
+  records: HealthWeight[],
+  entries: BodyEntry[] = [],
+  skipped: readonly string[] = [],
+) =>
   planImport(records, entries, {
     source: 'health_connect',
     ownerId: OWNER,
     timezone: 'Asia/Kolkata',
     now: NOW,
     newId: () => id(900 + made++),
+    skipped,
   });
+const plan = (records: HealthWeight[], entries: BodyEntry[] = []) =>
+  planned(records, entries).drafts;
 
 describe('planImport', () => {
   it('makes a body entry that keeps the source, external id, source app and the local date', () => {
@@ -85,6 +92,46 @@ describe('planImport', () => {
 
   it('takes one of two records with one id', () => {
     expect(plan([record(), record({ weightKg: 71 })])).toHaveLength(1);
+  });
+
+  it('takes one of two records with different ids, the same instant and weight', () => {
+    const out = planned([
+      record(),
+      record({ externalId: 'hc-2', sourceApp: 'com.example.mirror' }),
+    ]);
+    expect(out.drafts.map((e) => e.externalId)).toEqual(['hc-1']);
+    expect(out.copies).toEqual(['hc-2']);
+  });
+
+  it('names the copies of a weight already here, and leaves out a copy named before', () => {
+    const typed = entry(1, { measuredAt: '2027-01-10T20:00:00.000Z', weightKg: 70.25 });
+    expect(planned([record()], [typed]).copies).toEqual(['hc-1']);
+    // The entry was corrected since: the copy of its old value stays out.
+    expect(planned([record()], [{ ...typed, weightKg: 69 }], ['hc-1']).drafts).toEqual([]);
+  });
+
+  it('does not bring back a deleted typed weight through an unmarked copy', () => {
+    const gone = entry(1, {
+      measuredAt: '2027-01-10T20:00:00.000Z',
+      weightKg: 70.25,
+      deletedAt: '2027-01-11T00:00:00.000Z',
+    });
+    expect(plan([record()], [gone])).toEqual([]);
+  });
+
+  it('calls weights within ten grams at one instant the same, and no further apart', () => {
+    const typed = entry(1, { measuredAt: '2027-01-10T20:00:00.000Z', weightKg: 70.25 });
+    expect(plan([record({ weightKg: 70.255 })], [typed])).toEqual([]);
+    expect(plan([record({ weightKg: 70.27 })], [typed])).toHaveLength(1);
+  });
+
+  it('takes a record at each limit', () => {
+    const out = plan([
+      record({ externalId: 'heaviest', weightKg: 500 }),
+      record({ externalId: 'x'.repeat(200) }),
+      record({ externalId: 'soon', measuredAt: '2027-01-11T12:04:00.000Z' }),
+    ]);
+    expect(out).toHaveLength(3);
   });
 
   it('leaves out a record that cannot be stored, and keeps the rest', () => {
@@ -138,6 +185,13 @@ describe('planExport', () => {
     const entries = [entry(1, { revision: 2 })];
     expect(planExport(entries, { [id(1)]: 2 }, since).writes).toEqual([]);
     expect(planExport(entries, { [id(1)]: 1 }, since).writes).toHaveLength(1);
+  });
+
+  it('writes again a copy whose entry was moved to before the window', () => {
+    const moved = entry(1, { measuredAt: '2026-12-01T00:00:00.000Z', revision: 2 });
+    expect(planExport([moved], { [id(1)]: 1 }, since).writes).toMatchObject([
+      { measuredAt: '2026-12-01T00:00:00.000Z', version: 2 },
+    ]);
   });
 
   it('writes nothing without a weight, when deleted, or from before the window', () => {

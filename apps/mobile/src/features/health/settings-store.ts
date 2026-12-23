@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 /**
  * AP-10: the member's weight sync choice on this phone, per account: the system permission belongs to the app, so a second
- * account signing in must choose for itself. It holds choices, entry ids and revisions, never a weight.
+ * account signing in must choose for itself. It holds choices, record ids and revisions, never a weight.
  */
 const settingsSchema = z.object({
   read: z.boolean(),
@@ -14,6 +14,8 @@ const settingsSchema = z.object({
   /** The revision of each body entry this phone wrote to the health store. */
   exported: z.record(z.string(), z.number().int().positive()),
   lastSyncAt: z.string().nullable(),
+  /** External ids left out as copies of a weight already here, so that editing that weight does not bring them back. */
+  skipped: z.array(z.string()).optional(),
 });
 export type HealthSettings = z.infer<typeof settingsSchema>;
 
@@ -59,6 +61,16 @@ export function saveHealthSettings(
     await AsyncStorage.setItem(healthSettingsKey(ownerId), JSON.stringify(settings));
     publish(ownerId, settings);
     return settings;
+  });
+  writes = next.catch(() => undefined);
+  return next;
+}
+
+/** Forgets one account's choice and ids, when the account is deleted. */
+export function clearHealthSettings(ownerId: string): Promise<void> {
+  const next = writes.then(async () => {
+    await AsyncStorage.removeItem(healthSettingsKey(ownerId));
+    publish(ownerId, HEALTH_OFF);
   });
   writes = next.catch(() => undefined);
   return next;

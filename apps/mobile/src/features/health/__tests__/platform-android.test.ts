@@ -159,7 +159,9 @@ describe('the Health Connect store', () => {
 
 describe('the journey-build probe', () => {
   /** The module as a journey build with the probe holds it, with that registry's own copy of the library mock. */
-  const load = () => {
+  const load = (backend = 'http://127.0.0.1:55321') => {
+    const beforeUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
+    process.env.EXPO_PUBLIC_SUPABASE_URL = backend;
     let made!: { probed: typeof import('../platform.android'); library: typeof hc };
     const before = process.env.EXPO_PUBLIC_HEALTH_PROBE;
     process.env.EXPO_PUBLIC_HEALTH_PROBE = '1';
@@ -173,6 +175,8 @@ describe('the journey-build probe', () => {
     });
     if (before === undefined) delete process.env.EXPO_PUBLIC_HEALTH_PROBE;
     else process.env.EXPO_PUBLIC_HEALTH_PROBE = before;
+    if (beforeUrl === undefined) delete process.env.EXPO_PUBLIC_SUPABASE_URL;
+    else process.env.EXPO_PUBLIC_SUPABASE_URL = beforeUrl;
     return made;
   };
 
@@ -184,6 +188,18 @@ describe('the journey-build probe', () => {
     expect(calls[0]?.[1].dataOriginFilter).toEqual([PROBE_ORIGIN]);
     expect(PROBE_ORIGIN).toBe('com.fitlog.app.journeys');
   });
+
+  it.each(['https://project.supabase.co', 'https://127.0.0.1.example.com', ''])(
+    'stays off in a build pointed at %s, whatever the flag says',
+    async (backend) => {
+      const { probed, library } = load(backend);
+      expect(probed.healthProbe).toBeNull();
+      await probed.healthStore!.read(SINCE);
+      expect(jest.mocked(library.readRecords).mock.calls[0]?.[1]).not.toHaveProperty(
+        'dataOriginFilter',
+      );
+    },
+  );
 
   it('writes an unmarked test weight, and clears only what this app wrote', async () => {
     const { probed, library } = load();

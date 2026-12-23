@@ -3,6 +3,9 @@ import { widgetPublisher } from '@/features/widgets/publish';
 import { forgetAccountOnDevice, type ForgetDeps } from '../account-device';
 
 jest.mock('@/features/widgets/publish', () => ({ widgetPublisher: { clear: jest.fn() } }));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
 
 const USER = '00000000-0000-4000-8000-000000000001';
 
@@ -13,6 +16,7 @@ function deps(over: Partial<ForgetDeps> = {}): ForgetDeps {
     cancelReminders: jest.fn(async () => {}),
     clearExportFiles: jest.fn(async () => {}),
     clearWidgets: jest.fn(async () => {}),
+    clearHealthSettings: jest.fn(async () => {}),
     ...over,
   };
 }
@@ -27,6 +31,7 @@ describe('forgetAccountOnDevice', () => {
     expect(d.clearExportFiles).toHaveBeenCalledTimes(1);
     // AP-8: the home-screen widgets hold the day's figures.
     expect(d.clearWidgets).toHaveBeenCalledTimes(1);
+    expect(d.clearHealthSettings).toHaveBeenCalledWith(USER);
   });
 
   it('tries every part when one fails, then reports the failure', async () => {

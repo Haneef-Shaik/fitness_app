@@ -63,3 +63,14 @@ describe('the health sync config plugin', () => {
     expect(String(plugin.healthKitOptions.NSHealthUpdateUsageDescription)).toMatch(/weight/i);
   });
 });
+
+describe('native linking on Android', () => {
+  it('leaves HealthKit and Nitro out of the Android build', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- React Native reads this CommonJS file
+    const rn = require('../../../react-native.config') as {
+      dependencies: Record<string, { platforms: { android: null } }>;
+    };
+    expect(rn.dependencies['@kingstinct/react-native-healthkit']?.platforms.android).toBeNull();
+    expect(rn.dependencies['react-native-nitro-modules']?.platforms.android).toBeNull();
+  });
+});

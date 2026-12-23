@@ -30,6 +30,8 @@ const WRITES =
 
 /** Every file that writes to the device, and what it keeps there. */
 const KEEPS: Record<string, string> = {
+  'features/health/settings-store.ts':
+    'the weight sync choice, its start date and record ids and revisions, never a weight (AP-10)',
   'data/cache.native.ts': 'the member’s own encrypted file and its key',
   'data/cache.web.ts': 'the same on the web build',
   'data/member-store.ts': 'the store’s draft calls',

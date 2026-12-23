@@ -33,7 +33,7 @@ export const healthEn = {
   healthUnavailable: '{app} isn’t available on this device.',
   healthUpdateNeeded: '{app} needs installing or updating before FitLog can use it.',
   healthNoStore: 'Weight sync works in the FitLog app on a phone.',
-  healthError: 'The sync could not finish. Your history is unchanged.',
+  healthError: 'The sync could not finish. Try again.',
   healthSaveFailed: 'This choice could not be saved on this phone.',
   healthAppleReadNote:
     'Apple Health does not tell apps whether reading was refused. If nothing arrives, check FitLog’s access in Apple Health.',
@@ -77,7 +77,7 @@ export const healthHi: Record<keyof typeof healthEn, string> = {
   healthUnavailable: 'इस डिवाइस पर {app} उपलब्ध नहीं है।',
   healthUpdateNeeded: 'FitLog के इस्तेमाल से पहले {app} को इंस्टॉल या अपडेट करना होगा।',
   healthNoStore: 'वज़न सिंक फ़ोन पर FitLog ऐप में काम करता है।',
-  healthError: 'सिंक पूरा नहीं हो सका। आपका इतिहास वैसा ही है।',
+  healthError: 'सिंक पूरा नहीं हो सका। फिर से कोशिश करें।',
   healthSaveFailed: 'यह चुनाव इस फ़ोन पर सेव नहीं हो सका।',
   healthAppleReadNote:
     'Apple Health ऐप को यह नहीं बताता कि पढ़ने से मना किया गया है। अगर कुछ न आए, तो Apple Health में FitLog की अनुमति जाँचें।',

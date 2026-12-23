@@ -39,6 +39,7 @@ function deps(
     entries: () => server.entries(),
     commit: (work) => work(),
     importEntry: server.importEntry,
+    assertSignedIn: async () => {},
     ...over,
   };
 }
@@ -124,8 +125,14 @@ describe('syncWeight', () => {
     health.write.mockClear();
     health.remove.mockClear();
     server.importEntry.mockClear();
+    // Work is pending both ways: a weight to copy out, and a copy to take back.
+    const pending = [
+      ...before.filter((e) => e.id !== typed(1).id),
+      { ...typed(1), deletedAt: '2027-01-11T11:00:00.000Z', revision: 2 },
+      typed(2, { measuredAt: '2027-01-11T02:00:00.000Z' }),
+    ];
 
-    const out = await syncWeight(deps(health, server));
+    const out = await syncWeight(deps(health, server, { entries: () => pending }));
 
     expect(out).toMatchObject({ state: 'paused', revoked: { read: true, write: true } });
     expect(health.read).not.toHaveBeenCalled();
@@ -215,6 +222,84 @@ describe('syncWeight', () => {
     await turnOn();
     await Promise.all([syncWeight(deps(health, server)), syncWeight(deps(health, server))]);
     expect(health.write).toHaveBeenCalledTimes(1);
+  });
+
+  const two = () =>
+    fakeHealthStore({
+      records: [
+        { externalId: 'a', weightKg: 70, marker: null },
+        { externalId: 'b', weightKg: 71, marker: null },
+      ],
+    });
+
+  it('Stop pressed during a sync ends it: no further imports and no write', async () => {
+    const health = two();
+    const server = fakeServer([typed(1)]);
+    await turnOn();
+    server.importEntry.mockImplementationOnce(async () => {
+      await saveHealthSettings(OWNER, (current) => ({ ...current, read: false, write: false }));
+    });
+    const out = await syncWeight(deps(health, server));
+    expect(server.importEntry).toHaveBeenCalledTimes(1);
+    expect(health.write).not.toHaveBeenCalled();
+    expect(out).toMatchObject({ state: 'done', imported: 1, written: 0 });
+  });
+
+  it('does nothing more once the member has signed out', async () => {
+    const health = two();
+    const server = fakeServer([typed(1)]);
+    await turnOn();
+    let signedIn = true;
+    server.importEntry.mockImplementationOnce(async () => {
+      signedIn = false;
+    });
+    await syncWeight(
+      deps(health, server, {
+        assertSignedIn: async () => {
+          if (!signedIn) throw new Error('Account changed');
+        },
+      }),
+    );
+    expect(server.importEntry).toHaveBeenCalledTimes(1);
+    expect(health.write).not.toHaveBeenCalled();
+  });
+
+  it('remembers a skipped copy, so correcting the entry does not bring it back', async () => {
+    const health = fakeHealthStore({ records: [{ externalId: 'a', weightKg: 70, marker: null }] });
+    const original = typed(1, { measuredAt: '2026-12-20T02:00:00.000Z', weightKg: 70 });
+    await turnOn({ write: false });
+    await syncWeight(deps(health, fakeServer([original])));
+    expect((await loadHealthSettings(OWNER)).skipped).toEqual(['a']);
+
+    const corrected = fakeServer([{ ...original, weightKg: 69, revision: 2 }]);
+    await syncWeight(deps(health, corrected));
+    expect(corrected.importEntry).not.toHaveBeenCalled();
+    expect((await loadHealthSettings(OWNER)).skipped).toEqual(['a']);
+  });
+
+  it('forgets a skipped copy once the health store no longer holds it', async () => {
+    await turnOn({ write: false, skipped: ['gone'] });
+    await syncWeight(deps(fakeHealthStore(), fakeServer()));
+    expect((await loadHealthSettings(OWNER)).skipped).toEqual([]);
+  });
+
+  it('keeps a removal that failed, and tries it again', async () => {
+    const health = fakeHealthStore();
+    await turnOn();
+    await syncWeight(deps(health, fakeServer([typed(1)])));
+    const gone = fakeServer([{ ...typed(1), deletedAt: '2027-01-11T11:00:00.000Z', revision: 2 }]);
+    health.remove.mockRejectedValueOnce(new Error('provider died'));
+    expect(await syncWeight(deps(health, gone))).toMatchObject({ state: 'error' });
+    expect(Object.keys((await loadHealthSettings(OWNER)).exported)).toEqual([typed(1).id]);
+    expect(await syncWeight(deps(health, gone))).toMatchObject({ state: 'done', removed: 1 });
+    expect(health.records()).toEqual([]);
+  });
+
+  it('leaves the health store alone after Stop, though the start date is kept', async () => {
+    await turnOn({ read: false, write: false });
+    const health = fakeHealthStore();
+    expect(await syncWeight(deps(health, fakeServer([typed(1)])))).toMatchObject({ state: 'off' });
+    expect(health.availability).not.toHaveBeenCalled();
   });
 
   it('keeps each account its own choice on a shared phone', async () => {

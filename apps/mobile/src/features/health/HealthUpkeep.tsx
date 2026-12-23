@@ -11,10 +11,11 @@ import { useHealthSync } from './use-health-sync';
  * return to the app, when the connection comes back and when a body entry changes. Nothing runs with the app closed. Renders nothing.
  */
 export function HealthUpkeep({ health = healthStore }: { health?: HealthStore | null }) {
-  const { profile, data, offline } = useMember();
+  const { profile, data, offline, lastLoadedAt } = useMember();
   const settings = useHealthSettings(profile.id);
   const { sync } = useHealthSync(health);
   const enabled = !!settings && (settings.read || settings.write);
+  const loaded = lastLoadedAt !== null;
   const entries = data.body.map((entry) => `${entry.id}:${entry.revision}`).join('|');
   const isEnabled = useRef(enabled);
   useEffect(() => {
@@ -23,7 +24,7 @@ export function HealthUpkeep({ health = healthStore }: { health?: HealthStore | 
 
   useEffect(() => {
     if (enabled) void sync();
-  }, [enabled, entries, offline, sync]);
+  }, [enabled, loaded, entries, offline, sync]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {

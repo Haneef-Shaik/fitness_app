@@ -1351,7 +1351,7 @@ the launch model and feeds the gym go memo (OW-10) and the register reader (G30)
 
 ### G15.api · Pro entitlements and the AI allowance lifecycle
 - **Lane:** S6 Food, AI & Pro · **Size:** M · **Milestone:** M4 · **Label:** entitlements API
-- **Needs:** OW-7, AI-3
+- **Needs:** AI-3
 
 **Outcome.** Billable personal AI needs a verified trial or Pro plus current AI permission. The quota
 is 20 text and 10 photo analyses per UTC day, with two concurrent jobs. Reserve, consume and release
@@ -1361,7 +1361,7 @@ all use the original day bucket.
 
 **Done when.**
 - [ ] AC12: a free user calling an AI route gets `PRO_REQUIRED` and the provider is called zero times (the test counts calls)
-- [ ] AC27: pending, success, cancel, restore, replayed and out-of-order webhooks, and refunds all leave the entitlement equal to the verified store state (tests)
+- [ ] AC27: pending, success, cancel, restore, replayed and out-of-order webhooks, and refunds all leave the entitlement equal to the verified store state (tests against a stand-in store verifier behind one adapter; the real store is proven in OW-23, OD23-G15)
 - [ ] AC40: cancel, permission withdrawal and expiry races reserve, consume or release exactly once in the original bucket (concurrency tests)
 - [ ] The contract is published (SP3), and no legacy 20-total AI quota remains
 - [ ] A verified purchase emits the `purchase_verified` analytics event once through `private.analytics_emit` (test through the command)
@@ -1377,7 +1377,7 @@ verifying states.
 
 **Done when.**
 - [ ] Every personal AI entry point checks the server-backed entitlement and permission (one test per entry point)
-- [ ] Sandbox purchase and restore work on Android and iOS, including pending verification and conflicts (`docs/evidence/G15.app/`), and the DEC-06 ledger row has a pass result
+- [ ] The paywall and Pro states (Free, locked, pending, verifying, restore, manage, conflict) have tests and Android phone captures in `docs/evidence/G15.app/`; the price comes only from the store product, and with no store configured it says purchase is not available. Sandbox purchase and restore are OW-23 (OD23-G15)
 - [ ] After Pro ends, a ready proposal can still be confirmed without a new AI call, and nothing is evicted (AC44 Pro part, test)
 - [ ] Opening the paywall records the `paywall_opened` analytics event (test through the screen)
 
@@ -1393,7 +1393,7 @@ verifying states.
 
 ### MS-4 · Launch foundations
 - **Lane:** Milestones · **Size:** S · **Milestone:** M4 · **Label:** M4 phone/Hindi/AI/Pro
-- **Needs:** OW-5, G14.data, G14.hi, OW-15, G15.app, AI-2, OW-22, OW-20
+- **Needs:** OW-5, G14.data, G14.hi, OW-15, G15.app, AI-2, OW-22, OW-20, OW-23
 
 **Exit.** Email and Google sign-in (the owner removed phone sign-in on 21 Dec 2026), complete Hindi, Indian food depth, real guarded food AI and Pro are on
 `main`, proven on an Android release build against staging.
@@ -1498,17 +1498,27 @@ workout, weekly logging, AI confirmation, history retrieval and conversion.
 
 ### QA-12 · Pre-launch security and privacy review *(new 25 Oct)*
 - **Lane:** S7 Quality · **Size:** M · **Milestone:** M5 · **Label:** security review
-- **Needs:** MS-3, MS-4
+- **Needs:** MS-3, AI-3
 
 **Outcome.** Before the public can sign up, an independent review finds no open critical or high
 security or privacy defect.
 
-**PRD.** §§21.1, 22.1, 23.2.
+**PRD.** §§21.1, 22.1, 23.2. It reviews `main` as it stands; what M4 still adds is reviewed by QA-14 (OD23-QA14).
 
 **Done when.**
 - [ ] `docs/evidence/QA-12/security-review-<date>.md` covers RLS and RPC authorization, storage policies, the AI gateway, webhooks, secrets in history, log redaction and dependencies, and every critical or high finding is fixed
 - [ ] Every exposed table and RPC has a cross-user denial test (an inventory with test names)
 - [ ] The dependency audit shows no unaccepted high or critical advisory, and a secret scan of the full git history is clean
+
+### QA-14 · Security review of what M4 added *(new 23 Dec)*
+- **Lane:** S7 Quality · **Size:** S · **Milestone:** M5 · **Label:** security delta
+- **Needs:** MS-4, QA-12
+
+**Outcome.** The purchase, sign-in and provider code that arrived after QA-12 has no open critical or high defect.
+
+**Done when.**
+- [ ] A review in `docs/evidence/QA-14/` covers everything merged since QA-12 (purchase webhooks, entitlements, sign-in, provider keys), and every critical or high finding is fixed
+- [ ] Every table and RPC exposed since QA-12 has a cross-user denial test, and the dependency audit and history secret scan are clean again
 
 ### QA-4 · Release builds on both platforms: acceptance and accessibility
 - **Lane:** S7 Quality · **Size:** M · **Milestone:** M5 · **Label:** both platforms
@@ -1552,7 +1562,7 @@ staging, including with the screen readers.
 
 ### QA-6 · Beta on both stores
 - **Lane:** S7 Quality · **Size:** L · **Milestone:** M5 · **Label:** beta 14 days
-- **Needs:** QA-4, QA-5, QA-12, OW-8, MS-1, PL-10
+- **Needs:** QA-4, QA-5, QA-12, QA-14, OW-8, MS-1, PL-10
 
 **Outcome.** A Play closed test (at least 12 testers for 14 continuous days) and a TestFlight external
 beta have run, and their findings are fixed.
@@ -2308,6 +2318,16 @@ is chosen. Split from AI-2 (OD23-AI2): there is no AI provider key until OW-3.la
 **Done when.**
 - [ ] The AI-2 harness runs on real weighed meals with at least two real models, with error per macro and dish class and measured cost, in `docs/evidence/AI-2/`
 - [ ] The chosen launch model, its measured cost and the spend cap are in the tracker decision log, and the DEC-08 ledger row has a pass result
+
+### OW-23 · Prove Pro with the real store *(new 23 Dec)*
+- **Lane:** You · **Size:** S · **Milestone:** M4 · **Label:** real purchase
+- **Needs:** OW-7, G15.app
+
+**Outcome.** A real sandbox purchase gives Pro, and a refund takes it away. Split from G15.api and G15.app.
+
+**Done when.**
+- [ ] The store adapter verifies real store notifications, and pending, cancel, replayed and refunded purchases leave the entitlement equal to the store's state (AC27, `docs/evidence/G15.app/`)
+- [ ] Sandbox purchase and restore work on Android and iOS, including pending verification and conflicts, and the DEC-06 ledger row has a pass result
 
 ### MS-8 · Depth and polish
 - **Lane:** Milestones · **Size:** S · **Milestone:** M8 · **Label:** M8 depth

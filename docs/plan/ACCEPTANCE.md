@@ -119,7 +119,7 @@ lists what still stands between a gate and its declaration.
 | DEC-04 | — | Gym DPA, utility basis, financial retention and notices reviewed | OW-9, G23 | MS-6 | open |
 | DEC-05 | — | SMS and WhatsApp registrations started (phone sign-in and its +91 OTP removed by the owner, 21 Dec 2026, OD23-PH) | OW-5 | MS-4 | open |
 | DEC-05 | — | Utility message templates, credentials and real-send budgets approved | OW-11, G23 | MS-6 | open |
-| DEC-06 | — | Localized Pro price, SKUs and store billing accounts | OW-7, G15.app | MS-4 | open |
+| DEC-06 | — | Localized Pro price, SKUs and store billing accounts | OW-7, G15.app, OW-23 | MS-4 | open |
 | DEC-07 | — | City, five signed gyms, baseline and sample records | OW-9, OW-10 | MS-6 | open |
 | DEC-07 | — | Ten-week scale memo | OW-12 | MS-7 | open |
 | DEC-08 | — | AI model, vendor and DPA, measured quality and monetary spend caps | AI-1, AI-2, OW-22 | MS-4 | open |

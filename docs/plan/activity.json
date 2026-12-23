@@ -3869,5 +3869,17 @@
     "by": "session:implementer",
     "at": "2026-12-23T20:53:16.512Z",
     "id": "a-1798059196512-naf6mo"
+  },
+  {
+    "kind": "update",
+    "goal": "G15.api",
+    "from": "not started",
+    "to": "claimed",
+    "who": "orchestrator",
+    "ref": "plan/g15-api",
+    "note": "",
+    "by": "session:orchestrator",
+    "at": "2026-12-23T21:00:46.088Z",
+    "id": "a-1798059646088-b5pno8"
   }
 ]

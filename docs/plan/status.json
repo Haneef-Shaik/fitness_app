@@ -752,6 +752,14 @@
       "note": "claimed 24 Dec, attempt 1",
       "by": "session:implementer",
       "at": "2026-12-23T20:53:16.512Z"
+    },
+    "G15.api": {
+      "status": "claimed",
+      "who": "orchestrator",
+      "ref": "plan/g15-api",
+      "note": "",
+      "by": "session:orchestrator",
+      "at": "2026-12-23T21:00:46.088Z"
     }
   }
 }

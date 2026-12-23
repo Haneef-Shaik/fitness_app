@@ -1058,7 +1058,6 @@
       "title": "Pro entitlements and the AI allowance lifecycle",
       "owner": "S6 Food, AI & Pro",
       "needs": [
-        "OW-7",
         "AI-3"
       ],
       "size": "M",
@@ -1104,7 +1103,8 @@
         "G15.app",
         "AI-2",
         "OW-22",
-        "OW-20"
+        "OW-20",
+        "OW-23"
       ],
       "size": "S",
       "track": "M4",
@@ -1209,12 +1209,25 @@
       "owner": "S7 Quality",
       "needs": [
         "MS-3",
-        "MS-4"
+        "AI-3"
       ],
       "size": "M",
       "track": "M5",
       "label": "security review",
       "doc": "docs/plan/GOALS.md#qa-12--pre-launch-security-and-privacy-review-new-25-oct"
+    },
+    {
+      "id": "QA-14",
+      "title": "Security review of what M4 added *(new 23 Dec)*",
+      "owner": "S7 Quality",
+      "needs": [
+        "MS-4",
+        "QA-12"
+      ],
+      "size": "S",
+      "track": "M5",
+      "label": "security delta",
+      "doc": "docs/plan/GOALS.md#qa-14--security-review-of-what-m4-added-new-23-dec"
     },
     {
       "id": "QA-4",
@@ -1268,6 +1281,7 @@
         "QA-4",
         "QA-5",
         "QA-12",
+        "QA-14",
         "OW-8",
         "MS-1",
         "PL-10"
@@ -1939,6 +1953,19 @@
       "track": "M4",
       "label": "real AI accuracy",
       "doc": "docs/plan/GOALS.md#ow-22--measure-food-ai-accuracy-and-pick-the-launch-model-new-23-dec"
+    },
+    {
+      "id": "OW-23",
+      "title": "Prove Pro with the real store *(new 23 Dec)*",
+      "owner": "You",
+      "needs": [
+        "OW-7",
+        "G15.app"
+      ],
+      "size": "S",
+      "track": "M4",
+      "label": "real purchase",
+      "doc": "docs/plan/GOALS.md#ow-23--prove-pro-with-the-real-store-new-23-dec"
     },
     {
       "id": "MS-8",

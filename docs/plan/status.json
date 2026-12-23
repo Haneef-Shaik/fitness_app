@@ -746,12 +746,12 @@
       "at": "2026-12-23T21:50:54.566Z"
     },
     "AP-10": {
-      "status": "claimed",
-      "who": "implementer",
-      "ref": "plan/ap-10",
+      "status": "done",
+      "who": "integrator",
+      "ref": "cd00a379",
       "note": "claimed 24 Dec, attempt 1",
-      "by": "session:implementer",
-      "at": "2026-12-23T20:53:16.512Z"
+      "by": "session:integrator",
+      "at": "2026-12-23T22:35:39.728Z"
     },
     "G15.api": {
       "status": "claimed",

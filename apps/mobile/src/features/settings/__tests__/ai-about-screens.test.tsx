@@ -1,5 +1,6 @@
-/** K-08 food AI permission (read from the consent record, off by default) and K-10 about. */
+/** K-08 food AI permission (what the shipped food AI does, allow and withdraw) and K-10 about. */
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { FoodAiError } from '@/data/food-ai';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { SettingsFailure } from '../account-api';
 import { AboutScreen } from '../AboutScreen';
@@ -34,53 +35,133 @@ jest.mock('../account-api', () => ({
   latestConsent: (...args: unknown[]) => mockConsent(...args),
   loadNotices: (...args: unknown[]) => mockNotices(...args),
 }));
+const mockStatus = jest.fn();
+const mockSetConsent = jest.fn();
+jest.mock('@/data/food-ai', () => {
+  const actual = jest.requireActual('@/data/food-ai');
+  const client = {
+    status: () => mockStatus(),
+    consent: (decision: string) => mockSetConsent(decision),
+  };
+  return { ...actual, nativeFoodAi: () => client };
+});
 let mockMember = memberFixture();
 jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
 
 beforeEach(() => {
   mockMember = memberFixture();
-  [mockPush, mockConsent, mockNotices].forEach((m) => m.mockReset());
+  [mockPush, mockConsent, mockNotices, mockStatus, mockSetConsent].forEach((m) => m.mockReset());
 });
 const flush = () => act(async () => {});
 
+const decided = (decision: string) => ({
+  id: uuid(1),
+  purpose: 'ai_processing',
+  version: 'ai-food-2026-12-23',
+  decision,
+  source: 'settings',
+  recordedAt: '2026-12-01T05:00:00.000Z',
+});
+const status = (entitled: boolean, consented: boolean) => ({
+  entitled,
+  consented,
+  openJobs: 0,
+  maxOpenJobs: 2,
+});
+async function open(entitled: boolean, consented: boolean, decision: string | null = null) {
+  mockStatus.mockResolvedValue(status(entitled, consented));
+  mockConsent.mockResolvedValue(decision === null ? null : decided(decision));
+  await renderKit(<AiPermissionScreen />);
+  await flush();
+}
+const press = async (name: string) => {
+  fireEvent.press(screen.getByRole('button', { name }));
+  await flush();
+};
+const ALLOW = 'Allow AI suggestions';
+const WITHDRAW = 'Turn off AI suggestions';
+
 describe('AiPermissionScreen (K-08)', () => {
-  it('with no decision recorded, food AI is off, and manual entry needs no AI', async () => {
-    mockConsent.mockResolvedValueOnce(null);
-    await renderKit(<AiPermissionScreen />);
-    await flush();
+  it('describes the shipped food AI: describe or photograph, check, confirm, and where it goes', async () => {
+    await open(true, false);
+    expect(screen.getByText('Describe or photograph a meal')).toBeOnTheScreen();
+    expect(screen.getByText('Check and correct every item')).toBeOnTheScreen();
+    expect(screen.getByText('Nothing counts until you confirm')).toBeOnTheScreen();
+    expect(screen.getByText(/sent to an AI service/)).toBeOnTheScreen();
+    expect(screen.getByText(/Photos are deleted within 30 days/)).toBeOnTheScreen();
+    expect(screen.getByText(/Manual food entry never needs AI permission/)).toBeOnTheScreen();
+    expect(screen.queryByText(/isn’t available in this version|Not in this version/)).toBeNull();
+  });
+
+  it('with no decision recorded it is off and can be allowed from here', async () => {
+    await open(true, false);
     expect(mockConsent).toHaveBeenCalledWith('ai_processing');
     expect(screen.getByText('Off')).toBeOnTheScreen();
     expect(screen.getByText('You haven’t turned it on.')).toBeOnTheScreen();
-    expect(screen.getByText(/Manual food entry never needs AI permission/)).toBeOnTheScreen();
-    expect(screen.getByText('Not in this version yet')).toBeOnTheScreen();
-    expect(screen.queryByRole('switch')).toBeNull();
-    expect(screen.queryByText(/\d+ \/ \d+/)).toBeNull();
+    expect(screen.queryByRole('button', { name: WITHDRAW })).toBeNull();
+    mockSetConsent.mockResolvedValueOnce(status(true, true));
+    mockConsent.mockResolvedValue(decided('accepted'));
+    await press(ALLOW);
+    expect(mockSetConsent).toHaveBeenCalledWith('accepted');
+    expect(screen.getByText('On')).toBeOnTheScreen();
   });
 
-  it.each([
-    ['accepted', 'On'],
-    ['withdrawn', 'Off'],
-    ['declined', 'Off'],
-  ])('a recorded %s decision reads %s, with its date', async (decision, label) => {
-    mockConsent.mockResolvedValueOnce({
-      id: uuid(1),
-      purpose: 'ai_processing',
-      version: 'v1',
-      decision,
-      source: 'settings',
-      recordedAt: '2026-12-01T05:00:00.000Z',
-    });
-    await renderKit(<AiPermissionScreen />);
-    await flush();
-    expect(screen.getByText(label)).toBeOnTheScreen();
+  it('withdraws only after the member confirms, saying what happens to work in progress', async () => {
+    await open(true, true, 'accepted');
+    expect(screen.getByText('On')).toBeOnTheScreen();
     expect(screen.getByText(/^Since /)).toBeOnTheScreen();
+    await press(WITHDRAW);
+    expect(screen.getByText(/Meals already added stay in your diary/)).toBeOnTheScreen();
+    expect(screen.getByText(/waiting to be analysed are stopped/)).toBeOnTheScreen();
+    expect(mockSetConsent).not.toHaveBeenCalled();
+    await press('Keep it on');
+    expect(mockSetConsent).not.toHaveBeenCalled();
+    await press(WITHDRAW);
+    mockSetConsent.mockResolvedValueOnce(status(true, false));
+    mockConsent.mockResolvedValue(decided('withdrawn'));
+    await press('Turn it off');
+    expect(mockSetConsent).toHaveBeenCalledTimes(1);
+    expect(mockSetConsent).toHaveBeenCalledWith('withdrawn');
+    expect(screen.getByText('Off')).toBeOnTheScreen();
   });
 
-  it('a failed read shows the error with a support reference', async () => {
-    mockConsent.mockRejectedValueOnce(new SettingsFailure('unknown'));
+  it('stays on, and says so, when the withdrawal did not reach the server', async () => {
+    await open(true, true, 'accepted');
+    mockSetConsent.mockRejectedValueOnce(new FoodAiError('offline'));
+    await press(WITHDRAW);
+    await press('Turn it off');
+    expect(screen.getByText('On')).toBeOnTheScreen();
+    expect(screen.getByRole('alert')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: WITHDRAW })).toBeOnTheScreen();
+  });
+
+  it('a permission given earlier can be withdrawn even when the account no longer has food AI', async () => {
+    await open(false, true, 'accepted');
+    expect(screen.getByRole('button', { name: WITHDRAW })).toBeOnTheScreen();
+    expect(screen.getByText('AI food suggestions are part of Pro')).toBeOnTheScreen();
+  });
+
+  it('an account without food AI is told so and is not asked for permission', async () => {
+    await open(false, false);
+    expect(screen.getByText('AI food suggestions are part of Pro')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: ALLOW })).toBeNull();
+    expect(screen.queryByRole('button', { name: WITHDRAW })).toBeNull();
+  });
+
+  it('opens the AI history', async () => {
+    await open(true, true, 'accepted');
+    await press('AI history');
+    expect(mockPush).toHaveBeenCalledWith('/food-ai-history');
+  });
+
+  it('a failed read shows the error with a support reference, and no switch in either direction', async () => {
+    mockStatus.mockRejectedValue(new FoodAiError('failed'));
+    mockConsent.mockResolvedValue(null);
     await renderKit(<AiPermissionScreen />);
     await flush();
     expect(screen.getByText(/Support reference/)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: ALLOW })).toBeNull();
+    expect(screen.queryByRole('button', { name: WITHDRAW })).toBeNull();
   });
 });
 

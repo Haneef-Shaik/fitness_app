@@ -1,4 +1,4 @@
-The new check against the migration with ai_get still taking the row lock (commit 60abf7ce), fresh replay:
+The new check against the migration with ai_get still taking the row lock (commit 60abf7ce), second of two failing runs on one replay:
 
 not ok - a status read still open does not stop a wake from claiming the job
   the wake claimed 0 and left the job queued
@@ -10,7 +10,8 @@ After the fix, fresh replay:
 ok - a status read still open does not stop a wake from claiming the job
 verify-ai-jobs passed, 20 checks on http://127.0.0.1:64101
 
-The captured failure, attempt 1 (kong access log, completion times): the poll overlapped the claim the wake made.
+The captured failure, attempt 1. The kong access log gives completion times only: the claim and the poll finished 1 ms
+apart. That is consistent with an overlap and does not by itself show one; the check above is what proves the mechanism.
 
 2026-12-23T16:45:37.377214728Z POST /rest/v1/rpc/ai_submit_v1 200
 2026-12-23T16:45:37.381540907Z POST /rest/v1/rpc/ai_job_claim_v1 200

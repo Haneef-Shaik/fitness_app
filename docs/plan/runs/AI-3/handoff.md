@@ -9,17 +9,23 @@ ids below from attempt 1 (`627fadda`, `cd028804`, `db716fe4`) are the ids before
 Integration failed on `verify-ai-jobs-replay.mjs` "accepting a request wakes the deployed worker": the wake answered
 `{"claimed":0}` while the photo job was queued, and only the 30 s tick ran it.
 
-**Cause, proven.** `ai_get` read through `ai_owned`, which is `select ... for update`; `ai_claim` uses
+**Cause.** `ai_get` read through `ai_owned`, which is `select ... for update`; `ai_claim` uses
 `for update of a,j skip locked`. A poll in flight therefore hid the row from the claim. The new check holds a member's
-reads in an open transaction and runs the worker: on the old code it fails with "the wake claimed 0 and left the job
-queued", on a fresh replay every time. The kong log of the captured failure shows the poll overlapping the claim
-(`docs/evidence/AI-3/poll-claim-race.txt`).
+reads in an open transaction and runs the worker: that proves the mechanism. On the old code it failed in both runs with
+"the wake claimed 0 and left the job queued", and it fails again under the mutation. The log of the captured failure is
+consistent with it (the poll and the claim completed 1 ms apart) but holds completion times only and does not itself
+show an overlap (`docs/evidence/AI-3/poll-claim-race.txt`).
 
 **Fix** (`60e886de`, migration edited in place; it is not on `main`): `ai_get` reads in one statement with no row lock.
 Callers of `ai_owned` checked: `ai_retry`, `ai_cancel`, `ai_dismiss`, `ai_delete` and `ai_confirm` change the row and keep
-the lock; `ai_get` was the only pure read. `ai_list` and `ai_food_status_v1` never locked a queued row. Left as is: a
+the lock; `ai_get` was the only pure read. Reads now take no lock on a normally claimable row.
+`ai_get`, `ai_list` and `ai_food_status_v1` still call `ai_expire`, which writes to (and so locks) overdue rows and rows
+whose worker lease ran out. One such case is still `queued`: a poll that requeues a job after its worker died can delay
+that job until the next tick. That is a real write and is left.
+Left as is: a
 `ai_retry`, `ai_dismiss` or `ai_confirm` sent for an open analysis locks it for the length of the refused call, so a wake
-in that instant would miss it until the tick. The app sends these for finished analyses only.
+in that instant would miss it until the tick. The app sends these for finished analyses only
+(retry on a stopped one, dismiss and confirm on a ready one).
 
 **Check.** `verify-ai-jobs.mjs` "a status read still open does not stop a wake from claiming the job". Mutation
 `a-status-read-locks-the-row` puts the lock back and fails it, and
@@ -41,7 +47,7 @@ proven against the fake provider only: no key, no spending, nothing registered, 
 | AC04, AI part: proposals never change totals, corrected confirmed values count exactly once, and raw output stays unchanged (tests) | yes | `verify-ai-jobs.mjs` "AC04: a described meal becomes a proposal that changes no total, then counts once with the corrections" and "a proposal that names a food of the member is computed from that food"; `verify-ai-jobs-replay.mjs` "stored proposals and raw output refuse updates and truncation"; `packages/domain/src/foodAi.test.ts`; mutations below. |
 | AC28: malformed output, timeouts and a hit cap keep the input and the manual path, and double confirmation gives one result (tests) | yes | `verify-ai-jobs.mjs` "AC28: a malformed, truncated, refused or non-food answer ends failed with the input kept", "a timeout or a 429 is retried after 5, 30 and 120 seconds", "AC28: a hit cap, or a cap of zero, refuses the request with nothing written", "AC28: confirmations sent at once create each item exactly once", "AC28: a retry under a hit cap is refused and keeps the failed analysis", "a status read still open does not stop a wake from claiming the job"; `food-ai-screens.test.tsx` (kept words, kept picture, same ids on a resend, lost confirmation, manual way). |
 | Uploads are private, size-checked and consent-gated, and accepted status under 1 s server time is asserted (NF-09, `docs/evidence/AI-3/`); ready and terminal timings on staging are OW-20 | yes | `verify-ai-jobs.mjs` "a photo is private, size-checked and analysed from its stored bytes", "food AI needs a listed account and AI permission", "another member and a signed-out caller reach nothing", "NF-09: 40 requests are each accepted in under 1000 ms"; `docs/evidence/AI-3/nf09.json` (p50 14.7, p95 22.4, max 24.6 ms, loopback on the development Mac). |
-| The AI screens pass through the UI on an Android release build against a local replay with the fake provider; the real-provider run is OW-20 | yes | `docs/evidence/AI-3/README.md`: OnePlus CPH2381, Android 14, release APK from `627fadda` (sha256 `2d147b82…`), four Maestro flows, captures and server checks; the locked and describe flows were run again end to end on a fresh replay. Commits after `627fadda` change no app behaviour (a lint-comment reason, formatting, three zod rules given names, tests). |
+| The AI screens pass through the UI on an Android release build against a local replay with the fake provider; the real-provider run is OW-20 | yes | `docs/evidence/AI-3/README.md`: OnePlus CPH2381, Android 14, release APK from `627fadda` (sha256 `2d147b82…`), four Maestro flows, captures and server checks; the locked and describe flows were run again end to end on a fresh replay. Later attempt 1 commits changed no app behaviour (a lint-comment reason, formatting, three zod rules given names, tests). The branch was then rebased onto `b56954fd`, and `60e886de` changed the `ai_get` database function; the phone run was not repeated on that combination. |
 
 ## Acceptance evidence
 

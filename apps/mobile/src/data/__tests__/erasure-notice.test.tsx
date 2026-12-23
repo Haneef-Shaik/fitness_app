@@ -557,6 +557,27 @@ describe('an old erasure record and an account that is open', () => {
     expect(mockCalls).toEqual([]);
   });
 
+  it('is kept when an account opened offline reads as active with no profile', async () => {
+    leftBehind({ i: USER, e: 1, c: 1 });
+    let renewed: (outcome: unknown) => void = () => {};
+    mockStart.mockResolvedValue({
+      kind: 'offline',
+      userId: USER,
+      settled: new Promise((resolve) => {
+        renewed = resolve;
+      }),
+    });
+    mockSnapshot.mockResolvedValue({
+      ...answers('done'),
+      state: { ...answers('done').state, profile: null },
+    });
+    await launch();
+    await act(async () => renewed({ kind: 'session', session }));
+    await settleAll();
+    expect(mockSnapshot).toHaveBeenCalled();
+    expect(pending()).toEqual([{ i: USER, e: 1, c: 1 }]);
+  });
+
   it('is not dropped by an active answer that arrives after the account was refused', async () => {
     let auth: (event: string, signedIn: unknown) => void = () => {};
     mockAuth.onChange = (handler) => {

@@ -268,9 +268,10 @@ const takeEarly = (attempt: number) => (attempt === 0 ? takeColdStart() : null);
 /** The account's status from the server: only an account that is disabled or being deleted is refused. */
 async function accountCheck(userId: string, isWanted: () => boolean): Promise<'ok' | 'refused'> {
   const snapshot = await loadAccountSnapshot({ userId, emailVerified: true });
-  const { accountStatus } = snapshot.state;
-  // As at the gate: an active account is not an erased one, so an old record of it goes (PL-11).
+  const { accountStatus, profile } = snapshot.state;
+  // As at the gate: an active account with a profile is not an erased one, so an old record of it goes (PL-11). Active
+  // with no readable profile is a ban or revocation in flight.
   // A late answer must not remove what a newer refusal has just written.
-  if (accountStatus === 'active' && isWanted()) void forgetErasureRecord(userId);
+  if (accountStatus === 'active' && profile && isWanted()) void forgetErasureRecord(userId);
   return accountStatus === 'disabled' || accountStatus === 'deletion_pending' ? 'refused' : 'ok';
 }

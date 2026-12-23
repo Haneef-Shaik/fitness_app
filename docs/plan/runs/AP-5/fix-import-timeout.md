@@ -36,9 +36,9 @@ installed get the fix from the server.
 
 | Request | Before | After (range over the parity runs) |
 |---|---|---|
-| Save 400 meals | 2,451 to 2,734 | 92 to 283 |
-| Save 500 one-set workouts | 3,949 | 535 to 729 |
-| Save 50 workouts of 10 sets | 419 to 562 | 91 to 169 |
+| Save 400 meals | 2,451 to 2,734 | 92 to 341 |
+| Save 500 one-set workouts | 3,949 | 535 to 1,160 |
+| Save 50 workouts of 10 sets | 419 to 562 | 91 to 227 |
 | Check 2,000 meals, 30,000 or 60,000 already held | 4,858 (30,000 held) | 372 to 511 |
 
 Before the fix the hosted server was several times slower than this Mac. It has not run the fix; only a push will show it.
@@ -54,16 +54,33 @@ Before the fix the hosted server was several times slower than this Mac. It has 
 Seen failing before the fix: the save budget (then 2,000 ms) at 2,451 ms, the 500-workout request at 3,949 ms, the lookup
 check (no table), and the long diary at 4,858 ms.
 
-## Runs at the final code
+## Runs
+
+Before merging `main` (the code is the same; the migration was then numbered `20270105100000`):
 
 - `node scripts/backend/mutate-ap5.mjs <replay>`: 28 of 28 mutations caught.
+
+After merging `main` (d85b234f, PL-10), with the migration renumbered `20270107100000`:
+
 - `node scripts/backend/replay-ap5.mjs verify`: all 41 suites on a fresh `fitlog_ap5_replay`, SQL lint clean, contract
-  0.28.0 matches.
+  0.30.0 matches. This is the replay that holds the failing check.
+- `node scripts/backend/replay-pl10.mjs verify`: every suite but `verify-erasure.mjs`, which fails one check (below).
 - `pnpm check`: passed.
+
+The migration is numbered after PL-10's so that a database that already applied `20270107090000` takes it in order.
+
+## Found, not fixed: the restore drill fails on `main`
+
+`verify-erasure.mjs`, "restoring the pre-erasure snapshot into a scratch database": `private.import_secret`
+(`20270105090200`) defaults its secret to `extensions.gen_random_bytes(32)`, and the drill dumps only `public`, `private`,
+`auth` and `storage`, so `pg_restore` cannot create the table. Restoring a dump by hand showed this as the only error beyond
+the two the drill allows; nothing in it concerns this migration. Hosted `backend:test` does not run the drill. One
+possible fix, not tried: a new migration that drops the column default (the one row already exists).
 
 ## Left open
 
 - Checking 2,000 one-set workouts against 3,000 already logged took 1.3 s here (one SQL run). The same-time lookup in
-  `import_workout` compares `date_trunc` over the member's sessions and has no index for it.
-- Other commands still read `pg_timezone_names` once per call (for example `private.import_history` does, by design).
-  `private.is_time_zone` is there for any that turns out to loop.
+  `import_workout` compares `date_trunc` over the member's sessions and has no index for it, and no check covers it.
+- Review (low): the index is built without `concurrently`, so writes to `meal_items` wait while it builds. Some of the
+  refused-zone cases would be refused by PostgreSQL anyway; `asia/kolkata` is the one that proves the guard.
+- Other commands read `pg_timezone_names` once per call. `private.is_time_zone` is there for any that turns out to loop.

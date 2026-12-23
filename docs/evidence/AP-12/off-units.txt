@@ -1,0 +1,30 @@
+Open Food Facts units, read 23 Dec 2026 from the public API (api/v2/search, breakfast cereals sold in India, 40 entries; no account, generic client name).
+Every *_100g mass seen was in grams. The app reads only *_100g and records unit g. No entry with a typed unit of mg came back, so the
+mg-typed case (iron_unit mg, iron_value 14, iron_100g 0.014) is pinned by a fixture in barcode/__tests__/off.test.ts on the database's documented normalisation.
+
+8901063014299
+   sodium_100g 0.255
+   sodium_unit g
+   sodium_value 0.255
+   vitamin-a_100g 0.00045
+   vitamin-a_unit g
+   vitamin-a_value 0.00045
+   vitamin-d_100g 6.7e-06
+   vitamin-d_unit g
+   vitamin-d_value 6.7e-06
+   zinc_100g 0.0076
+   zinc_unit g
+   zinc_value 0.0076
+8908005144618
+   calcium_100g 0.03725
+   calcium_unit g
+   calcium_value 0.03725
+   iron_100g 0.004
+   iron_unit g
+   iron_value 0.004
+   sodium_100g 0.05325
+   sodium_unit g
+   sodium_value 0.05325
+   zinc_100g 0.00275
+   zinc_unit g
+   zinc_value 0.00275

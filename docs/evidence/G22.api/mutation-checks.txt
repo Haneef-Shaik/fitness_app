@@ -1,0 +1,300 @@
+CAUGHT visit-before-opt-in-counts (challenges): a visit before the opt-in earns nothing
+    not ok - a visit before the opt-in earns nothing, and a date counts once however many visits it has
+    not ok - AC25: opting out removes the standing at once, and a rejoin counts only visits after the new opt-in, never twice
+    not ok - AC39 and AC25 with the PRD dates: 10 to 13 October, a term that ends on the 15th, a renewal later and a backdated freeze over the 11th
+CAUGHT visit-after-close-counts (challenges): a visit after an early close earns nothing
+    not ok - closing: an early close stops counting and keeps the totals, a later opt-out removes the row and keeps them, and nobody joins after
+CAUGHT end-date-included (challenges): the end date is excluded
+    not ok - only visits from the start date up to before the end date count
+CAUGHT start-date-ignored (challenges): a day before the start does not count
+    not ok - only visits from the start date up to before the end date count
+CAUGHT ineligible-visit-counts (privacy): only participation-eligible visits rank
+    not ok - an unverified visit never ranks
+    not ok - a visit waiting for a time review never ranks
+    not ok - a visit frozen at occurrence never ranks
+    ... and 1 more failing checks
+CAUGHT membership-less-visit-counts (privacy): a visit without an active membership does not rank
+    not ok - an unverified visit never ranks
+    not ok - a visit waiting for a time review never ranks
+    not ok - a visit frozen at occurrence never ranks
+    ... and 1 more failing checks
+CAUGHT later-eligibility-ignored (challenges): the latest eligibility version decides, so a backdated freeze recalculates
+    not ok - AC39 and AC25 with the PRD dates: 10 to 13 October, a term that ends on the 15th, a renewal later and a backdated freeze over the 11th
+CAUGHT opt-out-row-stays-after-close (challenges): an opt-out removes the row of a closed challenge
+    not ok - closing: an early close stops counting and keeps the totals, a later opt-out removes the row and keeps them, and nobody joins after
+CAUGHT closed-totals-follow-opt-out (challenges): the totals of a closed challenge are those at the close
+    not ok - closing: an early close stops counting and keeps the totals, a later opt-out removes the row and keeps them, and nobody joins after
+CAUGHT unknown-age-ranks (privacy): only an adult by the register ranks
+    not ok - an unknown age never ranks: refused at opt-in, and removed on correction
+CAUGHT minor-account-ranks (privacy): a minor by the account's own date of birth never ranks
+    not ok - a minor never ranks: refused at opt-in, and removed if the account is one
+CAUGHT board-skips-adult-rule (privacy): standings drop someone found to be a minor after opting in
+    not ok - a minor never ranks: refused at opt-in, and removed if the account is one
+    not ok - an unknown age never ranks: refused at opt-in, and removed on correction
+CAUGHT tie-later-time-first (challenges): equal counts rank by who reached it first
+    not ok - the SQL ranking equals the fixture: count, then the time reached, then the stable id
+    not ok - AC25 tie rule: more visits first, equal counts by the time they were reached, equal times by the stable id
+CAUGHT tie-id-reversed (challenges): equal counts and times rank by the stable id
+    not ok - the SQL ranking equals the fixture: count, then the time reached, then the stable id
+    not ok - AC25 tie rule: more visits first, equal counts by the time they were reached, equal times by the stable id
+CAUGHT alias-allows-digits (challenges): an alias cannot carry a number or an address
+    not ok - the SQL board name and alias rules equal the fixture: never a digit, an address or a control character
+    not ok - the challenge list: every key pinned, the member sees their own opt-in, staff see none of it
+CAUGHT first-name-unchecked (challenges): a number, an address or a control character in a first name is never shown
+    not ok - the SQL board name and alias rules equal the fixture: never a digit, an address or a control character
+CAUGHT initial-unchecked (challenges): a digit or a mark is never shown as an initial
+    not ok - the SQL board name and alias rules equal the fixture: never a digit, an address or a control character
+CAUGHT front-desk-reads-standings (challenges): the front desk does not read standings
+    not ok - AC25: only opted-in members are listed; a member who has not opted in sees the totals and no rows
+CAUGHT front-desk-reads-list (challenges): the front desk does not read the challenge list
+    not ok - the challenge list: every key pinned, the member sees their own opt-in, staff see none of it
+CAUGHT rows-without-opt-in (challenges): a member who has not opted in sees no rows
+    not ok - AC25: only opted-in members are listed; a member who has not opted in sees the totals and no rows
+CAUGHT member-gets-ids-and-times (privacy): a member never gets another member id or visit time
+    not ok - every answer is pinned and holds no phone, email, health or staff-typed text, and a member never sees another member id or time
+CAUGHT front-desk-creates-challenge (challenges): only the owner or a manager sets up a challenge
+    not ok - challenge setup: an owner creates the default monthly challenge and a manager one of their own; a front desk, a member and a stranger are refused
+CAUGHT sixth-open-challenge (challenges): at most five open challenges
+    not ok - challenge rules: bad dates, targets, titles, free text, points and a sixth open challenge are refused
+CAUGHT unknown-challenge-field (challenges): no points, members or free text can be sent
+    not ok - challenge rules: bad dates, targets, titles, free text, points and a sixth open challenge are refused
+CAUGHT staff-typed-title (challenges): a title is one of the fixed codes
+    not ok - challenge rules: bad dates, targets, titles, free text, points and a sixth open challenge are refused
+CAUGHT challenge-too-long (challenges): a challenge runs at most 92 days
+    not ok - challenge rules: bad dates, targets, titles, free text, points and a sixth open challenge are refused
+CAUGHT command-id-reuse-accepted (challenges): a command id is bound to its payload
+    not ok - challenge setup: an owner creates the default monthly challenge and a manager one of their own; a front desk, a member and a stranger are refused
+CAUGHT offboarded-takes-challenges (challenges): an offboarded gym is read-only
+    not ok - an offboarded gym takes no new challenge or opt-in, and a member can still opt out
+CAUGHT close-twice (challenges): a closed challenge is not closed again
+    not ok - closing: an early close stops counting and keeps the totals, a later opt-out removes the row and keeps them, and nobody joins after
+CAUGHT end-date-does-not-close (challenges): a challenge past its end date is closed
+    not ok - only visits from the start date up to before the end date count
+    not ok - AC39 and AC25 with the PRD dates: 10 to 13 October, a term that ends on the 15th, a renewal later and a backdated freeze over the 11th
+    not ok - a challenge past its end date is closed without any command, and its dates and target cannot be edited
+CAUGHT challenge-dates-editable (challenges): dates and target never change
+    not ok - a challenge past its end date is closed without any command, and its dates and target cannot be edited
+CAUGHT health-flag-on-challenge (privacy): a consent or sharing flag in a challenge payload is refused
+    not ok - gym staff and members cannot carry a consent, sharing or assignment flag into any command
+CAUGHT health-flag-beside-challenge (privacy): a flag beside the payload is refused
+    not ok - gym staff and members cannot carry a consent, sharing or assignment flag into any command
+CAUGHT health-flag-on-member (privacy): a flag in a member command is refused
+    not ok - gym staff and members cannot carry a consent, sharing or assignment flag into any command
+CAUGHT health-flag-beside-member (privacy): a flag beside a member command is refused
+    not ok - gym staff and members cannot carry a consent, sharing or assignment flag into any command
+CAUGHT health-flag-on-referral (privacy): a flag in a referral payload is refused
+    not ok - gym staff and members cannot carry a consent, sharing or assignment flag into any command
+CAUGHT health-flag-beside-referral (privacy): a flag beside a referral command is refused
+    not ok - gym staff and members cannot carry a consent, sharing or assignment flag into any command
+CAUGHT minor-joins (privacy): a minor cannot opt in
+    not ok - a minor never ranks: refused at opt-in, and removed if the account is one
+    not ok - an unknown age never ranks: refused at opt-in, and removed on correction
+CAUGHT archived-joins (challenges): an archived register entry cannot opt in
+    not ok - no staff command enrols a member or awards anything: only a member enrols themselves
+CAUGHT join-after-close (challenges): nobody joins a closed challenge
+    not ok - closing: an early close stops counting and keeps the totals, a later opt-out removes the row and keeps them, and nobody joins after
+    not ok - a challenge past its end date is closed without any command, and its dates and target cannot be edited
+CAUGHT double-join (challenges): a second join does not restart the opt-in
+    not ok - no staff command enrols a member or awards anything: only a member enrols themselves
+CAUGHT leave-without-join (challenges): only an opted-in member leaves
+    not ok - AC25: opting out removes the standing at once, and a rejoin counts only visits after the new opt-in, never twice
+CAUGHT alias-not-checked (challenges): an unsafe alias is refused with its own reason
+    not ok - the challenge list: every key pinned, the member sees their own opt-in, staff see none of it
+CAUGHT opt-out-keeps-alias (privacy): opting out removes the chosen alias
+    not ok - a member command is answered again only to the same actor with the same payload, and no alias is kept in the replay store
+    not ok - the opt-in keeps its notice version and history, and no member action is in the owner audit or command log
+CAUGHT offboarded-takes-opt-ins (challenges): an offboarded gym takes no opt-in
+    not ok - an offboarded gym takes no new challenge or opt-in, and a member can still opt out
+CAUGHT offboarded-takes-freezes (challenges): an offboarded gym takes no streak freeze
+    not ok - an offboarded gym takes no new challenge or opt-in, and a member can still opt out
+CAUGHT offboarded-issues-codes (referrals): an offboarded gym issues no referral code
+    not ok - an offboarded gym takes no new code or attribution, and a member can still revoke
+CAUGHT opt-in-history-editable (privacy): the opt-in history is append-only
+    not ok - the opt-in keeps its notice version and history, and no member action is in the owner audit or command log
+CAUGHT two-days-make-a-week (streaks): a week needs three eligible days
+    not ok - two eligible days are not a week: an unverified visit and a day without a membership do not count
+CAUGHT streak-counts-two-days (streaks): the streak length needs three eligible days
+    not ok - the SQL streak rule equals the fixture, and so does the token month
+    not ok - two eligible days are not a week: an unverified visit and a day without a membership do not count
+    not ok - AC39: a later expiry and a renewal keep the streak; a backdated freeze over a counted visit recalculates it with the reason
+CAUGHT frozen-week-ends-run (streaks): a frozen week keeps the run
+    not ok - the SQL streak rule equals the fixture, and so does the token month
+    not ok - the streak freeze preserves one missed week, adds no credit, and only for the week that just closed
+CAUGHT frozen-week-adds-credit (streaks): a freeze adds no credit
+    not ok - the SQL streak rule equals the fixture, and so does the token month
+    not ok - the streak freeze preserves one missed week, adds no credit, and only for the week that just closed
+CAUGHT token-month-from-monday (streaks): the month is decided by the date the week closes
+    not ok - the SQL streak rule equals the fixture, and so does the token month
+    not ok - one streak token each calendar month, decided by the date the week closes, within seven days of the close
+CAUGHT freeze-open-week (streaks): the running week cannot be frozen
+    not ok - the streak freeze preserves one missed week, adds no credit, and only for the week that just closed
+    not ok - one streak token each calendar month, decided by the date the week closes, within seven days of the close
+CAUGHT freeze-old-week (streaks): only the week that just closed can be frozen
+    not ok - the streak freeze preserves one missed week, adds no credit, and only for the week that just closed
+    not ok - one streak token each calendar month, decided by the date the week closes, within seven days of the close
+CAUGHT freeze-met-week (streaks): a met week takes no token
+    not ok - a date counts when any of its visits is eligible, not only the counting one
+    not ok - the streak freeze preserves one missed week, adds no credit, and only for the week that just closed
+CAUGHT token-used-not-checked (streaks): a used month is refused with its own reason
+    not ok - one streak token each calendar month, decided by the date the week closes, within seven days of the close
+CAUGHT two-tokens-a-month (streaks): the database itself holds one token a month
+    not ok - one streak token each calendar month, decided by the date the week closes, within seven days of the close
+CAUGHT hidden-streak-shown (streaks): a hidden streak shows no numbers
+    not ok - turning the streak display off hides the numbers and destroys nothing
+CAUGHT streak-adjustments-dropped (streaks): a recalculation is shown with its reason
+    not ok - AC39: a later expiry and a renewal keep the streak; a backdated freeze over a counted visit recalculates it with the reason
+CAUGHT streak-of-another-member (streaks): only the member reads their own streak
+    not ok - AC39: three eligible visits without joining any challenge give an ordinary streak, and no leaderboard row
+    not ok - a date counts when any of its visits is eligible, not only the counting one
+    not ok - two eligible days are not a week: an unverified visit and a day without a membership do not count
+    ... and 3 more failing checks
+CAUGHT minor-gets-code (referrals): only an adult gets a code
+    not ok - a linked adult with a current membership gets one live code; anyone else is refused
+CAUGHT code-without-membership (referrals): a code needs a current membership
+    not ok - a linked adult with a current membership gets one live code; anyone else is refused
+CAUGHT revoked-code-works (referrals): a revoked code is refused
+    not ok - a code expires and is revoked with the gym relationship, and past attributions stay
+CAUGHT lapsed-code-works (referrals): a code expires with the membership
+    not ok - a code expires and is revoked with the gym relationship, and past attributions stay
+    not ok - an archived row or an old member is not attributed, a reassignment is checked like a new one, and a lapsed code is not shown
+CAUGHT minor-code-works (referrals): a minor's code is refused
+    not ok - a code expires and is revoked with the gym relationship, and past attributions stay
+CAUGHT later-code-accepted (referrals): a code that did not exist then cannot have been given
+    not ok - owner-reviewed correction: void or reassign with a fixed reason, audited; a front desk records but cannot correct
+CAUGHT reassign-judged-now (referrals): a reassignment is judged at the time of the original attribution
+    not ok - owner-reviewed correction: void or reassign with a fixed reason, audited; a front desk records but cannot correct
+CAUGHT self-referral-by-row (referrals): nobody refers their own register row
+    not ok - self-referral is refused by register row, by phone and by account email; another person is accepted
+CAUGHT self-referral-by-phone (referrals): nobody refers their own number
+    not ok - self-referral is refused by register row, by phone and by account email; another person is accepted
+    not ok - an archived row or an old member is not attributed, a reassignment is checked like a new one, and a lapsed code is not shown
+CAUGHT self-referral-by-email (referrals): nobody refers their own address
+    not ok - self-referral is refused by register row, by phone and by account email; another person is accepted
+CAUGHT existing-member-attributed (referrals): somebody who was already a member is not a referral
+    not ok - the earliest valid code wins: a second attribution is refused, and so is a person who was already a member
+    not ok - an archived row or an old member is not attributed, a reassignment is checked like a new one, and a lapsed code is not shown
+CAUGHT second-attribution-accepted (referrals): the earliest valid code wins, with its own refusal
+    not ok - the earliest valid code wins: a second attribution is refused, and so is a person who was already a member
+CAUGHT two-live-attributions (referrals): the database itself holds one live attribution per person
+    not ok - the earliest valid code wins: a second attribution is refused, and so is a person who was already a member
+CAUGHT front-desk-corrects (referrals): only the owner or a manager corrects a referral
+    not ok - owner-reviewed correction: void or reassign with a fixed reason, audited; a front desk records but cannot correct
+CAUGHT free-text-correction-reason (referrals): a correction reason is one of the fixed codes
+    not ok - owner-reviewed correction: void or reassign with a fixed reason, audited; a front desk records but cannot correct
+CAUGHT offboarded-takes-referrals (referrals): an offboarded gym records no referral
+    not ok - an offboarded gym takes no new code or attribution, and a member can still revoke
+CAUGHT front-desk-reads-referrals (referrals): only the owner or a manager reads attributions
+    not ok - only owner and manager read the referral list; a front desk and a member are refused and a stranger learns nothing
+CAUGHT stage-never-linked (referrals): a linked person shows as linked
+    not ok - lead, joined and linked are read from the register row; the referrer sees counts only and the owner no phone, name or payout
+CAUGHT corrections-editable (referrals): corrections are append-only
+    not ok - owner-reviewed correction: void or reassign with a fixed reason, audited; a front desk records but cannot correct
+CAUGHT streak-reads-counting-visit-only (streaks): a date is eligible when any of its visits is
+    not ok - a date counts when any of its visits is eligible, not only the counting one
+CAUGHT two-live-codes (referrals): the database itself holds one live code per member
+    not ok - a referral row only ends, once: no code is revived and no attribution re-pointed or deleted
+CAUGHT left-member-stays-in-totals (challenges): somebody who opted out before the close is not in the totals
+    not ok - an opt-out before the close leaves the totals too, and so do the visits after it
+CAUGHT account-timezone-decides-age (privacy): one account's time zone must not decide another person's read
+    not ok - one account's unreadable time zone breaks nobody's reads
+    not ok - every answer is pinned and holds no phone, email, health or staff-typed text, and a member never sees another member id or time
+    not ok - the opt-in keeps its notice version and history, and no member action is in the owner audit or command log
+CAUGHT close-another-gyms-challenge (challenges): a challenge is closed only in its own gym
+    not ok - another gym's challenge is not found, even by the owner of both gyms
+CAUGHT join-another-gyms-challenge (challenges): a member joins only their own gym's challenge
+    not ok - another gym's challenge is not found, even by the owner of both gyms
+CAUGHT foreign-challenge-id-conflicts (challenges): another gym's id answers not-found
+    not ok - another gym's challenge is not found, even by the owner of both gyms
+CAUGHT attribute-another-gyms-row (referrals): only a register row of this gym is attributed
+    not ok - a referral command is answered again only to the same actor with the same payload, and ids of another gym are not found
+CAUGHT correct-another-gyms-referral (referrals): only a referral of this gym is corrected
+    not ok - a referral command is answered again only to the same actor with the same payload, and ids of another gym are not found
+CAUGHT foreign-referral-id-disclosed (referrals): another gym's referral id answers not-found
+    not ok - a referral command is answered again only to the same actor with the same payload, and ids of another gym are not found
+CAUGHT referral-replay-lost (referrals): a retried referral is answered, not refused
+    not ok - a referral command is answered again only to the same actor with the same payload, and ids of another gym are not found
+CAUGHT referral-replay-any-actor (referrals): another actor does not read a command's answer
+    not ok - a referral command is answered again only to the same actor with the same payload, and ids of another gym are not found
+CAUGHT challenge-replay-any-actor (challenges): another actor does not read a command's answer
+    not ok - closing: an early close stops counting and keeps the totals, a later opt-out removes the row and keeps them, and nobody joins after
+CAUGHT member-replay-lost (privacy): a retried opt-in is answered, not refused
+    not ok - a member command is answered again only to the same actor with the same payload, and no alias is kept in the replay store
+CAUGHT member-replay-any-actor (privacy): another member does not read a command's answer
+    not ok - a member command is answered again only to the same actor with the same payload, and no alias is kept in the replay store
+CAUGHT member-replay-any-payload (privacy): a command id is bound to its payload
+    not ok - a member command is answered again only to the same actor with the same payload, and no alias is kept in the replay store
+CAUGHT alias-kept-in-replay-store (privacy): the alias lives only where opting out removes it
+    not ok - a member command is answered again only to the same actor with the same payload, and no alias is kept in the replay store
+CAUGHT unlinked-while-waiting-writes (privacy): a request that waited is refused after an unlink
+    not ok - a request that waited behind the gym lock writes nothing for someone who has unlinked meanwhile
+CAUGHT imported-old-member-attributed (referrals): an old member entered later is not a referral
+    not ok - an archived row or an old member is not attributed, a reassignment is checked like a new one, and a lapsed code is not shown
+CAUGHT archived-row-attributed (referrals): an archived row is not attributed
+    not ok - an archived row or an old member is not attributed, a reassignment is checked like a new one, and a lapsed code is not shown
+CAUGHT reassign-skips-target-rules (referrals): a reassignment is refused for the same reasons as a new attribution
+    not ok - an archived row or an old member is not attributed, a reassignment is checked like a new one, and a lapsed code is not shown
+CAUGHT lapsed-code-offered (referrals): a lapsed code is not offered to share
+    not ok - an archived row or an old member is not attributed, a reassignment is checked like a new one, and a lapsed code is not shown
+CAUGHT gym_referral_codes-rows-editable (referrals): a referral row only ends, once
+    not ok - a referral row only ends, once: no code is revived and no attribution re-pointed or deleted
+CAUGHT gym_referrals-rows-editable (referrals): a referral row only ends, once
+    not ok - a referral row only ends, once: no code is revived and no attribution re-pointed or deleted
+CAUGHT unlink-keeps-opt-in (privacy): unlinking ends every opt-in
+    not ok - unlinking removes the standing, the alias and the code at once, and a relink needs a new opt-in
+CAUGHT unlink-keeps-alias (privacy): unlinking removes the alias
+    not ok - unlinking removes the standing, the alias and the code at once, and a relink needs a new opt-in
+CAUGHT unlink-keeps-code (privacy): unlinking revokes the code
+    not ok - unlinking removes the standing, the alias and the code at once, and a relink needs a new opt-in
+CAUGHT archive-keeps-code (referrals): archiving revokes the code
+    not ok - a code expires and is revoked with the gym relationship, and past attributions stay
+CAUGHT gym_challenges-table-granted (privacy): a signed-in role must not read gym_challenges
+    not ok - the tables are closed to every signed-in role, the routes to anonymous callers, and the clocked functions to everyone signed in
+CAUGHT gym_challenge_events-table-granted (privacy): a signed-in role must not read gym_challenge_events
+    not ok - the tables are closed to every signed-in role, the routes to anonymous callers, and the clocked functions to everyone signed in
+CAUGHT gym_challenge_aliases-table-granted (privacy): a signed-in role must not read gym_challenge_aliases
+    not ok - the tables are closed to every signed-in role, the routes to anonymous callers, and the clocked functions to everyone signed in
+CAUGHT gym_streak_tokens-table-granted (privacy): a signed-in role must not read gym_streak_tokens
+    not ok - the tables are closed to every signed-in role, the routes to anonymous callers, and the clocked functions to everyone signed in
+CAUGHT gym_streak_prefs-table-granted (privacy): a signed-in role must not read gym_streak_prefs
+    not ok - the tables are closed to every signed-in role, the routes to anonymous callers, and the clocked functions to everyone signed in
+CAUGHT gym_referral_codes-table-granted (privacy): a signed-in role must not read gym_referral_codes
+    not ok - the tables are closed to every signed-in role, the routes to anonymous callers, and the clocked functions to everyone signed in
+CAUGHT gym_referrals-table-granted (privacy): a signed-in role must not read gym_referrals
+    not ok - the tables are closed to every signed-in role, the routes to anonymous callers, and the clocked functions to everyone signed in
+CAUGHT gym_referral_corrections-table-granted (privacy): a signed-in role must not read gym_referral_corrections
+    not ok - the tables are closed to every signed-in role, the routes to anonymous callers, and the clocked functions to everyone signed in
+CAUGHT gym_member_commands-table-granted (privacy): a signed-in role must not read gym_member_commands
+    not ok - the tables are closed to every signed-in role, the routes to anonymous callers, and the clocked functions to everyone signed in
+CAUGHT referrals-row-security-off (privacy): row security stays on
+    not ok - the tables are closed to every signed-in role, the routes to anonymous callers, and the clocked functions to everyone signed in
+CAUGHT route-gym_challenge_command_v1-granted-to-anon (privacy): no route is callable without signing in
+    not ok - the tables are closed to every signed-in role, the routes to anonymous callers, and the clocked functions to everyone signed in
+CAUGHT route-gym_challenge_member_v1-granted-to-anon (privacy): no route is callable without signing in
+    not ok - the tables are closed to every signed-in role, the routes to anonymous callers, and the clocked functions to everyone signed in
+CAUGHT route-gym_referral_command_v1-granted-to-anon (privacy): no route is callable without signing in
+    not ok - the tables are closed to every signed-in role, the routes to anonymous callers, and the clocked functions to everyone signed in
+CAUGHT route-gym_challenges_v1-granted-to-anon (privacy): no route is callable without signing in
+    not ok - the tables are closed to every signed-in role, the routes to anonymous callers, and the clocked functions to everyone signed in
+CAUGHT route-gym_challenge_standings_v1-granted-to-anon (privacy): no route is callable without signing in
+    not ok - the tables are closed to every signed-in role, the routes to anonymous callers, and the clocked functions to everyone signed in
+CAUGHT route-gym_my_streak_v1-granted-to-anon (privacy): no route is callable without signing in
+    not ok - the tables are closed to every signed-in role, the routes to anonymous callers, and the clocked functions to everyone signed in
+CAUGHT route-gym_my_referrals_v1-granted-to-anon (privacy): no route is callable without signing in
+    not ok - the tables are closed to every signed-in role, the routes to anonymous callers, and the clocked functions to everyone signed in
+CAUGHT route-gym_referrals_v1-granted-to-anon (privacy): no route is callable without signing in
+    not ok - the tables are closed to every signed-in role, the routes to anonymous callers, and the clocked functions to everyone signed in
+CAUGHT challenge_standings-granted-to-authenticated (privacy): no signed-in role chooses the clock or the member
+    not ok - the tables are closed to every signed-in role, the routes to anonymous callers, and the clocked functions to everyone signed in
+CAUGHT streak_view-granted-to-authenticated (privacy): no signed-in role chooses the clock or the member
+    not ok - the tables are closed to every signed-in role, the routes to anonymous callers, and the clocked functions to everyone signed in
+CAUGHT streak_freeze-granted-to-authenticated (privacy): no signed-in role chooses the clock or the member
+    not ok - the tables are closed to every signed-in role, the routes to anonymous callers, and the clocked functions to everyone signed in
+CAUGHT referrals-unregistered (privacy): every table holding member keys is registered for export and erasure
+    not ok - every new table is registered for export and erasure
+CAUGHT streak-counts-ordinary-only-if-enrolled (streaks): the ordinary streak does not depend on challenge enrolment
+    not ok - AC39: three eligible visits without joining any challenge give an ordinary streak, and no leaderboard row
+    not ok - a date counts when any of its visits is eligible, not only the counting one
+    not ok - two eligible days are not a week: an unverified visit and a day without a membership do not count
+    ... and 3 more failing checks
+
+131 of 131 mutations caught; every guard was restored (fingerprint equal)

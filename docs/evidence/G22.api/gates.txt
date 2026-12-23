@@ -1,0 +1,19 @@
+# Gates of G22.api, run in the worktree (branch plan/g22-api).
+$ node --test scripts/backend/*.test.mjs
+# tests 281
+# pass 281
+# fail 0
+$ pnpm check   (exit 0)
+Coverage ratchet verified. Mobile (apps/mobile/coverage-thresholds.json): statements 88, branches 84, functions 82, lines 89. Domain (packages/domain/package.json test): lines 95, branches 92, functio
+Formatting verified: the 16 touched JavaScript and TypeScript files match Prettier 3.6.2 with .prettierrc.json. Base: main@ae7fc9c7507e. Not checked: 12 not JavaScript or TypeScript, 1 generated. Unto
+Coverage ratchet verified. Mobile (apps/mobile/coverage-thresholds.json): statements 88, branches 84, functions 82, lines 89. Domain (packages/domain/package.json test): lines 95, branches 92, functio
+ℹ tests 334
+ℹ pass 334
+ℹ fail 0
+Exact lines coverage 5960/6077 (98.0747%) meets the threshold of 95%
+Exact branches coverage 1302/1375 (94.6909%) meets the threshold of 92%
+Exact functions coverage 416/425 (97.8824%) meets the threshold of 95%
+Coverage ratchet verified. Mobile (apps/mobile/coverage-thresholds.json): statements 88, branches 84, functions 82, lines 89. Domain (packages/domain/package.json test): lines 95, branches 92, functio
+Test Suites: 301 passed, 301 total
+Tests:       5353 passed, 5353 total
+plan.json and board.html match GOALS.md

@@ -135,9 +135,15 @@ test('member input never reaches a real provider until DEC-08 is approved', asyn
   await run(db, { provider: blocked.provider, env: envOf({ AI_PROVIDER: 'anthropic' }) });
   assert.deepEqual(blocked.seen, [], 'no call of any kind');
   assert.equal(db.calls.filter(([n]) => n === 'ai_dispatch_v1').length, 0);
-  assert.deepEqual(db.reports(), [
-    { outcome: 'failed', code: 'PROVIDER_NOT_APPROVED', retryable: false, costMicros: 0 },
-  ]);
+  assert.deepEqual(
+    db.reports().map(({ worker, ...report }) => [typeof worker, report]),
+    [
+      [
+        'string',
+        { outcome: 'failed', code: 'PROVIDER_NOT_APPROVED', retryable: false, costMicros: 0 },
+      ],
+    ],
+  );
   assert.equal(memberInputAllowed(envOf({ AI_PROVIDER: 'anthropic' })), false);
   assert.equal(memberInputAllowed(envOf({})), false);
   assert.equal(
@@ -394,4 +400,56 @@ test('the money held at accept is the most the pinned model can cost', () => {
   const [, model, micros] = found.at(-1);
   assert.equal(model, AI_MODEL.id);
   assert.equal(Number(micros), maxCostMicros(AI_MODEL));
+});
+
+test('text the database cannot hold is refused as unreadable output', () => {
+  const item = {
+    name: 'Egg',
+    quantity: 1,
+    unit: 'piece',
+    nutrients: { kcal: 70, protein: 6, carbs: 0, fat: 5, fibre: null },
+    confidence: 0.9,
+    assumptions: [],
+  };
+  assert.equal(parseProposal({ isFood: true, items: [item] }).items.length, 1);
+  for (const bad of [
+    { ...item, name: 'Egg\u0000' },
+    { ...item, unit: 'pie\ud800ce' },
+    { ...item, assumptions: ['boiled\u0000'] },
+  ])
+    assert.throws(() => parseProposal({ isFood: true, items: [bad] }));
+});
+
+test('a report names its worker, and a lost report is sent again before giving up', async () => {
+  let failures = 2;
+  const sleeps = [];
+  const db = fakeDatabase({
+    finish: () => {
+      if (failures-- > 0) throw new Error('connection reset');
+      return { status: 'ready' };
+    },
+  });
+  const { status, body } = await run(db, { sleeps });
+  assert.deepEqual([status, body.ready], [200, 1]);
+  const claimed = db.calls.find(([n]) => n === 'ai_job_claim_v1')[1].p_worker;
+  assert.deepEqual(
+    db.reports().map((r) => r.worker),
+    [claimed, claimed, claimed],
+  );
+  assert.deepEqual(sleeps, [1000, 2000]);
+
+  const gone = fakeDatabase({
+    finish: () => {
+      throw new Error('down');
+    },
+  });
+  assert.equal((await run(gone)).status, 500);
+  assert.equal(gone.reports().length, 3);
+});
+
+test('photos are swept before any job, so a broken provider never stops their removal', async () => {
+  const db = fakeDatabase();
+  await run(db);
+  const order = db.calls.map(([n]) => n);
+  assert.ok(order.indexOf('ai_images_expired_v1') < order.indexOf('ai_job_claim_v1'));
 });

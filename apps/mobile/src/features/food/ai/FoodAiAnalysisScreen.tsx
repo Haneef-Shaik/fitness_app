@@ -89,7 +89,15 @@ export function FoodAiAnalysisScreen() {
         <AppButton label={t('foodAiManual')} variant="secondary" onPress={manual} />
       </>
     );
-  } else if (analysis.status === 'ready' && !analysis.deleted) {
+  } else if (analysis.deleted) {
+    body = (
+      <StatePanel
+        kind="empty"
+        title={t('foodAiErrorNotFound')}
+        action={{ label: t('foodAiManual'), onPress: manual }}
+      />
+    );
+  } else if (analysis.status === 'ready') {
     body = (
       <ReviewPanel analysis={analysis} client={client} onChange={setAnalysis} onDone={diary} />
     );
@@ -107,9 +115,7 @@ export function FoodAiAnalysisScreen() {
           announce
         />
         <SentText analysis={analysis} />
-        {!analysis.deleted && (
-          <AppButton label={t('foodAiRetry')} loading={busy} onPress={() => void retry()} />
-        )}
+        <AppButton label={t('foodAiRetry')} loading={busy} onPress={() => void retry()} />
         <AppButton label={t('foodAiManual')} variant="secondary" onPress={manual} />
       </>
     );

@@ -39,6 +39,7 @@ async function suite(context) {
     confirmRow,
     totals,
   } = ai;
+  const found = await service('ai_spend_summary_v1');
   await ai.cap(1_000_000_000_000);
 
   await check(
@@ -59,7 +60,7 @@ async function suite(context) {
         'ai_submit_v1',
         { p_request: describe(silent) },
         403,
-        'AI_CONSENT_REQUIRED',
+        'CONSENT_REQUIRED',
       );
       for (const who of [stranger, silent]) assert.deepEqual(await ok(who, 'ai_analyses_v1'), []);
       assert.equal(await ai.spent(), before);
@@ -67,7 +68,7 @@ async function suite(context) {
       assert.deepEqual([status.entitled, status.consented], [true, false]);
       for (const [who, hint] of [
         [stranger, 'PRO_REQUIRED'],
-        [silent, 'AI_CONSENT_REQUIRED'],
+        [silent, 'CONSENT_REQUIRED'],
       ])
         await refused(
           who,
@@ -409,6 +410,30 @@ async function suite(context) {
       for (const row of await ok(m, 'ai_analyses_v1'))
         await ok(m, 'ai_cancel_v1', { p_id: row.id });
       assert.equal(await ai.spent(), held - 2 * HELD, 'cancelling a queued job releases its money');
+
+      const crowd = await member();
+      const sentAtOnce = await Promise.all(
+        ['a', 'b', 'c'].map((t) =>
+          ai.rpc(crowd, 'ai_submit_v1', { p_request: describe(crowd, t) }),
+        ),
+      );
+      assert.equal(sentAtOnce.filter((r) => r.ok).length, 2);
+      const twin = await member();
+      const same = describe(twin, 'twice at once');
+      const both = await Promise.all([submit(twin, same), submit(twin, same)]);
+      assert.deepEqual(
+        both.map((r) => r.id),
+        [same.id, same.id],
+      );
+      assert.equal(await sql(`select count(*) from private.jobs where user_id='${twin.id}'`), '1');
+      await ok(twin, 'ai_cancel_v1', { p_id: same.id });
+      // Cancelling frees a slot, never the hour: the 61st in one hour is refused.
+      for (let i = 1; i < 60; i += 1) {
+        const body = describe(twin, `n${i}`);
+        await submit(twin, body);
+        await ok(twin, 'ai_cancel_v1', { p_id: body.id });
+      }
+      await refused(twin, 'ai_submit_v1', { p_request: describe(twin) }, 429, 'AI_QUOTA');
     },
   );
 
@@ -455,6 +480,35 @@ async function suite(context) {
       );
       await service('ai_tester_set_v1', { p_user: m.id, p_entitled: true });
 
+      // Permission gone between claim and dispatch, without the close that the RPC does itself.
+      const unwilling = describe(m, 'no longer willing');
+      await submit(m, unwilling);
+      const [held] = await service('ai_job_claim_v1', {
+        p_worker: 'verify',
+        p_limit: 1,
+        p_lease_seconds: 60,
+      });
+      await sql(`insert into public.consent_events(owner_id,purpose,version,decision,source,recorded_at)
+        values('${m.id}','ai_processing','verify','withdrawn','settings',clock_timestamp())`);
+      const late = { p_dispatch: held.dispatchId, p_model: AI_MODEL.id, p_micros: HELD };
+      assert.deepEqual(await service('ai_dispatch_v1', late), { status: 'blocked' });
+      assert.equal((await get(m, unwilling.id)).failureCode, 'CONSENT_REQUIRED');
+      assert.deepEqual(await service('ai_dispatch_v1', late), { status: 'closed' });
+      assert.deepEqual(await service('ai_dispatch_v1', { ...late, p_dispatch: randomUUID() }), {
+        status: 'unknown',
+      });
+      await ok(m, 'ai_consent_set_v1', { p_decision: 'accepted' });
+
+      const unclaimed = describe(m, 'nobody has it');
+      await submit(m, unclaimed);
+      const id = await sql(
+        `select dispatch_id from private.ai_analyses where id='${unclaimed.id}'`,
+      );
+      assert.deepEqual(await service('ai_dispatch_v1', { ...late, p_dispatch: id }), {
+        status: 'not_claimed',
+      });
+      await ok(m, 'ai_cancel_v1', { p_id: unclaimed.id });
+
       const flying = describe(m, 'in flight');
       await submit(m, flying);
       const [claimed] = await service('ai_job_claim_v1', {
@@ -472,23 +526,44 @@ async function suite(context) {
         { status: 'duplicate' },
         'one dispatch per ID',
       );
+      const answer = {
+        outcome: 'ready',
+        raw: '{"isFood":true,"items":[]}',
+        items: [
+          {
+            name: 'Egg',
+            quantity: 1,
+            unit: 'piece',
+            nutrients: { kcal: 70, protein: 6, carbs: 0, fat: 5, fibre: null },
+            confidence: 0.9,
+            assumptions: [],
+          },
+        ],
+        model: AI_MODEL.id,
+        promptVersion: 'food-v1',
+        costMicros: 10,
+        inputTokens: 1,
+        outputTokens: 1,
+      };
       const asked = await ok(m, 'ai_cancel_v1', { p_id: flying.id });
       assert.deepEqual([asked.status, asked.cancelRequested], ['processing', true]);
-      await service('ai_finish_v1', {
-        p_dispatch: claimed.dispatchId,
-        p_report: {
-          outcome: 'ready',
-          raw: '{"isFood":true,"items":[]}',
-          items: [],
-          model: AI_MODEL.id,
-          promptVersion: 'food-v1',
-          costMicros: 10,
-          inputTokens: 1,
-          outputTokens: 1,
-        },
-      });
+      await service('ai_finish_v1', { p_dispatch: claimed.dispatchId, p_report: answer });
       const out = await get(m, flying.id);
       assert.deepEqual([out.status, out.candidates], ['cancelled', []]);
+
+      const recalled = describe(m, 'withdrawn in flight');
+      await submit(m, recalled);
+      const [sent] = await service('ai_job_claim_v1', {
+        p_worker: 'verify',
+        p_limit: 1,
+        p_lease_seconds: 60,
+      });
+      await service('ai_dispatch_v1', { ...dispatch, p_dispatch: sent.dispatchId });
+      await ok(m, 'ai_consent_set_v1', { p_decision: 'withdrawn' });
+      assert.equal((await get(m, recalled.id)).cancelRequested, true);
+      await service('ai_finish_v1', { p_dispatch: sent.dispatchId, p_report: answer });
+      const hidden = await get(m, recalled.id);
+      assert.deepEqual([hidden.status, hidden.candidates], ['cancelled', []]);
     },
   );
 
@@ -552,7 +627,12 @@ async function suite(context) {
       assert.deepEqual(
         await service('ai_finish_v1', {
           p_dispatch: job.dispatchId,
-          p_report: { outcome: 'failed', code: 'PROVIDER_UNAVAILABLE', retryable: true },
+          p_report: {
+            outcome: 'failed',
+            code: 'PROVIDER_UNAVAILABLE',
+            retryable: true,
+            worker: 'gone',
+          },
         }),
         { status: 'stale' },
       );
@@ -579,7 +659,29 @@ async function suite(context) {
         p_lease_seconds: 60,
       });
       assert.deepEqual([again.analysisId, again.dispatchId], [sent.id, first.dispatchId]);
-      await ok(m, 'ai_cancel_v1', { p_id: sent.id });
+      await service('ai_dispatch_v1', {
+        p_dispatch: again.dispatchId,
+        p_model: AI_MODEL.id,
+        p_micros: HELD,
+      });
+      const report = { outcome: 'failed', code: 'IMAGE_UNAVAILABLE', retryable: true };
+      assert.deepEqual(
+        await service('ai_finish_v1', {
+          p_dispatch: first.dispatchId,
+          p_report: { ...report, worker: 'gone' },
+        }),
+        { status: 'stale' },
+      );
+      assert.equal((await get(m, sent.id)).status, 'processing');
+      assert.equal(
+        (
+          await service('ai_finish_v1', {
+            p_dispatch: again.dispatchId,
+            p_report: { ...report, worker: 'next', retryable: false },
+          })
+        ).status,
+        'failed',
+      );
     },
   );
 
@@ -689,6 +791,35 @@ async function suite(context) {
       );
       assert.equal((await totals(m)).days[0].nutrients.kcal.known, 156, 'confirmed food stays');
       assert.deepEqual(await ok(m, 'ai_analyses_v1'), []);
+
+      const assetStatus = (id) => sql(`select status from public.assets where id='${id}'`);
+      const shared = await ai.photo(m);
+      const first = request(m, { kind: 'photo', assetId: shared.assetId });
+      await submit(m, first);
+      await ok(m, 'ai_cancel_v1', { p_id: first.id });
+      const second = await ok(m, 'ai_retry_v1', {
+        p_id: first.id,
+        p_new_id: randomUUID(),
+        p_operation_id: randomUUID(),
+      });
+      await work();
+      await ok(m, 'ai_delete_v1', { p_id: first.id });
+      assert.equal(await assetStatus(shared.assetId), 'active', 'the retry still uses it');
+      await ok(m, 'ai_delete_v1', { p_id: second.id });
+      assert.equal(await assetStatus(shared.assetId), 'deleting');
+      await work();
+      assert.equal(await assetStatus(shared.assetId), 'deleted');
+
+      const abandoned = randomUUID();
+      await sql(`insert into public.assets(id,owner_id,object_path,purpose,variant,content_type,reserved_bytes,status,operation_id,request_hash,expires_at)
+        values('${abandoned}','${m.id}','${m.id}/${abandoned}','food_photo','original','image/jpeg',100,'reserved',gen_random_uuid(),'seed',now())`);
+      await work();
+      assert.equal(await assetStatus(abandoned), 'reserved', 'not yet a day old');
+      await sql(
+        `update public.assets set created_at=now()-interval '25 hours' where id='${abandoned}'`,
+      );
+      await work();
+      assert.equal(await assetStatus(abandoned), 'deleted');
     },
   );
 
@@ -715,6 +846,7 @@ async function suite(context) {
         ],
       ])
         await refused(other, name, args, 404, 'NOT_FOUND');
+      await refused(other, 'ai_submit_v1', { p_request: sent }, 400, '22023');
       assert.deepEqual(await ok(other, 'ai_analyses_v1'), []);
       const anonymous = await h.rpc('ai_analyses_v1', {});
       assert.equal(anonymous.status, 401, 'signed out');
@@ -731,10 +863,13 @@ async function suite(context) {
           403,
           `${name} is refused to a member`,
         );
-      for (const table of ['ai_analyses', 'ai_outputs', 'ai_proposals', 'ai_testers']) {
-        const out = await h.call(`/rest/v1/${table}?select=*`, { token: owner.token });
-        assert.equal(out.ok, false, `${table} is not exposed`);
-      }
+      assert.equal(
+        await sql(`select count(*) from unnest(array['ai_analyses','ai_outputs','ai_proposals','ai_confirmations','ai_testers']) t,
+          unnest(array['anon','authenticated']) r
+          where has_table_privilege(r,'private.'||t,'select,insert,update,delete')`),
+        '0',
+        'no member or visitor privilege on an AI table',
+      );
     },
   );
 
@@ -783,6 +918,12 @@ async function suite(context) {
       assert.ok(measured.maxMs < ACCEPT_LIMIT_MS, JSON.stringify(measured));
     },
   );
+
+  // The cap that was in force comes back; a stack that had none is left refusing everything.
+  await service('ai_spend_cap_set_v1', {
+    p_daily_micros: found.dayCapMicros ?? 0,
+    p_monthly_micros: found.monthCapMicros ?? 0,
+  });
 }
 
 export const verifyAiJobs = (options) => runPlanSuite('verify-ai-jobs', suite, options);

@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { isOpenAnalysis, type AiAnalysis } from '@fitlog/domain';
 import { asFoodAiError, type FoodAiErrorCode } from '@/data/food-ai';
-import { formatDate, t } from '@/lib/i18n';
+import { useMember } from '@/data/MemberProvider';
+import { formatDate, formatDateTime, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Dialog, Header, ListRow, Screen, StatePanel } from '@/ui';
 import { errorCopy, statusCopy } from './copy';
@@ -13,34 +14,47 @@ import { useAiStatus, useFoodAiClient } from './use-food-ai';
 export function FoodAiHistoryScreen() {
   const client = useFoodAiClient();
   const router = useRouter();
+  const { store, profile } = useMember();
   const { theme } = useTheme();
   const { status, reload: reloadStatus } = useAiStatus();
   const [items, setItems] = useState<readonly AiAnalysis[] | null>(null);
   const [error, setError] = useState<FoodAiErrorCode | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      setItems(await client.list());
-      setError(null);
-    } catch (e) {
-      setError(asFoodAiError(e).code);
-    }
-  }, [client]);
   useEffect(() => {
-    void load();
-  }, [load]);
+    let live = true;
+    client.list().then(
+      (list) => live && setItems(list),
+      (e: unknown) => live && setError(asFoodAiError(e).code),
+    );
+    return () => {
+      live = false;
+    };
+  }, [client]);
 
   async function run(action: () => Promise<unknown>) {
     try {
       await action();
-      await load();
+      setItems(await client.list());
+      setError(null);
       reloadStatus();
     } catch (e) {
       setError(asFoodAiError(e).code);
     }
   }
   const visible = items?.filter((a) => !a.deleted) ?? [];
+  // PRD 10.1: status, when, which model, whether the photo is still kept, and how many items were added.
+  const about = (a: AiAnalysis) =>
+    [
+      formatDate(a.date),
+      t(statusCopy(a)),
+      tf('foodAiSentAt', { when: formatDateTime(a.acceptedAt, profile.timezone) }),
+      a.model ? tf('foodAiModel', { model: `${a.model} ${a.promptVersion ?? ''}`.trim() }) : null,
+      a.kind === 'photo' ? t(a.assetId ? 'foodAiPhotoKept' : 'foodAiPhotoGone') : null,
+      a.confirmed.length ? tf('foodAiItemsAdded', { count: String(a.confirmed.length) }) : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
 
   return (
     <Screen>
@@ -62,7 +76,7 @@ export function FoodAiHistoryScreen() {
         <View key={a.id} style={{ gap: theme.spacing.xs }}>
           <ListRow
             title={a.text ?? t('foodAiPhotoRow')}
-            supporting={`${formatDate(a.date)} · ${t(statusCopy(a))}`}
+            supporting={about(a)}
             onPress={() => router.push({ pathname: '/food-ai-analysis', params: { id: a.id } })}
           />
           {!isOpenAnalysis(a.status) && (
@@ -91,7 +105,11 @@ export function FoodAiHistoryScreen() {
         onConfirm={() => {
           const id = deleting;
           setDeleting(null);
-          if (id) void run(() => client.remove(id));
+          if (id)
+            void run(async () => {
+              await client.remove(id);
+              await store.saveDraft(`ai-review:${id}`, null);
+            });
         }}
         onCancel={() => setDeleting(null)}
       />

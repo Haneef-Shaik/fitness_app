@@ -1,10 +1,12 @@
 import {
   aiConfirmItemSchema,
+  confidenceBand,
   initiallySelected,
   NUTRIENT_KEYS,
   scaleNutrients,
   type AiAnalysis,
   type AiConfirmItem,
+  type ConfidenceBand,
   type Food,
   type NutrientKey,
   type Nutrients,
@@ -35,6 +37,7 @@ export const reviewRowSchema = z.object({
   basis: z.object({ quantity: z.number().positive().nullable(), values }),
   detectionConfidence: z.number().nullable(),
   resolution: z.enum(['catalog', 'model', 'member']),
+  assumptions: z.array(z.string()),
   selected: z.boolean(),
   confirmed: z.boolean(),
 });
@@ -71,6 +74,7 @@ export function reviewRows(
       basis: { quantity: candidate.quantity, values: toValues(candidate.nutrients) },
       detectionConfidence: candidate.detectionConfidence,
       resolution: candidate.resolution,
+      assumptions: candidate.assumptions,
       selected: !done && initiallySelected(candidate),
       confirmed: !!done,
     };
@@ -90,6 +94,7 @@ export function manualRow(newId: () => string): ReviewRow {
     basis: { quantity: null, values: EMPTY_VALUES },
     detectionConfidence: null,
     resolution: 'member',
+    assumptions: [],
     selected: true,
     confirmed: false,
   };
@@ -112,17 +117,17 @@ export function rowNutrients(row: ReviewRow): RowValues {
 const NONE: Nutrients = { kcal: null, protein: null, carbs: null, fat: null, fibre: null };
 
 /** The row is no longer the catalogue food it matched: its values are now the member's to keep or change. */
-const detached = (row: ReviewRow) => ({ ...row, foodId: null, foodVersion: null });
+const detached = (row: ReviewRow): ReviewRow => ({
+  ...row,
+  foodId: null,
+  foodVersion: null,
+  resolution: row.resolution === 'catalog' ? 'member' : row.resolution,
+});
 
 export const setName = (row: ReviewRow, name: string): ReviewRow => ({ ...detached(row), name });
 export const setUnit = (row: ReviewRow, unit: string): ReviewRow => ({ ...detached(row), unit });
-export function setQuantity(row: ReviewRow, quantity: string): ReviewRow {
-  const next = readAmount(quantity);
-  // Values typed before there was a quantity belong to the first one given.
-  return next && row.basis.quantity === null
-    ? { ...row, quantity, basis: { ...row.basis, quantity: next } }
-    : { ...row, quantity };
-}
+/** Only the amount changes. Values without a basis quantity are never scaled: a half-typed "1" of "150" is not a basis. */
+export const setQuantity = (row: ReviewRow, quantity: string): ReviewRow => ({ ...row, quantity });
 export function editNutrient(row: ReviewRow, key: NutrientKey, value: string): ReviewRow {
   return {
     ...detached(row),
@@ -132,7 +137,7 @@ export function editNutrient(row: ReviewRow, key: NutrientKey, value: string): R
     },
   };
 }
-export function useFood(row: ReviewRow, food: Food): ReviewRow {
+export function applyFood(row: ReviewRow, food: Food): ReviewRow {
   return {
     ...row,
     name: food.name,
@@ -144,6 +149,16 @@ export function useFood(row: ReviewRow, food: Food): ReviewRow {
     resolution: 'catalog',
     selected: true,
   };
+}
+
+/** A missing portion or value needs review whatever the score (PRD 10.2). */
+export function rowBand(row: ReviewRow): ConfidenceBand {
+  const band = confidenceBand(row.detectionConfidence);
+  const incomplete =
+    !readAmount(row.quantity) ||
+    !row.unit.trim() ||
+    Object.values(rowNutrients(row)).every((v) => !v);
+  return band === 'high' && incomplete ? 'review' : band;
 }
 
 function confirmRow(row: ReviewRow): AiConfirmItem | null {

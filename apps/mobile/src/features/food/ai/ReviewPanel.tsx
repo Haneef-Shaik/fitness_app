@@ -48,6 +48,7 @@ export function ReviewPanel({
     logged.has(r.candidateId) ? { ...r, confirmed: true, selected: false } : r,
   );
   const open = rows.some((r) => !r.confirmed);
+  const ticked = rows.some((r) => r.selected && !r.confirmed);
   const setRows = (change: (current: ReviewRow[]) => ReviewRow[]) => {
     setError('');
     draft.setValue((d) => ({ ...d, rows: change(d.rows) }));
@@ -59,11 +60,7 @@ export function ReviewPanel({
     const out = confirmItems(rows);
     if (!out.ok) {
       const name = rows.find((r) => r.candidateId === out.candidateId)?.name.trim();
-      setError(
-        out.candidateId
-          ? tf('foodAiRowIncomplete', { name: name || t('foodAiNewItem') })
-          : t('foodAiNothingTicked'),
-      );
+      setError(tf('foodAiRowIncomplete', { name: name || t('foodAiNewItem') }));
       return;
     }
     setBusy(true);
@@ -135,8 +132,14 @@ export function ReviewPanel({
               setEditing(row.candidateId);
             }}
           />
+          {open && !ticked && <AppText tone="muted">{t('foodAiNothingTicked')}</AppText>}
           {open && (
-            <AppButton label={t('foodAiConfirm')} loading={busy} onPress={() => void confirm()} />
+            <AppButton
+              label={t('foodAiConfirm')}
+              loading={busy}
+              disabled={!ticked}
+              onPress={() => void confirm()}
+            />
           )}
           {open && (
             <AppButton

@@ -45,7 +45,7 @@ export class FoodAiError extends Error {
 
 const HINTS: Record<string, FoodAiErrorCode> = {
   PRO_REQUIRED: 'pro_required',
-  AI_CONSENT_REQUIRED: 'consent_required',
+  CONSENT_REQUIRED: 'consent_required',
   AI_BUSY: 'busy',
   AI_QUOTA: 'quota',
   AI_CAP: 'cap',

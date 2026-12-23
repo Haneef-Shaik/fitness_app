@@ -8,7 +8,8 @@ import {
   setName,
   setQuantity,
   setUnit,
-  useFood,
+  applyFood,
+  rowBand,
 } from '../review-model';
 
 let n = 0;
@@ -101,7 +102,7 @@ describe('editing a row', () => {
       referenceUnit: 'g',
       nutrients: { kcal: 265, protein: 18, carbs: 1, fat: 21, fibre: 0 },
     } as Food;
-    const next = useFood(row(), food);
+    const next = applyFood(row(), food);
     expect([next.name, next.quantity, next.unit, next.foodId, next.foodVersion]).toEqual([
       'Paneer',
       '100',
@@ -160,5 +161,25 @@ describe('confirmItems', () => {
     const out = confirmItems([filled]);
     expect(out.ok && out.items[0]).toMatchObject({ name: 'Chai', quantity: 1, unit: 'cup' });
     expect(out.ok && out.items[0]!.candidateId).toBe(added.candidateId);
+  });
+});
+
+describe('typing a quantity', () => {
+  it('never scales values that have no basis, keystroke by keystroke', () => {
+    let row = editNutrient(manualRow(newId), 'kcal', '300');
+    for (const typed of ['1', '15', '150']) {
+      row = setQuantity(row, typed);
+      expect(rowNutrients(row).kcal).toBe('300');
+    }
+  });
+});
+
+describe('rowBand', () => {
+  it('never calls a row without a portion or values "high"', () => {
+    const row = reviewRows(analysis([candidate()]), newId)[0]!;
+    expect(rowBand(row)).toBe('high');
+    expect(rowBand(setQuantity(row, ''))).toBe('review');
+    expect(rowBand(setUnit(row, ''))).toBe('review');
+    expect(rowBand(reviewRows(analysis([unsure]), newId)[0]!)).toBe('unsure');
   });
 });

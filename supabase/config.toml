@@ -449,3 +449,7 @@ verify_jwt = true
 # PL-6: push-dispatch-v1 trusts the role in its bearer token too, so the gateway's signature check stays on.
 [functions.push-dispatch-v1]
 verify_jwt = true
+
+# AI-3: worker-v1 trusts the role in its bearer token too, so the gateway's signature check stays on.
+[functions.worker-v1]
+verify_jwt = true

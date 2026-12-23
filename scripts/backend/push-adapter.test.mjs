@@ -55,6 +55,14 @@ test('a message is the generic copy, the device token and the destination, and n
   assert.match(PUSH_COPY['push.generic'].body, /^You have a new notification\./);
 });
 
+test('a food analysis notice (AI-3) is pushed to its analysis', () => {
+  const destination = 'food/analysis/00000000-0000-4000-8000-000000000001';
+  assert.deepEqual(buildPushMessage(claim(1, { destination })).data, { destination });
+  assert.throws(() => buildPushMessage(claim(1, { destination: 'food/analysis/egg' })), {
+    code: 'DESTINATION_REFUSED',
+  });
+});
+
 test('nothing else the claim carries reaches the message: no name, meal text, body value or note', () => {
   const loaded = claim(1, {
     name: CANARIES[0],

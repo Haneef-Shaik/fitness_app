@@ -10,7 +10,7 @@ import {
   setName,
   setQuantity,
   setUnit,
-  useFood,
+  applyFood,
   type ReviewRow,
 } from './review-model';
 
@@ -90,7 +90,7 @@ export function RowEditSheet({
               title={food.name}
               supporting={t('foodAiChangeFood')}
               onPress={() => {
-                onChange(useFood(row, food));
+                onChange(applyFood(row, food));
                 setQuery('');
               }}
             />

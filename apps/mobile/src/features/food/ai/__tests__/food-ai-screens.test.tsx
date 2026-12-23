@@ -193,8 +193,34 @@ describe('Describe (H-06)', () => {
     });
   });
 
-  it('offers the manual way while the access check fails', async () => {
+  it('new words are a new request, and a lost permission brings the question back', async () => {
+    mockClient.submit.mockRejectedValue(new FoodAiError('consent_required'));
+    await show(<FoodAiDescribeScreen />);
+    type('What did you eat?', 'two eggs');
+    mockClient.status.mockResolvedValue({ ...STATUS, consented: false });
+    await press('Get suggestions');
+    expect(screen.getByRole('button', { name: 'Allow AI suggestions' })).toBeOnTheScreen();
+    mockClient.status.mockResolvedValue(STATUS);
+    mockClient.consent.mockResolvedValue(STATUS);
+    await press('Allow AI suggestions');
+    expect(screen.getByDisplayValue('two eggs')).toBeOnTheScreen();
+    type('What did you eat?', 'three eggs');
+    await press('Get suggestions');
+    const [first, second] = mockClient.submit.mock.calls.map((c) => c[0]);
+    expect(second.id).not.toBe(first.id);
+    expect(second.operationId).not.toBe(first.operationId);
+  });
+
+  it('without a connection keeps the form and what was typed', async () => {
     mockClient.status.mockRejectedValue(new FoodAiError('offline'));
+    await show(<FoodAiDescribeScreen />);
+    type('What did you eat?', 'two eggs');
+    expect(screen.getByDisplayValue('two eggs')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Add it yourself' })).toBeOnTheScreen();
+  });
+
+  it('offers the manual way while the access check fails', async () => {
+    mockClient.status.mockRejectedValue(new FoodAiError('failed'));
     await show(<FoodAiDescribeScreen />);
     expect(screen.getByRole('button', { name: 'Add it yourself' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeOnTheScreen();
@@ -216,6 +242,20 @@ describe('Photo (H-09)', () => {
     expect(mockReplace).toHaveBeenCalled();
   });
 
+  it('a send that lost its answer goes again with the same ids, so there is one result', async () => {
+    mockClient.uploadPhoto.mockResolvedValue('40000000-0000-4000-8000-000000000001');
+    mockClient.submit.mockRejectedValue(new FoodAiError('offline'));
+    await show(<FoodAiPhotoScreen />);
+    await press('Choose a photo');
+    await press('Send photo');
+    await press('Send photo');
+    const [first, second] = mockClient.submit.mock.calls.map((c) => c[0]);
+    expect(second).toEqual(first);
+    const [one, two] = mockClient.uploadPhoto.mock.calls.map((c) => c[0].intentId);
+    expect(two).toBe(one);
+    expect(mockDispose).not.toHaveBeenCalled();
+  });
+
   it('keeps the picture after a failed send, and starts a new reservation after a refused one', async () => {
     mockClient.uploadPhoto.mockRejectedValue(new FoodAiError('rejected'));
     await show(<FoodAiPhotoScreen />);
@@ -225,6 +265,10 @@ describe('Photo (H-09)', () => {
     await press('Send photo');
     const [first, second] = mockClient.uploadPhoto.mock.calls.map((c) => c[0].intentId);
     expect(second).not.toBe(first);
+    // New ids, same picture: its file is still on screen and must not have been deleted.
+    expect(mockDispose).not.toHaveBeenCalled();
+    await press('Use another photo');
+    expect(mockDispose).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -331,6 +375,33 @@ describe('Analysis (H-07, H-08)', () => {
     });
   });
 
+  it('discards on request, and offers nothing to add when nothing is ticked', async () => {
+    mockClient.get.mockResolvedValue(analysis({ candidates: [sabzi] }));
+    mockClient.dismiss.mockResolvedValue(analysis({ dismissed: true }));
+    await show(<FoodAiAnalysisScreen />);
+    expect(screen.getByRole('button', { name: 'Add ticked items' })).toBeDisabled();
+    expect(screen.getByText('Tick at least one item to add.')).toBeOnTheScreen();
+    await press('Discard suggestions');
+    expect(mockClient.dismiss).toHaveBeenCalledWith(ID);
+    expect(mockReplace).toHaveBeenCalledWith('/food');
+  });
+
+  it('keeps asking after a passing failure', async () => {
+    mockClient.get
+      .mockRejectedValueOnce(new FoodAiError('failed'))
+      .mockResolvedValue(analysis({ candidates: [egg] }));
+    await show(<FoodAiAnalysisScreen />);
+    await act(async () => jest.advanceTimersByTime(6_100));
+    expect(screen.getByRole('button', { name: 'Add ticked items' })).toBeOnTheScreen();
+  });
+
+  it('a deleted analysis shows no kept input', async () => {
+    mockClient.get.mockResolvedValue(analysis({ deleted: true, text: null, candidates: [] }));
+    await show(<FoodAiAnalysisScreen />);
+    expect(screen.getByText('This analysis is no longer here.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+
   it('says why it cannot read an analysis, without server words', async () => {
     mockClient.get.mockRejectedValue(new FoodAiError('not_found'));
     await show(<FoodAiAnalysisScreen />);
@@ -346,6 +417,7 @@ describe('History (H-18)', () => {
     mockClient.consent.mockResolvedValue({ ...STATUS, consented: false });
     await show(<FoodAiHistoryScreen />);
     expect(screen.getByText('two eggs and sabzi')).toBeOnTheScreen();
+    expect(screen.getByText(/Ready to check · Sent .* · Model test food-v1/)).toBeOnTheScreen();
     await press('Delete');
     expect(mockClient.remove).not.toHaveBeenCalled();
     const confirm = screen.getAllByRole('button', { name: 'Delete' }).at(-1)!;

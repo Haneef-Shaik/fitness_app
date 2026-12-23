@@ -68,7 +68,9 @@ async function suite(context) {
       try {
         const m = await member();
         const text = describe(m);
+        const started = performance.now();
         await submit(m, text);
+        assert.ok(performance.now() - started < 1_000, 'NF-09: a text request with the wake on');
         const answered = await until(
           () => get(m, text.id),
           (a) => a.status !== 'queued' && a.status !== 'processing',
@@ -77,7 +79,9 @@ async function suite(context) {
         assert.deepEqual([answered.status, answered.candidates.length], ['ready', 3]);
         const photo = await ai.photo(m, jpegBytes(6_000, 1024, 768));
         const sent = request(m, { kind: 'photo', assetId: photo.assetId });
+        const uploaded = performance.now();
         await submit(m, sent);
+        assert.ok(performance.now() - uploaded < 1_000, 'NF-09: a photo request with the wake on');
         const seen = await until(
           () => get(m, sent.id),
           (a) => a.status !== 'queued' && a.status !== 'processing',
@@ -149,6 +153,19 @@ async function suite(context) {
         assert.equal((await get(m, flaky.id)).status, 'failed');
         assert.equal(await events(flaky.id), 'reserve,consume,release');
 
+        // An answer that is not food was delivered: the allowance stays used (PRD 10.3 restores it for failures).
+        const notFood = describe(m, 'test:not-food');
+        await submit(m, notFood);
+        await work();
+        assert.equal(await events(notFood.id), 'reserve,consume');
+
+        // Cancelled while waiting for its retry: the dispatch already happened.
+        const between = describe(m, 'test:timeout again');
+        await submit(m, between);
+        await work();
+        await ok(m, 'ai_cancel_v1', { p_id: between.id });
+        assert.equal(await events(between.id), 'reserve,consume');
+
         await sql(`insert into private.ai_allowance_probe values('none',null,true)`);
         const over = describe(m, 'over');
         const before = await ai.spent();
@@ -164,6 +181,20 @@ async function suite(context) {
       }
     },
   );
+
+  await check('a ledger that cannot reserve refuses the request with nothing written', async () => {
+    const reserve = 'private.ai_spend_reserve(uuid,text,text,bigint)';
+    const original = await sql(`select pg_get_functiondef('${reserve}'::regprocedure)`);
+    await sql(`create or replace function private.ai_spend_reserve(p_dispatch uuid,p_model text,p_kind text,p_micros bigint) returns jsonb
+        language sql volatile security definer set search_path='' as $f$ select jsonb_build_object('status','not_configured') $f$`);
+    try {
+      const m = await member();
+      await refused(m, 'ai_submit_v1', { p_request: describe(m) }, 503, 'AI_UNAVAILABLE');
+      assert.equal(await sql(`select count(*) from private.jobs where user_id='${m.id}'`), '0');
+    } finally {
+      await sql(original);
+    }
+  });
 
   await check(
     'stored proposals and raw output refuse updates and truncation, and the money held cannot be undercut',
@@ -200,6 +231,14 @@ async function suite(context) {
         await sql(`select status from private.jobs where user_id='${m.id}'`),
         'queued',
         'nor expires it',
+      );
+      // A running AI job whose lease lapsed is the AI worker's to judge: the generic claim leaves it alone.
+      await service('ai_job_claim_v1', { p_worker: 'gone', p_limit: 1, p_lease_seconds: 60 });
+      await sql(`update private.jobs set lease_expires_at=now() where user_id='${m.id}'`);
+      await service('job_claim_v1', { p_worker: 'generic', p_limit: 50, p_lease_seconds: 60 });
+      assert.equal(
+        await sql(`select status||'|'||lease_owner from private.jobs where user_id='${m.id}'`),
+        'running|gone',
       );
       await sql(`update private.ai_analyses set deadline=now() where id='${sent.id}'`);
       await sql(`select private.ai_tick()`);

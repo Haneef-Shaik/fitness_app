@@ -141,7 +141,7 @@ begin
   raise sqlstate 'PT403' using message='Food AI needs Pro',hint='PRO_REQUIRED';
  end if;
  if not private.ai_consented(new.owner_id) then
-  raise sqlstate 'PT403' using message='Turn on AI processing first',hint='AI_CONSENT_REQUIRED';
+  raise sqlstate 'PT403' using message='Turn on AI processing first',hint='CONSENT_REQUIRED';
  end if;
  return new;
 end $$;
@@ -174,7 +174,8 @@ begin
  if a.dispatched_at is null then
   perform private.ai_spend_close(a.dispatch_id,'release',0,null,null,null);
  end if;
- give_back:=a.allowance<>'released' and (p_status in ('failed','permission_blocked') or (p_status='cancelled' and a.dispatched_at is null));
+ give_back:=a.allowance<>'released' and ((p_status='failed' and p_code is distinct from 'NOT_FOOD')
+   or (p_status in ('cancelled','permission_blocked') and a.allowance='reserved'));
  if give_back then perform private.ai_allowance('release',a.owner_id,a.id,a.kind,a.usage_day); end if;
  update private.ai_analyses set status=p_status,failure_code=p_code,finished_at=now(),
   allowance=case when give_back then 'released' else allowance end where id=a.id;
@@ -263,7 +264,7 @@ begin
  if p_decision='withdrawn' then
   for r in select id,status from private.ai_analyses where owner_id=uid and status in ('queued','processing') order by accepted_at,id for update loop
    if r.status='queued' then
-    perform private.ai_close(r.id,'permission_blocked','AI_CONSENT_REQUIRED');
+    perform private.ai_close(r.id,'permission_blocked','CONSENT_REQUIRED');
    else
     update private.ai_analyses set cancel_requested_at=coalesce(cancel_requested_at,now()) where id=r.id;
    end if;
@@ -287,10 +288,13 @@ begin
   return private.ai_view(a);
  end if;
  if not private.ai_entitled(p_uid) then raise sqlstate 'PT403' using message='Food AI needs Pro',hint='PRO_REQUIRED'; end if;
- if not private.ai_consented(p_uid) then raise sqlstate 'PT403' using message='Turn on AI processing first',hint='AI_CONSENT_REQUIRED'; end if;
+ if not private.ai_consented(p_uid) then raise sqlstate 'PT403' using message='Turn on AI processing first',hint='CONSENT_REQUIRED'; end if;
  perform private.ai_expire(p_uid);
  if (select count(*) from private.ai_analyses where owner_id=p_uid and status in ('queued','processing'))>=2 then
   raise sqlstate 'PT429' using message='Two analyses are already running',hint='AI_BUSY';
+ end if;
+ if (select count(*) from private.ai_analyses where owner_id=p_uid and accepted_at>now()-interval '1 hour')>=60 then
+  raise sqlstate 'PT429' using message='Too many analyses this hour',hint='AI_QUOTA';
  end if;
  if exists(select 1 from private.ai_analyses where id=p_id) then raise exception 'Analysis already exists' using errcode='22023'; end if;
  if p_kind='photo' and not exists(select 1 from public.assets s where s.id=p_asset and s.owner_id=p_uid and s.purpose='food_photo'
@@ -342,6 +346,7 @@ create function private.ai_retry(p_id uuid,p_new_id uuid,p_operation uuid) retur
 declare uid uuid:=private.require_member();a private.ai_analyses;
 begin
  if p_new_id is null or p_operation is null then raise exception 'Invalid request' using errcode='22023'; end if;
+ perform pg_advisory_xact_lock(hashtextextended('fitlog.ai:'||uid::text,0));
  perform private.ai_expire(uid);
  a:=private.ai_owned(p_id,uid);
  if a.status not in ('failed','cancelled','permission_blocked') or a.deleted_at is not null then
@@ -401,7 +406,7 @@ begin
  end if;
  delete from private.ai_outputs where analysis_id=a.id;
  delete from private.ai_proposals where analysis_id=a.id;
- update private.ai_analyses set input_text=null,deleted_at=coalesce(deleted_at,now()) where id=a.id;
+ update private.ai_analyses set input_text=null,request_hash='deleted',deleted_at=coalesce(deleted_at,now()) where id=a.id;
  if a.asset_id is not null and not exists(select 1 from private.ai_analyses x where x.asset_id=a.asset_id and x.id<>a.id and x.deleted_at is null) then
   update public.assets set status='deleting' where id=a.asset_id and owner_id=uid and status='active';
  end if;
@@ -507,7 +512,7 @@ begin
  for r in select a.id,a.owner_id,a.kind,a.input_text,a.asset_id,a.dispatch_id,a.job_id,a.deadline
    from private.ai_analyses a join private.jobs j on j.id=a.job_id
    where a.status='queued' and j.status='queued' and j.run_after<=now()
-   order by j.run_after,a.accepted_at,a.id for update of a skip locked limit p_limit
+   order by j.run_after,a.accepted_at,a.id for update of a,j skip locked limit p_limit
  loop
   if not exists(select 1 from public.profiles p where p.id=r.owner_id and p.status='active') then
    perform private.ai_close(r.id,'cancelled','ACCOUNT_UNAVAILABLE');
@@ -549,7 +554,7 @@ begin
   return jsonb_build_object('status','blocked');
  end if;
  if not private.ai_consented(a.owner_id) then
-  perform private.ai_close(a.id,'permission_blocked','AI_CONSENT_REQUIRED');
+  perform private.ai_close(a.id,'permission_blocked','CONSENT_REQUIRED');
   return jsonb_build_object('status','blocked');
  end if;
  -- The reservation made for this dispatch must still be open and cover exactly this call.
@@ -558,6 +563,7 @@ begin
   return jsonb_build_object('status','mismatch');
  end if;
  if a.allowance='reserved' then perform private.ai_allowance('consume',a.owner_id,a.id,a.kind,a.usage_day); end if;
+ update private.jobs set lease_expires_at=greatest(lease_expires_at,now()+interval '150 seconds'),updated_at=now() where id=a.job_id;
  update private.ai_analyses set status='processing',dispatched_at=now(),
   allowance=case when allowance='reserved' then 'consumed' else allowance end where id=a.id;
  return jsonb_build_object('status','reserved');
@@ -622,6 +628,7 @@ begin
   return jsonb_build_object('status','cancelled');
  end if;
  select * into j from private.jobs where id=a.job_id for update;
+ if j.lease_owner is distinct from p->>'worker' then return jsonb_build_object('status','stale'); end if;
  -- A transient failure is tried again (PRD 10.3: timeout, 429, 5xx), each try under its own dispatch ID and reservation; a
  -- try that may have been billed stays charged. A lost worker is never resent (ai_expire).
  if coalesce((p->>'retryable')::boolean,false) and j.status='running' and j.attempts<j.max_attempts then
@@ -651,7 +658,8 @@ end $$;
 -- then confirms.
 create function private.ai_image_due(s public.assets) returns boolean language sql stable security definer set search_path='' as $$
  select s.purpose='food_photo'
-  and (s.status='deleting' or (s.status='active' and (s.created_at<=now()-interval '30 days'
+  and (s.status='deleting' or (s.status in ('reserved','rejected') and s.created_at<=now()-interval '24 hours')
+   or (s.status='active' and (s.created_at<=now()-interval '30 days'
     or (s.created_at<=now()-interval '24 hours' and not exists(select 1 from private.ai_analyses a where a.asset_id=s.id)))))
   and not exists(select 1 from private.ai_analyses a where a.asset_id=s.id and a.status in ('queued','processing'))
 $$;
@@ -661,7 +669,8 @@ begin
  if p_limit is null or p_limit not between 1 and 100 then raise exception 'Invalid limit' using errcode='22023'; end if;
  for r in select s.id,s.object_path from public.assets s where s.purpose='food_photo' and private.ai_image_due(s)
    order by s.created_at,s.id for update of s skip locked limit p_limit loop
-  update public.assets set status='deleting' where id=r.id;
+  -- A reserved or rejected row keeps its status: only an image that holds space may be 'deleting'.
+  update public.assets set status='deleting' where id=r.id and status='active';
   out:=out||jsonb_build_array(jsonb_build_object('assetId',r.id,'objectPath',r.object_path));
  end loop;
  return out;
@@ -671,7 +680,7 @@ create function private.ai_image_purged(p_asset uuid) returns jsonb language plp
 declare s public.assets;
 begin
  select * into s from public.assets where id=p_asset and purpose='food_photo' for update;
- if not found or s.status<>'deleting' or exists(select 1 from storage.objects o where o.bucket_id='personal-images' and o.name=s.object_path) then
+ if not found or s.status='deleted' or not private.ai_image_due(s) or exists(select 1 from storage.objects o where o.bucket_id='personal-images' and o.name=s.object_path) then
   return jsonb_build_object('status','kept');
  end if;
  update public.assets set status='deleted',deleted_at=now() where id=s.id;

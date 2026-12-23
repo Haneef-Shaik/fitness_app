@@ -38,7 +38,11 @@ export function FoodAiPhotoScreen() {
   const [photo, setPhoto] = useState<Pending | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  useEffect(() => () => photo?.dispose(), [photo]);
+  const [gate, setGate] = useState(0);
+  // Keyed on the file, not the object: new ids for the same picture must not delete it.
+  const previewUri = photo?.previewUri;
+  const dispose = photo?.dispose;
+  useEffect(() => () => dispose?.(), [previewUri]); // eslint-disable-line react-hooks/exhaustive-deps
   const manual = () => router.replace({ pathname: '/food-quick', params: { category, date } });
 
   async function use(source: () => Promise<string | null>) {
@@ -70,6 +74,7 @@ export function FoodAiPhotoScreen() {
       const { code } = asFoodAiError(e);
       // A lapsed or refused reservation is closed on the server: the next send starts a new one.
       if (code === 'expired' || code === 'rejected') setPhoto({ ...pending, ...newIds() });
+      if (code === 'consent_required' || code === 'pro_required') setGate((n) => n + 1);
       setError(t(errorCopy[code]));
     } finally {
       setBusy(false);
@@ -86,7 +91,7 @@ export function FoodAiPhotoScreen() {
       />
       <AppText tone="muted">{tf('foodAddTo', { category: categoryLabel(category) })}</AppText>
       {offline && <Banner kind="offline" message={t('foodAiOffline')} />}
-      <AiGate onManual={manual}>
+      <AiGate key={gate} onManual={manual}>
         <AppText variant="caption" tone="muted">
           {t('foodAiPhotoNotice')}
         </AppText>

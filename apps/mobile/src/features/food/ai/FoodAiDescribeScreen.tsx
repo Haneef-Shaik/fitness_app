@@ -29,6 +29,8 @@ export function FoodAiDescribeScreen() {
   });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // Bumped when the server says the plan or permission changed, so the gate reads them again.
+  const [gate, setGate] = useState(0);
   const manual = () => router.replace({ pathname: '/food-quick', params: { category, date } });
 
   async function send() {
@@ -47,7 +49,9 @@ export function FoodAiDescribeScreen() {
       await draft.clear();
       router.replace({ pathname: '/food-ai-analysis', params: { id: analysis.id } });
     } catch (e) {
-      setError(t(errorCopy[asFoodAiError(e).code]));
+      const { code } = asFoodAiError(e);
+      if (code === 'consent_required' || code === 'pro_required') setGate((n) => n + 1);
+      setError(t(errorCopy[code]));
     } finally {
       setBusy(false);
     }
@@ -63,7 +67,7 @@ export function FoodAiDescribeScreen() {
       />
       <AppText tone="muted">{tf('foodAddTo', { category: categoryLabel(category) })}</AppText>
       {offline && <Banner kind="offline" message={t('foodAiOffline')} />}
-      <AiGate onManual={manual}>
+      <AiGate key={gate} onManual={manual}>
         <Field
           label={t('foodAiDescribeLabel')}
           value={draft.value.text}

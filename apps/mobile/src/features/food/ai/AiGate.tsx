@@ -11,6 +11,8 @@ import { useAiStatus } from './use-food-ai';
 export function AiGate({ onManual, children }: { onManual: () => void; children: ReactNode }) {
   const { status, error, allow, reload } = useAiStatus();
   const manual = { label: t('foodAiManual'), onPress: onManual };
+  // Without a connection the form still shows what was typed; the server decides again when it is sent.
+  if (!status && error === 'offline') return <>{children}</>;
   if (!status) {
     return error ? (
       <StatePanel

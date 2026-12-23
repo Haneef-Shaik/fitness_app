@@ -30,7 +30,7 @@ const codeOf = async (promise: Promise<unknown>) => {
 describe('asFoodAiError', () => {
   it.each([
     ['PRO_REQUIRED', 'pro_required'],
-    ['AI_CONSENT_REQUIRED', 'consent_required'],
+    ['CONSENT_REQUIRED', 'consent_required'],
     ['AI_BUSY', 'busy'],
     ['AI_QUOTA', 'quota'],
     ['AI_CAP', 'cap'],

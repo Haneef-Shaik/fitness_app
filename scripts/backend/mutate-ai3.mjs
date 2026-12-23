@@ -26,7 +26,8 @@ const source = (name, expect, from, to) => ({
   from,
   to,
 });
-const fn = (name, expect, signature, from, to) => ({
+const fn = (name, expect, signature, from, to, options = {}) => ({
+  ...options,
   name,
   expect,
   kind: 'function',
@@ -43,7 +44,6 @@ const LISTED = 'needs a listed account and AI permission';
 const AT_ONCE = 'confirmations sent at once';
 const LOST = 'a lost call is never sent again';
 const CANCEL = 'cancel and withdrawal before dispatch';
-const PHOTO = 'a photo is private';
 
 export const MUTATIONS = [
   source(
@@ -87,7 +87,13 @@ export const MUTATIONS = [
     'where id=p_id',
   ),
   fn('no-open-job-limit', 'at most two analyses', ACCEPT, '>=2 then', '>=2000 then'),
-  fn('a-hit-cap-is-ignored', 'a hit cap', ACCEPT, "if reserved<>'reserved' then", 'if false then'),
+  fn(
+    'an-unconfigured-ledger-accepts',
+    'a ledger that cannot reserve',
+    ACCEPT,
+    "if reserved<>'reserved' then",
+    'if false then',
+  ),
   fn(
     'the-cap-is-not-named',
     'a hit cap',
@@ -110,6 +116,13 @@ export const MUTATIONS = [
     'elsif false then',
   ),
   fn(
+    'a-stalled-worker-requeues-a-live-call',
+    'handed out again after its lease',
+    'private.ai_finish(uuid,jsonb)',
+    "if j.lease_owner is distinct from p->>'worker' then",
+    'if false then',
+  ),
+  fn(
     'temporary-photos-stay',
     'temporary photos are removed',
     'private.ai_image_due(public.assets)',
@@ -122,10 +135,11 @@ export const MUTATIONS = [
     'private.job_claim(text,integer,integer)',
     "and kind not like 'ai.%'",
     '',
+    { all: true },
   ),
   ddl(
     'any-member-uploads-a-food-photo',
-    PHOTO,
+    LISTED,
     'alter table public.assets disable trigger assets_food_photo_gate',
     'alter table public.assets enable trigger assets_food_photo_gate',
   ),
@@ -168,7 +182,9 @@ const definition = (db, signature) =>
 
 /** One suite run: its exit status and the names of its failing checks. */
 function runSuite(suite, dir) {
-  const args = DB_SUITES.includes(suite) ? [suite, dir, AI3_API_URL] : ['--test', ...UNIT_FILES];
+  const args = DB_SUITES.includes(suite)
+    ? [suite, dir, AI3_API_URL]
+    : ['--test', '--test-reporter=tap', ...UNIT_FILES];
   const run = spawnSync(process.execPath, args, {
     cwd: REPO_ROOT,
     encoding: 'utf8',
@@ -201,7 +217,10 @@ function mutate(db, dir, mutation) {
   if (original !== null) {
     if (!original.includes(mutation.from))
       throw new Error(`${mutation.name}: the text to break is not in ${mutation.signature}`);
-    sql(db, `${original.replace(mutation.from, () => mutation.to)};`);
+    const broken = mutation.all
+      ? original.replaceAll(mutation.from, () => mutation.to)
+      : original.replace(mutation.from, () => mutation.to);
+    sql(db, `${broken};`);
   } else sql(db, `${mutation.apply};`);
   try {
     const runs = DB_SUITES.map((suite) => runSuite(suite, dir));

@@ -40,7 +40,7 @@ export class PushPayloadError extends Error {
 const TOKEN = /^Expo(nent)?PushToken\[[A-Za-z0-9_-]{8,200}\]$/;
 /** The inbox destinations (public.notifications' check constraint). A new destination is added here with its notice kind. */
 const DESTINATION =
-  /^(account\/exports|account\/export\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
+  /^(account\/exports|(account\/export|food\/analysis)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 
 export function buildPushMessage(push: ClaimedPush): PushMessage {
   const { token, copyKey, destination } = push;

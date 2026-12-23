@@ -80,10 +80,13 @@ function record(value: unknown, keys: readonly string[]): Record<string, unknown
   return object;
 }
 
+/** Text the database can hold: no NUL and no lone surrogate (either would fail the whole finish step). */
+const storable = (text: string) => !/[\u0000]|\p{Surrogate}/u.test(text);
+
 function trimmed(value: unknown, max: number): string {
   if (typeof value !== 'string') return bad();
   const text = value.trim();
-  return text.length >= 1 && text.length <= max ? text : bad();
+  return text.length >= 1 && text.length <= max && storable(text) ? text : bad();
 }
 
 /** A finite number from 0 (or above it) to `max`, or null. */
@@ -120,7 +123,7 @@ function item(value: unknown): ProposalItem {
     },
     confidence: bounded(fields.confidence, 1),
     assumptions: assumptions.map((note) =>
-      typeof note === 'string' && note.length <= 200 ? note : bad(),
+      typeof note === 'string' && note.length <= 200 && storable(note) ? note : bad(),
     ),
   };
 }

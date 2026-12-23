@@ -1,8 +1,8 @@
 // worker-v1 (AI-3; 003 3.5, 3.9). The only function that calls a model for a member. It answers only a POST carrying a
 // service-role token (the gateway verifies the signature; the handler checks the role): the database wakes it when a job is
 // queued and every 30 seconds while one is due (20270102090000_ai3_food_analysis.sql, Vault secrets ai_worker_url and
-// ai_worker_key). The AI provider configuration is checked as it starts, as for ai-check-v1. It logs nothing about members.
-import { createAiGatewayFromEnv } from '../_shared/ai/gateway.ts';
+// ai_worker_key). It logs nothing about members.
+import { createAiGatewayFromEnv, type AiGateway } from '../_shared/ai/gateway.ts';
 import { handleAiWorker, workerLedger, type ImageStore } from '../_shared/ai/worker.ts';
 import { serverMonitoring } from '../_shared/monitoring.ts';
 import { serviceRpc } from '../_shared/push/handler.ts';
@@ -13,11 +13,16 @@ const monitoring = serverMonitoring();
 const report = (error: unknown) => monitoring.report(error);
 const rpc = serviceRpc(env);
 
-const gateway = createAiGatewayFromEnv(env, {
-  ledger: workerLedger(rpc),
-  loadSdk: async () => (await import('npm:@anthropic-ai/sdk@1.24.0')).default,
-  report,
-});
+// Built at the first job, so a missing provider setting never stops the photo sweep.
+let built: AiGateway | undefined;
+const gateway: AiGateway = {
+  analyse: (input) =>
+    (built ??= createAiGatewayFromEnv(env, {
+      ledger: workerLedger(rpc),
+      loadSdk: async () => (await import('npm:@anthropic-ai/sdk@1.24.0')).default,
+      report,
+    })).analyse(input),
+};
 
 const object = (path: string, init: RequestInit = {}) => {
   const key = env('SUPABASE_SERVICE_ROLE_KEY')!;

@@ -157,6 +157,41 @@ const MAX_JOBS = 5;
 const MAX_WAIT_SECONDS = 30;
 const LEASE_SECONDS = 120;
 
+async function sweepImages(rpc: ServiceRpc, store: ImageStore): Promise<number> {
+  const expired = (await rpc('ai_images_expired_v1', { p_limit: 20 })) as {
+    assetId: string;
+    objectPath: string;
+  }[];
+  let purged = 0;
+  for (const photo of expired) {
+    if (!(await store.remove(photo.objectPath))) continue;
+    await rpc('ai_image_purged_v1', { p_asset_id: photo.assetId });
+    purged += 1;
+  }
+  return purged;
+}
+
+const FINISH_TRIES = 3;
+/** The answer was paid for: a lost report is sent again. The database answers a repeat with 'stale'. */
+async function finish(
+  rpc: ServiceRpc,
+  sleep: (ms: number) => Promise<unknown>,
+  dispatchId: string,
+  report: unknown,
+) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return (await rpc('ai_finish_v1', { p_dispatch: dispatchId, p_report: report })) as {
+        status?: string;
+        delaySeconds?: number;
+      };
+    } catch (error) {
+      if (attempt >= FINISH_TRIES) throw error;
+      await sleep(attempt * 1_000);
+    }
+  }
+}
+
 async function runJobs(
   deps: Required<Pick<WorkerPorts, 'env' | 'rpc' | 'gateway' | 'store' | 'sleep'>>,
 ): Promise<Summary> {
@@ -165,6 +200,7 @@ async function runJobs(
   const worker = crypto.randomUUID();
   const allowed = memberInputAllowed(env);
   let waited = 0;
+  summary.purged = await sweepImages(rpc, store);
   while (summary.claimed < MAX_JOBS) {
     const [job] = (await rpc('ai_job_claim_v1', {
       p_worker: worker,
@@ -175,10 +211,7 @@ async function runJobs(
     summary.claimed += 1;
     const report = allowed ? await outcome(job, gateway, store) : failed('PROVIDER_NOT_APPROVED');
     if (!report) continue;
-    const answer = (await rpc('ai_finish_v1', {
-      p_dispatch: job.dispatchId,
-      p_report: report,
-    })) as { status?: string; delaySeconds?: number };
+    const answer = await finish(rpc, sleep, job.dispatchId, { ...report, worker });
     if (answer.status === 'ready') summary.ready += 1;
     if (answer.status === 'failed') summary.failed += 1;
     if (answer.status === 'retry') {
@@ -190,15 +223,6 @@ async function runJobs(
         await sleep(seconds * 1_000 + 500);
       }
     }
-  }
-  const expired = (await rpc('ai_images_expired_v1', { p_limit: 20 })) as {
-    assetId: string;
-    objectPath: string;
-  }[];
-  for (const photo of expired) {
-    if (!(await store.remove(photo.objectPath))) continue;
-    await rpc('ai_image_purged_v1', { p_asset_id: photo.assetId });
-    summary.purged += 1;
   }
   return summary;
 }

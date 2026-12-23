@@ -55,7 +55,8 @@ export function useAnalysis(id: string) {
         if (!live) return;
         const code = asFoodAiError(e).code;
         setError(code);
-        if (code === 'offline') timer = setTimeout(() => void load(), RETRY_MS);
+        // Only a missing analysis ends the polling: a passing failure must not leave the screen waiting forever.
+        if (code !== 'not_found') timer = setTimeout(() => void load(), RETRY_MS);
       }
     };
     void load();

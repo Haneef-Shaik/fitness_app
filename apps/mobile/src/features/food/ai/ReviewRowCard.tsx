@@ -1,11 +1,11 @@
 import { View } from 'react-native';
-import { confidenceBand } from '@fitlog/domain';
+import type { ConfidenceBand } from '@fitlog/domain';
 import { t, tf, type CopyKey } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AiProposalCard, AppButton } from '@/ui';
-import { rowNutrients, type ReviewRow } from './review-model';
+import { rowBand, rowNutrients, type ReviewRow } from './review-model';
 
-const BAND: Record<ReturnType<typeof confidenceBand>, CopyKey> = {
+const BAND: Record<ConfidenceBand, CopyKey> = {
   high: 'foodAiHigh',
   review: 'foodAiCheck',
   unsure: 'foodAiUnsure',
@@ -27,7 +27,7 @@ function detail(row: ReviewRow): string {
     kcal ? tf('foodAiKcal', { value: kcal }) : null,
     t(SOURCE[row.resolution]),
   ];
-  return parts.filter(Boolean).join(' · ');
+  return [...parts, ...row.assumptions].filter(Boolean).join(' · ');
 }
 
 /** One proposed item: what it is, how sure the model was in words, and a tick. A logged row is settled. */
@@ -49,9 +49,7 @@ export function ReviewRowCard({
     <View style={{ gap: theme.spacing.xs }}>
       <AiProposalCard
         {...common}
-        {...(row.resolution === 'member'
-          ? {}
-          : { confidence: t(BAND[confidenceBand(row.detectionConfidence)]) })}
+        {...(row.resolution === 'member' ? {} : { confidence: t(BAND[rowBand(row)]) })}
         selection={{ checked: row.selected, onChange: onToggle }}
       />
       <AppButton label={tf('foodAiEdit', { name })} variant="outline" onPress={onEdit} />

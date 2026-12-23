@@ -10,6 +10,7 @@ export function MealCamera({ onTaken }: { onTaken: (uri: string) => void }) {
   const [permission, request] = useCameraPermissions();
   const camera = useRef<CameraView>(null);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   const { theme } = useTheme();
   if (!permission?.granted) {
     return (
@@ -23,9 +24,12 @@ export function MealCamera({ onTaken }: { onTaken: (uri: string) => void }) {
   }
   async function take() {
     setBusy(true);
+    setFailed(false);
     try {
       const shot = await camera.current?.takePictureAsync({ quality: 0.9, exif: false });
       if (shot) onTaken(shot.uri);
+    } catch {
+      setFailed(true);
     } finally {
       setBusy(false);
     }
@@ -39,6 +43,11 @@ export function MealCamera({ onTaken }: { onTaken: (uri: string) => void }) {
       >
         <CameraView ref={camera} style={{ flex: 1 }} facing="back" />
       </View>
+      {failed && (
+        <AppText tone="error" accessibilityRole="alert">
+          {t('foodAiPhotoUnreadable')}
+        </AppText>
+      )}
       <AppButton label={t('foodAiPhotoTake')} loading={busy} onPress={() => void take()} />
     </View>
   );

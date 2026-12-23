@@ -35,7 +35,7 @@ const FAILURES: Record<string, CopyKey> = {
   IMAGE_TOO_LARGE: 'foodAiFailImage',
   CAP_EXCEEDED: 'foodAiFailLimit',
   PRO_REQUIRED: 'foodAiFailPermission',
-  AI_CONSENT_REQUIRED: 'foodAiFailPermission',
+  CONSENT_REQUIRED: 'foodAiFailPermission',
   ACCOUNT_UNAVAILABLE: 'foodAiFailPermission',
 };
 export const failureReason = (code: string | null): CopyKey | null =>

@@ -117,6 +117,9 @@ function body(n: number, localDate: string, weightKg: number | null, hour = '03'
     notes: weightKg === null ? 'rest day' : '',
     deletedAt: null,
     revision: 1,
+    source: null,
+    externalId: null,
+    sourceApp: null,
   };
 }
 

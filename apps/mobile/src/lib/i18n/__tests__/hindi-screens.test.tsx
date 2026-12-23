@@ -77,6 +77,9 @@ function bodyEntry(localDate: string, weightKg: number): BodyEntry {
     notes: '',
     deletedAt: null,
     revision: 1,
+    source: null,
+    externalId: null,
+    sourceApp: null,
   };
 }
 

@@ -34,6 +34,9 @@ const entry: BodyEntry = {
   notes: 'after run',
   deletedAt: null,
   revision: 2,
+  source: null,
+  externalId: null,
+  sourceApp: null,
 };
 const goal: Goal = {
   id: '00000000-0000-4000-8000-000000000020',
@@ -198,5 +201,34 @@ describe('the api sends body and goal writes as commands', () => {
     });
     await expect(saveBody(entry, { baseRevision: 1 })).rejects.toMatchObject({ code: '40001' });
     await expect(saveGoal(goal, OWNER)).rejects.toMatchObject({ code: '40001' });
+  });
+});
+
+// AP-10: an imported weight carries where it came from on its create only; the server keeps it through later edits.
+describe('body.save provenance', () => {
+  const imported: BodyEntry = {
+    ...entry,
+    source: 'health_connect',
+    externalId: 'hc-record-1',
+    sourceApp: 'com.example.scale',
+  };
+
+  it('sends the source, external id and source app when the entry is created', () => {
+    expect(bodySaveOperation(imported, OPERATION, 0, CREATED).payload).toMatchObject({
+      source: 'health_connect',
+      externalId: 'hc-record-1',
+      sourceApp: 'com.example.scale',
+    });
+  });
+
+  it('sends no provenance on an edit, nor for a typed entry', () => {
+    for (const payload of [
+      bodySaveOperation(imported, OPERATION, 2, CREATED).payload,
+      bodySaveOperation(entry, OPERATION, 0, CREATED).payload,
+    ]) {
+      expect(payload).not.toHaveProperty('source');
+      expect(payload).not.toHaveProperty('externalId');
+      expect(payload).not.toHaveProperty('sourceApp');
+    }
   });
 });

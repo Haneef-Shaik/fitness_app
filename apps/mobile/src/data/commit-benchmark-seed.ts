@@ -260,6 +260,9 @@ export function seedMemberData(owner: string, size: HistorySize = REALISTIC_HIST
       notes: '',
       deletedAt: null,
       revision: 1,
+      source: null,
+      externalId: null,
+      sourceApp: null,
     })),
     goals: [seedGoal(exercises[0] as Exercise)],
   };

@@ -206,6 +206,9 @@ export const targetSchema = z.object({
   fibre: finite.min(0).nullable(),
 });
 export type NutritionTarget = z.infer<typeof targetSchema>;
+/** Where a health weight comes from (AP-10): Health Connect on Android, Apple Health on iOS. */
+export const healthSourceSchema = z.enum(['health_connect', 'apple_health']);
+export type HealthSource = z.infer<typeof healthSourceSchema>;
 export const bodyEntrySchema = z
   .object({
     id,
@@ -219,6 +222,12 @@ export const bodyEntrySchema = z
     notes: note,
     deletedAt: timestamp.nullable(),
     revision: z.number().int().positive(),
+    /** The health app the entry was imported from (AP-10); all three are null for one typed in FitLog. */
+    source: healthSourceSchema.nullable().default(null),
+    /** That health store's id for the record: one entry per source and external id. */
+    externalId: z.string().min(1).max(200).nullable().default(null),
+    /** The package or bundle id of the app that recorded it, as the health store reports it. */
+    sourceApp: z.string().max(200).nullable().default(null),
   })
   .refine(
     (e) =>
@@ -227,6 +236,10 @@ export const bodyEntrySchema = z
       Object.keys(e.measurements).length > 0 ||
       e.notes.trim().length > 0,
     'Enter a measurement or note',
+  )
+  .refine(
+    (e) => (e.source === null) === (e.externalId === null) && (e.source !== null || e.sourceApp === null),
+    'An imported entry needs its source and external id',
   );
 export type BodyEntry = z.infer<typeof bodyEntrySchema>;
 export const goalSchema = z

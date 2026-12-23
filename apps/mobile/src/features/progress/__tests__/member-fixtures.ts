@@ -117,6 +117,9 @@ export function body(
     notes: '',
     deletedAt: null,
     revision: 1,
+    source: null,
+    externalId: null,
+    sourceApp: null,
     ...over,
   };
 }

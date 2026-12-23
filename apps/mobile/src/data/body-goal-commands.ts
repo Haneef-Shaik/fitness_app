@@ -56,6 +56,10 @@ export function bodySaveOperation(
       bodyFat: b.bodyFat,
       measurements: b.measurements,
       notes: b.notes,
+      // AP-10: where an imported weight came from is said once, on the create; the server keeps it through edits.
+      ...(baseRevision === 0 && b.source !== null
+        ? { source: b.source, externalId: b.externalId, sourceApp: b.sourceApp }
+        : {}),
     },
     createdAt,
   );

@@ -83,6 +83,7 @@ export type Database = {
           body_fat: number | null;
           created_at: string;
           deleted_at: string | null;
+          external_id: string | null;
           id: string;
           local_date: string;
           measured_at: string;
@@ -90,6 +91,8 @@ export type Database = {
           notes: string;
           owner_id: string;
           revision: number;
+          source: string | null;
+          source_app: string | null;
           timezone: string;
           updated_at: string;
           weight_kg: number | null;
@@ -99,6 +102,7 @@ export type Database = {
           body_fat?: number | null;
           created_at?: string;
           deleted_at?: string | null;
+          external_id?: string | null;
           id: string;
           local_date: string;
           measured_at: string;
@@ -106,6 +110,8 @@ export type Database = {
           notes?: string;
           owner_id: string;
           revision?: number;
+          source?: string | null;
+          source_app?: string | null;
           timezone: string;
           updated_at?: string;
           weight_kg?: number | null;
@@ -114,6 +120,7 @@ export type Database = {
           body_fat?: number | null;
           created_at?: string;
           deleted_at?: string | null;
+          external_id?: string | null;
           id?: string;
           local_date?: string;
           measured_at?: string;
@@ -121,6 +128,8 @@ export type Database = {
           notes?: string;
           owner_id?: string;
           revision?: number;
+          source?: string | null;
+          source_app?: string | null;
           timezone?: string;
           updated_at?: string;
           weight_kg?: number | null;

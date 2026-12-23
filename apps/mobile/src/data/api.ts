@@ -199,6 +199,8 @@ export async function loadMemberData(): Promise<MemberData> {
         weightKg: b.weight_kg,
         bodyFat: b.body_fat,
         deletedAt: b.deleted_at,
+        externalId: b.external_id,
+        sourceApp: b.source_app,
       }),
     ),
     // A deleted goal is kept on the server for its history but is not one of the member's goals (MB-6).

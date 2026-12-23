@@ -110,8 +110,7 @@ async function picture(job: Job, store: ImageStore): Promise<AiImage | Failure> 
   if (!bytes) return failed('IMAGE_UNAVAILABLE', true);
   const size = imageSize(bytes, type);
   if (!size) return failed('IMAGE_UNSUPPORTED');
-  if (size.width > MAX_IMAGE_EDGE || size.height > MAX_IMAGE_EDGE)
-    return failed('IMAGE_TOO_LARGE');
+  if (size.width > MAX_IMAGE_EDGE || size.height > MAX_IMAGE_EDGE) return failed('IMAGE_TOO_LARGE');
   return { mediaType: type, data: base64(bytes) };
 }
 
@@ -174,9 +173,7 @@ async function runJobs(
     })) as Job[];
     if (!job) break;
     summary.claimed += 1;
-    const report = allowed
-      ? await outcome(job, gateway, store)
-      : failed('PROVIDER_NOT_APPROVED');
+    const report = allowed ? await outcome(job, gateway, store) : failed('PROVIDER_NOT_APPROVED');
     if (!report) continue;
     const answer = (await rpc('ai_finish_v1', {
       p_dispatch: job.dispatchId,

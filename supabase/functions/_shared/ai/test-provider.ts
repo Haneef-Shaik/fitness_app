@@ -36,7 +36,10 @@ const PROPOSAL = JSON.stringify({
 
 const ANSWERS: Record<string, { text: string; stopReason: string }> = {
   malformed: { text: 'Sure! Here are your eggs: {', stopReason: 'end_turn' },
-  'wrong-shape': { text: '{"isFood":true,"items":[{"name":"egg","log":true}]}', stopReason: 'end_turn' },
+  'wrong-shape': {
+    text: '{"isFood":true,"items":[{"name":"egg","log":true}]}',
+    stopReason: 'end_turn',
+  },
   truncated: { text: '{"isFood":true,"items":[', stopReason: 'max_tokens' },
   refusal: { text: '', stopReason: 'refusal' },
   'not-food': { text: '{"isFood":false,"items":[]}', stopReason: 'end_turn' },

@@ -57,7 +57,11 @@ function fakeDatabase({ jobs = [textJob()], dispatch = 'reserved', finish, expir
     if (name === 'ai_spend_release_v1') return { status: 'released' };
     return { status: 'deleted' };
   };
-  return { rpc, calls, reports: () => calls.filter(([n]) => n === 'ai_finish_v1').map(([, a]) => a.p_report) };
+  return {
+    rpc,
+    calls,
+    reports: () => calls.filter(([n]) => n === 'ai_finish_v1').map(([, a]) => a.p_report),
+  };
 }
 
 /** The test provider, counting what reaches it. */
@@ -107,9 +111,10 @@ test('a described meal is dispatched once, settled and reported ready with the r
   assert.equal(status, 200);
   assert.equal(body.ready, 1);
   const dispatched = db.calls.filter(([n]) => n === 'ai_dispatch_v1');
-  assert.deepEqual(dispatched.map(([, a]) => a), [
-    { p_dispatch: DISPATCH, p_model: AI_MODEL.id, p_micros: maxCostMicros(AI_MODEL) },
-  ]);
+  assert.deepEqual(
+    dispatched.map(([, a]) => a),
+    [{ p_dispatch: DISPATCH, p_model: AI_MODEL.id, p_micros: maxCostMicros(AI_MODEL) }],
+  );
   assert.equal(db.calls.filter(([n]) => n === 'ai_spend_settle_v1').length, 1);
   const [report] = db.reports();
   assert.equal(report.outcome, 'ready');
@@ -160,7 +165,11 @@ test('each provider failure is reported with its code, and only transient ones m
     const db = fakeDatabase({ jobs: [textJob(`lunch ${marker}`)] });
     await run(db);
     const [report] = db.reports();
-    assert.deepEqual([report.outcome, report.code, report.retryable], ['failed', code, retryable], marker);
+    assert.deepEqual(
+      [report.outcome, report.code, report.retryable],
+      ['failed', code, retryable],
+      marker,
+    );
     assert.equal(report.raw, undefined, 'a rejected answer is not stored');
   }
 });
@@ -208,8 +217,27 @@ test('a short retry is waited for and claimed again; a long one is left to the t
 
 const jpeg = (width, height) =>
   Uint8Array.from([
-    0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, height >> 8, height & 0xff, width >> 8,
-    width & 0xff, 0x01, 0x01, 0x11, 0x00, 0xff, 0xda, 0x00, 0x02, 0xff, 0xd9,
+    0xff,
+    0xd8,
+    0xff,
+    0xc0,
+    0x00,
+    0x0b,
+    0x08,
+    height >> 8,
+    height & 0xff,
+    width >> 8,
+    width & 0xff,
+    0x01,
+    0x01,
+    0x11,
+    0x00,
+    0xff,
+    0xda,
+    0x00,
+    0x02,
+    0xff,
+    0xd9,
   ]);
 const png = (width, height) => {
   const out = new Uint8Array(33);
@@ -235,7 +263,10 @@ test('a photo is sent only when it reads as its type and is at most 2048 px', as
   ]) {
     const spy = spyProvider();
     const db = fakeDatabase({ jobs: [photoJob()] });
-    await run(db, { provider: spy.provider, store: { read: async () => bytes, remove: async () => true } });
+    await run(db, {
+      provider: spy.provider,
+      store: { read: async () => bytes, remove: async () => true },
+    });
     const [report] = db.reports();
     assert.deepEqual([report.outcome, report.code], expected);
     assert.equal(spy.seen.includes('complete'), expected[0] === 'ready');
@@ -263,7 +294,10 @@ test('expired photos are removed from storage before they are confirmed gone', a
 
 test('a database failure answers without its details and is reported', async () => {
   const reports = [];
-  const gateway = createAiGateway({ provider: testProvider(), ledger: workerLedger(async () => ({})) });
+  const gateway = createAiGateway({
+    provider: testProvider(),
+    ledger: workerLedger(async () => ({})),
+  });
   const response = await handleAiWorker(request(), {
     env: LOCAL,
     rpc: async () => {
@@ -279,7 +313,14 @@ test('a database failure answers without its details and is reported', async () 
 });
 
 const nutrients = { kcal: 10, protein: 1, carbs: 1, fat: 1, fibre: null };
-const item = { name: 'egg', quantity: 2, unit: 'piece', nutrients, confidence: 0.9, assumptions: [] };
+const item = {
+  name: 'egg',
+  quantity: 2,
+  unit: 'piece',
+  nutrients,
+  confidence: 0.9,
+  assumptions: [],
+};
 
 test("the worker's parser accepts exactly what the contract accepts", () => {
   const answer = (items) => ({ isFood: true, items });
@@ -344,7 +385,11 @@ test('the money held at accept is the most the pinned model can cost', () => {
     .sort()
     .map((f) => readFileSync(join(dir, f), 'utf8'))
     .join('\n');
-  const found = [...sql.matchAll(/private\.ai_reservation\(\)[^$]*\$\$\s*select jsonb_build_object\('model','([^']+)','micros',(\d+)\)/g)];
+  const found = [
+    ...sql.matchAll(
+      /private\.ai_reservation\(\)[^$]*\$\$\s*select jsonb_build_object\('model','([^']+)','micros',(\d+)\)/g,
+    ),
+  ];
   assert.ok(found.length, 'private.ai_reservation is in the migrations');
   const [, model, micros] = found.at(-1);
   assert.equal(model, AI_MODEL.id);

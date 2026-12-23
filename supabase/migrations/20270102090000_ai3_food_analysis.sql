@@ -345,7 +345,7 @@ begin
  perform private.ai_expire(uid);
  a:=private.ai_owned(p_id,uid);
  if a.status not in ('failed','cancelled','permission_blocked') or a.deleted_at is not null then
-  raise exception 'Only a stopped analysis can be tried again' using errcode='40001';
+  raise sqlstate 'PT409' using message='Only a stopped analysis can be tried again',hint='AI_CLOSED';
  end if;
  return private.ai_accept(uid,p_new_id,p_operation,md5('retry:'||p_id::text||':'||p_new_id::text),a.kind,a.input_text,a.asset_id,
   a.meal_date,a.category,a.timezone,a.id);
@@ -384,7 +384,7 @@ create function private.ai_dismiss(p_id uuid) returns jsonb language plpgsql vol
 declare uid uuid:=private.require_member();a private.ai_analyses;
 begin
  a:=private.ai_owned(p_id,uid);
- if a.status in ('queued','processing') then raise exception 'Cancel it first' using errcode='40001'; end if;
+ if a.status in ('queued','processing') then raise sqlstate 'PT409' using message='Cancel it first',hint='AI_OPEN'; end if;
  update private.ai_analyses set dismissed_at=coalesce(dismissed_at,now()) where id=a.id;
  return private.ai_view(private.ai_owned(p_id,uid));
 end $$;
@@ -396,7 +396,7 @@ declare uid uuid:=private.require_member();a private.ai_analyses;
 begin
  a:=private.ai_owned(p_id,uid);
  if a.status in ('queued','processing') then
-  if a.status='processing' then raise exception 'Wait for the analysis to finish' using errcode='40001'; end if;
+  if a.status='processing' then raise sqlstate 'PT409' using message='Wait for the analysis to finish',hint='AI_OPEN'; end if;
   perform private.ai_close(a.id,'cancelled','CANCELLED');
  end if;
  delete from private.ai_outputs where analysis_id=a.id;
@@ -422,7 +422,7 @@ begin
  end if;
  oid:=private.plan_uuid(p->'operationId','operation id');
  a:=private.ai_owned(private.plan_uuid(p->'analysisId','analysis id'),uid);
- if a.status<>'ready' or a.deleted_at is not null then raise exception 'This analysis has nothing to confirm' using errcode='40001'; end if;
+ if a.status<>'ready' or a.deleted_at is not null then raise sqlstate 'PT409' using message='This analysis has nothing to confirm',hint='AI_CLOSED'; end if;
  select * into latest from private.ai_proposals x where x.analysis_id=a.id order by x.version desc limit 1;
  rows:=latest.candidates;
  -- The member's calendar date for this meal with the current time of day in their zone.
@@ -432,7 +432,7 @@ begin
   cid:=private.plan_uuid(item->'candidateId','candidate id');
   -- One candidate is confirmed at most once, whatever operation asks again.
   if exists(select 1 from private.ai_confirmations c where c.analysis_id=a.id and c.candidate_id=cid) then continue; end if;
-  if a.dismissed_at is not null then raise exception 'This analysis was closed' using errcode='40001'; end if;
+  if a.dismissed_at is not null then raise sqlstate 'PT409' using message='This analysis was closed',hint='AI_CLOSED'; end if;
   mid:=private.plan_uuid(item->'mealItemId','meal id');
   v_name:=private.plan_text(item->'name','name',1,100);
   qty:=private.food_num(item->'quantity','quantity',0,100000,true);

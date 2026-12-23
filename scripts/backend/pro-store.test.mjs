@@ -5,14 +5,15 @@ import { test } from 'node:test';
 import { verifiedPurchaseSchema } from '../../packages/domain/src/pro.ts';
 import { storeAdapterFromEnv } from '../../supabase/functions/_shared/store/adapter.ts';
 import {
-  handleStore,
+  handleVerify,
+  handleWebhook,
   MAX_BODY_BYTES,
   memberFromAuth,
 } from '../../supabase/functions/_shared/store/handler.ts';
 import { REPO_ROOT } from './local-stack.mjs';
 import { standInStore } from './store-stand-in.mjs';
 
-// G15.api: store-v1 with every outside port faked (the database and the member's session). verify-pro.mjs proves the same
+// G15.api: billing-webhook-v1 and store-v1 with every outside port faked (the database and the member's session). verify-pro.mjs proves the same
 // paths on a real database with the same stand-in store verifier.
 
 const UID = '11111111-2222-4333-8444-555555555555';
@@ -38,15 +39,18 @@ function ports({ outcome = 'applied', member = UID, fails = false } = {}) {
   };
 }
 const post = (path, { body = '', headers = {}, method = 'POST' } = {}) =>
-  new Request(`http://local/store-v1/${path}`, {
+  new Request(`http://local/${path === 'webhook' ? 'billing-webhook-v1' : `store-v1/${path}`}`, {
     method,
     headers,
     ...(method === 'GET' ? {} : { body }),
   });
 const verifyBody = (token, extra = {}) => JSON.stringify({ provider: 'standin', token, ...extra });
 const asMember = (path, body) => post(path, { body, headers: { authorization: 'Bearer good' } });
+// Each deployed function serves its own route (003 4.11).
+const serve = (request, p) =>
+  (request.url.includes('/billing-webhook-v1') ? handleWebhook : handleVerify)(request, p);
 const run = async (request, p) => {
-  const response = await handleStore(request, p);
+  const response = await serve(request, p);
   return [response.status, await response.json()];
 };
 
@@ -73,6 +77,7 @@ test('no deployed function can load the stand-in', () => {
     'supabase/functions/_shared/store/adapter.ts',
     'supabase/functions/_shared/store/handler.ts',
     'supabase/functions/store-v1/index.ts',
+    'supabase/functions/billing-webhook-v1/index.ts',
   ]) {
     const source = readFileSync(join(REPO_ROOT, file), 'utf8');
     assert.doesNotMatch(source, /stand-?in|scripts\/backend/i, file);
@@ -102,7 +107,7 @@ test('an unsigned or altered notification is refused before anything is read', a
   const signed = store.notification('t');
   for (const request of [
     post('webhook', { body: signed.body }),
-    post('webhook', { ...signed, body: signed.body.replace('"t"', '"u"') }),
+    post('webhook', { ...signed, body: signed.body.replace('order-', 'other-') }),
     post('webhook', { ...signed, headers: { 'x-standin-signature': 'zz' } }),
   ]) {
     const [status, body] = await run(request, p);
@@ -111,10 +116,11 @@ test('an unsigned or altered notification is refused before anything is read', a
   assert.deepEqual(calls, []);
 });
 
-test('a purchase the store does not know is acknowledged and writes nothing', async () => {
-  const { ports: p, store, calls } = ports();
+test('a notified purchase the store does not know yet is sent again; a member is told it is unknown', async () => {
+  const { ports: p, store, calls, reports } = ports();
   const [status, body] = await run(post('webhook', store.notification('nothing')), p);
-  assert.deepEqual([status, body], [200, { outcome: 'unknown_purchase' }]);
+  assert.deepEqual([status, body.code], [503, 'PURCHASE_UNKNOWN']);
+  assert.equal(reports.length, 1);
   const [missing, why] = await run(asMember('verify', verifyBody('nothing')), p);
   assert.deepEqual([missing, why.code], [404, 'PURCHASE_NOT_FOUND']);
   assert.deepEqual(calls, []);
@@ -178,6 +184,47 @@ test('the database answer decides: already recorded, taken by another account, o
   }
 });
 
+test("a purchase's public reference is not proof of holding it", async () => {
+  const { ports: p, store, calls } = ports();
+  const { purchaseId } = store.set('t', {});
+  const [status, body] = await run(asMember('verify', verifyBody(purchaseId)), p);
+  assert.deepEqual([status, body.code], [404, 'PURCHASE_NOT_FOUND']);
+  assert.deepEqual(calls, []);
+});
+
+test('an Auth outage is something to try again, never a sign-out', async () => {
+  const { ports: p, store, calls } = ports();
+  store.set('t', {});
+  const [status, body] = await run(asMember('verify', verifyBody('t')), {
+    ...p,
+    memberId: async () => {
+      throw new Error('auth is down');
+    },
+  });
+  assert.deepEqual([status, body.code], [503, 'TRY_AGAIN']);
+  assert.deepEqual(calls, []);
+});
+
+test('a body that declares no length is cut off at the limit, not read to its end', async () => {
+  const { ports: p, calls } = ports();
+  let pulled = 0;
+  const endless = new ReadableStream({
+    pull(controller) {
+      pulled += 1;
+      if (pulled > 200) return controller.close();
+      controller.enqueue(new Uint8Array(4096));
+    },
+  });
+  const request = new Request('http://local/billing-webhook-v1', {
+    method: 'POST',
+    body: endless,
+    duplex: 'half',
+  });
+  assert.equal((await run(request, p))[0], 413);
+  assert.ok(pulled < 40, `read ${pulled} pieces`);
+  assert.deepEqual(calls, []);
+});
+
 test('other methods, other paths and oversized bodies are refused', async () => {
   const { ports: p, calls } = ports();
   assert.equal((await run(post('verify', { method: 'GET' }), p))[0], 405);
@@ -188,20 +235,32 @@ test('other methods, other paths and oversized bodies are refused', async () => 
   assert.deepEqual(calls, []);
 });
 
-test('the session is checked with Auth; anything but a signed-in user is nobody', async () => {
+test('the session is checked with Auth and by the member gate every command uses', async () => {
   const env = (name) => ({ SUPABASE_URL: 'http://kong:8000', SUPABASE_ANON_KEY: 'anon' })[name];
   const seen = [];
-  const answering = (status, body) =>
+  const answering = ({ auth = [200, { id: UID }], gate = 200 } = {}) =>
     memberFromAuth(env, async (url, init) => {
-      seen.push([url, init.headers]);
-      return new Response(JSON.stringify(body), { status });
+      seen.push([init.method ?? 'GET', url, init.headers.authorization]);
+      return url.endsWith('/auth/v1/user')
+        ? new Response(JSON.stringify(auth[1]), { status: auth[0] })
+        : new Response('{}', { status: gate });
     });
-  assert.equal(await answering(200, { id: UID })('Bearer token'), UID);
+  assert.equal(await answering()('Bearer token'), UID);
   assert.deepEqual(seen, [
-    ['http://kong:8000/auth/v1/user', { apikey: 'anon', authorization: 'Bearer token' }],
+    ['GET', 'http://kong:8000/auth/v1/user', 'Bearer token'],
+    ['POST', 'http://kong:8000/rest/v1/rpc/pro_status_v1', 'Bearer token'],
   ]);
-  assert.equal(await answering(401, { id: UID })('Bearer token'), null);
-  assert.equal(await answering(200, {})('Bearer token'), null);
-  assert.equal(await answering(200, { id: 'not-an-id' })('Bearer token'), null);
-  assert.equal(await answering(200, { id: UID })(null), null);
+  for (const nobody of [
+    { auth: [401, {}] },
+    { auth: [403, {}] },
+    { auth: [200, {}] },
+    { auth: [200, { id: 'not-an-id' }] },
+    // Banned, unverified, erased or an ended session (003 3.7).
+    { gate: 401 },
+    { gate: 403 },
+  ])
+    assert.equal(await answering(nobody)('Bearer token'), null, JSON.stringify(nobody));
+  assert.equal(await answering()(null), null);
+  for (const unwell of [{ auth: [500, {}] }, { auth: [429, {}] }, { gate: 500 }])
+    await assert.rejects(answering(unwell)('Bearer token'), JSON.stringify(unwell));
 });

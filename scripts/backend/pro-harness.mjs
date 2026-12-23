@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { AI_MODEL, maxCostMicros } from '../../supabase/functions/_shared/ai/models.ts';
-import { handleStore, memberFromAuth } from '../../supabase/functions/_shared/store/handler.ts';
+import {
+  handleVerify,
+  handleWebhook,
+  memberFromAuth,
+} from '../../supabase/functions/_shared/store/handler.ts';
 import { proStatusSchema } from '../../packages/domain/src/pro.ts';
 import { aiJobs } from './ai-jobs-harness.mjs';
 import { withFoodCleanup } from './food-harness.mjs';
@@ -34,8 +38,8 @@ export async function proSetup(context) {
   const answerOf = async (response) => ({ status: response.status, body: await response.json() });
   const webhook = async (token, eventId) =>
     answerOf(
-      await handleStore(
-        new Request('http://local/store-v1/webhook', {
+      await handleWebhook(
+        new Request('http://local/billing-webhook-v1', {
           method: 'POST',
           ...store.notification(token, eventId),
         }),
@@ -44,7 +48,7 @@ export async function proSetup(context) {
     );
   const verify = async (m, token) =>
     answerOf(
-      await handleStore(
+      await handleVerify(
         new Request('http://local/store-v1/verify', {
           method: 'POST',
           headers: { authorization: `Bearer ${m.token}`, 'content-type': 'application/json' },

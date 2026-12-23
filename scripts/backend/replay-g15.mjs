@@ -8,8 +8,8 @@ import { EXCLUDED } from './replay-account.mjs';
 
 // A disposable local Supabase project for G15.api (Pro entitlements and the AI allowance). It is a copy of supabase/ with its
 // own project_id and 652xx ports, so it never shares a container, volume or port with the shared stack at 55321 or with any
-// other replay. Its functions get AI_PROVIDER=test and nothing else: no store provider is chosen, so store-v1 answers that
-// none is configured. `verify` builds it fresh from the committed migrations, runs the suites whose behaviour G15.api can
+// other replay. Its functions get AI_PROVIDER=test and nothing else: no store provider is chosen, so its store functions
+// answer that none is configured. `verify` builds it fresh from the committed migrations, runs the suites whose behaviour G15.api can
 // change, the SQL lint and the contract check, and always stops it and removes its containers and volumes. Usage:
 //   node scripts/backend/replay-g15.mjs create|start|stop <empty directory>
 //   node scripts/backend/replay-g15.mjs verify [empty directory]   (pnpm backend:test:replay-g15)
@@ -38,9 +38,11 @@ export function g15Config(text) {
     .replace(/^(\s*(?:port|shadow_port|inspector_port)\s*=\s*)(\d+)\s*$/gm, (line, key, port) =>
       PORTS[port] ? `${key}${PORTS[port]}` : line,
     );
-  const withStore = /^\[functions\.store-v1\]/m.test(out)
+  // The store's notification carries no Supabase token (003 4.11). supabase/config.toml is S1's; until it has this block the
+  // replay adds it, so that the webhook is reached as it will be deployed.
+  const withStore = /^\[functions\.billing-webhook-v1\]/m.test(out)
     ? out
-    : `${out}\n[functions.store-v1]\nverify_jwt = false\n`;
+    : `${out}\n[functions.billing-webhook-v1]\nverify_jwt = false\n`;
   if (projectId(out) !== G15_PROJECT_ID)
     throw new Error('The replay config must name its own project_id');
   if (SHARED_PORT.test(out))

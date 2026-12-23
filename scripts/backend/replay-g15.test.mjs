@@ -22,11 +22,12 @@ test("the G15 replay has its own project and ports, never the shared stack's", (
   assert.throws(() => g15Config(`${config}\n[x]\nport = 55399\n`), /shared-stack port/);
 });
 
-test('the G15 replay serves the store webhook without a member token, once', () => {
+test('the G15 replay serves the store webhook, and only it, without a member token', () => {
   const out = g15Config(config);
-  assert.equal(out.match(/^\[functions\.store-v1\]/gm)?.length, 1);
-  assert.match(out, /\[functions\.store-v1\]\nverify_jwt = false/);
-  assert.equal(g15Config(out).match(/^\[functions\.store-v1\]/gm)?.length, 1);
+  assert.equal(out.match(/^\[functions\.billing-webhook-v1\]/gm)?.length, 1);
+  assert.match(out, /\[functions\.billing-webhook-v1\]\nverify_jwt = false/);
+  assert.doesNotMatch(out, /\[functions\.store-v1\]\nverify_jwt = false/);
+  assert.equal(g15Config(out).match(/^\[functions\.billing-webhook-v1\]/gm)?.length, 1);
 });
 
 test('the G15 replay sets only the test AI provider, and stop refuses any other directory', () => {

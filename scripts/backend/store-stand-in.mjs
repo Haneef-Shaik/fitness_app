@@ -35,9 +35,12 @@ export function standInStore({ secret = randomBytes(32) } = {}) {
     return next;
   }
 
-  /** A signed store notification about a purchase, as the webhook receives it. */
+  /**
+   * A signed store notification about a purchase, as the webhook receives it. It names the purchase by its public reference,
+   * which is not the token the buyer's app holds (a reference nobody knows stays as given).
+   */
   function notification(token, eventId = randomUUID()) {
-    const body = JSON.stringify({ eventId, token });
+    const body = JSON.stringify({ eventId, reference: purchases.get(token)?.purchaseId ?? token });
     return { headers: { [SIGNATURE]: sign(body), 'content-type': 'application/json' }, body };
   }
 
@@ -47,12 +50,16 @@ export function standInStore({ secret = randomBytes(32) } = {}) {
       const given = Buffer.from(headers.get(SIGNATURE) ?? '', 'hex');
       const wanted = Buffer.from(sign(body), 'hex');
       if (given.length !== wanted.length || !timingSafeEqual(given, wanted)) return null;
-      const { eventId, token } = JSON.parse(body);
-      return { eventId, purchaseRef: token };
+      const { eventId, reference } = JSON.parse(body);
+      return { eventId, purchaseRef: reference };
     },
-    async fetchPurchase(token) {
+    async verifyToken(token) {
       if (down) throw new Error('the store cannot be reached');
       return purchases.get(token) ?? null;
+    },
+    async fetchByReference(reference) {
+      if (down) throw new Error('the store cannot be reached');
+      return [...purchases.values()].find((p) => p.purchaseId === reference) ?? null;
     },
   });
 

@@ -5,7 +5,8 @@
 --   chosen here and no price or product is named: the adapter (supabase/functions/_shared/store) is the only source of
 --   purchase states (OD23-G15; the real store is OW-23).
 -- * One command, private.store_apply, takes a verified answer for purchase, restore and notifications. An answer older than
---   the one held never replaces it, a delivery is recorded once, and a purchase belongs to one account.
+--   the one held never replaces it, a delivery is recorded once (private.webhook_events, 003 4.11), and a purchase belongs to
+--   one account.
 -- * The AI allowance is an append-only ledger of reserve, consume and release events, 20 text and 10 photo analyses a UTC day,
 --   each kept in the day it was reserved. It replaces AI-3's seam private.ai_allowance.
 -- * AI-3's test list private.ai_testers is gone: private.ai_entitled reads the entitlement, and an operator gives a tester
@@ -47,6 +48,7 @@ create table private.store_events (
  received_at timestamptz not null default now()
 );
 create unique index store_events_once on private.store_events(provider,event_id) where event_id is not null;
+create index store_events_conflicts on private.store_events(purchase_ref) where outcome='conflict';
 
 -- An operator's access for a tester or a support case: the newest row is the one in force.
 create table private.pro_grants (
@@ -250,26 +252,34 @@ begin
  -- A time far ahead would freeze the purchase against every later answer.
  if v_as_of>now()+interval '5 minutes' then raise exception 'Invalid store time' using errcode='22023'; end if;
  perform pg_advisory_xact_lock(hashtextextended('fitlog.store:'||v_provider||':'||v_id,0));
- if p_event_id is not null and exists(select 1 from private.store_events where provider=v_provider and event_id=p_event_id) then
-  return jsonb_build_object('outcome','duplicate','status',null);
+ -- A second delivery of an event does nothing. A failure below takes this row back with it, so the store's retry is heard.
+ if p_event_id is not null then
+  insert into private.webhook_events(provider,event_id,status,applied) values(v_provider,p_event_id,v_state,true)
+   on conflict do nothing;
+  if not found then return jsonb_build_object('outcome','duplicate','status',null); end if;
  end if;
  if p_user is not null and not exists(select 1 from public.profiles where id=p_user and status='active') then
   return jsonb_build_object('outcome','account_unavailable','status',null);
  end if;
- -- The account the store names, only while it is a live one.
- select id into v_account from public.profiles where id=(p->>'accountId')::uuid and status='active';
+ -- The account the store names, while it exists: one that is not active keeps its purchase (and gets nothing from it until it
+ -- is), so nobody else can take it. An erased account's can be claimed again.
+ select id into v_account from public.profiles where id=(p->>'accountId')::uuid;
  select * into held from private.store_purchases where provider=v_provider and purchase_id=v_id for update;
  if not found then
   insert into private.store_purchases(provider,purchase_id,state,trial,expires_at,grace_until,will_renew,as_of)
    values(v_provider,v_id,v_state,(p->>'trial')::boolean,(p->>'expiresAt')::timestamptz,(p->>'graceUntil')::timestamptz,
     (p->>'willRenew')::boolean,v_as_of) returning * into held;
   changed:=true;
- -- Only a newer answer replaces the one held. Two stamped alike: the refund wins.
- elsif v_as_of>held.as_of or (v_as_of=held.as_of and v_state='revoked' and held.state<>'revoked') then
+ -- Only a newer answer replaces the one held. Two stamped alike: the refund wins, and anything settled beats 'pending'.
+ elsif v_as_of>held.as_of or (v_as_of=held.as_of and held.state<>'revoked'
+   and (v_state='revoked' or (held.state='pending' and v_state<>'pending'))) then
+  -- A store may stamp every read, so a later time alone is not a change.
+  changed:=(held.state,held.trial,held.expires_at,held.grace_until,held.will_renew) is distinct from
+    (v_state,(p->>'trial')::boolean,(p->>'expiresAt')::timestamptz,(p->>'graceUntil')::timestamptz,(p->>'willRenew')::boolean);
   update private.store_purchases set state=v_state,trial=(p->>'trial')::boolean,expires_at=(p->>'expiresAt')::timestamptz,
-    grace_until=(p->>'graceUntil')::timestamptz,will_renew=(p->>'willRenew')::boolean,as_of=v_as_of,updated_at=now()
+    grace_until=(p->>'graceUntil')::timestamptz,will_renew=(p->>'willRenew')::boolean,as_of=v_as_of,
+    updated_at=case when changed then now() else updated_at end
    where id=held.id returning * into held;
-  changed:=true;
  end if;
  -- One account for one purchase, set once: the store's, else the member who verifies it.
  if held.owner_id is null and coalesce(v_account,p_user) is not null then
@@ -278,9 +288,10 @@ begin
  end if;
  result:=case when p_user is not null and held.owner_id is distinct from p_user then 'conflict'
    when changed then 'applied' else 'unchanged' end;
- -- A restore that changes nothing leaves no record, so asking again cannot fill the table.
- if p_event_id is not null or result<>'unchanged' then
-  ref:=encode(sha256(convert_to(v_provider||':'||v_id,'UTF8')),'hex');
+ -- A member asking again cannot fill the table: an unchanged restore leaves no record, a conflict only its first.
+ ref:=encode(sha256(convert_to(v_provider||':'||v_id,'UTF8')),'hex');
+ if p_event_id is not null or result='applied' or (result='conflict' and (changed or not exists(
+    select 1 from private.store_events where purchase_ref=ref and outcome='conflict'))) then
   insert into private.store_events(provider,event_id,purchase_ref,state,as_of,outcome)
    values(v_provider,p_event_id,ref,v_state,v_as_of,result);
  end if;

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { handleStore } from '../../supabase/functions/_shared/store/handler.ts';
+import { handleVerify, handleWebhook } from '../../supabase/functions/_shared/store/handler.ts';
 import {
   storeVerifyResponseSchema,
   verifiedPurchaseSchema,
@@ -218,6 +218,12 @@ async function suite(context) {
         }),
         'an answer from the future would freeze the purchase',
       );
+      await assert.rejects(
+        service('store_apply_v1', {
+          p_purchase: { ...paid, asOf: new Date(Date.now() + 3_600_000).toISOString() },
+        }),
+        /Invalid store time/,
+      );
     },
   );
 
@@ -253,8 +259,8 @@ async function suite(context) {
         );
       const before = await count();
       const signed = store.notification(token);
-      const forged = await handleStore(
-        new Request('http://local/store-v1/webhook', {
+      const forged = await handleWebhook(
+        new Request('http://local/billing-webhook-v1', {
           method: 'POST',
           headers: { ...signed.headers, 'x-standin-signature': 'ab'.repeat(32) },
           body: signed.body,
@@ -263,7 +269,7 @@ async function suite(context) {
       );
       assert.equal(forged.status, 401);
       const unknown = await webhook(randomUUID());
-      assert.deepEqual([unknown.status, unknown.body.outcome], [200, 'unknown_purchase']);
+      assert.deepEqual([unknown.status, unknown.body.code], [503, 'PURCHASE_UNKNOWN']);
       assert.equal((await verify(m, randomUUID())).status, 404);
       store.outage(true);
       // The record is append-only, so an ID must be this run's own.
@@ -274,7 +280,7 @@ async function suite(context) {
       store.outage(false);
       assert.equal((await webhook(token, kept)).body.outcome, 'applied');
       assert.equal(await state(m), 'pro_active');
-      const anonymous = await handleStore(
+      const anonymous = await handleVerify(
         new Request('http://local/store-v1/verify', {
           method: 'POST',
           body: JSON.stringify({ provider: 'standin', token }),
@@ -307,19 +313,116 @@ async function suite(context) {
     },
   );
 
+  await check('AC27: a refund notification ends a queued analysis and releases it', async () => {
+    const m = await free();
+    const token = randomUUID();
+    store.set(token, { accountId: m.id });
+    await webhook(token);
+    const body = await queued(m, 'refunded while waiting');
+    store.set(token, { state: 'revoked' });
+    await webhook(token);
+    const after = await get(m, body.id);
+    assert.deepEqual([after.status, after.failureCode], ['permission_blocked', 'PRO_REQUIRED']);
+    assert.equal(await events(body.id), 'reserve,release');
+  });
+
+  await check(
+    'AC27: a paid answer stamped like the pending one wins, and asking again adds no record',
+    async () => {
+      const m = await free();
+      const token = randomUUID();
+      const pending = store.set(token, { accountId: m.id, state: 'pending', expiresAt: null });
+      const apply = (p, extra) => service('store_apply_v1', { p_purchase: p, ...extra });
+      const paid = { ...pending, state: 'active', expiresAt: inDays(30) };
+      await apply(pending);
+      await apply(paid);
+      assert.equal(await state(m), 'pro_active');
+      await apply(pending);
+      assert.equal(await state(m), 'pro_active', 'the pending answer does not come back');
+
+      const records = () => sql(`select count(*) from private.store_events`).then(Number);
+      const before = await records();
+      // A store that stamps each read: the same purchase read later is not a change.
+      const later = new Date(Date.parse(paid.asOf) + 1).toISOString();
+      assert.equal((await apply({ ...paid, asOf: later }, { p_user: m.id })).outcome, 'unchanged');
+      assert.equal(await records(), before);
+      const other = await free();
+      for (let i = 0; i < 3; i += 1) {
+        store.set(token, { state: 'active', expiresAt: paid.expiresAt });
+        assert.equal((await verify(other, token)).status, 409);
+      }
+      assert.equal(await records(), before + 1, 'a repeated conflict is recorded once');
+    },
+  );
+
+  await check(
+    'a notification is deduplicated with the other provider callbacks, once',
+    async () => {
+      const token = randomUUID();
+      store.set(token, {});
+      const event = `callback-${token}`;
+      await webhook(token, event);
+      assert.equal((await webhook(token, event)).body.outcome, 'duplicate');
+      assert.equal(
+        await sql(
+          `select count(*) from private.webhook_events where provider='standin' and event_id='${event}'`,
+        ),
+        '1',
+      );
+    },
+  );
+
+  await check(
+    'an inactive or banned account takes no purchase; one the store names stays with it',
+    async () => {
+      const away = await free();
+      const other = await free();
+      const token = randomUUID();
+      await sql(`update public.profiles set status='disabled' where id='${away.id}'`);
+      store.set(token, { accountId: away.id });
+      assert.equal((await webhook(token)).status, 200);
+      const claimed = await verify(other, token);
+      assert.deepEqual([claimed.status, claimed.body.code], [409, 'PURCHASE_IN_USE']);
+      assert.equal(await state(other), 'free');
+      assert.equal(
+        await sql(`select private.pro_entitlement('${away.id}')->>'state'`),
+        'free',
+        'nothing while the account is not active',
+      );
+      assert.equal((await verify(away, token)).status, 401);
+      await sql(`update public.profiles set status='active' where id='${away.id}'`);
+      assert.equal(
+        await sql(`select private.pro_entitlement('${away.id}')->>'state'`),
+        'pro_active',
+      );
+
+      const banned = await free();
+      const unclaimed = randomUUID();
+      store.set(unclaimed, {});
+      await sql(
+        `update auth.users set banned_until=now()+interval '1 day' where id='${banned.id}'`,
+      );
+      assert.equal((await verify(banned, unclaimed)).status, 401);
+      assert.equal(
+        await sql(`select count(*) from private.store_purchases where owner_id='${banned.id}'`),
+        '0',
+      );
+    },
+  );
+
   await check(
     'the deployed store function says no store is configured and records nothing',
     async () => {
       const m = await free();
       const ask = (path, extra) =>
-        h.call(`/functions/v1/store-v1/${path}`, {
+        h.call(`/functions/v1/${path}`, {
           method: 'POST',
           body: { provider: 'standin', token: 'anything' },
           ...extra,
         });
       const count = () => sql(`select count(*) from private.store_events`);
       const before = await count();
-      for (const path of ['webhook', 'verify']) {
+      for (const path of ['billing-webhook-v1', 'store-v1/verify']) {
         const out = await ask(path, { token: m.token });
         assert.deepEqual([out.status, out.data?.code], [503, 'STORE_NOT_CONFIGURED'], path);
       }
@@ -329,8 +432,9 @@ async function suite(context) {
         join(options.projectDir ?? REPO_ROOT, 'supabase/config.toml'),
         'utf8',
       );
-      const open = /\[functions\.store-v1\]\nverify_jwt = false/.test(config);
-      assert.equal((await ask('webhook', {})).status, open ? 503 : 401);
+      const open = /\[functions\.billing-webhook-v1\]\nverify_jwt = false/.test(config);
+      assert.equal((await ask('billing-webhook-v1', {})).status, open ? 503 : 401);
+      assert.equal((await ask('store-v1/verify', {})).status, 401, 'purchases need a session');
       assert.equal(await count(), before);
     },
   );

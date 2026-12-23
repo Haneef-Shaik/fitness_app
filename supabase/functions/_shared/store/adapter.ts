@@ -16,14 +16,17 @@ export interface VerifiedPurchase {
   readonly expiresAt: string | null;
   readonly graceUntil: string | null;
   readonly willRenew: boolean;
-  /** The store's time of this answer. An older answer never replaces a newer one. */
+  /**
+   * Orders answers about one purchase: an older one never replaces a newer one. It is the store's own time of this state where
+   * it gives one, else the moment the read was SENT, never received, or a slow "active" would overwrite a later refund.
+   */
   readonly asOf: string;
 }
 
 export interface StoreNotification {
   /** The store's own ID of this delivery: a second delivery of it changes nothing. */
   readonly eventId: string;
-  /** What `fetchPurchase` takes to read the purchase the notification is about. */
+  /** What `fetchByReference` takes to read the purchase the notification is about. */
   readonly purchaseRef: string;
 }
 
@@ -34,8 +37,17 @@ export interface StoreAdapter {
     readonly headers: Headers;
     readonly body: string;
   }): Promise<StoreNotification | null>;
-  /** The store's current state of a purchase; null when it does not know it. Throws when it cannot be asked. */
-  fetchPurchase(token: string): Promise<VerifiedPurchase | null>;
+  /*
+   * Both reads answer the store's current state, null when it does not know the purchase, and throw when it cannot be asked.
+   * The adapter checks that the purchase is this app's, for a product it sells, in the environment it serves.
+   */
+  /**
+   * For a member: `token` must be proof that the caller holds the purchase (the receipt or purchase token the store gave the
+   * buying app). Never an order or transaction number, which anyone who saw a receipt has.
+   */
+  verifyToken(token: string): Promise<VerifiedPurchase | null>;
+  /** For a signed notification only, with the reference it named. */
+  fetchByReference(reference: string): Promise<VerifiedPurchase | null>;
 }
 
 /** The deployed adapter. There is none until a provider is chosen, whatever the environment says. */

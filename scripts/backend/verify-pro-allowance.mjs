@@ -74,6 +74,18 @@ async function suite(context) {
     },
   );
 
+  await check("yesterday's used allowance does not count today", async () => {
+    const m = await member();
+    const yesterday = `(now() at time zone 'utc')::date-1`;
+    await seedReservations(m, 'text', 20, yesterday);
+    await seedReservations(m, 'photo', 10, yesterday);
+    const { text, photo } = (await status(m)).allowance;
+    assert.deepEqual([text.used, photo.used, text.remaining, photo.remaining], [0, 0, 20, 10]);
+    await queued(m, 'a new day');
+    assert.equal((await status(m)).allowance.text.used, 1);
+    await stopped(m);
+  });
+
   await check('two requests sent at once for the last place: exactly one is accepted', async () => {
     for (let i = 0; i < 4; i += 1) {
       const m = await member();
@@ -185,7 +197,45 @@ async function suite(context) {
     });
   }
 
-  await check('AC40: expiry against dispatch ends once, whichever wins', async () => {
+  for (const storeState of ['revoked', 'expired']) {
+    await check(
+      `AC40: a store notification (${storeState}) against dispatch ends once, whichever wins`,
+      async () => {
+        for (const storeFirst of [true, false]) {
+          const m = await free();
+          const token = randomUUID();
+          store.set(token, { accountId: m.id });
+          await webhook(token);
+          const body = await queued(m, `${storeState} race`);
+          const job = await claim();
+          const tell = () => {
+            store.set(token, { state: storeState });
+            return webhook(token);
+          };
+          const dispatch = () => service('ai_dispatch_v1', DISPATCH(job));
+          const [one, two] = await inOrder(
+            body.id,
+            storeFirst ? tell : dispatch,
+            storeFirst ? dispatch : tell,
+          );
+          const [told, answer] = storeFirst ? [one, two] : [two, one];
+          assert.equal(told.status, 200);
+          if (storeFirst) {
+            assert.notEqual(answer.status, 'reserved', 'no call is authorized');
+            assert.equal((await get(m, body.id)).status, 'permission_blocked');
+            assert.equal(await events(body.id), 'reserve,release');
+          } else {
+            assert.equal(answer.status, 'reserved');
+            await service('ai_finish_v1', { p_dispatch: job.dispatchId, p_report: ANSWER });
+            assert.equal((await get(m, body.id)).status, 'ready');
+            assert.equal(await events(body.id), 'reserve,consume');
+          }
+        }
+      },
+    );
+  }
+
+  await check('AC40: expiry by the clock against dispatch ends once, whichever wins', async () => {
     for (const expiryFirst of [true, false]) {
       const m = await free();
       const token = randomUUID();
@@ -218,7 +268,7 @@ async function suite(context) {
         const m = await member();
         const body = await queued(m, 'all at once');
         await sql(`update private.ai_analyses set deadline=now() where id='${body.id}'`);
-        await Promise.all([
+        const answers = await Promise.all([
           rpc(m, 'ai_cancel_v1', { p_id: body.id }),
           rpc(m, 'ai_cancel_v1', { p_id: body.id }),
           rpc(m, 'ai_consent_set_v1', { p_decision: 'withdrawn' }),
@@ -230,7 +280,17 @@ async function suite(context) {
           }),
           service('ai_job_claim_v1', { p_worker: 'racer', p_limit: 1, p_lease_seconds: 60 }),
         ]);
+        for (const [n, answer] of answers.entries())
+          assert.ok(answer.status === undefined || answer.status < 500, `call ${n} failed`);
         assert.equal(await events(body.id), 'reserve,release');
+        assert.equal(
+          await sql(
+            `select count(*) from private.ai_spend_events e join private.ai_analyses a on a.dispatch_id=e.dispatch_id
+               where a.id='${body.id}' and e.kind='release'`,
+          ),
+          '1',
+          'the money is released once',
+        );
       }
     },
   );

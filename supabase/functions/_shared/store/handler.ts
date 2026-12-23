@@ -1,10 +1,10 @@
-// store-v1 (G15.api; PRD 18), with every outside port passed in so it runs under Node.
+// Purchases (G15.api; PRD 18), with every outside port passed in so it runs under Node. Two functions use it (003 4.11):
 //
-//   POST webhook  a store's notification. Its signature is checked by the adapter; the notification only says which purchase
-//                 changed, and the state applied is the one the store answers when asked. So a late, repeated or reordered
-//                 delivery cannot move an entitlement backwards.
-//   POST verify   purchase and restore, with the member's own session. The body carries the store's token and nothing about
-//                 the account.
+//   billing-webhook-v1   a store's notification. Its signature is checked by the adapter; the notification only says which
+//                        purchase changed, and the state applied is the one the store answers when asked. So a late, repeated
+//                        or reordered delivery cannot move an entitlement backwards.
+//   store-v1/verify      purchase and restore, with the member's own session. The body carries the store's token and nothing
+//                        about the account.
 //
 // The database (store_apply_v1, service role) decides what the answer means. Nothing here logs a token or a purchase.
 
@@ -22,6 +22,7 @@ export interface StorePorts {
   readonly memberId: (authorization: string | null) => Promise<string | null>;
   readonly report?: (error: unknown) => Promise<unknown>;
 }
+type Configured = StorePorts & { adapter: StoreAdapter };
 interface Applied {
   readonly outcome: string;
   readonly status: unknown;
@@ -31,27 +32,57 @@ const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const refuse = (status: number, code: string, message: string) => json(status, { code, message });
 
-/** Asks Auth who a session belongs to. The token is checked there, not read here. */
+/** The statuses with which Auth and PostgREST refuse a session; anything else that fails is an outage. */
+const REFUSED = new Set([400, 401, 403, 404]);
+
+/**
+ * The member a session belongs to, or null. Auth says who it is, and `pro_status_v1`, called with that session, applies the
+ * gate every member command applies (003 3.7: active, verified, not banned or erased, session still there).
+ * Throws when either cannot be asked, so an outage is never taken for a sign-out.
+ */
 export function memberFromAuth(
   env: (name: string) => string | undefined,
   fetchImpl: typeof fetch = fetch,
 ): StorePorts['memberId'] {
   return async (authorization) => {
     if (!authorization) return null;
-    const response = await fetchImpl(`${env('SUPABASE_URL')}/auth/v1/user`, {
-      headers: { apikey: env('SUPABASE_ANON_KEY') ?? '', authorization },
+    const headers = { apikey: env('SUPABASE_ANON_KEY') ?? '', authorization };
+    const ask = async (path: string, init: RequestInit) => {
+      const response = await fetchImpl(`${env('SUPABASE_URL')}${path}`, init);
+      if (REFUSED.has(response.status)) return null;
+      if (!response.ok) throw new Error('store: the session could not be checked');
+      return response;
+    };
+    const who = await ask('/auth/v1/user', { headers });
+    if (!who) return null;
+    const user = (await who.json()) as { id?: unknown } | null;
+    if (typeof user?.id !== 'string' || !UUID.test(user.id)) return null;
+    const gate = await ask('/rest/v1/rpc/pro_status_v1', {
+      method: 'POST',
+      headers: { ...headers, 'content-type': 'application/json' },
+      body: '{}',
     });
-    if (!response.ok) return null;
-    const user = (await response.json()) as { id?: unknown } | null;
-    return typeof user?.id === 'string' && UUID.test(user.id) ? user.id : null;
+    return gate ? user.id : null;
   };
 }
 
-/** The body as text, or null when it is longer than the limit (by its declared or its real length). */
+/** The body as text, or null when it is longer than the limit. It is read piece by piece and dropped at the limit. */
 async function boundedBody(request: Request): Promise<string | null> {
   if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) return null;
-  const body = await request.text();
-  return new TextEncoder().encode(body).length > MAX_BODY_BYTES ? null : body;
+  if (!request.body) return '';
+  const reader = request.body.getReader();
+  const pieces: Uint8Array<ArrayBuffer>[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return new Blob(pieces).text();
+    size += value.byteLength;
+    if (size > MAX_BODY_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    pieces.push(new Uint8Array(value));
+  }
 }
 
 /** The token of a verify request: exactly `provider` (this adapter's) and `token`. */
@@ -69,18 +100,18 @@ function tokenOf(body: string, provider: string): string | null {
 
 /** Reads the purchase from the store and has the database apply it. Errors never name a token, purchase or account. */
 async function apply(
-  { rpc, adapter, report }: StorePorts & { adapter: StoreAdapter },
-  token: string,
+  { rpc, adapter, report }: Configured,
+  read: () => Promise<VerifiedPurchase | null>,
   args: Record<string, unknown>,
-): Promise<Applied | Response> {
+): Promise<Applied | Response | null> {
   let purchase: VerifiedPurchase | null;
   try {
-    purchase = await adapter.fetchPurchase(token);
+    purchase = await read();
   } catch {
     await report?.(new Error('store: the purchase could not be read'));
     return refuse(503, 'STORE_UNAVAILABLE', 'The store cannot be asked right now; try again');
   }
-  if (!purchase) return json(200, { outcome: 'unknown_purchase' });
+  if (!purchase) return null;
   try {
     const p_purchase = { ...purchase, provider: adapter.provider };
     return (await rpc('store_apply_v1', { p_purchase, ...args })) as Applied;
@@ -90,36 +121,38 @@ async function apply(
   }
 }
 
-async function webhook(
-  request: Request,
-  body: string,
-  ports: StorePorts & { adapter: StoreAdapter },
-): Promise<Response> {
+async function webhook(request: Request, body: string, ports: Configured): Promise<Response> {
   const notification = await ports.adapter.readNotification({ headers: request.headers, body });
   if (!notification) return refuse(401, 'SIGNATURE', 'The notification is not signed by the store');
-  const out = await apply(ports, notification.purchaseRef, {
+  const out = await apply(ports, () => ports.adapter.fetchByReference(notification.purchaseRef), {
     p_event_id: notification.eventId,
     p_user: null,
   });
-  return out instanceof Response ? out : json(200, { outcome: out.outcome });
+  if (out instanceof Response) return out;
+  if (out) return json(200, { outcome: out.outcome });
+  // A store's read can trail its own notification. Acknowledging it would lose a refund, so it is asked for again.
+  await ports.report?.(new Error('store: a notified purchase is not known'));
+  return refuse(
+    503,
+    'PURCHASE_UNKNOWN',
+    'The store does not have this purchase yet; send it again',
+  );
 }
 
-async function verify(
-  request: Request,
-  body: string,
-  ports: StorePorts & { adapter: StoreAdapter },
-): Promise<Response> {
-  const user = await ports.memberId(request.headers.get('authorization'));
+async function verify(request: Request, body: string, ports: Configured): Promise<Response> {
+  let user: string | null;
+  try {
+    user = await ports.memberId(request.headers.get('authorization'));
+  } catch {
+    await ports.report?.(new Error('store: a session could not be checked'));
+    return refuse(503, 'TRY_AGAIN', 'Your sign-in cannot be checked right now; try again');
+  }
   if (!user) return refuse(401, 'UNAUTHORIZED', 'Sign in first');
   const token = tokenOf(body, ports.adapter.provider);
   if (token === null) return refuse(400, 'INVALID_REQUEST', 'Send the store and its token');
-  const out = await apply(ports, token, { p_user: user });
-  if (out instanceof Response) {
-    // For a member an unknown purchase is a refusal; for a store's own notification it is nothing to do.
-    return out.status === 200
-      ? refuse(404, 'PURCHASE_NOT_FOUND', 'The store does not know this purchase')
-      : out;
-  }
+  const out = await apply(ports, () => ports.adapter.verifyToken(token), { p_user: user });
+  if (out instanceof Response) return out;
+  if (!out) return refuse(404, 'PURCHASE_NOT_FOUND', 'The store does not know this purchase');
   if (out.outcome === 'conflict')
     return refuse(
       409,
@@ -131,22 +164,33 @@ async function verify(
   return json(200, { outcome: out.outcome, status: out.status });
 }
 
-export async function handleStore(request: Request, ports: StorePorts): Promise<Response> {
+async function serve(
+  request: Request,
+  ports: StorePorts,
+  route: typeof webhook,
+): Promise<Response> {
   if (request.method !== 'POST') return refuse(405, 'METHOD', 'Use POST');
-  const route = new URL(request.url).pathname.split('/').pop();
-  if (route !== 'webhook' && route !== 'verify') return refuse(404, 'NOT_FOUND', 'No such route');
   const { adapter } = ports;
   if (!adapter)
     return refuse(503, 'STORE_NOT_CONFIGURED', 'Purchases are not available: no store is set up');
-  const body = await boundedBody(request);
-  if (body === null) return refuse(413, 'TOO_LARGE', 'The request is too large');
-  const configured = { ...ports, adapter };
   try {
-    return route === 'webhook'
-      ? await webhook(request, body, configured)
-      : await verify(request, body, configured);
+    const body = await boundedBody(request);
+    if (body === null) return refuse(413, 'TOO_LARGE', 'The request is too large');
+    return await route(request, body, { ...ports, adapter });
   } catch {
     await ports.report?.(new Error('store: a request failed'));
     return refuse(500, 'FAILED', 'The request could not be completed; try again');
   }
+}
+
+/** billing-webhook-v1: a store's signed notification, without a member session. */
+export function handleWebhook(request: Request, ports: StorePorts): Promise<Response> {
+  return serve(request, ports, webhook);
+}
+
+/** store-v1: purchase and restore, for a signed-in member. */
+export async function handleVerify(request: Request, ports: StorePorts): Promise<Response> {
+  if (new URL(request.url).pathname.split('/').pop() !== 'verify')
+    return refuse(404, 'NOT_FOUND', 'No such route');
+  return serve(request, ports, verify);
 }

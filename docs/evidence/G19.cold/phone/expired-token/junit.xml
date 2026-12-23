@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="1" failures="1">
+  <testcase name="NF-03 and NF-04: scan to durable result and the cold start to the cached gym card, on the phone" classname="journeys" time="1383.2">
+    <failure message="G19T failed">server: g19-timing: cold start to the card p95 is 4374 ms, the budget is under 3500 ms</failure>
+  </testcase>
+</testsuite>

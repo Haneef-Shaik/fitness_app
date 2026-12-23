@@ -1,0 +1,70 @@
+{
+  "startedAt": "2026-12-23T10:30:53.629Z",
+  "finishedAt": "2026-12-23T10:36:41.775Z",
+  "device": {
+    "kind": "phone",
+    "model": "CPH2381",
+    "brand": "OnePlus",
+    "android": "14",
+    "sdk": 34,
+    "abi": "arm64-v8a",
+    "ramGb": 5.3
+  },
+  "build": {
+    "bytes": 68724059,
+    "sha256": "0cba641a068d3b4dafa45ef5e194f58a398bef37ab6902feacff7db7ee779405",
+    "commit": "fa06c8ad7e4d257a2028659a7afd4a8f7e9cbd28",
+    "dirty": false,
+    "abi": "arm64-v8a",
+    "applicationId": "com.fitlog.app.journeys",
+    "variant": "release",
+    "apiUrl": "http://127.0.0.1:64231",
+    "fontScale": null,
+    "startupTrace": true,
+    "gymPilot": true,
+    "checkinProbe": true
+  },
+  "network": {
+    "name": "reference",
+    "downKbps": 1024,
+    "upKbps": 256,
+    "rttMs": 300
+  },
+  "broken": null,
+  "exitCode": 0,
+  "journeys": [
+    {
+      "id": "G19O",
+      "title": "NF-04 and AC13: a cold start with no network reaches the gym card and a check-in, delivered later",
+      "flows": [
+        {
+          "flow": "g18-1-email-sign-in.yaml",
+          "status": 0,
+          "ms": 126757
+        },
+        {
+          "flow": "g18-6-ask.yaml",
+          "status": 0,
+          "ms": 80048
+        },
+        {
+          "flow": "g18-7-confirmed.yaml",
+          "status": 0,
+          "ms": 14762
+        },
+        {
+          "flow": "g19-1-card.yaml",
+          "status": 0,
+          "ms": 10421
+        }
+      ],
+      "ms": 340696,
+      "problems": [],
+      "passed": true
+    }
+  ],
+  "passed": [
+    "G19O"
+  ],
+  "failed": []
+}

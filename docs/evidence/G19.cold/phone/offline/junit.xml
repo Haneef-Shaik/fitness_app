@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="1" failures="0">
+  <testcase name="NF-04 and AC13: a cold start with no network reaches the gym card and a check-in, delivered later" classname="journeys" time="340.7" />
+</testsuite>

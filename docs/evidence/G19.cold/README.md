@@ -37,7 +37,37 @@ warm-up requests. That is a reading of the code, not a measurement: the interval
 budget is met with about 1 s to spare.
 
 **What this run does not cover.** Every start had an access token still valid, because the member had signed in minutes before.
-See the next section.
+The next section measures the other case.
+
+## Result: access token run out (supplementary)
+
+A member who arrives after a quiet hour has a sign-in whose access token has ended, and the start waits for its renewal (up to
+1.2 s, then opens offline). To measure it, the replay's access tokens were given a 93 s life (`tools/replay.mjs jwt <dir> 93`;
+the app renews 90 s early), so each of the 30 starts found the token run out; 29 sent a renewal before the card was drawn. Same
+build, device and profile. The journey harness keeps a token of its own for minutes, so `tools/fresh-harness-tokens.mjs` renews
+that one inside the harness process; it does not touch the app's traffic.
+
+| Measure, 30 cold starts | p50 | p95 | max |
+|---|---|---|---|
+| **Card drawn, phone clock** | 3287 ms | **3406 ms** | 3437 ms |
+| Card on screen, host screenshot | 4105 ms | 4374 ms | 4425 ms |
+
+- **On the phone's clock it is within the 3500 ms budget, by 94 ms.** `launch to session` is 2179 / 2623 ms (p50 / p95) against
+  1316 / 1421 with a live token.
+- **The harness marks this run FAIL**, because it also holds the host-screenshot clock to 3500 ms and that reads 4374. The goal's
+  budget is on the phone's clock.
+- 28 starts got the renewal inside the wait (p95 3406 ms); 2 opened offline (p95 3148 ms).
+- Host load at most 3.52 during the starts, lock held throughout. `phone/expired-token/`, summary by
+  `python3 -I tools/summarise-expired.py <results>/G19T <results>/lock.txt`.
+- An earlier attempt read p95 3352 ms (host 4395) but 20 of its starts ran at a load of 8 or more (up to 14); not kept.
+
+Not waiting for the renewal when the admission is recent would remove most of the 0.86 s. That changes how an offline start is
+decided (D15), so it was not done here.
+
+## Offline start
+
+`G19O` (no network: cold start to the card, then a check-in delivered later) passed on the same build (`phone/offline/`). Its
+first attempt ended before its second flow because Maestro lost its connection to the phone (`'deviceInfo' failed: INTERNAL`).
 
 ## Holding the phone, and host load
 

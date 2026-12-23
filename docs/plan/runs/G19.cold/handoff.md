@@ -1,4 +1,4 @@
-# Handoff — G19.cold · Gym card opens within the cold-start budget        attempt 1 · plan/g19-cold · PENDING-HEAD
+# Handoff — G19.cold · Gym card opens within the cold-start budget        attempt 1 · plan/g19-cold · app code `fa06c8ad` (later commits: evidence, tools, docs)
 
 **Outcome claimed.** An account the server admitted on this phone within the last 7 days now opens from the phone's own copy and
 the server confirms behind it, so the linked member's gym card is drawn at p95 2415 ms on the reference 3G profile (was 3980 ms).
@@ -7,7 +7,7 @@ the server confirms behind it, so the linked member's gym card is drawn at p95 2
 
 | Box | Met | Evidence |
 |-----|-----|----------|
-| Gym cold start to a cached, actionable gym card has p95 under 3.5 s over at least 30 cold starts on the reference device with the fixed 3G profile, on the phone's own clock (`docs/evidence/G19.cold/`) | yes | `docs/evidence/G19.cold/README.md`, `phone/reference/g19-cold-card-timing.json`: build `fa06c8ad`, CPH2381, 30 starts, phone clock p50 2288, **p95 2415**, max 2422 ms; all 30 first frames are the kept card with Check in; host load at most 2.81 during the starts, lock held throughout. Read the expired-token result beside it (README) |
+| Gym cold start to a cached, actionable gym card has p95 under 3.5 s over at least 30 cold starts on the reference device with the fixed 3G profile, on the phone's own clock (`docs/evidence/G19.cold/`) | yes | `docs/evidence/G19.cold/README.md`, `phone/reference/g19-cold-card-timing.json`: build `fa06c8ad`, CPH2381, 30 starts, phone clock p50 2288, **p95 2415**, max 2422 ms; all 30 first frames are the kept card with Check in; host load at most 2.81 during the starts, lock held throughout. With an expired access token (measured separately, 30 starts, load at most 3.52): p95 3406 ms phone clock, inside the budget by only 94 ms; the harness marks that run FAIL on its host-screenshot clock (4374 ms) |
 | Whatever opens from the phone's copy never shows another account's data, is dropped on sign-out, erasure or an auth refusal, and never opens a staff write (tests, security review) | yes | Tests below (all in `apps/mobile/src`, part of `pnpm check`); mutation checks in `docs/evidence/G19.cold/mutation-checks.txt`; two security reviews of the first diff and one of the merged code, findings below |
 
 Tests for the second box:
@@ -32,13 +32,14 @@ No ledger row written: this goal is not the last prover of any row it touches (G
 
 | Gate | Command | Result |
 |------|---------|--------|
-| Check | `pnpm check` | PENDING-CHECK |
+| Check | `pnpm check` | exit 0: mobile 353 suites, 6346 tests passed |
 | Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | pass on `fa06c8ad` |
 | Journey unit tests | `pnpm journeys:test` | 315 pass, 0 fail |
 | CI script tests | `node --test scripts/ci/*.test.mjs` | 131 pass, 0 fail |
 | Backend | `pnpm backend:test` | **not run**: the diff changes `apps/mobile/src/data/` only on the client; no migration, RPC, `packages/domain` or `scripts/backend` change. The integrator runs it |
 | Phone, reference | G19T, `tools/phone-run.sh` | PASS |
-| Phone, offline | G19O | PENDING-OFFLINE |
+| Phone, offline | G19O | PASS on the second attempt (the first lost Maestro's device connection) |
+| Phone, expired token | G19T with 93 s tokens | phone clock within budget (p95 3406); harness FAIL on the host-screenshot clock (4374) |
 
 ## Inherited and used
 
@@ -60,10 +61,21 @@ and `MemberProvider.tsx` auto-merged. Old → new commits: `cefacb7a`→`44c6be4
 build (`fa06c8ad`) includes them. Sign-in screens are not on a signed-in cold start. What on `main` could affect it is PL-11's
 two reads of the erasure record at start; the merged build was measured with them and is not slower (p95 2415 against 2454 ms).
 
+## Phone lock and host load
+
+`tools/phone-run.sh` takes the lock before it touches the phone, and from the merged-build runs on records the lock's owner and the
+1-minute load every 5 s (`lock.txt` beside each result). No kept timing run has a lost sample or a start at a load of 8 or more.
+
+- Another session held the lock from 14:11:48 (install for the owner). This goal's smoke run had released it before that; the next
+  script had never held it and was stopped. The lock was not removed.
+- Reported loaded windows: AP-4's Jest (14:16 to 14:23) and the load of 10.9 at 14:26 fell on the first 30-start run, discarded.
+  AP-4 verifier's check (14:45:14 to 14:47:54) ended before the next run's starts (from 14:49:29). The evidence run's starts
+  (15:33:30 to 15:36:47) peaked at 2.81, the expired-token run's (16:35:40 to 16:39:24) at 3.52.
+
 ## Behaviour changes a reviewer should know
 
 - A member admitted within 7 days sees their app before the server answers. An answer that is not "home" closes it again; a
-  refusal goes to the same notice as before. No answer is asked again after 5, 15 and 60 s and when the app returns.
+  refusal goes to the same notice as before. With no answer, it asks again after 5, 15 and 60 s and when the app returns.
 - A saved profile opens the workspace at once; the server's copy is applied when it arrives. In the offline-renewal phase a "no
   profile" answer now closes with the load error.
 - Sign-out, a lost session and an account switch now remove the saved profile, kept gym links and kept cards. Unsent work and
@@ -95,7 +107,8 @@ review (an admission overtaken by a refusal could lift its marker; a drop could 
 
 - The interval from session to gate ready (0.76 s p50) was not broken down; the budget is met with about 1 s to spare.
 - One device, one profile. The direct profile was not rerun.
-- PENDING-EXPIRED
+- With an expired token the margin is 94 ms. Not waiting for the renewal when the admission is recent would remove most of
+  the 0.86 s it costs; that changes D15's offline decision and was not done.
 
 ## Found for other goals
 
@@ -120,3 +133,5 @@ Changed because the card names the account gate, the profile read and the sign-o
   `tools/phone-run.sh`, which now logs the lock owner and load every 5 s.
 - Host load from other agents made one 30-start run unusable; record load during the run, not only at its start.
 - The gym seed needs `JOURNEY_STACK_DIR`; the wrapper sets it.
+- Short-lived replay tokens break the harness's own server checks; `tools/fresh-harness-tokens.mjs` renews them.
+- `npx prettier` is swallowed by the local command proxy and formats nothing; use `pnpm exec prettier`.

@@ -17,7 +17,7 @@ Attempt 1 failed box 2 ([verdict](verdict-attempt1.md)): a role revoked or a gym
   session end takes them. Unsent commands, the member's own check-ins and a member typed here and not yet added stay. Gyms
   where the role is held keep everything.
 - `roster-sweeper-shell.test.tsx` (7 cases) runs the real shell, sweeper, sweep and member store; red run
-  `red-10-shell-sweep.txt`; 8 mutants in `mutation-checks.txt`.
+  `red-10-shell-sweep.txt`; 10 mutants in `mutation-checks.txt`.
 
 ## Done when
 | Box | Met | Evidence |
@@ -34,8 +34,8 @@ predates this goal. Fixed in 6d567134:
 - They stay in that account's own encrypted store (never read by another account; each entry also carries its owner), and
   erasure (`clear`) still removes them. Sent entries (`confirmed`, `synced`) are not parked.
 - `data/queued-work.ts` holds the two keys and the "still unsent" rule, shared with sign-out.
-- Tests: `cache-native.test.ts` (8, one going from refusal through re-admission to the send) and `cache-web.test.ts` (4);
-  red run `red-07-parked-queues.txt`; 10 mutants in `mutation-checks.txt`.
+- Tests: `cache-native.test.ts` (8, one going from refusal through re-admission to the send) and `cache-web.test.ts` (5);
+  red run `red-07-parked-queues.txt`; 12 mutants in `mutation-checks.txt`.
 - A phone on which an earlier build already parked a refused account has lost that queue; nothing here can recover it.
 
 ## Acceptance evidence
@@ -103,7 +103,7 @@ first version and its airplane step have no separate red capture.
 | G19.cold (on `main`) | every session end without a refusal drops what a start could open (`dropPhoneCopies`); rewrites of one account's file take turns | yes; its suites pass on the merge. Its `ended` effect now also clears the gym copies, and its open low (a drop lost when the app is killed) is covered by this goal's two retries |
 
 ## Mutation checks
-69 guards broken one at a time, all caught, each with the failing test names: `docs/evidence/AP-6/mutation-checks.txt`.
+71 guards broken one at a time, all caught, each with the failing test names: `docs/evidence/AP-6/mutation-checks.txt`.
 
 ## Reviews
 - `code-reviewer`, `security-reviewer` and `tdd-guide` on the diff before 9d5fee3d. Fixed there: an account switch after a

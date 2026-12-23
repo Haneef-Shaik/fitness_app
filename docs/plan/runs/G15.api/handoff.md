@@ -4,6 +4,32 @@
 member has 20 text and 10 photo analyses a UTC day, two at once, reserved, consumed or released once in the day they were
 reserved. No billing provider is chosen and no price or SKU exists; the real store is OW-23's.
 
+## After verification: rebased onto main `87ce516c` (AP-10, AP-8)
+
+The verified tip was `6ce1f1ab` (kept as the local branch `plan/g15-api-verified-6ce1f1ab`). The nine commits were rebased;
+`contract.ts`, `manifest.json` and `package.json` conflicted. Both sides are kept: contract 0.33.0 is unchanged and 0.34.0 was
+generated again over it (sha256 `5685e2e09202837ff789859dee9a5f7948e17876e541d1213279f0f6db170cdf`; against 0.33.0 it only
+adds the nine Pro schemas). The mutation and upgrade records below were made before the rebase, except that the upgrade check
+was run again after it; the migration and the store code are unchanged.
+
+One change beyond the conflicts, asked for by the coordinator: `supabase/config.toml` (S1) turns the gateway check off for
+`billing-webhook-v1`. With it:
+
+- PL-2's guard in `scripts/backend/server-monitoring.test.mjs` said no function turns the check off. It now requires the list
+  of such functions to be exactly `billing-webhook-v1` (003 4.11 also allows a messaging webhook and `health-v1`; each gets
+  added when it exists). Checked by turning it off for `worker-v1`: the test fails.
+- The replay no longer adds the block itself and `verify-pro` requires 503 for a token-less notification, so removing the
+  block from the repository fails `replay-g15.test.mjs`.
+
+| Gate after the rebase | Result |
+|------|--------|
+| `node scripts/backend/replay-g15.mjs verify` | all 11 suites, the SQL lint and the contract check (0.34.0, `5685e2e0...`) passed on a fresh replay |
+| `verify-health-weight.mjs`, `verify-body.mjs` on a second fresh replay (AP-10's suites; `verify-account` and the contract check are in the line above) | `health-weight passed, 8 checks`, `body passed, 9 checks` |
+| `supabase gen types` on that replay | the `public` schema equals the committed `database.types.ts` |
+| Upgrade check, now from AP-10's last migration (`20270111090000`) | `upgrade check passed` |
+| `pnpm check` in a fresh clone of `488ec3c9` outside the main checkout | exit 0; mobile `Test Suites: 406 passed, 406 total`, `Tests: 7163 passed, 7163 total` |
+| Native export, same clone | `Exported: .expo/export-native` |
+
 ## Done when
 
 | Box | Met | Evidence |
@@ -11,7 +37,7 @@ reserved. No billing provider is chosen and no price or SKU exists; the real sto
 | AC12: a free user calling an AI route gets `PRO_REQUIRED` and the provider is called zero times (the test counts calls) | yes | `verify-pro.mjs` "AC12: a free member is refused PRO_REQUIRED on every AI route and the provider is called zero times" and "AC12: after Pro ends, a retry is refused and a queued analysis ends without a call, its allowance given back". Result: `verify-pro passed, 16 checks` |
 | AC27: pending, success, cancel, restore, replayed and out-of-order webhooks, and refunds all leave the entitlement equal to the verified store state (tests against a stand-in store verifier behind one adapter; the real store is proven in OW-23, OD23-G15) | yes | the `AC27:` checks of `verify-pro.mjs` (same run). Ordering of answers is proven by "store answers read at different moments and applied in any order leave the newest one". `node --test scripts/backend/pro-store.test.mjs` covers the handler |
 | AC40: cancel, permission withdrawal and expiry races reserve, consume or release exactly once in the original bucket (concurrency tests) | yes | the `AC40:` checks of `verify-pro-allowance.mjs`: `verify-pro-allowance passed, 12 checks`. Cancel, withdrawal, operator revocation and store refund and expiry notifications each run against dispatch in both orders, queued on a held row lock. Expiry by the clock alone takes no lock, so it is checked in both sequences |
-| The contract is published (SP3), and no legacy 20-total AI quota remains | yes | `packages/domain/contracts/0.34.0.json` and `manifest.json`; replay line `private.contracts matches the persisted section of contract 0.34.0 (... sha256 990319997b6f5c5f095b2952f6a9828039d69eef8c8cf5c77e8c020a3ef1468f ...)`. A search of `supabase`, `apps`, `packages`, `scripts` and `docs` found no 20-total quota; AI-3's 60-an-hour anti-abuse limit stays |
+| The contract is published (SP3), and no legacy 20-total AI quota remains | yes | `packages/domain/contracts/0.34.0.json` and `manifest.json`; replay line `private.contracts matches the persisted section of contract 0.34.0 (... sha256 5685e2e09202837ff789859dee9a5f7948e17876e541d1213279f0f6db170cdf ...)` after the rebase`. A search of `supabase`, `apps`, `packages`, `scripts` and `docs` found no 20-total quota; AI-3's 60-an-hour anti-abuse limit stays |
 | A verified purchase emits the `purchase_verified` analytics event once through `private.analytics_emit` (test through the command) | yes | `verify-pro.mjs` "purchase_verified is emitted once for each verified purchase, never for pending, restore, renewal or a grant" |
 
 ## Acceptance evidence
@@ -108,7 +134,8 @@ weaker member check than `member_active`, the body limit applied after buffering
 4.11). Left, all behind the adapter that does not exist yet unless said:
 
 - medium · `_shared/store/handler.ts` · no rate limit on `store-v1/verify`, which costs a store call. 003 4.12's per-user
-  write limit is not built for any command yet. OW-23 should not turn the adapter on without a limit.
+  write limit is not built for any command yet. OW-23 should not turn the adapter on without a limit (main's `87ce516c`
+  puts this on the OW-23 card).
 - medium-low · migration, `private.store_apply` · a late notification for an erased account creates an unowned purchase row
   holding the store's purchase ID (no account). It is kept because it stops an older answer being applied later. No
   retention purge exists for unowned rows. `private.store_events` keeps only a hash, which is a pseudonym of that ID.
@@ -157,14 +184,7 @@ weaker member check than `member_active`, the body limit applied after buffering
 
 ## Requests for other lanes' files
 
-- **S1, `supabase/config.toml`** (needed before OW-23; without it the gateway answers 401 to every store notification, so it
-  fails closed):
-
-  ```toml
-  [functions.billing-webhook-v1]
-  verify_jwt = false
-  ```
-
+- **S1, `supabase/config.toml`**: done on this branch after verification (see the top). Nothing left to request there.
 - **S1, deploy scripts and `docs/operations/`**: two new functions, `store-v1` and `billing-webhook-v1`; the operator RPCs
   above.
 - Shared files touched: `package.json` (two suites in `backend:test`, `backend:test:replay-g15`),

@@ -38,11 +38,13 @@ All 30 reference frames matched the kept card. Budget: p95 under 3.5 s. Under it
 | cache open to store open (`openMemberStore` reads the profile from the server first) | **640 / 746** | 317 / 335 | data, not this goal's lane |
 | store open to the card with Check in | 142 / 203 | 155 / 187 | this goal |
 
-The gym part is now about 0.15 s. The two server waits cost about 2.1 s at p50 on the reference profile. Taken out of each reference start, the card would be at p50 1568 ms, p95 1648 ms (arithmetic on the traces, not a measurement).
+The gym part is now about 0.14 s. The two other large steps are outside this goal's lane: the account gate reads the account from the server before anything mounts, and `openMemberStore` asks the server for the profile first (the saved one only when the backend does not answer quickly). They are not all network time: with no shaping they still take 0.92 s and 0.32 s at p50. The part that changes with the network is about 0.9 s (1483 + 640 on the reference profile against 923 + 317 direct), which is the whole gap between the profiles (3715 against 2811 ms); the rest of those two steps is not broken down. Removing both steps entirely from each reference start would give p50 1568 ms, p95 1648 ms: that is a floor by arithmetic, not a measurement, since it removes their local work too. The measured direct p95 of 2871 ms is the better sign that taking the network wait off the start would bring it under 3.5 s.
+
+PRD §23.1 names no network profile for this budget: "p95 <3.5 s process start→cached actionable own gym card, ≥30 cold starts; fresh-login network flow measured separately".
 
 **AC08 again on this build** (30 check-ins each, 0 failed): reference scan to durable p95 95 ms, to result on screen p95 115 ms; direct 103 ms and 119 ms.
 
-## Attempt 1 (21 Dec 2026)
+## Attempt 1 (21 Dec 2026): history. Its NF-04 numbers, cause and decision are superseded by the section above
 
 | What                                                                                                          | Where                                                                                           |
 | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
@@ -79,7 +81,9 @@ The probe build puts a "G19 test poster text" field and a "G19 test scan" button
 
 Budget: p95 under 3 s. Met, by a factor of more than twenty. The number does not depend on the network profile: nothing on the path waits for the network (the background send starts after the record is written).
 
-## NF-04: cold start to the cached, actionable gym card (box 2, NOT met)
+## Attempt 1, superseded: NF-04 cold start (box 2)
+
+The reference picture was the server-refreshed card, not the kept one, and the phone-clock sample of 31 included the start that filled the reference.
 
 Method: force-stop; open the member's card by its link (`fitlog://gym/<gym>/card`, `am start -W`); time until a screenshot matches a reference of the steady card in its header and in a band around its Check in button (`screen-probe.mjs`, QA-3.cold's method, about 0.8 s of the harness number is tooling). The card is the copy kept on the phone: a first start fills it, and the reference run showed the Check in button before the picture was taken. The same starts are also read on the phone's own clock from the start-up trace (`FLTRACE gym-card-committed`, the Check in button committed, from the activity manager's launch line).
 
@@ -92,9 +96,7 @@ Method: force-stop; open the member's card by its link (`fitlog://gym/<gym>/card
 
 Budget: p95 under 3.5 s. **Missed on every measure.** Closest is the phone's own clock on the direct profile: 4.0 s at p95.
 
-Where the time goes (reading of the code, not a separate trace): device JavaScript start-up (about 1.1 s to fonts in QA-3.cold's trace) plus the shell's wait for the gym access answer: the card route is `gym-linked`, which the shell decides from `loadGymAccess` on the network, and `WorkspaceReady` shows "Loading your workspace" until it answers. The saved card cannot draw before that, so "cached" does not yet remove the network from the cold start. On the reference profile that answer crosses a 256 kbit/s uplink. A first attempt at this run on a busy host stayed on "Loading your workspace" long enough to be unusable as a reference (kept in `phone/final-reference/G19T/cold-card-reference.png`); the runner now waits for the Check in button before taking the reference.
-
-Decision needed, as QA-3.cold's OD20-CS did for Today: see the handoff ("Decisions forced").
+Attempt 1's account of where the time went (the shell waiting for the gym access answer) was **wrong**: see "Corrected cause" above. Its decision request is replaced by the one in the attempt 2 handoff.
 
 ## Harness finding (not an app fault)
 

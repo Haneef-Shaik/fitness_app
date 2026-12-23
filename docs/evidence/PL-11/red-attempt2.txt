@@ -1,0 +1,22 @@
+ok - a live account is unknown, asked with no session and with its own token
+ok - a revoked token is unknown: its account was not erased
+ok - an id that never existed and a null id are unknown, with the same reply
+ok - an actor that is not a member is unknown (it can never carry an erasure time)
+ok - a requested erasure the register has not confirmed is still unknown
+ok - once the register confirmed the append, the id is erased
+ok - it stays erased after the rows and the auth user are gone
+ok - a restore that imports the register answers erased with no erasure record
+ok - only POST answers; a GET says nothing about the account
+ok - one address is limited, whatever id it asks about, with one reply
+ok - without a proxy header of its own, a changed X-Forwarded-For does not reset the limit
+not ok - one IPv6 /64 shares one limit, and an unrelated address is still answered
+  the same /64: HTTP 200 {"code":null,"message":null}
+not ok - an IPv4-mapped address counts as its IPv4 address, never as one shared /64
+  the plain form of the same address: HTTP 200 {"code":null,"message":null}
+not ok - an unreadable address header joins one shared limit and never fails
+  another unreadable value: HTTP 200 {"code":null,"message":null}
+ok - a ceiling over all addresses holds when the address is forged
+ok - old windows are pruned
+ok - grants: it is the only function a signed-out caller may run, and no role may touch its counters
+
+3 of 17 verify-erasure-status checks failed: one IPv6 /64 shares one limit, and an unrelated address is still answered; an IPv4-mapped address counts as its IPv4 address, never as one shared /64; an unreadable address header joins one shared limit and never fails

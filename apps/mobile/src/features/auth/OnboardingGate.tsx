@@ -10,6 +10,7 @@ import { GYM_PILOT_ENABLED } from '@/shell/gym-pilot';
 import { JoinGymFlow } from '@/features/gym/join/JoinGymFlow';
 import { AppButton, Screen, StatePanel } from '@/ui';
 import { AuthFrame } from './AuthParts';
+import { forgetErasureRecord, forgetRefused } from './forget-refused';
 import { EligibilityScreen } from './EligibilityScreen';
 import { SetupStepScreen, type ActiveSetupStep } from './SetupStepScreen';
 import { loadAccountSnapshot, type AccountSnapshot } from './onboarding-api';
@@ -42,7 +43,15 @@ type Load =
  * unfinished form is a device-local draft (EligibilityScreen). The app never mounts until this says `home`, except for gym
  * staff with no register link (D19): they skip the personal setup steps, never the notices or the date of birth.
  */
-export function OnboardingGate({ session, children }: PropsWithChildren<{ session: Session }>) {
+export function OnboardingGate({
+  session,
+  onRefused,
+  children,
+}: PropsWithChildren<{
+  session: Session;
+  /** The server took the account back: the caller says so (sign in again, or erased) and forgets it. Must be stable. */
+  onRefused?: (userId: string, erased?: boolean) => void;
+}>) {
   const { userId, emailVerified } = identityOf(session);
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -73,8 +82,15 @@ export function OnboardingGate({ session, children }: PropsWithChildren<{ sessio
         // A taken-back account (disabled, deletion pending, or no readable profile on an active one) outranks the cache (D17).
         if (step === 'unavailable') {
           dropEarlyReads();
-          return keep(forgetAccount(userId));
+          // Parked, and cleared only if the server says it was erased (PL-11): then the caller says that instead.
+          return keep(
+            forgetRefused(userId, false).then((erased) => {
+              if (erased) onRefused?.(userId, true);
+            }),
+          );
         }
+        // An active account is not an erased one: an old record of it must neither clear nor announce it (PL-11).
+        if (snapshot.state.accountStatus === 'active') keep(forgetErasureRecord(userId));
         // Roles that could not be read (`null`) show the member setup, but change nothing the device remembers.
         if (skip === null) return;
         // Admitted only while the server says `home` or the account skips setup as staff; any other answer takes the
@@ -91,6 +107,8 @@ export function OnboardingGate({ session, children }: PropsWithChildren<{ sessio
         // A session the server refused (revoked, banned, deleted) takes the account's cache with it; the error panel stays.
         if (isServerRefusal(failure)) {
           dropEarlyReads();
+          // As for a refusal found anywhere else: the member is told why, and to sign in again or that it is gone (PL-11).
+          if (onRefused) return onRefused(userId, isErasure(failure));
           await forgetAccount(userId, { erased: isErasure(failure) }).catch(() => undefined);
         }
         const admitted = isNetworkFailure(failure) && (await deviceAdmits(userId));
@@ -102,7 +120,7 @@ export function OnboardingGate({ session, children }: PropsWithChildren<{ sessio
     return () => {
       active = false;
     };
-  }, [userId, emailVerified, attempt]);
+  }, [userId, emailVerified, attempt, onRefused]);
 
   async function saved(next: SetupStep) {
     // The body step is the last the server tracks. The first-run offers (targets, plan, done) start here, on this device.

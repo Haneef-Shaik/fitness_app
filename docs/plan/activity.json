@@ -3449,5 +3449,41 @@
     "by": "session:integrator",
     "at": "2026-12-23T08:16:52.354Z",
     "id": "a-1798013812354-d6dfqy"
+  },
+  {
+    "kind": "update",
+    "goal": "PL-11",
+    "from": "claimed",
+    "to": "in review",
+    "who": "integrator",
+    "ref": "4f714b3a",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-23T08:46:53.383Z",
+    "id": "a-1798015613383-r4euka"
+  },
+  {
+    "kind": "update",
+    "goal": "PL-11",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "4f714b3a",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-23T08:46:53.502Z",
+    "id": "a-1798015613502-jha96s"
+  },
+  {
+    "kind": "update",
+    "goal": "AP-4",
+    "from": "not started",
+    "to": "claimed",
+    "who": "implementer",
+    "ref": "plan/ap-4",
+    "note": "claimed 23 Dec, attempt 1",
+    "by": "session:implementer",
+    "at": "2026-12-23T08:46:53.611Z",
+    "id": "a-1798015613611-u6fm6a"
   }
 ]

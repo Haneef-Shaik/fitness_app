@@ -1,0 +1,6 @@
+  ● writes nothing when add cannot read the record, so no account is lost
+  ● writes nothing when update cannot read the record, so no account is lost
+  ● writes nothing when remove cannot read the record, so no account is lost
+  ● a confirmed erasure is neither lost nor told twice › does not tell a second time when the answer of a retry arrives after the notice
+  ● a confirmed erasure is neither lost nor told twice › counts a notice as seen only once the app is in front
+Tests:       5 failed, 62 passed, 67 total

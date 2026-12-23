@@ -112,7 +112,9 @@ begin
     end loop;
   end loop;
   for r in select s.nspname, p.proname from pg_proc p join pg_namespace s on s.oid = p.pronamespace
-    where s.nspname in ('public','private') and (has_function_privilege('anon', p.oid, 'execute')
+    where s.nspname in ('public','private') and ((has_function_privilege('anon', p.oid, 'execute')
+        -- PL-11: the erasure signal is the one route that answers without a session. This exact signature, anon only.
+        and p.oid is distinct from to_regprocedure('public.account_erasure_status_v1(uuid)'))
       or exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a where a.grantee = 0 and a.privilege_type = 'EXECUTE')) loop
     failures := array_append(failures, format('%s.%s is executable by anon or PUBLIC', r.nspname, r.proname));
   end loop;

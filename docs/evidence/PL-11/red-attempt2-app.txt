@@ -1,0 +1,16 @@
+  ● a sign-in the server refused › still clears and tells the member who left the notice before the answer arrived
+  ● a sign-in the server refused › does not interrupt another member, and tells the erased one at the next signed-out start
+  ● a sign-in the server refused › clears without a second notice when clearing failed after the member was told
+  ● a sign-in the server refused › asks again at the next start when the erasure was not confirmed yet, then clears and tells the member
+  ● a sign-in the server refused › keeps asking, once a start, while the account is only refused
+  ● what an earlier run left unfinished › tells a member the app closed on before the notice, without the network, and finishes clearing
+  ● what an earlier run left unfinished › clears an erased account while another is open, and tells its member when nobody is signed in
+  ● a refusal the onboarding gate finds with a sign-in the phone still holds › still clears and tells the member who signed out of the unavailable screen before the answer
+  ● keeps every account when two are added at once, and each only once
+  ● keeps what is already known of an account when it is added again
+  ● drops an account only once it is cleared and told
+  ● drops an account only once it is told and cleared
+  ● never adds an account by updating it
+  ● keeps only the newest twenty, small enough for the secure store
+  ● fails soft when the store cannot be read or written, and the next write still runs
+Tests:       15 failed, 20 passed, 35 total

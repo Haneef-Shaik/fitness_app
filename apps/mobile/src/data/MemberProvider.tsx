@@ -79,7 +79,14 @@ function SignedInProvider({ children }: PropsWithChildren) {
     };
   }, []);
   if (state.phase === 'starting') return <Loading />;
-  if (state.phase === 'refused') return <AccountRefused onContinue={dismissRefusal} />;
+  if (state.phase === 'refused')
+    return (
+      <AccountRefused
+        erased={state.erased === true}
+        later={state.gone !== undefined}
+        onContinue={dismissRefusal}
+      />
+    );
   if (state.phase === 'not_admitted')
     return (
       <Screen>
@@ -108,7 +115,7 @@ function SignedInProvider({ children }: PropsWithChildren) {
   if (recovery) return <NewPasswordScreen onDone={() => setRecovery(false)} />;
   // The gate sends the account to the notices, the next personal setup step or the app (MB-1 resumeStep): the app mounts only at `home`.
   return (
-    <OnboardingGate session={session}>
+    <OnboardingGate session={session} onRefused={refuse}>
       <MemberWorkspace key={session.user.id} userId={session.user.id} onRefused={refuse}>
         {children}
       </MemberWorkspace>

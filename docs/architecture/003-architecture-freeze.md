@@ -281,6 +281,20 @@ keep what their authors saw. This addendum supersedes them.
       can only write and extend retention; only the restore runbook holds a credential that can list and
       read. A separate ops database would not satisfy the
       rule, because its own restores could roll the register back.
+    - **Erasure signal (PL-11, 23 Dec 2026).** A phone whose sign-in the server refused asks
+      `account_erasure_status_v1(account id)` without a session (§4.11). It answers `erased` only when
+      the in-database tombstone (`actors.erased_at`, written only after the register confirmed the
+      append, or imported from the register by a restore) is set, and `unknown` for every other id.
+      **Retention rule: the signal lasts exactly as long as that tombstone.** No job removes it today.
+      A later retention bound on the bare actor UUID (R-4, DEC-04) ends the signal with it, after
+      which the answer is `unknown` and a phone that has not asked keeps its unsent sets parked. The
+      signal does not read the external register, whose entries have their own expiry (above). A
+      phone keeps a short record of each refused account: its id, and whether the erasure is
+      confirmed, its data cleared and its notice shown. While unconfirmed it asks again, once, at
+      each later start. The entry goes once the account is both cleared and told, or when the
+      server answers for it as an active account; an account whose sign-in the phone still holds is
+      never cleared on the record alone. A notice shown later than the refusal it belongs to may reach another person on the
+      same phone, so it does not call the erased account theirs.
     - **Status of the arrangement.** The decision is about the properties above. The store, its account,
       vendor and region are not chosen. Opening an account is R-2, adopting the vendor is R-3, and
       keeping the bare UUID in the register is R-4. MB-7 configures the register and PL-5 proves it.
@@ -860,6 +874,14 @@ PostgREST's `response.status` setting (check in AI-3). Today there is no asynchr
   over those bytes, with a timestamp tolerance.
 - Accepted events go into `private.webhook_events`, unique on `(provider, event_id)`. A duplicate
   returns 200 and does nothing. Processing is a job.
+- **One database RPC answers without a session** (PL-11): `account_erasure_status_v1(p_user)`, because
+  an erased account has no session left to ask with. The only input is an account UUID (random, not
+  enumerable); the only output is `{status: erased | unknown}`, the same shape for every id. It is
+  limited per caller (30 a minute; an IPv4 address or an IPv6 /64, stored as a hash) and over all callers (600 a minute),
+  checked before the id is read, so a refusal says nothing about it (§4.12). No other function is
+  executable by `anon`, and the standing SQL guards name this one signature. Accepted residual: an
+  account id is not secret from gym staff, who can read `gym_members.linked_user_id` of their own
+  gym, so a staff member who kept one can learn that the account was erased.
 - Out-of-order events are resolved by the provider's event time or by fetching the verified state.
 - Today there are none (G15.api, G18.api, G20.api; PL-9 for health).
 
@@ -926,6 +948,14 @@ PostgREST's `response.status` setting (check in AI-3). Today there is no asynchr
   of the window. A 429 counts too, so a client that ignores `retryAfterSeconds` keeps its window full.
 - §12 holds the executable check for all of this.
 - One active export, one import and one erasure per account are job limits, separate from traffic.
+- The sessionless erasure signal (§4.11) has no account to count against: it has its own windows in
+  `private.erasure_status_windows` (`UNLOGGED`, pruned by the calls themselves). The per-caller limit
+  trusts the proxy's address header; the overall limit trusts nothing. A caller is an IPv4 address
+  (an IPv4-mapped IPv6 address counts as its IPv4 form) or an IPv6 /64; a missing or unreadable
+  header value shares one caller's limit. **What remains:** callers spread over many networks can
+  still fill the overall window, and so can one subscriber who holds a /56 or a /48, which contains
+  many /64s. That delays other phones' answers, which only keeps their unsent sets parked until a
+  later start.
 - Gym budgets and provider caps are separate again. Today there are none (MB-1, PL-9).
 
 ### 4.13 Shared fixture vectors
@@ -1273,3 +1303,4 @@ DEC-15 is not reserved: the owner has confirmed a fresh launch (§7), and OW-2 r
 | 26 Oct 2026 | Final low corrections after proposal review 4 (PASS), N-1 to N-5, dispositioned in [proposal-final-low-dispositions.md](../plan/runs/AR-1/proposal-final-low-dispositions.md). `gym_freezes_decided_by_fkey` is dropped when the column moves to the actor key (§3.3 Missing). Pending erasures are carried across a restore cutover (§3.3). Erasure step 3 waits out the upload-URL lifetime and deletes by prefix (§3.3). §12 tests (6)–(8). Durable review links and a dated current-state addendum. Still one approval, G-1, PENDING |
 | 26 Oct 2026 | G-1 approved by delegation: Codex, as the owner's explicitly delegated decision-maker, approved this record with no exceptions ([ARCH-01](../09-PROJECT-TRACKER.md#decision-log); delegation AUTH-01), after proposal review 4 and the guard review both passed. No architecture changed. The owner did not personally review or sign. Earlier rows in this table that say PENDING are historical. AR-1 is not Done |
 | 27 Oct 2026 | Status labels only (QA-2): AR-1 integrated at `73e3f63` and Done; earlier PENDING/Not Done text is historical. The title drops "(proposal)", the header rows carry a dated historical note, the 26 October approval-state section is retitled as historical, and run-together words in the integration outcome and the earlier addendum are re-spaced. No decision, rule or contract text changed |
+| 23 Dec 2026 | PL-11: the erasure signal. One sessionless RPC, `account_erasure_status_v1`, as a stated exception to "no function is executable by `anon`" (§4.11), with its own traffic limits (§4.12), and the retention rule that the signal lasts as long as the in-database tombstone (§3.3). Contract 0.21.0 |

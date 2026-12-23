@@ -173,6 +173,13 @@ export const authEn = {
   authRefusedBody:
     'Your sign-in on this phone has ended and the data shown here for this account was removed. Anything you logged on this phone that had not been sent yet is kept out of sight, and is sent only if this account is allowed back in (never if the account was deleted). Sign in again, or contact support if you think this is a mistake.',
   authRefusedAction: 'Go to sign in',
+  authErasedTitle: 'Your account was erased',
+  authErasedBody:
+    'This account was deleted and cannot be opened again. Anything this phone had not sent for it will never be sent. To use FitLog again, create a new account.',
+  authErasedLaterTitle: 'An account used on this phone was erased',
+  authErasedLaterBody:
+    'It was deleted and cannot be opened again. Anything this phone had not sent for it will never be sent. Other accounts are not affected.',
+  authErasedAction: 'Continue',
   authBackendOff: 'Sign-in is not set up in this build.',
   authCheckingAccount: 'Checking your account',
   authRetry: 'Try again',
@@ -354,6 +361,13 @@ export const authHi = {
   authRefusedBody:
     'इस फ़ोन पर आपका साइन-इन समाप्त हो गया है और इस खाते का यहाँ दिखने वाला डेटा हटा दिया गया है। इस फ़ोन पर आपने जो दर्ज किया था और जो अभी भेजा नहीं गया था, वह नज़र से दूर रखा गया है; वह तभी भेजा जाएगा जब यह खाता फिर से चालू होगा (खाता हटाया गया हो तो कभी नहीं)। दोबारा साइन इन करें, या ग़लती लगे तो सपोर्ट से संपर्क करें।',
   authRefusedAction: 'साइन-इन पर जाएँ',
+  authErasedTitle: 'आपका खाता मिटा दिया गया है',
+  authErasedBody:
+    'यह खाता हटा दिया गया है और इसे दोबारा नहीं खोला जा सकता। इस फ़ोन पर इसके लिए जो अभी भेजा नहीं गया था, वह कभी नहीं भेजा जाएगा। FitLog फिर से इस्तेमाल करने के लिए नया खाता बनाएँ।',
+  authErasedLaterTitle: 'इस फ़ोन पर इस्तेमाल हुआ एक खाता मिटा दिया गया है',
+  authErasedLaterBody:
+    'वह खाता हटा दिया गया है और उसे दोबारा नहीं खोला जा सकता। इस फ़ोन पर उसके लिए जो अभी भेजा नहीं गया था, वह कभी नहीं भेजा जाएगा। बाकी खातों पर इसका कोई असर नहीं है।',
+  authErasedAction: 'आगे बढ़ें',
   authBackendOff: 'इस बिल्ड में साइन-इन सेट नहीं है।',
   authCheckingAccount: 'आपका खाता जाँचा जा रहा है',
   authRetry: 'फिर कोशिश करें',

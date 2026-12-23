@@ -27,6 +27,7 @@
     "backend:test:replay-g21": "node scripts/backend/replay-g21.mjs verify",
     "backend:test:replay-g18join": "node scripts/backend/replay-g18join.mjs verify",
     "backend:test:replay-pl6": "node scripts/backend/replay-pl6.mjs verify",
+    "backend:test:replay-pl11": "node scripts/backend/replay-pl11.mjs verify",
     "backend:test:replay-g22": "node scripts/backend/replay-g22.mjs verify",
     "backend:test:replay-ap1": "node scripts/backend/replay-ap1.mjs verify",
     "backend:test:replay-relink": "node scripts/backend/replay-relink.mjs verify",

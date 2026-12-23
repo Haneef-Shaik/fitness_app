@@ -287,10 +287,12 @@ describe('the server’s answer behind the screen', () => {
   it('does not put the admission back once the account’s copies were removed', async () => {
     const server = held();
     await open();
-    await record.unconfirm(OWNER);
+    await record.unmarkAdmitted(OWNER);
     noteRemoval(OWNER);
     await server.answer(snapshot());
     expect(await confirmed()).toBe(false);
+    // Nor the marker an offline start reads.
+    expect(await record.wasAdmitted(OWNER)).toBe(false);
   });
 });
 
@@ -445,6 +447,26 @@ describe('an open app with nobody to tell', () => {
     expect(home()).toBeTruthy();
     await server.fail({ status: 403, code: '42501', message: 'permission denied' });
     expect(home()).toBeNull();
+    expect(await record.wasRefused(OWNER)).toBe(true);
+  });
+});
+
+describe('a refusal that lands while the gate is writing the admission', () => {
+  it('keeps its marker', async () => {
+    const server = held();
+    await open();
+    const write = mockDevice.setItem.bind(mockDevice);
+    let refused: Promise<void> | null = null;
+    jest.spyOn(mockDevice, 'setItem').mockImplementation((key, value) => {
+      const written = write(key, value);
+      if (key.endsWith('.activated') && !refused) {
+        noteRemoval(OWNER);
+        refused = record.markRefused(OWNER);
+      }
+      return written;
+    });
+    await server.answer(snapshot());
+    await refused;
     expect(await record.wasRefused(OWNER)).toBe(true);
   });
 });

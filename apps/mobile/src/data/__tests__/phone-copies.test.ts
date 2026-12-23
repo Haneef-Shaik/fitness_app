@@ -1,5 +1,6 @@
 import { createFirstRun } from '@/features/auth/first-run';
 import { OWNER, memoryStore } from '@/features/auth/__tests__/support';
+import { forgetAccount } from '@/features/auth/session-actions';
 import { removalMark, removedSince } from '../copy-removals';
 import { dropPhoneCopies } from '../phone-copies';
 import { trackClose } from '../store-closing';
@@ -10,7 +11,11 @@ import { emptyMemberData } from '../types';
 
 const mockDevice = memoryStore();
 type Saved = { data: unknown; operations: unknown[]; drafts: Record<string, unknown> };
-const mockCache: { saved: Saved | null; opened: string[] } = { saved: null, opened: [] };
+const mockCache: { saved: Saved | null; opened: string[]; slowRead: Promise<void> | null } = {
+  saved: null,
+  opened: [],
+  slowRead: null,
+};
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
 );
@@ -31,7 +36,14 @@ jest.mock('@/data/cache', () => ({
   openCache: async (userId: string) => {
     mockCache.opened.push(userId);
     return {
-      read: async () => mockCache.saved,
+      read: async () => {
+        const saved = mockCache.saved;
+        await mockCache.slowRead;
+        return saved;
+      },
+      clear: async () => {
+        mockCache.saved = null;
+      },
       write: async (data: unknown, operations: unknown[], drafts: Record<string, unknown>) => {
         mockCache.saved = { data, operations, drafts };
       },
@@ -58,6 +70,7 @@ const full = (): Saved => ({
 beforeEach(async () => {
   mockDevice.kept.clear();
   mockCache.opened = [];
+  mockCache.slowRead = null;
   mockCache.saved = full();
   await record.markAdmitted(OWNER);
 });
@@ -100,4 +113,16 @@ it('takes the admission but leaves the store alone when the account is already b
   await dropPhoneCopies(OWNER, () => true);
   expect(await record.confirmedRecently(OWNER)).toBe(false);
   expect(mockCache.saved!.drafts.__profile).toBeDefined();
+});
+
+it('an erasure that comes while the copies are being dropped waits, and nothing is written back after it', async () => {
+  let read!: () => void;
+  mockCache.slowRead = new Promise<void>((resolve) => (read = resolve));
+  const dropping = dropPhoneCopies(OWNER);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const erasing = forgetAccount(OWNER, { erased: true });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  read();
+  await Promise.all([dropping, erasing]);
+  expect(mockCache.saved).toBeNull();
 });

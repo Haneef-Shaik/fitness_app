@@ -136,3 +136,28 @@ describe('each guard of the recent admission on its own', () => {
     },
   );
 });
+
+describe('an admission overtaken by a refusal while it is being written (G19.cold)', () => {
+  it('writes nothing more, so the refusal stands', async () => {
+    const kept = memoryStore();
+    let wanted = true;
+    let refused: Promise<void> | null = null;
+    const record = createFirstRun({
+      getItem: (key) => kept.getItem(key),
+      removeItem: (key) => kept.removeItem(key),
+      setItem: (key, value) => {
+        const write = kept.setItem(key, value);
+        // The refusal arrives between the admission's first write and its next.
+        if (key.endsWith('.activated') && !refused) {
+          wanted = false;
+          refused = createFirstRun(kept).markRefused(OWNER);
+        }
+        return write;
+      },
+    });
+    await record.markAdmitted(OWNER, Date.now, () => wanted);
+    await refused;
+    expect(await record.wasRefused(OWNER)).toBe(true);
+    expect(await record.confirmedRecently(OWNER)).toBe(false);
+  });
+});

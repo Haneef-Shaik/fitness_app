@@ -31,13 +31,20 @@ export function createFirstRun(store: KeyValueStore) {
      * again, so this device's own record that the account was admitted lets the app open from its member cache, as it did
      * before the gate existed. It is read only when the server cannot be reached (a network failure), and the gate removes it when the server answers with anything but `home`.
      */
-    markAdmitted(userId: string, now: () => number = Date.now): Promise<void> {
+    markAdmitted(
+      userId: string,
+      now: () => number = Date.now,
+      /** Asked before each later write: an admission overtaken by a refusal must not lift its marker (G19.cold). */
+      stillWanted: () => boolean = () => true,
+    ): Promise<void> {
       const refused = refusedKey(userId);
       const confirmed = confirmedKey(userId);
       return store
         .setItem(activatedKey(userId), '1')
-        .then(() => store.removeItem(refused))
-        .then(() => store.setItem(confirmed, new Date(now()).toISOString()));
+        .then(() => (stillWanted() ? store.removeItem(refused) : undefined))
+        .then(() =>
+          stillWanted() ? store.setItem(confirmed, new Date(now()).toISOString()) : undefined,
+        );
     },
     /**
      * Whether the server admitted this account on this phone recently enough for the app to open before it answers again

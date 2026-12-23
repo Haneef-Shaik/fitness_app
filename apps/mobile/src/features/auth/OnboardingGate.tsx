@@ -174,7 +174,8 @@ export function OnboardingGate({
       // Any other answer takes the device's admission back, whatever else happened meanwhile. A new admission is not written
       // for a session that has ended since it was asked. The staff start is remembered only with an admission.
       if (!admitted) keep(firstRun.unmarkAdmitted(userId));
-      else if (!removedSince(mark, userId)) keep(firstRun.markAdmitted(userId));
+      else if (!removedSince(mark, userId))
+        keep(firstRun.markAdmitted(userId, Date.now, () => !removedSince(mark, userId)));
       else return;
       keep(skippedSetup ? firstRun.markStaffSkip(userId) : firstRun.unmarkStaffSkip(userId));
     };

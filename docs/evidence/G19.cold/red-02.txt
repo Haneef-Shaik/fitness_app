@@ -1,0 +1,6 @@
+# Second RED run, after the security review of the merged code (both fail before the fix)
+  ● an admission overtaken by a refusal while it is being written (G19.cold) › writes nothing more, so the refusal stands
+    Expected: true
+    Received: false
+  ● an erasure that comes while the copies are being dropped waits, and nothing is written back after it
+Tests:       2 failed, 44 passed, 46 total

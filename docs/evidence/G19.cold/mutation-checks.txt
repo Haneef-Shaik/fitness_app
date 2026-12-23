@@ -116,3 +116,26 @@ killed       navigator waits for the roles as before  (shell/WorkspaceReady.tsx)
 # after strengthening the Retry test
 killed       retry trusts the saved profile again  (data/MemberProvider.tsx)
              ● a workspace opened on the saved profile, and what the server says behind it (G19.cold) › no profile on the server closes it, and Retry asks the server instead of the phone  [Tests:       1 failed, 15 passed, 16 total]
+
+# After the rebase onto main 5e0d1403: all 56 guards broken again on the merged code (56 killed; the admission-write guard,
+# whose text then changed with the review fix, was rerun after strengthening its test), and the merged and fixed paths.
+0 of the other 55 killed on the merged code
+killed       new admission written after the session ended  (rerun after the test also reads the offline marker)
+killed       erasure record never dropped by the gate  (features/auth/OnboardingGate.tsx)
+             ● the erasure record (PL-11) and the open app › an active answer drops an old record, though a staff start cannot read its roles  [Tests:       1 failed, 32 passed, 33 total]
+killed       record dropped although copies were removed  (features/auth/OnboardingGate.tsx)
+             ● the erasure record (PL-11) and the open app › an answer that arrives after the copies were removed keeps the record  [Tests:       1 failed, 32 passed, 33 total]
+killed       record dropped for an active account with no profile  (features/auth/OnboardingGate.tsx)
+             ● the erasure record (PL-11) and the open app › an account read as active with no profile keeps its record  [Tests:       1 failed, 32 passed, 33 total]
+killed       an open app with nobody to tell forgets nothing  (features/auth/OnboardingGate.tsx)
+             ● an open app with nobody to tell › still closes on a refusal of the server, and forgets the account  [Tests:       1 failed, 32 passed, 33 total]
+killed       an open app with nobody to tell stays open  (features/auth/OnboardingGate.tsx)
+             ● an open app with nobody to tell › still closes on a refusal of the server, and forgets the account  [Tests:       1 failed, 32 passed, 33 total]
+killed       the gate writes the admission without asking again  (features/auth/OnboardingGate.tsx)
+             ● a refusal that lands while the gate is writing the admission › keeps its marker  [Tests:       1 failed, 33 passed, 34 total]
+killed       an overtaken admission lifts the refusal marker  (features/auth/first-run.ts)
+             ● an admission overtaken by a refusal while it is being written (G19.cold) › writes nothing more, so the refusal stands  [Tests:       1 failed, 38 passed, 39 total]
+killed       the drop runs outside the account's turn  (data/phone-copies.ts)
+             ● an erasure that comes while the copies are being dropped waits, and nothing is written back after it  [Tests:       1 failed, 6 passed, 7 total]
+killed       park and erasure run outside the account's turn  (features/auth/session-actions.ts)
+             ● an erasure that comes while the copies are being dropped waits, and nothing is written back after it  [Tests:       1 failed, 6 passed, 7 total]

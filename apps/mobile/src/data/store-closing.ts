@@ -18,3 +18,20 @@ export function trackClose(userId: string, closed: Promise<unknown>): void {
 export async function afterStoreClosed(userId: string): Promise<void> {
   await closing.get(userId);
 }
+
+/** The rewrites of each account's cache file that are still running, chained. */
+const rewriting = new Map<string, Promise<unknown>>();
+
+/**
+ * One rewrite of an account's cache at a time (G19.cold): dropping the copies reads the file and writes it back, and must not
+ * run across a park or an erasure, or it would write back what that had just removed.
+ */
+export function rewriteInTurn<T>(userId: string, rewrite: () => Promise<T>): Promise<T> {
+  const run = (rewriting.get(userId) ?? Promise.resolve()).then(rewrite);
+  const tail = run.catch(() => undefined);
+  rewriting.set(userId, tail);
+  void tail.then(() => {
+    if (rewriting.get(userId) === tail) rewriting.delete(userId);
+  });
+  return run;
+}

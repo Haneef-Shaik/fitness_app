@@ -1,6 +1,6 @@
 import { openCache } from '@/data/cache';
 import { noteRemoval } from '@/data/copy-removals';
-import { afterStoreClosed } from '@/data/store-closing';
+import { afterStoreClosed, rewriteInTurn } from '@/data/store-closing';
 import { createEligibilityDrafts } from '@/data/onboarding';
 import { supabase } from '@/lib/supabase';
 import { releasePushDevice } from '@/features/settings/push-device';
@@ -67,7 +67,9 @@ export async function forgetAccount(userId: string, options: ForgetOptions = {})
   const marked = await Promise.allSettled([firstRun.markRefused(userId)]);
   const steps = await Promise.allSettled([
     afterStoreClosed(userId).then(() =>
-      options.erased ? clearMemberCache(userId) : parkMemberCache(userId),
+      rewriteInTurn(userId, () =>
+        options.erased ? clearMemberCache(userId) : parkMemberCache(userId),
+      ),
     ),
     eligibilityDrafts.clear(userId),
     firstRun.unmarkAdmitted(userId),

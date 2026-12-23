@@ -97,7 +97,8 @@ it('keeps none of a member’s contact details or administrative notes in the ro
 it('leaves what a gym form filled from a record out of its draft, wherever that is private', () => {
   const PRIVATE = /\b(phone|email|address|notes):\s*(member|account)\b/;
   const offenders = FILES.filter(
-    (f) => f.name.startsWith('features/gym/') && /\buseDraft\(/.test(f.text) && PRIVATE.test(f.text),
+    (f) =>
+      f.name.startsWith('features/gym/') && /\buseDraft\(/.test(f.text) && PRIVATE.test(f.text),
   )
     .filter((f) => !/\{\s*fromServer:/.test(f.text))
     .map((f) => f.name);

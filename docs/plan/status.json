@@ -722,12 +722,12 @@
       "at": "2026-12-23T19:28:47.827Z"
     },
     "PL-9": {
-      "status": "claimed",
-      "who": "implementer",
-      "ref": "plan/pl-9-monitoring-flags-runbook",
+      "status": "done",
+      "who": "integrator",
+      "ref": "1dabed7f",
       "note": "claimed 23 Dec, attempt 1",
-      "by": "session:implementer",
-      "at": "2026-12-23T18:07:33.694Z"
+      "by": "session:integrator",
+      "at": "2026-12-23T20:03:15.205Z"
     },
     "AI-2": {
       "status": "claimed",

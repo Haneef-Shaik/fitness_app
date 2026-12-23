@@ -95,6 +95,7 @@ describe('SettingsScreen (K-01)', () => {
     [/^Units and language/, '/units-language'],
     [/^Logging/, '/logging-preferences'],
     [/^Notifications/, '/notification-settings'],
+    [/^FitLog Pro/, '/pro'],
     [/^Food AI/, '/ai-permission'],
     [/^Data and privacy/, '/data-privacy'],
     [/^Appearance/, '/appearance'],

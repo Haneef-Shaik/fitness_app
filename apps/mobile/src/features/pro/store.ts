@@ -31,7 +31,10 @@ export interface BillingStore {
   purchase(productId: string, accountId: string): Promise<PurchaseResult>;
   /** Proof-of-possession tokens of every purchase the store holds for this device's store account, pending ones included. */
   owned(): Promise<readonly string[]>;
-  /** Called only after the server has recorded the purchase: stores refund one that is never acknowledged. */
+  /**
+   * Called only after the server has recorded the purchase: stores refund one that is never acknowledged. For a purchase the
+   * store has not completed it must do nothing.
+   */
   finish(token: string): Promise<void>;
   /** Where the member manages or cancels the subscription, or null. */
   manageUrl(): string | null;

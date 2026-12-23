@@ -1,6 +1,6 @@
 /** G15.app: P-01 to P-03. The paywall and every Pro state, with the server and the store as test doubles. */
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { Linking } from 'react-native';
+import { AppState, Linking } from 'react-native';
 import { ProError } from '@/data/pro';
 import { setCurrentLocale } from '@/lib/i18n';
 import { renderKit, words } from '@/ui/__tests__/kit-harness';
@@ -86,7 +86,7 @@ describe('the paywall (P-01)', () => {
   test('with no store it says purchase is not available and shows no price, buy or restore', async () => {
     await open();
     expect(screen.getByText('Purchases are not available')).toBeOnTheScreen();
-    expect(words().join(' ')).not.toMatch(/₹|\$|per month|a month/);
+    expect(words().join(' ')).not.toMatch(/₹|\$|Rs|INR|per month|a month/);
     expect(button('Subscribe')).toBeNull();
     expect(button('Restore purchase')).toBeNull();
     expect(screen.getByText('Describe a meal in words, up to 20 a day')).toBeOnTheScreen();
@@ -315,6 +315,98 @@ describe('buying (the server decides)', () => {
   });
 });
 
+describe('nothing unconfirmed is ever offered again', () => {
+  beforeEach(() => {
+    mockBilling = standInStore();
+  });
+
+  test('a store that trails a fresh purchase keeps it verifying, after Check again and Restore too', async () => {
+    mockClient.verify.mockRejectedValue(new ProError('not_found'));
+    mockBilling!.owned.mockResolvedValue(['bought']);
+    await open();
+    await press('Subscribe');
+    expect(screen.getByText('Checking your purchase')).toBeOnTheScreen();
+    await press('Check again');
+    expect(screen.getByText('Checking your purchase')).toBeOnTheScreen();
+    await press('Restore purchase');
+    expect(screen.getByText('Checking your purchase')).toBeOnTheScreen();
+    expect(button('Subscribe')).toBeNull();
+  });
+
+  test('while a restore runs, buying does nothing', async () => {
+    let release = () => {};
+    mockBilling!.owned.mockImplementation(
+      () => new Promise((resolve) => (release = () => resolve([]))),
+    );
+    await open();
+    await press('Restore purchase');
+    await press('Subscribe');
+    expect(mockBilling!.purchase).not.toHaveBeenCalled();
+    await act(async () => release());
+  });
+
+  test('a purchase that fails while an old one is held says it did not finish', async () => {
+    mockBilling!.purchase.mockRejectedValue(new Error('declined'));
+    mockBilling!.owned.mockResolvedValue(['old']);
+    mockClient.verify.mockResolvedValue({ outcome: 'unchanged', status: proStatus('expired') });
+    await open();
+    await press('Subscribe');
+    expect(screen.getByText('The purchase did not finish.')).toBeOnTheScreen();
+  });
+
+  test('a status read that started before the purchase cannot undo it', async () => {
+    let answer = () => {};
+    mockClient.verify.mockResolvedValue({ outcome: 'applied', status: proStatus('pro_active') });
+    await open();
+    mockClient.status.mockImplementationOnce(
+      () => new Promise((resolve) => (answer = () => resolve(proStatus()))),
+    );
+    await act(async () => mockFocus());
+    await act(async () => mockFocus());
+    await press('Subscribe');
+    await act(async () => answer());
+    expect(screen.getByText('Pro is on')).toBeOnTheScreen();
+  });
+
+  test('a phone that cannot save the mark still buys', async () => {
+    mockMember.store.saveDraft.mockRejectedValue(new Error('disk full'));
+    mockClient.verify.mockResolvedValue({ outcome: 'applied', status: proStatus('pro_active') });
+    await open();
+    await press('Subscribe');
+    expect(screen.getByText('Pro is on')).toBeOnTheScreen();
+  });
+
+  test('the paywall is recorded once though the screen leaves it and comes back', async () => {
+    mockClient.verify.mockRejectedValue(new ProError('failed'));
+    await open();
+    await press('Subscribe');
+    expect(screen.getByText('Checking your purchase')).toBeOnTheScreen();
+    await press('Check again');
+    expect(button('Subscribe')).not.toBeNull();
+    expect(opened()).toHaveLength(1);
+  });
+
+  test('a store with nothing to sell offers a retry', async () => {
+    mockBilling!.products.mockResolvedValue([]);
+    await open();
+    expect(screen.getByText('The store’s prices could not be loaded.')).toBeOnTheScreen();
+  });
+
+  test('closing the trial sheet buys nothing', async () => {
+    mockBilling = standInStore([product({ trial: { unit: 'week', count: 1 } })]);
+    await open();
+    await press('Start free trial');
+    await press('Close');
+    expect(mockBilling.purchase).not.toHaveBeenCalled();
+  });
+
+  test('offline says so above what is shown', async () => {
+    mockMember = memberFixture({ offline: true });
+    await open();
+    expect(screen.getByText('Connect to the internet to see your plan.')).toBeOnTheScreen();
+  });
+});
+
 describe('restore', () => {
   beforeEach(() => {
     mockBilling = standInStore();
@@ -379,6 +471,43 @@ describe('manage (P-03)', () => {
     openURL.mockRestore();
   });
 
+  test('dates are the member’s own day', async () => {
+    await manageAs(proStatus('pro_active', { expiresAt: '2027-01-20T20:00:00.000Z' }));
+    expect(screen.getByText('Renews on 21 Jan 2027')).toBeOnTheScreen();
+  });
+
+  test.each([
+    ['in_use', 'This purchase is on another account'],
+    ['offline', 'The store could not be asked. Try again.'],
+  ] as const)(
+    'a restore that comes back %s says so to a member who has Pro',
+    async (code, said) => {
+      mockBilling!.owned.mockResolvedValue(['other']);
+      mockClient.verify.mockRejectedValue(new ProError(code));
+      await manageAs(proStatus('pro_active'));
+      await press('Restore purchase');
+      expect(screen.getByText(said)).toBeOnTheScreen();
+      expect(screen.getByText('Pro is on')).toBeOnTheScreen();
+    },
+  );
+
+  test('coming back from the store’s page reads the plan again', async () => {
+    const listeners: ((state: string) => void)[] = [];
+    const real = AppState.addEventListener;
+    AppState.addEventListener = ((_type: string, listener: (state: string) => void) => {
+      listeners.push(listener);
+      return { remove: () => {} };
+    }) as typeof AppState.addEventListener;
+    try {
+      await manageAs(proStatus('pro_active'));
+      mockClient.status.mockResolvedValue(proStatus('pro_active', { willRenew: false }));
+      await act(async () => listeners.forEach((listener) => listener('active')));
+      expect(screen.getByText('Ends on 20 Jan 2027')).toBeOnTheScreen();
+    } finally {
+      AppState.addEventListener = real;
+    }
+  });
+
   test('a cancelled renewal says when Pro ends', async () => {
     await manageAs(proStatus('pro_active', { willRenew: false }));
     expect(screen.getByText('Ends on 20 Jan 2027')).toBeOnTheScreen();
@@ -390,10 +519,11 @@ describe('manage (P-03)', () => {
     expect(screen.getByText(/Pro stays on until 25 Jan 2027/)).toBeOnTheScreen();
   });
 
-  test('access given by support has no store subscription to manage', async () => {
+  // The server names only what decides the state: a support grant can sit over a store subscription that still charges.
+  test('access given by support says so and keeps the way to the store subscription', async () => {
     await manageAs(proStatus('pro_active', { source: 'grant', willRenew: false }));
     expect(screen.getByText(/Given by FitLog support/)).toBeOnTheScreen();
-    expect(button('Manage subscription')).toBeNull();
+    expect(button('Manage subscription')).not.toBeNull();
   });
 
   test('coming back to the screen reads the plan again', async () => {

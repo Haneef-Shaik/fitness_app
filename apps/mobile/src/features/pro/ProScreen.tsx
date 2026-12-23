@@ -13,6 +13,7 @@ const OUTCOMES: Record<ProOutcome, { kind: 'success' | 'info' | 'error'; copy: C
   restored: { kind: 'success', copy: 'proRestored' },
   restoreNothing: { kind: 'info', copy: 'proRestoreNothing' },
   restoreFailed: { kind: 'error', copy: 'proRestoreFailed' },
+  restoreConflict: { kind: 'error', copy: 'proConflictTitle' },
   buyFailed: { kind: 'error', copy: 'proBuyFailed' },
   manageFailed: { kind: 'error', copy: 'proManageFailed' },
 };

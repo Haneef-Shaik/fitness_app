@@ -79,9 +79,8 @@ export function ManagePro({ pro, status }: { pro: Pro; status: ProStatus }) {
     <>
       <StateCard status={status} />
       <Usage allowance={status.allowance} />
-      {status.entitlement.source === 'store' && pro.manageUrl && (
-        <AppButton label={t('proManage')} onPress={() => void pro.manage()} />
-      )}
+      {/* Also for a support grant: the server names what decides the state, and a store subscription may still charge. */}
+      {pro.manageUrl && <AppButton label={t('proManage')} onPress={() => void pro.manage()} />}
       {pro.canRestore && (
         <AppButton
           label={t('proRestore')}

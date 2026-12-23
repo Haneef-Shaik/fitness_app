@@ -87,7 +87,8 @@ async function functionError(error: unknown): Promise<unknown> {
   return { code: field(body, 'code') };
 }
 
-export function nativeProPort(): ProPort {
+/** `userId` is the account the screen belongs to: a purchase is sent with that account's session or not at all. */
+export function nativeProPort(userId: string): ProPort {
   return {
     async status() {
       const { data, error } = await requireBackend().rpc('pro_status_v1');
@@ -95,11 +96,17 @@ export function nativeProPort(): ProPort {
       return data;
     },
     async verify(body) {
-      const { data, error } = await requireBackend().functions.invoke('store-v1/verify', { body });
+      const backend = requireBackend();
+      const { session } = (await backend.auth.getSession()).data;
+      if (session?.user.id !== userId) throw { code: 'UNAUTHORIZED' };
+      const { data, error } = await backend.functions.invoke('store-v1/verify', {
+        body,
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
       if (error) throw await functionError(error);
       return data;
     },
   };
 }
 
-export const nativePro = (): ProClient => proClient(nativeProPort());
+export const nativePro = (userId: string): ProClient => proClient(nativeProPort(userId));

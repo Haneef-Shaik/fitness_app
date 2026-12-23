@@ -1,0 +1,32 @@
+CAUGHT  an-old-purchase-clears-the-mark: ● an old purchase never clears what is unconfirmed about another (0) [Tests: 5 failed, 17 passed, 22 total]
+CAUGHT  a-failure-after-buying-is-forgotten: ● after a purchase, offline keeps it verifying and unfinished [Tests: 8 failed, 14 passed, 22 total]
+CAUGHT  finished-before-pro: ● a purchase the store has not completed is pending and is never finished [Tests: 2 failed, 20 passed, 22 total]
+CAUGHT  a-pending-account-is-not-finished: ● a paid purchase is finished even while another one is pending [Tests: 1 failed, 21 passed, 22 total]
+CAUGHT  restore-trusts-a-trailing-store: ● nothing unconfirmed is ever offered again › a store that trails a fresh purchase keeps it verifying, after Check again and Restore too [Tests: 1 failed, 43 passed, 44 total]
+CAUGHT  check-again-trusts-a-trailing-store: ● nothing unconfirmed is ever offered again › a store that trails a fresh purchase keeps it verifying, after Check again and Restore too [Tests: 1 failed, 43 passed, 44 total]
+CAUGHT  two-store-actions-at-once: ● nothing unconfirmed is ever offered again › while a restore runs, buying does nothing [Tests: 1 failed, 43 passed, 44 total]
+CAUGHT  no-mark-before-the-store-sheet: ● buying (the server decides) › the mark is saved before the store’s sheet opens, so a killed app asks the store next time [Tests: 1 failed, 43 passed, 44 total]
+CAUGHT  an-older-read-wins: ● nothing unconfirmed is ever offered again › a status read that started before the purchase cannot undo it [Tests: 1 failed, 43 passed, 44 total]
+CAUGHT  the-paywall-counts-each-return: ● nothing unconfirmed is ever offered again › the paywall is recorded once though the screen leaves it and comes back [Tests: 1 failed, 43 passed, 44 total]
+CAUGHT  the-paywall-is-not-recorded: ● paywall_opened (PL-10) › opening the paywall records it once, for this account, whatever is pressed after [Tests: 2 failed, 42 passed, 44 total]
+CAUGHT  pro-is-offered-a-purchase: ● an entitled account is never offered a purchase, whatever the phone remembers [Tests: 1 failed, 12 passed, 13 total]
+CAUGHT  a-verifying-account-is-offered: ● buying (the server decides) › the store succeeding but the server not: Verifying, no way to pay twice, checked again [Tests: 3 failed, 41 passed, 44 total]
+CAUGHT  another-accounts-session-sends-it: ● a purchase is never sent with another account’s session, or with none [Tests: 1 failed, 32 passed, 33 total]
+CAUGHT  any-link-is-a-store-page: ● never opens tel:+911234567890 [Tests: 9 failed, 3 passed, 12 total]
+CAUGHT  the-gate-ignores-the-plan: ● describe a meal › without Pro it is locked: no control to start, the paywall and the manual way offered [Tests: 6 failed, 16 passed, 22 total]
+CAUGHT  the-gate-ignores-permission: ● describe a meal › without AI permission it asks for it first [Tests: 3 failed, 19 passed, 22 total]
+CAUGHT  the-gate-opens-while-loading: ● describe a meal › nothing starts while the server has not answered [Tests: 3 failed, 19 passed, 22 total]
+CAUGHT  the-gate-is-not-read-again: ● describe a meal › after buying on the paywall, coming back reads the plan again [Tests: 3 failed, 19 passed, 22 total]
+CAUGHT  try-again-is-ungated: ● try a failed analysis again › without Pro it is locked: no control to start, the paywall and the manual way offered [Tests: 5 failed, 17 passed, 22 total]
+CAUGHT  a-retry-refusal-leaves-it-open: ● Pro ending while the screen is open › try again: the refusal locks the screen [Tests: 1 failed, 21 passed, 22 total]
+CAUGHT  a-describe-refusal-leaves-it-open: ● Pro ending while the screen is open › describe: the refusal locks the screen [Tests: 1 failed, 21 passed, 22 total]
+CAUGHT  a-photo-refusal-leaves-it-open: ● Pro ending while the screen is open › photograph: the refusal locks the screen [Tests: 1 failed, 21 passed, 22 total]
+CAUGHT  permission-screen-has-no-paywall: ● allow AI suggestions (K-08) › without Pro it cannot be allowed; the paywall is offered [Tests: 1 failed, 21 passed, 22 total]
+CAUGHT  permission-screen-is-not-read-again: ● allow AI suggestions (K-08) › after buying on the paywall, coming back reads the plan again [Tests: 1 failed, 21 passed, 22 total]
+every mutation caught; files restored
+
+Database (AC44), on the disposable G15.app replay (scripts/backend/mutate-g15.mjs entries applied with psql and restored):
+CAUGHT  confirming-needs-pro: not ok - AC44: after Pro ends, a ready proposal is confirmed with no new AI call, and nothing is evicted
+restored confirming-needs-pro
+CAUGHT  ending-pro-evicts-photos: not ok - AC44: after Pro ends, a ready proposal is confirmed with no new AI call, and nothing is evicted
+restored ending-pro-evicts-photos

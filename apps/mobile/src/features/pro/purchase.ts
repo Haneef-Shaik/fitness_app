@@ -23,8 +23,8 @@ export interface Settled {
   readonly found: number | null;
 }
 
-/** Which mark wins when the store holds several purchases: the most helpful answer first. */
-const RANK: readonly PurchaseMark[] = ['none', 'pending', 'conflict', 'refused', 'verifying'];
+/** Without Pro, what is left unconfirmed comes first: an old purchase must never clear the mark of another. */
+const RANK: readonly PurchaseMark[] = ['verifying', 'pending', 'conflict', 'refused', 'none'];
 const DEFINITE: Partial<Record<ProErrorCode, PurchaseMark>> = {
   in_use: 'conflict',
   account: 'refused',
@@ -45,15 +45,17 @@ async function one(
     if (code === 'not_found' && !fresh) return { mark: 'none', status: null };
     return { mark: DEFINITE[code] ?? 'verifying', status: null };
   }
+  // `pending` is about the whole account, not this purchase: with Pro on, this one is still finished (the store's finish does
+  // nothing for a purchase it has not completed).
   const { entitled, pending } = status.entitlement;
-  if (pending) return { mark: 'pending', status };
-  if (!entitled) return { mark: 'none', status };
+  const mark: PurchaseMark = pending ? 'pending' : 'none';
+  if (!entitled) return { mark, status };
   try {
     await store.finish(token);
   } catch {
     return { mark: 'verifying', status };
   }
-  return { mark: 'none', status };
+  return { mark, status };
 }
 
 /** `fresh`: a purchase this phone just made (or is still checking), not an old one found by Restore. */
@@ -67,10 +69,13 @@ export async function settle(
   // One at a time: each server answer already counts every purchase the account holds.
   for (const token of tokens) answers.push(await one(client, store, token, fresh));
   const entitled = answers.find((a) => a.status?.entitlement.entitled);
-  const best =
-    entitled ?? [...answers].sort((a, b) => RANK.indexOf(a.mark) - RANK.indexOf(b.mark))[0];
+  // With Pro on, a refusal of another purchase is not worth keeping; one still unconfirmed or unfinished is.
+  const open = entitled
+    ? answers.filter((a) => a.mark === 'verifying' || a.mark === 'pending')
+    : answers;
+  const [first] = [...open].sort((a, b) => RANK.indexOf(a.mark) - RANK.indexOf(b.mark));
   return {
-    mark: best?.mark ?? 'none',
+    mark: first?.mark ?? 'none',
     status: entitled?.status ?? answers.findLast((a) => a.status)?.status ?? null,
     found: tokens.length,
   };

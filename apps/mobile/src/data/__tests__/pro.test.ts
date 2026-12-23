@@ -3,8 +3,13 @@ import { asProError, nativeProPort, proClient, ProError, type ProPort } from '..
 
 const mockRpc = jest.fn();
 const mockInvoke = jest.fn();
+let mockSession: { user: { id: string }; access_token: string } | null = null;
 jest.mock('@/lib/supabase', () => ({
-  requireBackend: () => ({ rpc: mockRpc, functions: { invoke: mockInvoke } }),
+  requireBackend: () => ({
+    rpc: mockRpc,
+    functions: { invoke: mockInvoke },
+    auth: { getSession: async () => ({ data: { session: mockSession } }) },
+  }),
 }));
 
 const STATUS = {
@@ -36,6 +41,7 @@ const httpError = (code: string, name = 'FunctionsHttpError') => ({
 });
 
 beforeEach(() => {
+  mockSession = { user: { id: 'me' }, access_token: 'jwt-me' };
   mockRpc.mockReset();
   mockInvoke.mockReset();
 });
@@ -73,7 +79,7 @@ test.each([
   ['NOT_RECORDED', 'failed'],
 ])('the function code %s is the outcome %s', async (code, outcome) => {
   mockInvoke.mockResolvedValue({ data: null, error: httpError(code) });
-  await expect(proClient(nativeProPort()).verify('play', 't')).rejects.toEqual(
+  await expect(proClient(nativeProPort('me')).verify('play', 't')).rejects.toEqual(
     new ProError(outcome as ProError['code']),
   );
 });
@@ -81,13 +87,24 @@ test.each([
 test('the native port asks pro_status_v1 and posts to store-v1/verify', async () => {
   mockRpc.mockResolvedValue({ data: STATUS, error: null });
   mockInvoke.mockResolvedValue({ data: { outcome: 'unchanged', status: STATUS }, error: null });
-  const client = proClient(nativeProPort());
+  const client = proClient(nativeProPort('me'));
   await client.status();
   await client.verify('play', 'tok-2');
   expect(mockRpc).toHaveBeenCalledWith('pro_status_v1');
   expect(mockInvoke).toHaveBeenCalledWith('store-v1/verify', {
     body: { provider: 'play', token: 'tok-2' },
+    headers: { Authorization: 'Bearer jwt-me' },
   });
+});
+
+test('a purchase is never sent with another account’s session, or with none', async () => {
+  for (const session of [null, { user: { id: 'someone-else' }, access_token: 'jwt-x' }]) {
+    mockSession = session;
+    await expect(proClient(nativeProPort('me')).verify('play', 't')).rejects.toEqual(
+      new ProError('unauthorized'),
+    );
+  }
+  expect(mockInvoke).not.toHaveBeenCalled();
 });
 
 test('no answer at all is offline, for the rpc and the function', async () => {
@@ -95,14 +112,14 @@ test('no answer at all is offline, for the rpc and the function', async () => {
     data: null,
     error: { name: 'FunctionsFetchError', message: 'x' },
   });
-  await expect(proClient(nativeProPort()).verify('play', 't')).rejects.toEqual(
+  await expect(proClient(nativeProPort('me')).verify('play', 't')).rejects.toEqual(
     new ProError('offline'),
   );
   mockRpc.mockResolvedValue({
     data: null,
     error: { message: 'TypeError: Network request failed' },
   });
-  await expect(proClient(nativeProPort()).status()).rejects.toEqual(new ProError('offline'));
+  await expect(proClient(nativeProPort('me')).status()).rejects.toEqual(new ProError('offline'));
 });
 
 test('anything else, including an unreadable error body, is failed and keeps no server words', async () => {
@@ -110,7 +127,7 @@ test('anything else, including an unreadable error body, is failed and keeps no 
     data: null,
     error: { name: 'FunctionsHttpError', message: 'boom', context: { json: async () => null } },
   });
-  await expect(proClient(nativeProPort()).verify('play', 't')).rejects.toEqual(
+  await expect(proClient(nativeProPort('me')).verify('play', 't')).rejects.toEqual(
     new ProError('failed'),
   );
   expect(asProError(new Error('secret token abc')).message).toBe('pro:failed');

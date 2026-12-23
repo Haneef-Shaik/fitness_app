@@ -5,12 +5,14 @@
 import type { ReactElement } from 'react';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import type { AiAnalysis } from '@fitlog/domain';
+import { FoodAiError } from '@/data/food-ai';
 import { AiPermissionScreen } from '@/features/settings/AiPermissionScreen';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { memberFixture } from '../../__tests__/food-fixtures';
 import { FoodAiAnalysisScreen } from '../FoodAiAnalysisScreen';
 import { FoodAiDescribeScreen } from '../FoodAiDescribeScreen';
 import { FoodAiPhotoScreen } from '../FoodAiPhotoScreen';
+import { pickPhoto, preparePhoto } from '../photo-prepare';
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -33,7 +35,9 @@ let mockFocus: () => void = () => {};
 jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: jest.fn(), push: mockPush, back: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => ({ id: '30000000-0000-4000-8000-000000000001' }),
+  // As the real hook: run when the screen is shown, and again if the callback changes identity.
   useFocusEffect: (effect: () => void) => {
+    jest.requireActual<typeof import('react')>('react').useEffect(effect, [effect]);
     mockFocus = effect;
   },
 }));
@@ -44,6 +48,7 @@ const mockClient = {
   retry: jest.fn(),
   get: jest.fn(),
   uploadPhoto: jest.fn(),
+  confirm: jest.fn(),
 };
 jest.mock('@/data/food-ai', () => ({
   ...jest.requireActual('@/data/food-ai'),
@@ -120,9 +125,19 @@ describe.each(GATED)('%s', (_name, ui, start) => {
     expect(button(start)).toBeNull();
   });
 
-  test('with both, the control is there', async () => {
+  test('with both, the control is there, and the server was asked once', async () => {
     await open(ui, true, true);
     expect(button(start)).not.toBeNull();
+    expect(mockClient.status).toHaveBeenCalledTimes(1);
+  });
+
+  test('nothing starts while the server has not answered', async () => {
+    mockClient.status.mockReturnValue(new Promise(() => {}));
+    mockClient.get.mockResolvedValue(failed);
+    await renderKit(ui);
+    await flush();
+    expect(screen.queryByRole('button', { name: start })).toBeNull();
+    expect(screen.getByText('Checking AI access')).toBeOnTheScreen();
   });
 
   test('after buying on the paywall, coming back reads the plan again', async () => {
@@ -132,6 +147,49 @@ describe.each(GATED)('%s', (_name, ui, start) => {
     await act(async () => mockFocus());
     await flush();
     expect(button(start)).not.toBeNull();
+  });
+});
+
+describe('Pro ending while the screen is open', () => {
+  const lose = () => {
+    mockClient.status.mockResolvedValue(status(false, true));
+    return Promise.reject(new FoodAiError('pro_required'));
+  };
+
+  test('describe: the refusal locks the screen', async () => {
+    await open(<FoodAiDescribeScreen />, true, true);
+    mockClient.submit.mockImplementation(lose);
+    fireEvent.changeText(screen.getByLabelText('What did you eat?'), 'two eggs');
+    fireEvent.press(screen.getByRole('button', { name: 'Get suggestions' }));
+    await flush();
+    await flush();
+    expect(screen.getByTestId('food-ai-locked')).toBeOnTheScreen();
+  });
+
+  test('photograph: the refusal locks the screen', async () => {
+    await open(<FoodAiPhotoScreen />, true, true);
+    jest.mocked(pickPhoto).mockResolvedValue('file://picked.jpg');
+    jest.mocked(preparePhoto).mockResolvedValue({
+      bytes: new Uint8Array([1]),
+      previewUri: 'file://prepared.jpg',
+      dispose: jest.fn(),
+    });
+    fireEvent.press(screen.getByRole('button', { name: 'Choose a photo' }));
+    await flush();
+    mockClient.uploadPhoto.mockImplementation(lose);
+    fireEvent.press(screen.getByRole('button', { name: 'Send photo' }));
+    await flush();
+    await flush();
+    expect(screen.getByTestId('food-ai-locked')).toBeOnTheScreen();
+  });
+
+  test('try again: the refusal locks the screen', async () => {
+    await open(<FoodAiAnalysisScreen />, true, true);
+    mockClient.retry.mockImplementation(lose);
+    fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    await flush();
+    await flush();
+    expect(screen.getByTestId('food-ai-locked')).toBeOnTheScreen();
   });
 });
 
@@ -160,7 +218,7 @@ describe('allow AI suggestions (K-08)', () => {
   });
 });
 
-test('AC44: after Pro ends a ready proposal is still shown for review, with no new AI call', async () => {
+test('AC44: after Pro ends a ready proposal is still confirmed, with no new AI call', async () => {
   const ready = {
     ...failed,
     status: 'ready',
@@ -187,7 +245,10 @@ test('AC44: after Pro ends a ready proposal is still shown for review, with no n
   await renderKit(<FoodAiAnalysisScreen />);
   await flush();
   expect(screen.queryByTestId('food-ai-locked')).toBeNull();
-  expect(button('Add ticked items')).not.toBeNull();
+  mockClient.confirm.mockResolvedValue({ ...ready, confirmed: [] });
+  fireEvent.press(screen.getByRole('button', { name: 'Add ticked items' }));
+  await flush();
+  expect(mockClient.confirm).toHaveBeenCalledTimes(1);
   expect(mockClient.retry).not.toHaveBeenCalled();
   expect(mockClient.submit).not.toHaveBeenCalled();
 });

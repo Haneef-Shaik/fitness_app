@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import type { ProStatus } from '@fitlog/domain';
 import { asProError, nativePro, type ProErrorCode } from '@/data/pro';
 import { useMember } from '@/data/MemberProvider';
@@ -26,13 +27,14 @@ export type ProOutcome =
   | 'restored'
   | 'restoreNothing'
   | 'restoreFailed'
+  | 'restoreConflict'
   | 'buyFailed'
   | 'manageFailed';
 export type ProBusy = 'buy' | 'restore' | 'check';
 
 export function usePro() {
   const { profile, drafts, store: member } = useMember();
-  const [client] = useState(nativePro);
+  const [client] = useState(() => nativePro(profile.id));
   const [billing] = useState(billingStore);
   const [status, setStatus] = useState<ProStatus | null>(null);
   const [error, setError] = useState<ProErrorCode | null>(null);
@@ -43,13 +45,18 @@ export function usePro() {
   const [busy, setBusy] = useState<ProBusy | null>(null);
   const [outcome, setOutcome] = useState<ProOutcome | null>(null);
   const running = useRef(false);
+  // Each status answer has a turn; an older read never overwrites a newer answer.
+  const turn = useRef(0);
 
   const load = useCallback(async () => {
+    const mine = ++turn.current;
     try {
-      setStatus(await client.status());
+      const next = await client.status();
+      if (mine !== turn.current) return;
+      setStatus(next);
       setError(null);
     } catch (e) {
-      setError(asProError(e).code);
+      if (mine === turn.current) setError(asProError(e).code);
     }
   }, [client]);
 
@@ -80,6 +87,7 @@ export function usePro() {
   const apply = useCallback(
     async (settled: Settled) => {
       if (settled.status) {
+        turn.current += 1;
         setStatus(settled.status);
         setError(null);
       }
@@ -126,7 +134,8 @@ export function usePro() {
         // The store may or may not have charged: it is asked what it holds before anything is said.
         const settled = await reconcile(client, billing, true);
         await apply(settled);
-        if (settled.found === 0) setOutcome('buyFailed');
+        if (settled.mark === 'none' && !settled.status?.entitlement.entitled)
+          setOutcome('buyFailed');
       }
     });
 
@@ -139,10 +148,15 @@ export function usePro() {
       } catch {
         return setOutcome('restoreFailed');
       }
-      const settled = await settle(client, billing, tokens, false);
+      // While a purchase is unconfirmed, a store that does not know it yet is not proof that there is none.
+      const fresh = mark === 'verifying' || mark === 'pending';
+      const settled = await settle(client, billing, tokens, fresh);
       await apply(settled);
-      if (settled.status?.entitlement.entitled) setOutcome('restored');
-      else if (settled.mark === 'none') setOutcome('restoreNothing');
+      if (settled.status?.entitlement.entitled) return setOutcome('restored');
+      if (settled.mark === 'none') return setOutcome('restoreNothing');
+      // A member who already has Pro keeps seeing their plan, so what went wrong is said here.
+      if (status?.entitlement.entitled)
+        setOutcome(settled.mark === 'conflict' ? 'restoreConflict' : 'restoreFailed');
     });
 
   const manageUrl = billing?.manageUrl() ?? null;
@@ -161,6 +175,13 @@ export function usePro() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening; what follows is by the member's presses
   }, []);
   useRefocus(load);
+  // Coming back from the store's own page (outside the app) moves no screen, so the app's return is watched too.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (next) => {
+      if (next === 'active') void load();
+    });
+    return () => subscription.remove();
+  }, [load]);
 
   return {
     status,

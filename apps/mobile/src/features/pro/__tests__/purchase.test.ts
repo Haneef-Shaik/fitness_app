@@ -68,7 +68,7 @@ test.each([
   expect(store.finish).not.toHaveBeenCalled();
 });
 
-test('with several purchases the best answer wins, whatever their order', async () => {
+test('an entitled answer is Pro whatever the order, and what is still unconfirmed stays marked', async () => {
   const answers = {
     old: 'in_use' as const,
     live: proStatus('pro_active'),
@@ -79,18 +79,43 @@ test('with several purchases the best answer wins, whatever their order', async 
     ['odd', 'old', 'live'],
   ]) {
     const out = await settle(client(answers), standInStore(), tokens, true);
-    expect(out.mark).toBe('none');
+    expect(out.status?.entitlement.state).toBe('pro_active');
+    expect(out.mark).toBe('verifying');
   }
-  const unsure = await settle(client(answers), standInStore(), ['old', 'odd'], true);
-  expect(unsure.mark).toBe('conflict');
+  const settled = await settle(client(answers), standInStore(), ['old', 'live'], true);
+  expect(settled.mark).toBe('none');
 });
 
-test('a finish that fails keeps the purchase marked, so it is finished next time', async () => {
+test.each([
+  [{ a: proStatus('expired'), b: 'offline' }, 'verifying'],
+  [{ a: proStatus('expired'), b: proStatus('free', { pending: true }) }, 'pending'],
+  [{ a: proStatus('expired'), b: 'in_use' }, 'conflict'],
+  [{ a: 'in_use', b: 'offline' }, 'verifying'],
+  [{ a: 'account', b: proStatus('expired') }, 'refused'],
+] as const)(
+  'an old purchase never clears what is unconfirmed about another (%#)',
+  async (answers, mark) => {
+    for (const tokens of [
+      ['a', 'b'],
+      ['b', 'a'],
+    ])
+      expect((await settle(client(answers), standInStore(), tokens, true)).mark).toBe(mark);
+  },
+);
+
+test('a paid purchase is finished even while another one is pending', async () => {
   const store = standInStore();
-  store.finish.mockRejectedValueOnce(new Error('store busy'));
-  const out = await settle(client({ a: proStatus('pro_active') }), store, ['a'], true);
-  expect(out.mark).toBe('verifying');
-  expect(out.status?.entitlement.entitled).toBe(true);
+  const both = proStatus('pro_active', { pending: true });
+  const out = await settle(client({ a: both }), store, ['a'], true);
+  expect(store.finish).toHaveBeenCalledWith('a');
+  expect(out.mark).toBe('pending');
+});
+
+test('one finish that fails keeps the mark, though another purchase finished', async () => {
+  const store = standInStore();
+  store.finish.mockResolvedValueOnce().mockRejectedValueOnce(new Error('busy'));
+  const answers = { a: proStatus('pro_active'), b: proStatus('pro_active') };
+  expect((await settle(client(answers), store, ['a', 'b'], true)).mark).toBe('verifying');
 });
 
 test('reconcile asks the store what it holds; nothing held clears the mark', async () => {

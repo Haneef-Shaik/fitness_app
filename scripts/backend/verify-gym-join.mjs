@@ -380,7 +380,9 @@ export async function suite({ h, check, options }) {
         assert.equal(self.status, 403, brief(self));
         assert.equal(self.data.hint, 'self_confirmation');
         stays(p.invite.member.id);
-        sql(`delete from public.gym_roles where gym_id='${gym}' and user_id='${p.user.id}'`);
+        sql(
+          `update public.gym_roles set revoked_at=now() where gym_id='${gym}' and user_id='${p.user.id}'`,
+        );
         assert.equal(ok(await joinList(h, manager, gym), 'positive control').length > 0, true);
       },
     );
@@ -540,7 +542,8 @@ export async function suite({ h, check, options }) {
         const cases = [
           (id) =>
             sql(`update auth.users set banned_until=now()+interval '1 day' where id='${id}'`),
-          (id) => sql(`update public.profiles set status='suspended' where id='${id}'`),
+          (id) => sql(`update public.profiles set status='disabled' where id='${id}'`),
+          (id) => sql(`update public.profiles set status='deletion_pending' where id='${id}'`),
           (id) =>
             sql(`update public.profiles set date_of_birth='${yearsAgo(15)}' where id='${id}'`),
         ];
@@ -586,6 +589,30 @@ export async function suite({ h, check, options }) {
         assert.equal(confirmed.ok, isLinked);
         assert.equal(revoked.ok, !isLinked);
         assert.equal(inviteStatus(p.invite.inviteId), isLinked ? 'claimed' : 'revoked');
+      },
+    );
+    await check(
+      'races: confirm racing a verified-phone claim links exactly one account; two confirms of one request link it once',
+      async () => {
+        const phone = nextPhone();
+        const p = await pendingFor(false, { phone });
+        const rightful = await adminPhoneAccount(h, notices, { phone });
+        const [confirmed, claimed] = await Promise.all([
+          confirmJoin(h, owner, gym, p.request.requestId, p.request.matchCode),
+          claim(h, rightful, p.invite.code),
+        ]);
+        const holder = linked(p.invite.member.id);
+        assert.equal([p.user.id, rightful.id].includes(holder), true, 'exactly one is linked');
+        assert.equal(confirmed.ok, holder === p.user.id);
+        assert.equal(claimed.data.status === 'linked', holder === rightful.id);
+        const q = await pendingFor();
+        const outs = await Promise.all(
+          [owner, manager].map((who) =>
+            confirmJoin(h, who, gym, q.request.requestId, q.request.matchCode),
+          ),
+        );
+        assert.deepEqual(outs.map((o) => o.ok).sort(), [false, true]);
+        assert.equal(linked(q.invite.member.id), q.user.id);
       },
     );
     await check(
@@ -691,7 +718,7 @@ export async function suite({ h, check, options }) {
           joinCmd(h, user, gym, 'member.unlink', { memberId, expectedRevision: rev });
         assert.equal((await out(desk, stale)).status, 403);
         assert.equal((await out(stranger, stale)).status, 404);
-        assert.equal((await out(done.user, stale)).status, 404);
+        assert.equal((await out(done.user, stale)).status, 403, "the linked member is not staff");
         conflict(await out(owner, stale - 1), 'register_changed');
         assert.equal(linked(memberId), done.user.id);
         assert.deepEqual(ok(await out(manager, stale), 'unlink'), {

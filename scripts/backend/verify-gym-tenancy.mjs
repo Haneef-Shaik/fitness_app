@@ -1042,7 +1042,15 @@ export async function suite({ h, check, target, options }) {
         assert.equal(profiles.status, 0, psqlFailure(profiles));
         assert.deepEqual(
           profiles.stdout.trim().split('\n'),
-          ['gym_invite_claim', 'gym_role_of', 'gym_staff_list'],
+          [
+            'gym_invite_claim',
+            'gym_join_account_ok',
+            'gym_join_request',
+            'gym_role_of',
+            'gym_staff_list',
+          ],
+          // G18.join: gym_join_request reads only the caller's own birth date and time zone (the same adult check). gym_join_account_ok is
+          // called by the confirmation and returns one boolean (active, adult, confirmed) about the requester: no name, date or other field leaves it.
           // gym_invite_claim runs as the claiming member and reads only that caller's own date of birth and time zone (the adult check, AC23); no staff-callable route reaches it.
           "only the staff list (display names), the worker role check (account status) and the member's own claim (their own birth date, for the adult check) read profiles",
         );
@@ -1128,6 +1136,9 @@ export async function suite({ h, check, target, options }) {
           'gym_staff_list_v1',
           'gym_invite_command_v1',
           'gym_invite_preview_staff_v1',
+          // G18.join: per-role, tenant and privacy checks are in verify-gym-join.mjs.
+          'gym_join_requests_v1',
+          'gym_join_command_v1',
           'gym_invites_v1',
           'gym_messages_v1',
           // G19.api: covered by their own per-role, tenant and privacy checks in verify-gym-visits.mjs and verify-gym-visit-history.mjs.

@@ -32,6 +32,7 @@ const mockApp = {
   cache: undefined as LocalCache | undefined,
   opened: 0,
   admission: null as Admission | null,
+  gates: 0,
   load: jest.fn(async (): Promise<never> => {
     throw new Error('Offline');
   }),
@@ -81,10 +82,16 @@ jest.mock('expo-crypto', () => ({ randomUUID: () => '00000000-0000-4000-8000-000
 // The gate and the first-run offers have their own tests (SC-5); here they pass the app through.
 jest.mock('@/features/auth/OnboardingGate', () => {
   const { AdmissionContext } = jest.requireActual<typeof import('../admission')>('../admission');
+  const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {
-    OnboardingGate: ({ children }: { children: React.ReactNode }) => (
-      <AdmissionContext.Provider value={mockApp.admission}>{children}</AdmissionContext.Provider>
-    ),
+    OnboardingGate: ({ children }: { children: React.ReactNode }) => {
+      useEffect(() => {
+        mockApp.gates += 1;
+      }, []);
+      return (
+        <AdmissionContext.Provider value={mockApp.admission}>{children}</AdmissionContext.Provider>
+      );
+    },
   };
 });
 jest.mock('@/features/auth/FirstRunOffers', () => ({
@@ -142,6 +149,7 @@ beforeEach(() => {
   mockApp.cache = memoryCache(null);
   mockApp.loadProfile = async () => null;
   mockApp.admission = null;
+  mockApp.gates = 0;
 });
 
 describe('the member workspace opens over the gate (MB-3 with SC-5)', () => {
@@ -296,11 +304,12 @@ describe('a workspace opened on the saved profile, and what the server says behi
     mockApp.loadProfile = async () => null;
     await launch();
     expect(screen.getByText(t('loadFailed'))).toBeTruthy();
+    // A server that does not answer: the saved profile would open the workspace at once if the phone were trusted again.
+    mockApp.loadProfile = () => new Promise(() => {});
     await act(async () => {
       fireEvent.press(screen.getByText(t('retry')));
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
-    expect(screen.getByText(t('loadFailed'))).toBeTruthy();
     expect(screen.queryByText('Member home')).toBeNull();
   });
 
@@ -327,4 +336,18 @@ describe('a workspace opened on the saved profile, and what the server says behi
     });
     expect(mockApp.load).toHaveBeenCalled();
   });
+});
+
+it('another account taking the session gets a gate of its own, never the first one’s decision (G19.cold)', async () => {
+  const { supabase } = jest.requireMock('@/lib/supabase');
+  mockApp.cache = withSavedProfile();
+  mockApp.loadProfile = async () => savedProfile;
+  await launch();
+  expect(mockApp.gates).toBe(1);
+  const [emit] = supabase.auth.onAuthStateChange.mock.calls.at(-1);
+  await act(async () => {
+    emit('SIGNED_IN', { user: { id: '00000000-0000-4000-8000-0000000000bb' } });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(mockApp.gates).toBe(2);
 });

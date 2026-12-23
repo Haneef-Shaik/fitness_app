@@ -1,0 +1,118 @@
+# G19.cold mutation checks: each guard broken once (string replacement), the named test run, the source restored.
+# The one survivor of the first pass was a weak test; it was strengthened and the mutation run again (end of file).
+
+killed       record has no maximum age  (features/auth/first-run.ts)
+             ● the recent admission the gate may open on before the server answers (G19.cold) › holds from the admission to the maximum age, per account  [Tests:       1 failed, 18 passed, 19 total]
+killed       record believes a clock set far back  (features/auth/first-run.ts)
+             ● the recent admission the gate may open on before the server answers (G19.cold) › allows five minutes of a clock that went back, and no more  [Tests:       1 failed, 18 passed, 19 total]
+killed       record ignores a refusal  (features/auth/first-run.ts)
+             ● each guard of the recent admission on its own › refuses a refusal beside a fresh record  [Tests:       1 failed, 18 passed, 19 total]
+killed       record ignores the admission marker  (features/auth/first-run.ts)
+             ● each guard of the recent admission on its own › refuses a record with no admission  [Tests:       1 failed, 18 passed, 19 total]
+killed       unmarkAdmitted keeps the record  (features/auth/first-run.ts)
+             ● the admitted marker › is absent until written, present after, and gone after the server answers with anything but home  [Tests:       2 failed, 17 passed, 19 total]
+killed       markRefused keeps the record  (features/auth/first-run.ts)
+             ● each guard of the recent admission on its own › markRefused removes the record itself  [Tests:       1 failed, 18 passed, 19 total]
+killed       clear keeps the record  (features/auth/first-run.ts)
+             ● each guard of the recent admission on its own › clear removes the record itself  [Tests:       1 failed, 18 passed, 19 total]
+killed       gate opens for an unverified sign-in  (features/auth/OnboardingGate.tsx)
+             ● opening from this phone before the server answers › waits for the server for a sign-in that is not verified  [Tests:       1 failed, 28 passed, 29 total]
+killed       record opens after the server answered  (features/auth/OnboardingGate.tsx)
+             ● the server answering before the phone’s record is read › the record does not reopen an app the server refused  [Tests:       1 failed, 28 passed, 29 total]
+killed       record opens after copies were removed  (features/auth/OnboardingGate.tsx)
+             ● the server answering before the phone’s record is read › nor one whose copies were removed while it was read  [Tests:       1 failed, 28 passed, 29 total]
+killed       new admission written after the session ended  (features/auth/OnboardingGate.tsx)
+             ● the server’s answer behind the screen › does not put the admission back once the account’s copies were removed  [Tests:       1 failed, 28 passed, 29 total]
+killed       taken-back account not refused through the session  (features/auth/OnboardingGate.tsx)
+             ● the server’s answer behind the screen › refuses a disabled account through the session, which closes the store before anything is cleared  [Tests:       4 failed, 25 passed, 29 total]
+killed       refusal from an open app ignored  (features/auth/OnboardingGate.tsx)
+             ● the server’s answer behind the screen › refuses on a refusal of the server ({ status: 403, code: '42501', message: 'banned' })  [Tests:       2 failed, 27 passed, 29 total]
+killed       auth failure keeps the open app  (features/auth/OnboardingGate.tsx)
+             ● the server’s answer behind the screen › closes the app and drops the admission on an answer that is an error, such as an expired token  [Tests:       1 failed, 28 passed, 29 total]
+killed       busy server closes the open app  (features/auth/OnboardingGate.tsx)
+             ● an open app and an answer that is not about this account › stays open on a 429 and asks again  [Tests:       3 failed, 26 passed, 29 total]
+killed       failed look not asked again  (features/auth/OnboardingGate.tsx)
+             ● the server’s answer behind the screen › keeps the app open when the server cannot be reached, and asks again when the app returns  [Tests:       2 failed, 27 passed, 29 total]
+killed       return to the app does not ask again  (features/auth/OnboardingGate.tsx)
+             ● the server’s answer behind the screen › keeps the app open when the server cannot be reached, and asks again when the app returns  [Tests:       2 failed, 27 passed, 29 total]
+killed       unreadable staff roles close a staff start  (features/auth/OnboardingGate.tsx)
+             ● the server’s answer behind the screen › keeps a staff start open when the roles cannot be read at a setup step  [Tests:       2 failed, 27 passed, 29 total]
+killed       waiting sends never released by admission  (features/auth/OnboardingGate.tsx)
+             ● nothing queued leaves until the server has admitted the account › holds until the answer, then lets it go  [Tests:       1 failed, 28 passed, 29 total]
+killed       failed look leaves sends waiting  (features/auth/OnboardingGate.tsx)
+             ● nothing queued leaves until the server has admitted the account › fails the wait, so the store can close, on no network  [Tests:       1 failed, 28 passed, 29 total]
+killed       sends not held  (data/MemberProvider.tsx)
+             ● a workspace opened on the saved profile, and what the server says behind it (G19.cold) › sends and loads nothing while the admission is held  [Tests:       1 failed, 15 passed, 16 total]
+killed       admission taken back by giveUp  (data/admission.ts)
+             ● does not take back an admission  [Tests:       1 failed, 3 passed, 4 total]
+killed       saved profile of any account or shape  (data/profile-resolution.ts)
+             ● the saved profile a workspace may open on (AC32 member part, G19.cold) › is never another account’s  [Tests:       10 failed, 2 passed, 12 total]
+killed       useSaved ignored  (data/member-session.ts)
+             ● the saved profile opens the workspace before the server is asked (G19.cold) › asks the server, not the phone, when told not to open on the saved profile  [Tests:       1 failed, 19 passed, 20 total]
+killed       late confirm applied to a closed workspace  (data/member-session.ts)
+             ● the saved profile opens the workspace before the server is asked (G19.cold) › confirm applies nothing once the workspace is no longer the open one  [Tests:       1 failed, 19 passed, 20 total]
+killed       confirm swallows a refusal  (data/member-session.ts)
+             ● the saved profile opens the workspace before the server is asked (G19.cold) › confirm hands on a refusal, so the account is refused (D17)  [Tests:       1 failed, 19 passed, 20 total]
+killed       confirm ignores a missing profile  (data/member-session.ts)
+             ● the saved profile opens the workspace before the server is asked (G19.cold) › confirm says the profile is missing when the server has none for this account  [Tests:       1 failed, 19 passed, 20 total]
+killed       confirm overwrites a change made here  (data/member-store.ts)
+             ● the saved profile opens the workspace before the server is asked (G19.cold) › confirm does not overwrite a change made on this phone while it was in flight  [Tests:       1 failed, 19 passed, 20 total]
+killed       confirm awaited inside the tracked opening  (data/MemberProvider.tsx)
+             ● a workspace opened on the saved profile, and what the server says behind it (G19.cold) › a profile read that never answers holds nothing up: the store can still close  [Tests:       3 failed, 13 passed, 16 total]
+SURVIVED     retry trusts the saved profile again  [Tests:       16 passed, 16 total]
+killed       gate not keyed by account  (data/MemberProvider.tsx)
+             ● another account taking the session gets a gate of its own, never the first one’s decision (G19.cold)  [Tests:       1 failed, 15 passed, 16 total]
+killed       sign-out drops nothing  (data/use-account-session.ts)
+             ● a sign-out the member asked for removes that account’s copies  [Tests:       2 failed, 3 passed, 5 total]
+killed       sign-out records no removal at the event  (data/use-account-session.ts)
+             ● a sign-out the member asked for removes that account’s copies  [Tests:       2 failed, 3 passed, 5 total]
+killed       account switch drops nothing  (data/use-account-session.ts)
+             ● another account taking the session removes the first account’s copies, never its own  [Tests:       1 failed, 4 passed, 5 total]
+killed       lost sign-in not reported  (data/cold-start.ts)
+             ● other starts › a stored sign-in the client no longer holds is reported lost, so its copies can go (G19.cold)  [Tests:       1 failed, 30 passed, 31 total]
+killed       lost sign-in not acted on  (data/cold-start-session.ts)
+             ● a cold start that finds the stored sign-in gone removes that account’s copies  [Tests:       1 failed, 4 passed, 5 total]
+killed       refusal records no removal  (features/auth/session-actions.ts)
+             ● records the removal before anything is cleared, so a save under way writes nothing (G19.cold)  [Tests:       1 failed, 13 passed, 14 total]
+killed       erasure screen records no removal  (features/settings/DeleteAccountScreen.tsx)
+             ● DeleteAccountScreen (K-07b) › after the request: this phone forgets the account, the receipt shows the request ID, Close signs out here  [Tests:       1 failed, 15 passed, 16 total]
+killed       drop keeps the saved profile  (data/phone-copies.ts)
+             ● removes the admission, the saved profile, the kept links and every kept card  [Tests:       1 failed, 5 passed, 6 total]
+killed       drop keeps the links  (data/phone-copies.ts)
+             ● removes the admission, the saved profile, the kept links and every kept card  [Tests:       1 failed, 5 passed, 6 total]
+killed       drop keeps the cards  (data/phone-copies.ts)
+             ● removes the admission, the saved profile, the kept links and every kept card  [Tests:       1 failed, 5 passed, 6 total]
+killed       drop writes under an open store  (data/phone-copies.ts)
+             ● waits for the account’s open store to close before it writes  [Tests:       1 failed, 5 passed, 6 total]
+killed       drop wipes an account that is back  (data/phone-copies.ts)
+             ● takes the admission but leaves the store alone when the account is already back  [Tests:       1 failed, 5 passed, 6 total]
+killed       drop records no removal  (data/phone-copies.ts)
+             ● records the removal at once, before any of the clearing has finished  [Tests:       1 failed, 5 passed, 6 total]
+killed       drop keeps the admission  (data/phone-copies.ts)
+             ● removes the admission, the saved profile, the kept links and every kept card  [Tests:       2 failed, 4 passed, 6 total]
+killed       link save ignores a clear  (data/gym-linked-cache.ts)
+             ● links cleared while the access read is in flight are not saved again by its answer (G19.cold)  [Tests:       2 failed, 26 passed, 28 total]
+killed       link save brings back a gym left  (data/gym-linked-cache.ts)
+             ● a removal outranks a save that was asked for before it (G19.cold) › an answer asked before a gym was left keeps the other gyms and not that one  [Tests:       1 failed, 14 passed, 15 total]
+killed       card save ignores a removal  (data/gym-card-cache.ts)
+             ● a removal outranks a save that was asked for before it (G19.cold) › a card read before the clear is not kept after it  [Tests:       1 failed, 8 passed, 9 total]
+killed       card clear returns early on nothing kept  (data/gym-card-cache.ts)
+             ● a removal outranks a save that was asked for before it (G19.cold) › a card save still queued does not outlive a clear, even with nothing kept yet  [Tests:       1 failed, 8 passed, 9 total]
+killed       clearing all cards misses a queued save  (data/gym-card-cache.ts)
+             ● clearing every card takes the first save of a gym still in the queue too (G19.cold)  [Tests:       1 failed, 8 passed, 9 total]
+killed       card hook takes no mark at the read  (features/gym/use-my-gym-card.ts)
+             ● does not keep a card whose answer arrives after the account’s copies were removed (G19.cold)  [Tests:       1 failed, 4 passed, 5 total]
+killed       shell takes no mark at the read  (shell/ShellProvider.tsx)
+             ● links cleared while the access read is in flight are not saved again by its answer (G19.cold)  [Tests:       1 failed, 12 passed, 13 total]
+killed       auth refusal keeps the cards  (shell/ShellProvider.tsx)
+             ● an answer that refuses the session removes the kept cards too (G19.cold)  [Tests:       1 failed, 12 passed, 13 total]
+killed       navigator mounts early for any scope  (shell/WorkspaceReady.tsx)
+             ● waits for the roles on a personal screen  [Tests:       1 failed, 8 passed, 9 total]
+killed       navigator not latched  (shell/WorkspaceReady.tsx)
+             ● stays mounted when the kept links are withdrawn while the answer is still coming  [Tests:       1 failed, 8 passed, 9 total]
+killed       navigator waits for the roles as before  (shell/WorkspaceReady.tsx)
+             ● mounts at once for a link to the member’s own card screen that the kept links admit  [Tests:       4 failed, 5 passed, 9 total]
+
+# after strengthening the Retry test
+killed       retry trusts the saved profile again  (data/MemberProvider.tsx)
+             ● a workspace opened on the saved profile, and what the server says behind it (G19.cold) › no profile on the server closes it, and Retry asks the server instead of the phone  [Tests:       1 failed, 15 passed, 16 total]

@@ -14,6 +14,9 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../../../.." && pwd)
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home ANDROID_HOME=$HOME/Library/Android/sdk
 export JOURNEY_PORT_BLOCK=642 JOURNEY_PROJECT_ID=fitlog_g19cold_replay
+busy() { (( $(echo "$(uptime | sed 's/.*averages: //' | cut -d' ' -f1 | tr -d ',') >= 8" | bc) )); }
+# The load is waited for before the lock is taken, so a busy host never holds the phone from another agent.
+while busy; do echo "host load too high; waiting"; sleep 20; done
 until mkdir /private/tmp/fitlog-phone.lock 2>/dev/null; do echo "phone lock held by $(cat /private/tmp/fitlog-phone.lock/owner 2>/dev/null); retrying in 240 s"; sleep 240; done
 echo $ME > /private/tmp/fitlog-phone.lock/owner
 WATCH=
@@ -23,8 +26,8 @@ restore() {
   [[ $(cat /private/tmp/fitlog-phone.lock/owner 2>/dev/null) == $ME ]] && rm -rf /private/tmp/fitlog-phone.lock
   echo "app removed; lock released"
 }
-trap restore EXIT INT TERM
-while (( $(echo "$(uptime | sed 's/.*averages: //' | cut -d' ' -f1 | tr -d ',') >= 8" | bc) )); do echo "host load too high; waiting"; sleep 20; done
+trap restore EXIT
+trap "exit 130" INT TERM
 echo "host load at start: $(uptime | sed 's/.*averages: //')"
 adb -s $S shell input keyevent KEYCODE_WAKEUP
 adb -s $S shell dumpsys window | grep -q "mDreamingLockscreen=true\|isKeyguardShowing=true" && { echo "phone is locked: not ready"; exit 3; }

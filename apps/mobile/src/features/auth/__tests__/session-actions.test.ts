@@ -1,3 +1,4 @@
+import { removalMark, removedSince } from '@/data/copy-removals';
 import { trackClose } from '@/data/store-closing';
 import { deviceAdmits, firstRun, forgetAccount } from '../session-actions';
 import { OWNER } from './support';
@@ -177,4 +178,11 @@ describe('the order of forgetting', () => {
       expect(firstRun.markRefused).toBe(original);
     }
   });
+});
+
+it('records the removal before anything is cleared, so a save under way writes nothing (G19.cold)', async () => {
+  const mark = removalMark();
+  const done = forgetAccount(OWNER).catch(() => undefined);
+  expect(removedSince(mark, OWNER)).toBe(true);
+  await done;
 });

@@ -1,5 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native';
+import { noteRemoval } from '@/data/copy-removals';
 import { loadMyGymCard, type MyGymCard } from '@/data/gym-link-api';
+import type { MemberStore } from '@/data/member-store';
 import { useMyGymCard } from '../use-my-gym-card';
 
 // The card keeps what it last read through a failed refresh, never shows one gym's card for another, and a late answer to an
@@ -77,4 +79,20 @@ describe('useMyGymCard', () => {
     await act(async () => releaseOld({ ...cardOf(A), memberNumber: 99 }));
     expect(result.current.card?.memberNumber).toBe(2);
   });
+});
+
+it('does not keep a card whose answer arrives after the account’s copies were removed (G19.cold)', async () => {
+  const saveDraft = jest.fn(async () => {});
+  const store = {
+    profile: { id: B },
+    getSnapshot: () => ({ drafts: {} }),
+    saveDraft,
+  } as unknown as MemberStore;
+  let answer: (card: MyGymCard) => void = () => undefined;
+  jest.mocked(loadMyGymCard).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+  renderHook(() => useMyGymCard(A, store));
+  await flush();
+  noteRemoval(B);
+  await act(async () => answer(cardOf(A)));
+  expect(saveDraft).not.toHaveBeenCalled();
 });

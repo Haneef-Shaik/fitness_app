@@ -2,6 +2,7 @@
  * K-07b delete account (PRD 22.3): reauthenticate, see the consequences, type the word, confirm; then sessions end,
  * this phone forgets the account and the member keeps the request ID. A sole gym owner cannot delete.
  */
+import { removalMark, removedSince } from '@/data/copy-removals';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import type { DeletionPreview } from '@fitlog/domain';
 import { formatDate } from '@/lib/i18n';
@@ -145,6 +146,7 @@ describe('DeleteAccountScreen (K-07b)', () => {
   });
 
   it('after the request: this phone forgets the account, the receipt shows the request ID, Close signs out here', async () => {
+    const mark = removalMark();
     mockPreview.mockResolvedValueOnce(preview());
     mockRequest.mockResolvedValueOnce(RECEIPT);
     await renderKit(<DeleteAccountScreen />);
@@ -153,6 +155,8 @@ describe('DeleteAccountScreen (K-07b)', () => {
     await press(/^Delete account/);
     expect(mockMember.store.clear).toHaveBeenCalledTimes(1);
     expect(mockForget).toHaveBeenCalledWith(mockMember.profile.id);
+    // Saves still on their way write nothing after the erasure (G19.cold).
+    expect(removedSince(mark, mockMember.profile.id)).toBe(true);
     expect(screen.getByText('Deletion requested')).toBeOnTheScreen();
     expect(screen.getByText(`Request ID: ${uuid(77)}`)).toBeOnTheScreen();
     expect(screen.getByText(/erased by/)).toBeOnTheScreen();

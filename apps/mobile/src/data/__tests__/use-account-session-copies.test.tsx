@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { Session } from '@supabase/supabase-js';
 import { useAccountSession } from '../use-account-session';
 import { startColdStart } from '../cold-start-session';
+import { removalMark, removedSince } from '../copy-removals';
 
 /**
  * G19.cold: every way a session ends removes what the next start could open from this phone without the server, whichever
@@ -66,7 +67,10 @@ it.each([
 ])('%s removes that account’s copies', async (_name, deliberate) => {
   await signedIn();
   mockDeliberate.mockReturnValue(deliberate);
+  const mark = removalMark();
   act(() => mockAuthHandler?.('SIGNED_OUT', null));
+  // At the event itself, so a save already under way writes nothing.
+  expect(removedSince(mark, USER)).toBe(true);
   await waitFor(() => expect(mockDrop).toHaveBeenCalledWith(USER));
 });
 

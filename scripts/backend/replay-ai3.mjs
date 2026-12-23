@@ -144,7 +144,7 @@ if (invokedDirectly(import.meta.url)) {
     process.exitCode = failed.length ? 1 : 0;
   } else if (!commands[command] || !dir) {
     process.stderr.write(
-      'usage: node scripts/backend/replay-ai1.mjs create|start|stop <directory> | verify [directory]\n',
+      'usage: node scripts/backend/replay-ai3.mjs create|start|stop <directory> | verify [directory]\n',
     );
     process.exitCode = 1;
   } else {

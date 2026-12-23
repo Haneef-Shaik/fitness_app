@@ -56,7 +56,8 @@ async function graph({ h, check, ids, gyms, db }) {
               'recipe_revisions','food_favourites','body_entry_revisions','goal_revisions','assets','progress_photos',
               'notifications','private.push_outbox','private.account_exports','private.account_job_operations',
               'private.gym_programme_copies',
-              'private.push_tokens','private.push_deliveries'])) order by 1`,
+              'private.push_tokens','private.push_deliveries',
+              'private.ai_testers','private.ai_analyses','private.ai_outputs','private.ai_proposals','private.ai_confirmations'])) order by 1`,
       );
       assert.deepEqual(
         kept.map((row) => row.ref),
@@ -198,8 +199,24 @@ const PRD_EXPORT_LIST = {
   'notification inbox': ['notifications'],
   // G21.api: where each accepted gym programme came from (the copy itself is in programmes). The member's own record, so exported.
   'gym programme provenance': ['gym_programme_copies'],
+  // AI-3: the member's own AI food requests, what the model answered, the proposals with their corrections and what was added.
+  'AI food records': ['ai_analyses', 'ai_outputs', 'ai_proposals', 'ai_confirmations'],
 };
 const WORKER = 'mb7-verify-worker';
+
+function aiRecordSql(memberId) {
+  const [job, analysis, dispatch, candidate] = [1, 2, 3, 4].map(() => randomUUID());
+  return `insert into private.jobs(id, kind, scope, user_id, requested_by, status)
+      values ('${job}', 'ai.food_analysis', 'user', '${memberId}', '${memberId}', 'succeeded');
+    insert into private.ai_analyses(id, owner_id, job_id, operation_id, request_hash, kind, input_text, meal_date, category, timezone, status, usage_day, dispatch_id, allowance, deadline)
+      values ('${analysis}', '${memberId}', '${job}', '${randomUUID()}', 'export-test', 'text', 'export test meal', current_date, 'lunch', 'Asia/Kolkata', 'ready', current_date, '${dispatch}', 'consumed', now());
+    insert into private.ai_outputs(analysis_id, owner_id, dispatch_id, raw, model, prompt_version)
+      values ('${analysis}', '${memberId}', '${dispatch}', '{}', 'test', 'test');
+    insert into private.ai_proposals(analysis_id, version, owner_id, origin, candidates)
+      values ('${analysis}', 1, '${memberId}', 'model', '[]');
+    insert into private.ai_confirmations(analysis_id, candidate_id, owner_id, meal_item_id, corrected, operation_id)
+      values ('${analysis}', '${candidate}', '${memberId}', '${randomUUID()}', false, '${randomUUID()}');`;
+}
 
 async function exportChecks({ h, check, ids, db, target }) {
   const a = await activeMember(h, 'export-a', ids);
@@ -219,7 +236,14 @@ async function exportChecks({ h, check, ids, db, target }) {
       0,
       'a provenance row is seeded',
     );
-  const run = () => runAccountJobs(h.call, { worker: WORKER, kinds: ['account.export'] });
+  // AI-3: one finished analysis each, with its raw answer, proposal and confirmation, as a confirmed meal would leave.
+  for (const member of [a, b])
+    assert.equal(
+      db.psql(['-v', 'ON_ERROR_STOP=1', '-c', aiRecordSql(member.id)]).status,
+      0,
+      'the AI records are seeded',
+    );
+  const run =() => runAccountJobs(h.call, { worker: WORKER, kinds: ['account.export'] });
   let exportId;
   let job;
 

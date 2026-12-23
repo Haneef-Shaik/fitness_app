@@ -6,6 +6,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AppState, Text, type AppStateStatus } from 'react-native';
 import { setCurrentLocale, t } from '@/lib/i18n';
+import { noteRefusal } from '@/lib/refusal-evidence';
 import { ThemeProvider } from '@/theme';
 import { MemberProvider } from '../MemberProvider';
 
@@ -554,6 +555,38 @@ describe('an old erasure record and an account that is open', () => {
     await reopen(view);
     notErasedNotice();
     expect(mockCalls).toEqual([]);
+  });
+
+  it('is not dropped by an active answer that arrives after the account was refused', async () => {
+    let auth: (event: string, signedIn: unknown) => void = () => {};
+    mockAuth.onChange = (handler) => {
+      auth = handler;
+    };
+    leftBehind({ i: USER, e: 1, c: 1 });
+    let renewed: (outcome: unknown) => void = () => {};
+    mockStart.mockResolvedValue({
+      kind: 'offline',
+      userId: USER,
+      settled: new Promise((resolve) => {
+        renewed = resolve;
+      }),
+    });
+    let answer: (snapshot: unknown) => void = () => {};
+    mockSnapshot.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    );
+    await launch();
+    await act(async () => renewed({ kind: 'session', session }));
+    noteRefusal();
+    await act(async () => auth('SIGNED_OUT', null));
+    await settleAll();
+    askedToSignInAgain();
+    await act(async () => answer(answers('done')));
+    await settleAll();
+    expect(pending()).toEqual([{ i: USER, e: 1, c: 1 }]);
   });
 
   it('is not acted on for a sign-in this device has not admitted', async () => {

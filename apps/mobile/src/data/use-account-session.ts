@@ -153,6 +153,8 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
             break;
           case 'offline': {
             known.current = result.userId;
+            // Only while the account is still the open one and nothing has refused it.
+            const wanted = () => active && !handled && known.current === result.userId;
             const renewal = createRenewal({
               settled: result.settled,
               retry: () => outcomeOf(auth.getSession()),
@@ -162,11 +164,11 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
               // The gate was skipped, and a disabled account still renews its token: ask the status now (D17).
               onOnline: () =>
                 void recheckAdmission({
-                  check: () => accountCheck(result.userId),
+                  check: () => accountCheck(result.userId, wanted),
                   onRefused: (erased) =>
                     ifCurrent(result.userId, () => refuseNow(result.userId, erased)),
                   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-                  isWanted: () => active && !handled && known.current === result.userId,
+                  isWanted: wanted,
                 }),
               now: Date.now,
             });
@@ -264,10 +266,11 @@ function whenInFront(seen: () => void): (() => void) | undefined {
 const takeEarly = (attempt: number) => (attempt === 0 ? takeColdStart() : null);
 
 /** The account's status from the server: only an account that is disabled or being deleted is refused. */
-async function accountCheck(userId: string): Promise<'ok' | 'refused'> {
+async function accountCheck(userId: string, isWanted: () => boolean): Promise<'ok' | 'refused'> {
   const snapshot = await loadAccountSnapshot({ userId, emailVerified: true });
   const { accountStatus } = snapshot.state;
   // As at the gate: an active account is not an erased one, so an old record of it goes (PL-11).
-  if (accountStatus === 'active') void forgetErasureRecord(userId);
+  // A late answer must not remove what a newer refusal has just written.
+  if (accountStatus === 'active' && isWanted()) void forgetErasureRecord(userId);
   return accountStatus === 'disabled' || accountStatus === 'deletion_pending' ? 'refused' : 'ok';
 }

@@ -1,5 +1,6 @@
 import { gymAdminEn, gymAdminHi } from './gym-admin-copy';
 import { gymCallsEn, gymCallsHi } from './gym-calls-copy';
+import { gymProgrammeEn, gymProgrammeHi } from './gym-programme-copy';
 import { gymFinanceEn, gymFinanceHi } from './gym-finance-copy';
 import { gymImportEn, gymImportHi } from './gym-import-copy';
 
@@ -9,10 +10,12 @@ export const gymOwnerEn = {
   ...gymFinanceEn,
   ...gymAdminEn,
   ...gymCallsEn,
+  ...gymProgrammeEn,
 } as const;
 export const gymOwnerHi = {
   ...gymImportHi,
   ...gymFinanceHi,
   ...gymAdminHi,
   ...gymCallsHi,
+  ...gymProgrammeHi,
 } as const;

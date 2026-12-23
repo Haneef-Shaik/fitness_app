@@ -1,0 +1,18 @@
+caught a-recipe-adds-up-a-partial-sum
+    not ok - a recipe states a value only when every ingredient does, per serving, across units
+caught recipe-units-are-added-as-if-equal
+    not ok - a recipe states a value only when every ingredient does, per serving, across units
+caught a-portion-is-not-scaled
+    not ok - a logged portion scales them in the same units and never adds a name
+    not ok - editing the amount rescales; editing the food leaves the logged meal as it was
+    not ok - copying a day carries them
+caught stale-values-survive-a-new-reference
+    not ok - an edit that does not mention them keeps them; a new reference amount drops them
+caught an-omitted-key-clears-them
+    not ok - an edit that does not mention them keeps them; a new reference amount drops them
+caught an-international-unit-is-accepted
+    not ok - a value with no unit, an IU, a negative, a null or an unknown name is refused and nothing is written
+caught a-meal-states-its-own-values
+    not ok - editing the amount rescales; editing the food leaves the logged meal as it was
+    not ok - no client writes them directly, and another member reads none of them
+restored: the suite passes

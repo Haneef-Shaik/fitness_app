@@ -159,7 +159,10 @@ export async function suite(context) {
     assert.equal(roti.foodId, foodId);
     const row = ai.confirmRow(roti);
     await ai.confirm(m, sent.id, [row]);
-    near((await item(row.mealItemId)).micronutrients.iron.amount, roti.quantity / 40, 'iron of the confirmed roti');
+    // The proposal counts in pieces; the logged item in the food's grams, and the value follows the item.
+    const logged = await item(row.mealItemId);
+    assert.deepEqual([logged.quantity, logged.unit, logged.food_id], [40 * roti.quantity, 'g', foodId]);
+    near(logged.micronutrients.iron.amount, roti.quantity, 'iron of the confirmed roti');
     // The cap that was in force comes back; a stack that had none is left refusing everything.
     await ai.service('ai_spend_cap_set_v1', {
       p_daily_micros: found.dayCapMicros ?? 0,

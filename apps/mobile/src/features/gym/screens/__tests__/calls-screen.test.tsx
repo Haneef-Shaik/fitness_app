@@ -909,6 +909,68 @@ describe('commands in flight and commands that fail', () => {
   });
 });
 
+describe('what a refusal or a new capture gap takes away (G20.app follow-ups)', () => {
+  const appStateListeners = () => {
+    const listeners: ((state: string) => void)[] = [];
+    const original = AppState.addEventListener;
+    AppState.addEventListener = ((_type: string, listener: (state: string) => void) => {
+      listeners.push(listener);
+      return { remove: jest.fn() };
+    }) as never;
+    return {
+      wake: () => act(async () => listeners.forEach((l) => l('active'))),
+      restore: () => {
+        AppState.addEventListener = original;
+      },
+    };
+  };
+
+  it.each(['42501', 'PT403'])(
+    'drops the loaded lists after a refusal %s, so a retry never redraws old names or contact buttons',
+    async (code) => {
+      const app = appStateListeners();
+      try {
+        await show(<CallsScreen />);
+        expect(screen.getByText('Sunil Rao')).toBeTruthy();
+        mockLoadError = { code, message: 'permission denied' };
+        await app.wake();
+        expect(screen.queryByText('Sunil Rao')).toBeNull();
+        // The retry is held open: what is on screen while it runs is what matters.
+        mockRpc.mockImplementationOnce(() => new Promise(() => {}));
+        await press(t('tryAgain'));
+        expect(screen.queryByText('Sunil Rao')).toBeNull();
+        expect(screen.queryByRole('button', { name: callButton('Sunil Rao') })).toBeNull();
+        expect(screen.queryByRole('button', { name: chatButton('Sunil Rao') })).toBeNull();
+      } finally {
+        app.restore();
+      }
+    },
+  );
+
+  it('clears a capture-evidence choice that a new capture gap hides, and does not bring it back', async () => {
+    const app = appStateListeners();
+    try {
+      await show(<CallsScreen />);
+      await drifting();
+      await press(t('gymCallsLog'), 0);
+      await radio(t('gymCallsDisp_no_response'));
+      await radio(t('gymCallsEvidence_absence_capture'));
+      expect(checked(t('gymCallsEvidence_absence_capture'))).toBe(true);
+      mockCalls = fixture({ absenceHigh: [alert({ coverageGaps: ['2026-12-22'] })] });
+      await app.wake();
+      expect(screen.queryByRole('radio', { name: t('gymCallsEvidence_absence_capture') })).toBeNull();
+      expect(checked(t('gymCallsEvidence_unknown'))).toBe(true);
+      mockCalls = fixture();
+      await app.wake();
+      expect(checked(t('gymCallsEvidence_unknown'))).toBe(true);
+      await press(t('gymCallsSave'));
+      expect(mockCommands[0]!.payload).toMatchObject({ verification: 'unknown', basis: 'none' });
+    } finally {
+      app.restore();
+    }
+  });
+});
+
 describe('what the outcome sheet and the cards say', () => {
   it.each([
     ['verified_absence', 'member_confirmed_absence'],

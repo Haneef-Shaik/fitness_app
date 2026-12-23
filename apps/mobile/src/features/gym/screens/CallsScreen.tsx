@@ -12,7 +12,7 @@ import { CoverageCard } from '../calls/CoverageCard';
 import { OutcomeSheet } from '../calls/OutcomeSheet';
 import { PagedList } from '../calls/PagedList';
 import { useAlertCommands } from '../calls/use-alert-commands';
-import { isConnectionProblem } from './command-error';
+import { isConnectionProblem, isRefusal } from './command-error';
 import { LoadGate, useLoad } from './use-load';
 
 type Tab = 'renewals' | 'drifting' | 'praise';
@@ -230,6 +230,8 @@ function CallsList() {
   // What was last read stays on screen while it is read again, and when the phone cannot reach the server.
   const [kept, setKept] = useState<TodaysCalls | null>(null);
   if (state.status === 'ready' && state.data !== kept) setKept(state.data);
+  // A refusal takes what was read away for good: a retry must not redraw old names and contact buttons while it runs.
+  if (state.status === 'failed' && isRefusal(state.error) && kept) setKept(null);
   // Read again on coming back to the screen (the first focus is the load already running) and to the app, so a member who has since
   // turned messages off loses their buttons.
   const focused = useRef(false);

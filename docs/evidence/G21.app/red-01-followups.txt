@@ -1,0 +1,6 @@
+Red before the fix (calls-screen.test.tsx, -t "follow-ups"), 23 Dec 2026:
+  x drops the loaded lists after a refusal 42501, so a retry never redraws old names or contact buttons
+  x drops the loaded lists after a refusal PT403, so a retry never redraws old names or contact buttons
+  x clears a capture-evidence choice that a new capture gap hides, and does not bring it back
+  Tests: 3 failed, 75 skipped
+After the fix: the whole file, 78 passed.

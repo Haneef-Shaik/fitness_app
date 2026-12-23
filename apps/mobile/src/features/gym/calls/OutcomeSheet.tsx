@@ -39,6 +39,10 @@ export function OutcomeSheet({
 }) {
   const [draft, setDraft] = useState<OutcomeDraft>(EMPTY_DRAFT);
   const [refused, setRefused] = useState<AlertRefusal | 'contact_first' | null>(null);
+  // A capture gap that appears while the sheet is open takes the capture line away; the choice behind it goes too, for good.
+  if (!captureComplete && draft.evidence === 'absence_capture') {
+    setDraft({ ...draft, evidence: 'unknown' });
+  }
   const payload = outcomePayload(alert.id, draft);
   const choices = EVIDENCE_KEYS.filter((key) => key !== 'absence_capture' || captureComplete);
 

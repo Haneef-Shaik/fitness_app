@@ -30,6 +30,12 @@ export function isConnectionProblem(error: unknown): boolean {
   return hasEmptyCode(error) || NETWORK.test(messageOf(error));
 }
 
+/** The server refused this account (no permission, or a role that was withdrawn): what was read before may no longer be theirs to see. */
+export function isRefusal(error: unknown): boolean {
+  const code = (error as { code?: unknown } | null)?.code;
+  return code === '42501' || code === 'PT403';
+}
+
 /** Which sentence a failed gym command is shown as. The server's own message is never put on screen. */
 export function commandErrorKey(error: unknown): CopyKey {
   if (isConnectionProblem(error)) return 'ownErrOffline';

@@ -562,12 +562,12 @@
       "at": "2026-12-23T03:31:50.295Z"
     },
     "G19.app": {
-      "status": "in review",
-      "who": "implementer",
-      "ref": "plan/g19-app-visits@d60376b2",
+      "status": "done",
+      "who": "integrator",
+      "ref": "6988575f",
       "note": "attempt 2 handed back; cold-start box moved to G19.cold (OD23-G19CS), boxes left 2/2",
-      "by": "session:implementer",
-      "at": "2026-12-23T04:26:19.845Z"
+      "by": "session:integrator",
+      "at": "2026-12-23T05:27:29.247Z"
     },
     "G22.api": {
       "status": "in review",

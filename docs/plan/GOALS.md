@@ -1788,7 +1788,8 @@ operational permissions. There are no health-sharing switches. The app must move
 **Outcome.** The owner removed mobile-number sign-in on 21 Dec 2026, and gym linking checked a verified
 phone on the account. A member who signed in by email or Google can still join: they enter the invite
 code, and the link happens only once someone at that gym confirms it is the right person (or another
-route that proves the same). The verified-phone route keeps working where an account has one.
+route that proves the same). The verified-phone route keeps working where an account has one. From G19.app: the
+journeys G19A, G19B, G19C, G19O and G19T still start with phone sign-in and need the email flow.
 
 **PRD.** §§14.1, 16.1; AC07, AC23.
 
@@ -1833,7 +1834,11 @@ The cold-start budget moved to G19.cold on 23 Dec 2026 (OD23-G19CS): what is lef
 **Outcome.** A linked member's cached gym card is actionable quickly even on a slow network. Split
 from G19.app on 23 Dec 2026 with the budget unchanged: after G19.app's work, the reference profile
 reads 3.98 s (direct 2.87 s), and what remains is the account gate and the profile read at store open,
-both before the gym code runs. Opening from the phone's copy needs a security decision.
+both before the gym code runs. Opening from the phone's copy needs a security decision. Also carried from G19.app's verifier (low): a Settings sign-out
+while an access read is in flight can save the gym link again; some sign-out paths do not clear the
+kept links (onboarding, eligibility, NewPasswordScreen back to login, a session lost without a
+refusal), so use a removal counter and one clear on every sign-out path; and `clearCachedCard`
+returns early on an empty snapshot.
 
 **PRD.** §§20.1.1, 23.1; NF-03.
 

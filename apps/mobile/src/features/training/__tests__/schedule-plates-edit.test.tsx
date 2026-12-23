@@ -37,7 +37,11 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
 }));
 const mockSchedule = jest.fn(async (..._a: unknown[]) => {});
-jest.mock('@/data/api', () => ({ scheduleProgramme: (...a: unknown[]) => mockSchedule(...a) }));
+const mockMove = jest.fn(async (..._a: unknown[]) => {});
+jest.mock('@/data/api', () => ({
+  scheduleProgramme: (...a: unknown[]) => mockSchedule(...a),
+  rescheduleOccurrence: (...a: unknown[]) => mockMove(...a),
+}));
 let mockMember: TrainMember = trainMember();
 jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
 
@@ -55,7 +59,7 @@ const late = session('2026-12-04', [[8, 60]], { id: SID, occurrenceId: null });
 
 beforeEach(() => {
   jest.useFakeTimers().setSystemTime(new Date('2026-12-05T06:00:00Z'));
-  [mockBack, mockPush, mockSchedule].forEach((m) => m.mockClear());
+  [mockBack, mockPush, mockSchedule, mockMove].forEach((m) => m.mockClear());
   mockParams = {};
   mockMember = trainMember({ data: { programmes: [P], occurrences: ocs(), sessions: [late] } });
 });
@@ -155,6 +159,42 @@ describe('C-08 Schedule', () => {
       fireEvent.press(screen.getByText('Try again'));
     });
     expect(mockSchedule).toHaveBeenCalledTimes(2);
+  });
+  it('moves one planned workout to a chosen day, sending the queue first and its revision', async () => {
+    const rows = ocs();
+    mockMember = trainMember({ data: { programmes: [P], occurrences: rows, sessions: [late] } });
+    await renderKit(<ScheduleScreen />);
+    // Missed (4 Dec), today (5 Dec) and 8 Dec can move; the completed 3 Dec cannot.
+    expect(screen.getAllByText('Move')).toHaveLength(3);
+    fireEvent.press(screen.getAllByText('Move')[1]!);
+    expect(screen.queryByText('Saturday, 5 December')).toBeNull();
+    await act(async () => {
+      fireEvent.press(screen.getByText('Monday, 7 December'));
+    });
+    expect(mockMove).toHaveBeenCalledWith(rows[2]!.id, 1, '2026-12-07');
+    expect(mockMember.store.sync).toHaveBeenCalled();
+    expect(screen.queryByText('Monday, 7 December')).toBeNull();
+  });
+  it('says where a moved workout came from', async () => {
+    mockMember = trainMember({
+      data: {
+        programmes: [P],
+        occurrences: [occurrence('2026-12-09', { originalDate: '2026-12-07' })],
+      },
+    });
+    await renderKit(<ScheduleScreen />);
+    expect(screen.getByText('Moved from Monday, 7 December')).toBeOnTheScreen();
+  });
+  it('cannot move a workout offline', async () => {
+    mockMember = trainMember({
+      offline: true,
+      lastLoadedAt: LOADED_AT,
+      data: { programmes: [P], occurrences: ocs(), sessions: [late] },
+    });
+    await renderKit(<ScheduleScreen />);
+    fireEvent.press(screen.getAllByText('Move')[0]!);
+    expect(screen.queryByText('Monday, 7 December')).toBeNull();
+    expect(mockMove).not.toHaveBeenCalled();
   });
 });
 

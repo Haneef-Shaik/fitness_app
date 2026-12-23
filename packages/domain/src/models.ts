@@ -142,6 +142,8 @@ export const occurrenceSchema = z.object({
   status: z.enum(['pending', 'completed', 'missed', 'cancelled']),
   sessionId: id.nullable(),
   revision: z.number().int().positive(),
+  /** AP-5: the date the recurrence produced this for, while the member has moved it; `date` is where it is now. */
+  originalDate: localDate.nullable().optional(),
 });
 export type Occurrence = z.infer<typeof occurrenceSchema>;
 

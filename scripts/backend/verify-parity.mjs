@@ -1,0 +1,391 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { brief } from './identity-harness.mjs';
+import { invokedDirectly, localDatabase, psqlFailure, REPO_ROOT } from './local-stack.mjs';
+import {
+  activeMember,
+  addDays,
+  adminRows,
+  applyOk,
+  buildProgramme,
+  code,
+  GLOBAL_BENCH,
+  localDate,
+  message,
+  operation,
+  runPlanSuite,
+} from './plans-harness.mjs';
+
+// AP-5 on the server: e1RM formula v2 (PRD 8.2, 24) and the one-off reschedule (PRD 24). The shared e1RM vectors run through
+// private.epley_e1rm; a set keeps the version it was logged under; and a planned workout moves without the recurrence changing.
+
+const VECTORS = join(REPO_ROOT, 'packages/domain/fixtures/e1rm-v2.v1.json');
+const E1RM_MIGRATION = join(REPO_ROOT, 'supabase/migrations/20270105090000_ap5_e1rm_v2.sql');
+const weekday = (date) => new Date(`${date}T12:00:00Z`).getUTCDay();
+
+export async function suite({ h, check, ids, options }) {
+  const db = localDatabase(
+    options.projectDir
+      ? { projectDir: options.projectDir, expectedApiUrl: options.expectedApiUrl }
+      : {},
+  );
+  const sql = (text) => {
+    const out = db.psql(['-q', '-At', '-f', '-'], text);
+    if (out.status !== 0) throw new Error(psqlFailure(out));
+    return out.stdout.trim();
+  };
+  const rpc = async (member, name, args = {}) => {
+    const out = await h.rpc(name, args, member.token);
+    assert.equal(out.ok, true, `${name}: ${brief(out)} ${message(out)}`);
+    return out.data;
+  };
+  const refused = async (member, name, args, sqlstate) => {
+    const out = await h.rpc(name, args, member.token);
+    assert.equal(out.ok, false, `${name} should be refused`);
+    assert.equal(code(out), sqlstate, `${name}: ${brief(out)} ${message(out)}`);
+    return out;
+  };
+
+  // ---------------------------------------------------------------- e1RM formula versions
+  const { vectors } = JSON.parse(readFileSync(VECTORS, 'utf8'));
+  const quoted = JSON.stringify(vectors);
+  assert.ok(!quoted.includes('$vectors$'));
+  const answers = JSON.parse(
+    sql(
+      `select jsonb_agg(private.training_decimal_v1(private.epley_e1rm(v ->> 'formula', v ->> 'loggingType', v ->> 'loadBasis',
+         v ->> 'setType', (v ->> 'reps')::integer, (v ->> 'loadKg')::numeric, (v ->> 'deleted')::boolean)) order by ord)
+       from jsonb_array_elements($vectors$${quoted}$vectors$::jsonb) with ordinality as x(v, ord);`,
+    ),
+  );
+  for (const [i, v] of vectors.entries())
+    await check(`e1RM SQL vector ${v.id}`, async () =>
+      assert.equal(
+        answers[i] === null ? null : Number(answers[i]),
+        v.expected === null ? null : Number(v.expected),
+      ),
+    );
+
+  await check(
+    'e1RM: the migration stamps every existing set v1 and every later set v2',
+    async () => {
+      const migration = readFileSync(E1RM_MIGRATION, 'utf8');
+      const alters = migration.match(/^alter table public\.performed_sets[\s\S]*?;/gm);
+      assert.equal(alters?.length, 2);
+      const out = sql(`begin;
+      create temp table performed_sets (id integer);
+      insert into performed_sets values (1);
+      ${alters.join('\n').replaceAll('public.performed_sets', 'performed_sets')}
+      insert into performed_sets (id) values (2);
+      select string_agg(e1rm_formula, ',' order by id) from performed_sets;
+      rollback;`);
+      assert.equal(out.split('\n').at(-1), 'epley.v1,epley.v2');
+    },
+  );
+
+  const exerciseRow = (await adminRows(h, 'exercises', `id=eq.${GLOBAL_BENCH}&version=eq.1`))[0];
+  const snapshot = {
+    id: exerciseRow.id,
+    version: 1,
+    name: exerciseRow.name,
+    type: exerciseRow.logging_type,
+    loadBasis: exerciseRow.load_basis,
+    multiplier: exerciseRow.multiplier,
+    equipment: exerciseRow.equipment,
+    primaryMuscles: exerciseRow.primary_muscles,
+    secondaryMuscles: exerciseRow.secondary_muscles,
+    instructions: exerciseRow.instructions,
+    aliases: exerciseRow.aliases,
+    ownerId: null,
+    archived: false,
+  };
+  const insert = async (table, body) => {
+    const out = await h.call(`/rest/v1/${table}`, { method: 'POST', admin: true, body });
+    assert.equal(out.ok, true, `seeding ${table}: ${brief(out)} ${message(out)}`);
+  };
+  /** A completed bench workout `daysAgo` days back; a set with no formula takes the database default. */
+  const workout = async (member, daysAgo, sets) => {
+    const id = randomUUID();
+    const instance = randomUUID();
+    const startedAt = new Date(Date.now() - daysAgo * 86_400_000);
+    await insert('workout_sessions', {
+      id,
+      owner_id: member.id,
+      name: 'Bench day',
+      started_at: startedAt.toISOString(),
+      ended_at: new Date(startedAt.getTime() + 3_600_000).toISOString(),
+      local_date: localDate(member.timezone, startedAt),
+      timezone: member.timezone,
+      status: 'completed',
+      instances: [{ id: instance, exercise: snapshot, prescription: null, skipped: false }],
+    });
+    const rows = sets.map((set, i) => ({
+      id: randomUUID(),
+      owner_id: member.id,
+      session_id: id,
+      instance_id: instance,
+      mutation_id: randomUUID(),
+      reps: set.reps,
+      load_kg: set.loadKg,
+      set_type: 'working',
+      performed_at: new Date(startedAt.getTime() + (i + 1) * 60_000).toISOString(),
+      ...(set.formula ? { e1rm_formula: set.formula } : {}),
+    }));
+    for (const row of rows) await insert('performed_sets', row);
+    return { id, sets: rows };
+  };
+
+  await check(
+    'e1RM: records keep a v1 estimate from 20 reps and give a v2 set of 20 reps none',
+    async () => {
+      const a = await activeMember(h, 'parity-records', ids);
+      const old = await workout(a, 5, [{ reps: 20, loadKg: 100, formula: 'epley.v1' }]);
+      await workout(a, 2, [{ reps: 20, loadKg: 120 }]);
+      const [record] = await rpc(a, 'training_records_v1');
+      assert.equal(record.e1rm.setId, old.sets[0].id);
+      assert.equal(record.e1rmFormula, 'epley.v1');
+      assert.equal(Number(record.maxLoad.loadKg), 120);
+    },
+  );
+
+  await check(
+    'e1RM: a new record from 10 reps names v2, and a correction keeps a set on its own version',
+    async () => {
+      const a = await activeMember(h, 'parity-v2', ids);
+      const logged = await workout(a, 3, [{ reps: 10, loadKg: 100 }]);
+      assert.equal((await rpc(a, 'training_records_v1'))[0].e1rmFormula, 'epley.v2');
+      await h.call(`/rest/v1/performed_sets?id=eq.${logged.sets[0].id}`, {
+        method: 'PATCH',
+        admin: true,
+        body: { reps: 15 },
+      });
+      const [after] = await rpc(a, 'training_records_v1');
+      assert.equal(after.e1rm, null);
+      assert.equal(after.e1rmFormula, 'epley.v2');
+    },
+  );
+
+  await check(
+    'e1RM: an e1RM goal whose v1 baseline came from 20 reps does not ask for a new baseline',
+    async () => {
+      const a = await activeMember(h, 'parity-goal', ids);
+      const old = await workout(a, 10, [{ reps: 20, loadKg: 60, formula: 'epley.v1' }]);
+      const goalId = randomUUID();
+      await applyOk(
+        h,
+        a,
+        operation(a, 'goal.save', goalId, 0, {
+          name: 'Bench e1RM',
+          type: 'strength',
+          metric: 'e1rm',
+          exerciseId: GLOBAL_BENCH,
+          exerciseVersion: 1,
+          loadBasis: exerciseRow.load_basis,
+          fixedLoadKg: null,
+          baseline: 100,
+          baselineSetId: old.sets[0].id,
+          baselineCutoff: old.sets[0].performed_at,
+          startDate: localDate(a.timezone, new Date(Date.now() - 10 * 86_400_000)),
+          deadline: null,
+          target: 140,
+          rangeMin: null,
+          rangeMax: null,
+          status: 'active',
+          notes: '',
+        }),
+      );
+      await workout(a, 4, [{ reps: 20, loadKg: 90 }]);
+      await workout(a, 3, [{ reps: 10, loadKg: 90 }]);
+      const goals = await rpc(a, 'goal_progress_v1');
+      const goal = goals.find((g) => g.goalId === goalId || g.id === goalId) ?? goals[0];
+      const text = JSON.stringify(goal);
+      assert.ok(!text.includes('baseline_needs_review'), text);
+      assert.ok(
+        text.includes('120'),
+        `the best value is the v2 set of 10 reps (120), not the 20-rep set: ${text}`,
+      );
+      assert.ok(!text.includes('150'), text);
+    },
+  );
+
+  await check('e1RM: the previous-occurrence read says which version each set is', async () => {
+    const a = await activeMember(h, 'parity-previous', ids);
+    await workout(a, 3, [
+      { reps: 8, loadKg: 80, formula: 'epley.v1' },
+      { reps: 8, loadKg: 82.5 },
+    ]);
+    const found = await rpc(a, 'previous_session_v1', {
+      p_before: new Date().toISOString(),
+      p_exercise_id: GLOBAL_BENCH,
+    });
+    assert.deepEqual(
+      found.sets.map((s) => s.e1rmFormula),
+      ['epley.v1', 'epley.v2'],
+    );
+  });
+
+  // ---------------------------------------------------------------- one-off reschedule
+  const zone = 'Asia/Kolkata';
+  const today = localDate(zone);
+  // Two recurrence weekdays, and a free day to move to that neither of them falls on.
+  const first = addDays(today, 2);
+  const second = addDays(today, 4);
+  const free = addDays(today, 3);
+
+  const scheduled = async (label) => {
+    const a = await activeMember(h, label, ids);
+    const plan = await buildProgramme(h, a, {
+      day: { weekdays: [weekday(first), weekday(second)] },
+    });
+    await rpc(a, 'schedule_programme_v1', {
+      p_id: plan.programmeId,
+      p_version: plan.revision,
+      p_effective: today,
+      p_timezone: zone,
+    });
+    const rows = async () =>
+      (await adminRows(h, 'schedule_occurrences', `owner_id=eq.${a.id}&order=local_date`)).filter(
+        (r) => r.status !== 'cancelled',
+      );
+    const on = async (date) => (await rows()).filter((r) => r.local_date === date);
+    return { a, plan, rows, on };
+  };
+  const move = (member, row, date, revision = row.revision) =>
+    rpc(member, 'reschedule_occurrence_v1', { p_id: row.id, p_revision: revision, p_date: date });
+
+  await check(
+    'reschedule: a moved workout is not generated again, and every other date is unchanged',
+    async () => {
+      const { a, rows, on } = await scheduled('move');
+      const before = (await rows()).map((r) => r.local_date);
+      const [row] = await on(first);
+      const out = await move(a, row, free);
+      assert.equal(out.date, free);
+      await rpc(a, 'refresh_schedules_v1');
+      await rpc(a, 'refresh_schedules_v1');
+      const after = (await rows()).map((r) => r.local_date);
+      assert.deepEqual(after, before.map((d) => (d === first ? free : d)).sort());
+      const [moved] = await on(free);
+      assert.equal(moved.id, row.id);
+      assert.equal(moved.original_date, first);
+    },
+  );
+
+  await check(
+    'reschedule: the same request again changes nothing; a stale revision is refused',
+    async () => {
+      const { a, on } = await scheduled('stale');
+      const [row] = await on(first);
+      await move(a, row, free);
+      const again = await move(a, row, free);
+      assert.equal(again.revision, row.revision + 1);
+      await refused(
+        a,
+        'reschedule_occurrence_v1',
+        { p_id: row.id, p_revision: row.revision, p_date: second },
+        '40001',
+      );
+      assert.equal((await on(free))[0].revision, row.revision + 1);
+    },
+  );
+
+  await check('reschedule: moving back to its own date clears the move', async () => {
+    const { a, rows, on } = await scheduled('back');
+    const count = (await rows()).length;
+    const [row] = await on(first);
+    await move(a, row, free);
+    const [moved] = await on(free);
+    await move(a, moved, first);
+    const [back] = await on(first);
+    assert.equal(back.original_date, null);
+    await rpc(a, 'refresh_schedules_v1');
+    assert.equal((await rows()).length, count);
+  });
+
+  await check(
+    'reschedule: refused for the past, too far ahead, another member, no sign-in and a held workout',
+    async () => {
+      const { a, on } = await scheduled('refusals');
+      const [row] = await on(first);
+      const args = { p_id: row.id, p_revision: row.revision };
+      await refused(
+        a,
+        'reschedule_occurrence_v1',
+        { ...args, p_date: addDays(today, -1) },
+        '22023',
+      );
+      await refused(
+        a,
+        'reschedule_occurrence_v1',
+        { ...args, p_date: addDays(today, 367) },
+        '22023',
+      );
+      await refused(a, 'reschedule_occurrence_v1', { ...args, p_date: null }, '22023');
+      const b = await activeMember(h, 'move-other', ids);
+      await refused(b, 'reschedule_occurrence_v1', { ...args, p_date: free }, '42501');
+      const anon = await h.rpc('reschedule_occurrence_v1', { ...args, p_date: free });
+      assert.equal(anon.ok, false);
+      const held = await workout(a, 0, [{ reps: 5, loadKg: 60 }]);
+      const patched = await h.call(`/rest/v1/schedule_occurrences?id=eq.${row.id}`, {
+        method: 'PATCH',
+        admin: true,
+        body: { status: 'completed', session_id: held.id },
+      });
+      assert.equal(patched.ok, true, brief(patched));
+      await refused(a, 'reschedule_occurrence_v1', { ...args, p_date: free }, '22023');
+      assert.equal((await on(first)).length, 1);
+    },
+  );
+
+  await check(
+    'reschedule: saving the schedule again keeps the move; dropping its weekday cancels it',
+    async () => {
+      const { a, plan, rows, on } = await scheduled('edit');
+      const count = (await rows()).length;
+      const [row] = await on(first);
+      await move(a, row, free);
+      await rpc(a, 'schedule_programme_v1', {
+        p_id: plan.programmeId,
+        p_version: plan.revision,
+        p_effective: today,
+        p_timezone: zone,
+      });
+      assert.equal((await on(free))[0]?.id, row.id);
+      assert.equal((await on(first)).length, 0);
+      assert.equal((await rows()).length, count);
+      // A programme edit that keeps the weekday keeps the move, although the day it moved to does not recur.
+      const save = (revision, weekdays) =>
+        applyOk(
+          h,
+          a,
+          operation(a, 'day.save', plan.programmeId, revision, {
+            day: { id: plan.dayId, name: 'Chest day', notes: '', weekdays },
+          }),
+        );
+      const kept = await save(plan.revision, [weekday(first), weekday(second)]);
+      assert.equal((await on(free))[0]?.id, row.id);
+      await save(kept.revision, [weekday(second)]);
+      assert.equal((await on(free)).length, 0);
+      assert.equal((await on(first)).length, 0);
+      assert.ok((await on(second)).length === 1);
+    },
+  );
+
+  await check('reschedule: the private functions are closed to the API roles', async () => {
+    const open = sql(
+      `select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       cross join unnest(array['anon','authenticated']) as r(role)
+       where n.nspname = 'private' and p.proname in ('slot_recurs','epley_e1rm','refresh_schedule','reconcile_schedule')
+         and has_function_privilege(r.role, p.oid, 'execute');`,
+    );
+    assert.equal(open, '0');
+  });
+}
+
+export const main = (options = {}) => runPlanSuite('parity', suite, options);
+
+if (invokedDirectly(import.meta.url)) {
+  const [projectDir, expectedApiUrl] = process.argv.slice(2);
+  process.exitCode = await main(projectDir ? { projectDir, expectedApiUrl } : {});
+}

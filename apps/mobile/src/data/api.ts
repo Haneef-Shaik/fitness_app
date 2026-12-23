@@ -223,11 +223,21 @@ export async function loadMemberData(): Promise<MemberData> {
         dayId: o.day_id,
         date: o.local_date,
         sessionId: o.session_id,
+        originalDate: o.original_date,
       }),
     ),
     recipes,
     favourites,
   };
+}
+/** AP-5: moves one planned workout to another date; the programme's weekly plan is not changed. */
+export async function rescheduleOccurrence(id: string, revision: number, date: string) {
+  const { error } = await requireBackend().rpc('reschedule_occurrence_v1', {
+    p_id: id,
+    p_revision: revision,
+    p_date: date,
+  });
+  if (error) throw error;
 }
 export async function scheduleProgramme(
   id: string,

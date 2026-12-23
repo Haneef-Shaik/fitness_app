@@ -221,6 +221,10 @@ export const trainingEn = {
   trainSchedPlanned: 'Planned',
   trainSchedMissed: 'Missed',
   trainSchedStart: 'Start',
+  trainSchedMove: 'Move',
+  trainSchedMoveTitle: 'Move to another day',
+  trainSchedMoveBody: 'Only this workout moves. Your weekly plan stays the same.',
+  trainSchedMovedFrom: 'Moved from {date}',
   trainSchedNothing: 'Nothing scheduled',
   trainSchedNothingBody:
     'Choose a programme with at least one exercise and a start date, and its days appear here.',
@@ -446,6 +450,10 @@ export const trainingHi: Record<keyof typeof trainingEn, string> = {
   trainSchedPlanned: 'योजना में',
   trainSchedMissed: 'छूटा',
   trainSchedStart: 'शुरू करें',
+  trainSchedMove: 'आगे-पीछे करें',
+  trainSchedMoveTitle: 'दूसरे दिन पर ले जाएँ',
+  trainSchedMoveBody: 'सिर्फ़ यही वर्कआउट हटेगा। आपका साप्ताहिक प्लान वैसा ही रहेगा।',
+  trainSchedMovedFrom: '{date} से हटाया गया',
   trainSchedNothing: 'कुछ शेड्यूल नहीं है',
   trainSchedNothingBody:
     'कम से कम एक व्यायाम वाला प्रोग्राम और शुरुआती तारीख़ चुनें, उसके दिन यहाँ दिखेंगे।',

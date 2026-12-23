@@ -2067,6 +2067,7 @@ export type Database = {
           deleted_at: string | null;
           distance_metres: number | null;
           duration_seconds: number | null;
+          e1rm_formula: string;
           id: string;
           instance_id: string;
           load_kg: number | null;
@@ -2086,6 +2087,7 @@ export type Database = {
           deleted_at?: string | null;
           distance_metres?: number | null;
           duration_seconds?: number | null;
+          e1rm_formula?: string;
           id: string;
           instance_id: string;
           load_kg?: number | null;
@@ -2104,6 +2106,7 @@ export type Database = {
           deleted_at?: string | null;
           distance_metres?: number | null;
           duration_seconds?: number | null;
+          e1rm_formula?: string;
           id?: string;
           instance_id?: string;
           load_kg?: number | null;
@@ -2489,6 +2492,7 @@ export type Database = {
           day_id: string;
           id: string;
           local_date: string;
+          original_date: string | null;
           owner_id: string;
           programme_id: string;
           revision: number;
@@ -2501,6 +2505,7 @@ export type Database = {
           day_id: string;
           id: string;
           local_date: string;
+          original_date?: string | null;
           owner_id: string;
           programme_id: string;
           revision?: number;
@@ -2512,6 +2517,7 @@ export type Database = {
           day_id?: string;
           id?: string;
           local_date?: string;
+          original_date?: string | null;
           owner_id?: string;
           programme_id?: string;
           revision?: number;
@@ -3050,6 +3056,10 @@ export type Database = {
       };
       recent_items_v1: { Args: { p_limit?: number }; Returns: Json };
       refresh_schedules_v1: { Args: Record<PropertyKey, never>; Returns: undefined };
+      reschedule_occurrence_v1: {
+        Args: { p_date: string; p_id: string; p_revision: number };
+        Returns: Json;
+      };
       revoke_session_v1: { Args: { p_session: string }; Returns: boolean };
       save_setup_step_v1: {
         Args: { p_answers: Json; p_step: string };

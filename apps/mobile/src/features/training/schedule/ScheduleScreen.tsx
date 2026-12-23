@@ -3,11 +3,12 @@ import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { addDays, effectiveStatus, localDateAt, type Occurrence } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
-import { scheduleProgramme } from '@/data/api';
+import { rescheduleOccurrence, scheduleProgramme } from '@/data/api';
 import { formatDate, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Banner, Card, Chip, Field, StatePanel } from '@/ui';
 import { TrainFrame } from '../parts/TrainFrame';
+import { MoveSheet } from './MoveSheet';
 import { ActionFailure, useAction } from '../parts/use-action';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -26,6 +27,7 @@ export function ScheduleScreen() {
   const today = localDateAt(new Date(), profile.timezone);
   const [effective, setEffective] = useState(today);
   const [bad, setBad] = useState(false);
+  const [movingId, setMovingId] = useState<string | null>(null);
   const programme = data.programmes.find((p) => p.id === programmeId);
   const shown = data.occurrences
     .filter(
@@ -52,6 +54,17 @@ export function ScheduleScreen() {
       }),
     );
   };
+  const move = (o: Occurrence, date: string) => {
+    setMovingId(null);
+    void run(() =>
+      store.onlineWrite(async () => {
+        // A finished workout still waiting to go out may already hold this one: the server decides after it arrives.
+        await store.sync();
+        await rescheduleOccurrence(o.id, o.revision, date);
+      }),
+    );
+  };
+  const moving = shown.find((o) => o.id === movingId) ?? null;
   const label = (o: Occurrence) => {
     const status = effectiveStatus(o, today);
     const session = data.sessions.find((s) => s.id === o.sessionId);
@@ -74,11 +87,11 @@ export function ScheduleScreen() {
             {...(bad ? { error: t('trainFilterBadDate') } : {})}
           />
           {offline && <Banner kind="offline" message={t('trainSchedNeedsConnection')} />}
-          <ActionFailure failure={failure} />
           <AppButton label={t('save')} loading={busy} disabled={offline} onPress={save} />
         </Card>
       )}
       {!programme && offline && <Banner kind="offline" message={t('trainSchedNeedsConnection')} />}
+      <ActionFailure failure={failure} />
       {shown.length === 0 && (
         <StatePanel kind="empty" title={t('trainSchedNothing')} body={t('trainSchedNothingBody')} />
       )}
@@ -88,6 +101,7 @@ export function ScheduleScreen() {
         const status = effectiveStatus(o, today);
         const startable =
           (status === 'pending' || status === 'missed') && o.sessionId === null && o.date <= today;
+        const movable = (status === 'pending' || status === 'missed') && o.sessionId === null;
         const sameDate = shown.filter((x) => x.date === o.date).length > 1;
         return (
           <Card key={o.id} tone={status === 'completed' ? 'tonal' : 'surface'}>
@@ -106,6 +120,14 @@ export function ScheduleScreen() {
                 }
               />
               {sameDate && <Chip label={t('scheduleConflict')} tone="neutral" />}
+              {o.originalDate && (
+                <Chip
+                  label={tf('trainSchedMovedFrom', {
+                    date: formatDate(o.originalDate, 'weekdayDayMonth'),
+                  })}
+                  icon="calendar_month"
+                />
+              )}
             </View>
             {startable && (
               <AppButton
@@ -116,9 +138,24 @@ export function ScheduleScreen() {
                 }
               />
             )}
+            {movable && (
+              <AppButton
+                label={t('trainSchedMove')}
+                variant="outline"
+                icon="calendar_month"
+                disabled={offline || busy}
+                onPress={() => setMovingId(o.id)}
+              />
+            )}
           </Card>
         );
       })}
+      <MoveSheet
+        occurrence={moving}
+        today={today}
+        onDismiss={() => setMovingId(null)}
+        onPick={move}
+      />
     </TrainFrame>
   );
 }

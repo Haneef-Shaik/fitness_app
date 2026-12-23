@@ -220,6 +220,16 @@ export const MUTATIONS = [
     why: 'a long diary is read for every new meal',
   },
   {
+    name: 'a table needs a schema the backup leaves out',
+    kind: 'ddl',
+    suite: 'parity',
+    apply:
+      'alter table private.import_secret alter column secret set default extensions.gen_random_bytes(32)',
+    restore: 'alter table private.import_secret alter column secret drop default',
+    expect: 'no table needs a schema the backup leaves out',
+    why: 'a table needs a schema the backup leaves out',
+  },
+  {
     name: 'the import internals are open to members',
     kind: 'ddl',
     suite: 'parity',

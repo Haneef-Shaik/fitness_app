@@ -1047,6 +1047,20 @@ export async function suite({ h, check, ids, options }) {
     assert.equal(open, '0');
   });
 
+  // The restore drill (verify-erasure) dumps these four schemas and no other, so a table that needs one outside them
+  // cannot be restored from the backup. That drill is not in the hosted chain; this is.
+  await check('backup: no table needs a schema the backup leaves out', async () => {
+    const needs = sql(
+      `select coalesce(string_agg(distinct (pg_identify_object(d.classid, d.objid, d.objsubid)).identity, ', '), '')
+       from pg_depend d
+       where d.classid in ('pg_attrdef'::regclass, 'pg_constraint'::regclass, 'pg_class'::regclass, 'pg_type'::regclass)
+         and (pg_identify_object(d.classid, d.objid, d.objsubid)).identity ~ '(^| )(public|private)[.]'
+         and (pg_identify_object(d.refclassid, d.refobjid, d.refobjsubid)).schema
+             not in ('public', 'private', 'auth', 'storage', 'pg_catalog', 'information_schema');`,
+    );
+    assert.equal(needs, '', `a backup cannot restore: ${needs}`);
+  });
+
   await check('reschedule: the private functions are closed to the API roles', async () => {
     const open = sql(
       `select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace

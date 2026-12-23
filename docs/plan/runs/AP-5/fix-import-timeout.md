@@ -20,7 +20,7 @@ member's whole diary.
 
 ## Fix
 
-Migration `20270107100000_ap5_time_zone_lookup.sql`:
+Migration `20270108100000_ap5_time_zone_lookup.sql`:
 
 - `private.time_zone_names`, filled from `pg_timezone_names` when the migration runs, closed to the API roles.
 - `private.is_time_zone`: the table first, the view for a name the table lacks. A zone the server gains later is still

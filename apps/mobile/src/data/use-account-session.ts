@@ -16,11 +16,10 @@ import {
 import { discardAccountSnapshot } from '@/features/auth/snapshot-prefetch';
 import { discardShellAccess } from '@/shell/access-prefetch';
 import { startColdStart, takeColdStart, warmOnline } from './cold-start-session';
-import { noteRemoval } from './copy-removals';
-import { dropPhoneCopies } from './phone-copies';
 import { discardProfile } from './profile-prefetch';
 import { recheckAdmission } from './recheck-admission';
 import { createRenewal, type Renewal } from './renewal';
+import { clearSyncedCopies } from './sign-out-copies';
 import { outcomeOf } from './session-outcome';
 
 export type AccountSession =
@@ -72,9 +71,9 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
       now.phase === 'signed_out' ? { phase: 'refused', userId: null, erased: true, gone } : now,
     );
   }, []);
-  /** The account whose session ended without a refusal: what a start could open from this phone for it goes (G19.cold). */
-  const [ended, setEnded] = useState<{ readonly userId: string } | null>(null);
   const refusing = useRef<((userId: string, erased?: boolean) => void) | null>(null);
+  /** The account the member signed out of, or another took over from: its downloaded records are cleared (AP-6). */
+  const [left, setLeft] = useState<{ readonly userId: string } | null>(null);
 
   useEffect(() => {
     if (!supabase) return;
@@ -82,12 +81,7 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
     let active = true;
     // One refusal is handled once, whichever of the sign-out event and the renewal reports it first; a new sign-in re-arms it.
     let handled = false;
-    const sessionEnded = (userId: string) => {
-      noteRemoval(userId);
-      setEnded({ userId });
-    };
     const signedOut = () => {
-      if (known.current !== null) sessionEnded(known.current);
       known.current = null;
       discardShellAccess();
       discardProfile();
@@ -124,9 +118,10 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
       if (event === 'PASSWORD_RECOVERY') onRecovery(true);
       if (next) {
         handled = false;
-        if (known.current !== null && known.current !== next.user.id) sessionEnded(known.current);
+        if (known.current !== null && known.current !== next.user.id)
+          setLeft({ userId: known.current });
         known.current = next.user.id;
-        // An account opened offline keeps its own tree: a renewed token changes nothing it shows.
+        // An account opened offline keeps its own tree: a renewed token changes nothing it shows. Another account never does.
         setState((now) =>
           now.phase === 'offline' && now.userId === next.user.id
             ? now
@@ -137,7 +132,9 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
         // Nobody was signed in, or the member asked, or the end of the session came with no word from the server about the
         // account: the welcome screen, and the cache stays. The evidence is read first so it is always used up.
         const { refused, erased } = takeRefusalDetail();
-        if (userId === null || signOutIsDeliberate() || !refused) signedOut();
+        const asked = signOutIsDeliberate();
+        if (userId !== null && asked) setLeft({ userId });
+        if (userId === null || asked || !refused) signedOut();
         else refuseNow(userId, erased);
       }
       // Any other event without a session (the initial one, after a retry that found nothing) decides nothing: the start does.
@@ -201,13 +198,12 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
     };
   }, [attempt, onRecovery, tell]);
 
-  // Runs after the screens of that account have unmounted, so their store's last write is already being waited for.
+  // Runs after that account's screens have unmounted, so their store's last write is already being waited for.
   useEffect(() => {
-    if (ended)
-      void dropPhoneCopies(ended.userId, () => known.current === ended.userId).catch(
-        () => undefined,
-      );
-  }, [ended]);
+    if (!left) return;
+    const { userId } = left;
+    void clearSyncedCopies(userId, () => known.current === userId).catch(() => undefined);
+  }, [left]);
 
   // The cache of a refused account goes once the screen that held it has closed its store (forgetAccount waits for that).
   const refusedUser = state.phase === 'refused' ? state.userId : null;

@@ -43,7 +43,8 @@ const schema = z.array(
   }),
 );
 export type GymOperation = z.infer<typeof schema>[number];
-const key = 'gym-outbox:v1';
+export const GYM_OUTBOX_KEY = 'gym-outbox:v1';
+const key = GYM_OUTBOX_KEY;
 
 export function gymOperations(store: MemberStore): GymOperation[] {
   const value = store.getSnapshot().drafts[key];

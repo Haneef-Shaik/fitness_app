@@ -17,7 +17,8 @@ import {
  */
 const PAGE = 100;
 const MAX_PAGES = 60;
-const keyFor = (gymId: string) => `gym-roster:v1:${gymId.toLowerCase()}`;
+export const ROSTER_PREFIX = 'gym-roster:v1:';
+const keyFor = (gymId: string) => `${ROSTER_PREFIX}${gymId.toLowerCase()}`;
 
 export interface RosterWho {
   readonly userId: string;
@@ -92,8 +93,6 @@ export async function sweepRoster(
   if (result.freshness === 'purge') await purgeRoster(store, who.gymId);
   return result;
 }
-
-const ROSTER_PREFIX = 'gym-roster:v1:';
 
 /**
  * Sweeps every roster in the account's store, whichever screen is open: a roster 72 hours old, one that belongs to

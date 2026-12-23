@@ -1,0 +1,168 @@
+import type { Operation } from '@fitlog/domain';
+import { emptyMemberData, type LocalCache, type MemberData } from '../types';
+import type { Persisted } from '../cache-rows';
+import { clearSyncedCopies, keptAfterSignOut } from '../sign-out-copies';
+import { trackClose } from '../store-closing';
+import { openCache } from '../cache';
+
+// AP-6 and PRD 20.1.1: what was downloaded leaves the phone at sign-out; what has not reached the server yet does not.
+
+jest.mock('../cache', () => ({ openCache: jest.fn() }));
+
+const USER = '00000000-0000-4000-8000-000000000001';
+const entity = (id: string) => ({ id });
+const op = (entityId: string, status: Operation['status']) =>
+  ({ id: `op-${entityId}-${status}`, entityId, status }) as Operation;
+
+/** Every list of a member's data with one entity in it, so a list added later is covered the day it exists. */
+function everything(): MemberData {
+  const data = emptyMemberData() as unknown as Record<string, unknown[]>;
+  for (const key of Object.keys(data)) data[key] = [entity(`${key}-1`), entity(`${key}-2`)];
+  return data as unknown as MemberData;
+}
+
+const saved = (patch: Partial<Persisted> = {}): Persisted => ({
+  data: everything(),
+  operations: [],
+  drafts: {},
+  ...patch,
+});
+
+describe('what stays after a sign-out', () => {
+  it('drops every downloaded record and the time it was downloaded', () => {
+    const kept = keptAfterSignOut(
+      saved({ drafts: { __lastLoadedAt: '2026-12-23T10:00:00.000Z' } }),
+    );
+    expect(Object.values(kept.data).flat()).toEqual([]);
+    expect(Object.keys(kept.data).sort()).toEqual(Object.keys(emptyMemberData()).sort());
+    expect(kept.drafts).toEqual({});
+  });
+
+  it('keeps unsent work, the records it is about, and drops what the server already has', () => {
+    const kept = keptAfterSignOut(
+      saved({
+        operations: [
+          op('sessions-1', 'pending'),
+          op('meals-2', 'rejected'),
+          op('programmes-1', 'conflict'),
+          op('sessions-2', 'synced'),
+        ],
+      }),
+    );
+    expect(kept.operations.map((o) => o.entityId)).toEqual([
+      'sessions-1',
+      'meals-2',
+      'programmes-1',
+    ]);
+    expect(kept.data.sessions).toEqual([entity('sessions-1')]);
+    expect(kept.data.meals).toEqual([entity('meals-2')]);
+    expect(kept.data.programmes).toEqual([entity('programmes-1')]);
+    expect(kept.data.body).toEqual([]);
+  });
+
+  it('removes a downloaded gym roster (PRD 20.1.1: logout and account switch)', () => {
+    const kept = keptAfterSignOut(
+      saved({ drafts: { 'gym-roster:v1:abc': { rows: [{ name: 'Asha' }] } } }),
+    );
+    expect(kept.drafts).toEqual({});
+  });
+
+  it('keeps typed forms and queued gym work, without what the server has confirmed', () => {
+    const kept = keptAfterSignOut(
+      saved({
+        drafts: {
+          'meal:2026-12-23:lunch': { name: 'Dal' },
+          'gym-outbox:v1': [
+            { id: 'a', status: 'pending' },
+            { id: 'b', status: 'confirmed', payload: { reference: 'UPI-1' } },
+            { id: 'c', status: 'rejected' },
+            { id: 'd', status: 'conflict' },
+          ],
+          'gym-checkin:v1': [
+            { id: 'e', status: 'synced' },
+            { id: 'f', status: 'pending' },
+            { id: 'g', status: 'needs_attention' },
+          ],
+        },
+      }),
+    );
+    expect(kept.drafts['meal:2026-12-23:lunch']).toEqual({ name: 'Dal' });
+    expect((kept.drafts['gym-outbox:v1'] as { id: string }[]).map((o) => o.id)).toEqual([
+      'a',
+      'c',
+      'd',
+    ]);
+    expect((kept.drafts['gym-checkin:v1'] as { id: string }[]).map((o) => o.id)).toEqual([
+      'f',
+      'g',
+    ]);
+  });
+
+  it('never changes what it was given', () => {
+    const input = saved({ drafts: { 'gym-roster:v1:abc': {} } });
+    const before = JSON.stringify(input);
+    keptAfterSignOut(input);
+    expect(JSON.stringify(input)).toBe(before);
+  });
+});
+
+describe('clearing the file on the phone', () => {
+  const cacheOf = (content: Persisted | null) => ({
+    read: jest.fn(async () => content),
+    write: jest.fn<ReturnType<LocalCache['write']>, Parameters<LocalCache['write']>>(
+      async () => undefined,
+    ),
+    close: jest.fn(async () => undefined),
+  });
+  const open = jest.mocked(openCache);
+  beforeEach(() => open.mockReset());
+
+  it('writes the reduced content and closes the file', async () => {
+    const cache = cacheOf(saved());
+    open.mockResolvedValue(cache as unknown as LocalCache);
+    await clearSyncedCopies(USER);
+    expect(open).toHaveBeenCalledWith(USER);
+    const [data, operations, drafts] = cache.write.mock.calls[0]!;
+    expect(Object.values(data).flat()).toEqual([]);
+    expect(operations).toEqual([]);
+    expect(drafts).toEqual({});
+    expect(cache.close).toHaveBeenCalled();
+  });
+
+  it('writes nothing for an account that was never cached', async () => {
+    const cache = cacheOf(null);
+    open.mockResolvedValue(cache as unknown as LocalCache);
+    await clearSyncedCopies(USER);
+    expect(cache.write).not.toHaveBeenCalled();
+    expect(cache.close).toHaveBeenCalled();
+  });
+
+  it('leaves the account alone when it has signed in again meanwhile', async () => {
+    const cache = cacheOf(saved());
+    open.mockResolvedValue(cache as unknown as LocalCache);
+    await clearSyncedCopies(USER, () => true);
+    expect(cache.read).not.toHaveBeenCalled();
+    expect(cache.write).not.toHaveBeenCalled();
+  });
+
+  it('closes the file when the write fails', async () => {
+    const cache = cacheOf(saved());
+    cache.write.mockRejectedValue(new Error('disk full'));
+    open.mockResolvedValue(cache as unknown as LocalCache);
+    await expect(clearSyncedCopies(USER)).rejects.toThrow('disk full');
+    expect(cache.close).toHaveBeenCalled();
+  });
+
+  it('waits for the open store to finish its last write before it reads', async () => {
+    const cache = cacheOf(saved());
+    open.mockResolvedValue(cache as unknown as LocalCache);
+    let closed!: () => void;
+    trackClose(USER, new Promise<void>((resolve) => (closed = resolve)));
+    const done = clearSyncedCopies(USER);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(open).not.toHaveBeenCalled();
+    closed();
+    await done;
+    expect(cache.write).toHaveBeenCalled();
+  });
+});

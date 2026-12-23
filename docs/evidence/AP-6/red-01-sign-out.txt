@@ -1,0 +1,4 @@
+    Cannot find module '../sign-out-copies' from 'src/data/__tests__/use-account-session-sign-out.test.tsx'
+    Cannot find module '../sign-out-copies' from 'src/data/__tests__/sign-out-copies.test.ts'
+Test Suites: 2 failed, 2 total
+Tests:       0 total

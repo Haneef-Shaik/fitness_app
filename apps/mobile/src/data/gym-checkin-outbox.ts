@@ -30,7 +30,8 @@ export const CHECKIN_HINTS = [
 ] as const;
 export type CheckinHint = (typeof CHECKIN_HINTS)[number];
 
-const key = 'gym-checkin:v1';
+export const CHECKIN_OUTBOX_KEY = 'gym-checkin:v1';
+const key = CHECKIN_OUTBOX_KEY;
 const MAX_RETRIES = 3;
 const entrySchema = z
   .object({

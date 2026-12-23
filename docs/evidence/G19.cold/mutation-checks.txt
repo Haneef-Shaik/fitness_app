@@ -119,7 +119,7 @@ killed       retry trusts the saved profile again  (data/MemberProvider.tsx)
 
 # After the rebase onto main 5e0d1403: all 56 guards broken again on the merged code (56 killed; the admission-write guard,
 # whose text then changed with the review fix, was rerun after strengthening its test), and the merged and fixed paths.
-0 of the other 55 killed on the merged code
+56 killed, 0 survived on the merged code before the review fix
 killed       new admission written after the session ended  (rerun after the test also reads the offline marker)
 killed       erasure record never dropped by the gate  (features/auth/OnboardingGate.tsx)
              ● the erasure record (PL-11) and the open app › an active answer drops an old record, though a staff start cannot read its roles  [Tests:       1 failed, 32 passed, 33 total]

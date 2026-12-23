@@ -124,19 +124,24 @@ export function reconcileReminders(
 }
 
 /**
- * Inbox notices (public.notifications): only export outcomes exist, each opening one screen. A ready export opens that
- * export; a failed one opens the export list, where a new export can be requested.
+ * Inbox notices (public.notifications): export outcomes and finished food analyses, each opening one screen. A ready export
+ * opens that export; a failed one opens the export list, where a new export can be requested; an analysis opens itself.
  */
-export const NOTIFICATION_KINDS = ['export_ready', 'export_failed'] as const;
+export const NOTIFICATION_KINDS = ['export_ready', 'export_failed', 'ai_ready', 'ai_failed'] as const;
 const EXPORT_DESTINATION =
   /^account\/export\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 const EXPORT_LIST_DESTINATION = 'account/exports';
+const ANALYSIS_DESTINATION =
+  /^food\/analysis\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 export type NotificationDestination =
   | { screen: 'account-export'; id: string }
-  | { screen: 'account-exports' };
+  | { screen: 'account-exports' }
+  | { screen: 'food-analysis'; id: string };
 
 export function notificationDestination(destination: string): NotificationDestination | null {
   if (destination === EXPORT_LIST_DESTINATION) return { screen: 'account-exports' };
+  const analysis = ANALYSIS_DESTINATION.exec(destination);
+  if (analysis) return { screen: 'food-analysis', id: analysis[1]! };
   const match = EXPORT_DESTINATION.exec(destination);
   return match ? { screen: 'account-export', id: match[1]! } : null;
 }
@@ -144,7 +149,11 @@ export function notificationDestination(destination: string): NotificationDestin
 export const notificationSchema = z.strictObject({
   id,
   kind: z.enum(NOTIFICATION_KINDS),
-  destination: z.union([z.string().regex(EXPORT_DESTINATION), z.literal(EXPORT_LIST_DESTINATION)]),
+  destination: z.union([
+    z.string().regex(EXPORT_DESTINATION),
+    z.literal(EXPORT_LIST_DESTINATION),
+    z.string().regex(ANALYSIS_DESTINATION),
+  ]),
   params: z.record(z.string(), z.unknown()),
   createdAt: timestamp,
   read: z.boolean(),

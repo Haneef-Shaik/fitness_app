@@ -3,6 +3,7 @@ export * from './calculations.ts';
 export * from './dates.ts';
 export * from './finance.ts';
 export * from './food.ts';
+export * from './foodAi.ts';
 export * from './gym.ts';
 export * from './gymLink.ts';
 export * from './gymJoin.ts';

@@ -201,6 +201,7 @@ test('an inbox destination opens one screen (a ready export by its id, a failed 
     id,
   });
   assert.deepEqual(notificationDestination('account/exports'), { screen: 'account-exports' });
+  assert.deepEqual(notificationDestination(`food/analysis/${id}`), { screen: 'food-analysis', id });
   for (const bad of [
     'account/exports/',
     'account/exportsx',

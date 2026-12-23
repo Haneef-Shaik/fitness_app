@@ -754,12 +754,12 @@
       "at": "2026-12-23T22:35:39.728Z"
     },
     "G15.api": {
-      "status": "claimed",
-      "who": "orchestrator",
-      "ref": "plan/g15-api",
+      "status": "done",
+      "who": "integrator",
+      "ref": "ee16cca8",
       "note": "",
-      "by": "session:orchestrator",
-      "at": "2026-12-23T21:00:46.088Z"
+      "by": "session:integrator",
+      "at": "2026-12-23T23:01:30.258Z"
     }
   }
 }

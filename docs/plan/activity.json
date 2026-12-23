@@ -3881,5 +3881,17 @@
     "by": "session:orchestrator",
     "at": "2026-12-23T21:00:46.088Z",
     "id": "a-1798059646088-b5pno8"
+  },
+  {
+    "kind": "update",
+    "goal": "AP-8",
+    "from": "claimed",
+    "to": "done",
+    "who": "integrator",
+    "ref": "f839c816",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-23T21:50:54.566Z",
+    "id": "a-1798062654566-2l736s"
   }
 ]

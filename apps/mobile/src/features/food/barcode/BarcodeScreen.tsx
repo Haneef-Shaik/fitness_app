@@ -11,7 +11,7 @@ import { PortionSheet } from '../PortionSheet';
 import { readBarcode } from './barcode';
 import type { Lookup } from './off-product';
 import { ProductCard } from './ProductCard';
-import { productDraft, productFood } from './saved-food';
+import { isFromOff, offProductPage, productDraft, productFood } from './saved-food';
 import { ScanViewfinder } from './ScanViewfinder';
 import { useBarcodeScan } from './useBarcodeScan';
 
@@ -96,6 +96,7 @@ export function BarcodeScreen() {
           food={food}
           pack={product?.pack ?? null}
           mine={!!saved}
+          page={isFromOff(food) ? offProductPage(scan.barcode.code) : null}
           onReview={() => setReviewing(true)}
         />
       ) : lookup === null ? (

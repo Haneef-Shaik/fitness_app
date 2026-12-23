@@ -4,6 +4,7 @@ import { formatMeasure, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, ShapeBadge } from '@/ui';
 import { useAnnouncement } from '@/ui/useAnnouncement';
+import { ExternalLink } from './ExternalLink';
 
 const UNIT = { g: 'unitG', ml: 'foodUnitMl', serving: 'foodUnitServing' } as const;
 
@@ -12,12 +13,15 @@ export function ProductCard({
   food,
   pack,
   mine,
+  page,
   onReview,
 }: {
   readonly food: Food;
   readonly pack: string | null;
   /** The member's own saved food rather than a fresh lookup. */
   readonly mine: boolean;
+  /** The product's page in Open Food Facts, when the values came from there. */
+  readonly page: string | null;
   readonly onReview: () => void;
 }) {
   const { theme } = useTheme();
@@ -56,8 +60,9 @@ export function ProductCard({
         ))}
       </View>
       <AppText variant="caption" tone="muted">
-        {mine ? t('barcodeFromMine') : `${t('barcodeFromOff')}. ${t('barcodeCheckPack')}`}
+        {mine ? t('barcodeFromMine') : t('barcodeCheckPack')}
       </AppText>
+      {page && <ExternalLink label={t('barcodeFromOff')} url={page} />}
       <AppButton label={t('barcodeReview')} icon="add" onPress={onReview} />
     </Card>
   );

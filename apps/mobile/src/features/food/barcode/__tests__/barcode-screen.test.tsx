@@ -6,6 +6,10 @@ import { food, memberFixture, OWNER } from '../../__tests__/food-fixtures';
 import { BarcodeScreen } from '../BarcodeScreen';
 import { ScanViewfinder } from '../ScanViewfinder';
 
+const mockBrowser = jest.fn();
+jest.mock('expo-web-browser', () => ({
+  openBrowserAsync: (...args: unknown[]) => mockBrowser(...args),
+}));
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
 );
@@ -260,6 +264,40 @@ describe('a product in the database', () => {
     expect(screen.getByRole('button', { name: /favourite/i })).toBeOnTheScreen();
     await press('Add to Dinner');
     expect(sent().map((o) => o.kind)).toEqual(['meal.log']);
+  });
+
+  it('links the attribution to the product’s page, also once the food is the member’s own', async () => {
+    const open = mockBrowser.mockReset().mockResolvedValue({ type: 'opened' });
+    const page = `https://world.openfoodfacts.org/product/${BUTTER}`;
+    await renderKit(<BarcodeScreen />);
+    await scan(BUTTER);
+    await act(async () => {
+      fireEvent.press(screen.getByRole('link', { name: 'From Open Food Facts · ODbL' }));
+    });
+    expect(open).toHaveBeenLastCalledWith(page);
+    open.mockRejectedValueOnce(new Error('no browser'));
+    await act(async () => {
+      fireEvent.press(screen.getByRole('link', { name: 'From Open Food Facts · ODbL' }));
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent('The page could not be opened.');
+  });
+
+  it('keeps that link for a saved food from the database, and draws none for a typed-in one', async () => {
+    const saved = food({
+      ownerId: OWNER,
+      source: `Open Food Facts (ODbL) · barcode ${BUTTER} · x`,
+    });
+    mockMember = memberFixture({ data: { foods: [saved] } });
+    await renderKit(<BarcodeScreen />);
+    await scan(BUTTER);
+    expect(screen.getByRole('link', { name: 'From Open Food Facts · ODbL' })).toBeOnTheScreen();
+    await press('Scan another');
+    mockMember = memberFixture({
+      data: { foods: [food({ ownerId: OWNER, source: 'Pack label · barcode 2000000000008' })] },
+    });
+    mockReaders.forEach((reader) => reader(Math.random()));
+    await scan('2000000000008');
+    expect(screen.queryByRole('link')).toBeNull();
   });
 
   it('can be left for another scan', async () => {

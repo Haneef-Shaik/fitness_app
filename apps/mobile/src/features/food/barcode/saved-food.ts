@@ -7,8 +7,14 @@ import type { BarcodeProduct } from './off-product';
 
 const barcodeTag = (code: string) => `barcode ${code}`;
 
-const offSource = (code: string) =>
-  `Open Food Facts (ODbL) · ${barcodeTag(code)} · https://world.openfoodfacts.org/product/${code}`;
+export const offProductPage = (code: string) => `https://world.openfoodfacts.org/product/${code}`;
+
+const OFF_CREDIT = 'Open Food Facts (ODbL)';
+
+const offSource = (code: string) => `${OFF_CREDIT} · ${barcodeTag(code)} · ${offProductPage(code)}`;
+
+/** Whether a food's values came from the database, so its attribution has to travel with them. */
+export const isFromOff = (food: Food) => food.source.startsWith(OFF_CREDIT);
 
 /** The source line of a food the member types in from the pack because the database does not know the barcode. */
 export const labelSource = (code: string) => `Pack label · ${barcodeTag(code)}`;

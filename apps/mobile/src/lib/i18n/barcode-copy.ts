@@ -42,6 +42,9 @@ export const barcodeEn = {
   barcodeBusyBody: 'Too many scans in a minute. Wait a moment and try again.',
   barcodeErrorBody: 'Open Food Facts did not answer properly. Try again in a little while.',
   barcodeRetry: 'Try again',
+  barcodeLinkFailed: 'The page could not be opened.',
+  setBarcodeSiteLink: 'openfoodfacts.org website',
+  setBarcodeLicenceLink: 'ODbL 1.0 licence text',
   setBarcodeSection: 'Barcode scanning',
   setBarcodeNotice:
     'Scanned barcodes are looked up in Open Food Facts (https://openfoodfacts.org), available under the Open Database License (ODbL) 1.0, with individual contents under the Database Contents License (DbCL) 1.0. Only the barcode number is sent, not your account or food diary; like any web request it shows your internet address. Product photos are not used. The public fills in the values, so check them against the pack.',
@@ -87,6 +90,9 @@ export const barcodeHi: Record<keyof typeof barcodeEn, string> = {
   barcodeBusyBody: 'एक मिनट में बहुत ज़्यादा स्कैन हुए। थोड़ा रुककर फिर कोशिश करें।',
   barcodeErrorBody: 'Open Food Facts से सही जवाब नहीं मिला। थोड़ी देर में फिर कोशिश करें।',
   barcodeRetry: 'फिर कोशिश करें',
+  barcodeLinkFailed: 'पेज नहीं खुल सका।',
+  setBarcodeSiteLink: 'openfoodfacts.org वेबसाइट',
+  setBarcodeLicenceLink: 'ODbL 1.0 लाइसेंस का पाठ',
   setBarcodeSection: 'बारकोड स्कैनिंग',
   setBarcodeNotice:
     'स्कैन किए बारकोड Open Food Facts (https://openfoodfacts.org) में खोजे जाते हैं, जो Open Database License (ODbL) 1.0 के अंतर्गत उपलब्ध है और उसकी अलग-अलग सामग्री Database Contents License (DbCL) 1.0 के अंतर्गत। सिर्फ़ बारकोड नंबर भेजा जाता है, आपका खाता या खाने की डायरी नहीं; किसी भी वेब अनुरोध की तरह इससे आपका इंटरनेट पता दिखता है। उत्पाद की तस्वीरें इस्तेमाल नहीं होतीं। जानकारी लोग भरते हैं, इसलिए पैकेट से मिला लें।',

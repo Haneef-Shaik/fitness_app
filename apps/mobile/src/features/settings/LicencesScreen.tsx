@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { fontLicences, type FontLicence } from '@/theme/font-licences';
+import { ExternalLink } from '@/features/food/barcode/ExternalLink';
 import { t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppText, Card, Header, Icon, Screen } from '@/ui';
@@ -146,6 +147,11 @@ export function LicencesScreen() {
       </AppText>
       <Card>
         <AppText selectable>{t('setBarcodeNotice')}</AppText>
+        <ExternalLink label={t('setBarcodeSiteLink')} url="https://openfoodfacts.org" />
+        <ExternalLink
+          label={t('setBarcodeLicenceLink')}
+          url="https://opendatacommons.org/licenses/odbl/1-0/"
+        />
       </Card>
     </Screen>
   );

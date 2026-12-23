@@ -12,6 +12,10 @@ import { artworkLicences } from '../artwork-licences';
 import { LicencesScreen } from '../LicencesScreen';
 import { seedSources } from '../seed-sources';
 
+const mockBrowser = jest.fn();
+jest.mock('expo-web-browser', () => ({
+  openBrowserAsync: (...args: unknown[]) => mockBrowser(...args),
+}));
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
 );
@@ -194,6 +198,20 @@ describe('LicencesScreen (K-10)', () => {
       'Product photos are not used',
     ])
       expect(notice).toHaveTextContent(part, { exact: false });
+  });
+
+  it('links to the database and to its licence (AP-7)', async () => {
+    const open = mockBrowser.mockReset().mockResolvedValue({ type: 'opened' });
+    await renderKit(<LicencesScreen />);
+    for (const [name, url] of [
+      ['openfoodfacts.org website', 'https://openfoodfacts.org'],
+      ['ODbL 1.0 licence text', 'https://opendatacommons.org/licenses/odbl/1-0/'],
+    ] as const) {
+      await act(async () => {
+        fireEvent.press(screen.getByRole('link', { name }));
+      });
+      expect(open).toHaveBeenLastCalledWith(url);
+    }
   });
 
   it('a font notice without a copyright line says so', async () => {

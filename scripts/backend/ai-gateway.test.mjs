@@ -7,7 +7,6 @@ import {
   anthropicProvider,
   createAnthropicClient,
 } from '../../supabase/functions/_shared/ai/anthropic.ts';
-import { handleAiCheck } from '../../supabase/functions/_shared/ai/check.ts';
 import { AiConfigError, loadAiConfig } from '../../supabase/functions/_shared/ai/config.ts';
 import {
   createAiGateway,
@@ -21,8 +20,6 @@ import {
   maxCostMicros,
 } from '../../supabase/functions/_shared/ai/models.ts';
 import { ProviderError } from '../../supabase/functions/_shared/ai/provider.ts';
-import { samplePhoto, sampleRequest } from '../../supabase/functions/_shared/ai/sample.ts';
-import { testProvider } from '../../supabase/functions/_shared/ai/test-provider.ts';
 import { REPO_ROOT } from './local-stack.mjs';
 
 // AI-1 (PRD 10.3, 23.2; DEC-08): the AI gateway's configuration guard, model pin, spend reservation and provider adapter, run
@@ -733,88 +730,4 @@ test('the real provider loads its SDK only when a call needs it, and goes throug
   assert.equal(loads, 1);
   assert.deepEqual(ledgerNames(ledger), ['reserve', 'settle']);
   assert.equal(http.calls.length, 2);
-});
-
-// ---- the test provider and the operator check ----
-
-test('the test provider answers both samples within their schemas, without a network', async () => {
-  for (const kind of ['text', 'photo']) {
-    const gateway = createAiGateway({ provider: testProvider(), ledger: fakeLedger() });
-    const out = await gateway.analyse({ dispatchId: DISPATCH, ...(await sampleRequest(kind)) });
-    assert.equal(out.ok, true, kind);
-    assert.ok(out.costMicros > 0, kind);
-  }
-});
-
-test('the photo sample is a synthetic PNG at the largest size a member photo is sent at', async () => {
-  const picture = await samplePhoto();
-  assert.equal(picture.mediaType, 'image/png');
-  const bytes = Buffer.from(picture.data, 'base64');
-  assert.deepEqual([...bytes.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
-  assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [2048, 1536]);
-  assert.ok(picture.data.length <= AI_LIMITS.maxImageChars);
-});
-
-const bearer = (role) =>
-  `Bearer x.${Buffer.from(JSON.stringify({ role })).toString('base64url')}.y`;
-const checkRequest = (body, authorization = bearer('service_role'), method = 'POST') =>
-  new Request('http://local/functions/v1/ai-check-v1', {
-    method,
-    headers: authorization ? { authorization } : {},
-    ...(method === 'POST' ? { body: typeof body === 'string' ? body : JSON.stringify(body) } : {}),
-  });
-
-test('the check answers only an operator POST naming a sample, and sends only the built-in sample', async () => {
-  const provider = fakeProvider({ text: '{"items":[]}' });
-  const ledger = fakeLedger();
-  const gateway = createAiGateway({ provider, ledger });
-  const call = async (request) => {
-    const response = await handleAiCheck(request, { gateway });
-    return [response.status, await response.json()];
-  };
-  assert.equal((await call(checkRequest(undefined, bearer('service_role'), 'GET')))[0], 405);
-  for (const authorization of [null, bearer('authenticated'), bearer('anon'), 'Bearer nonsense'])
-    assert.equal(
-      (await call(checkRequest({ sample: 'text' }, authorization)))[0],
-      401,
-      String(authorization),
-    );
-  for (const body of ['nope', {}, { sample: 'video' }, { sample: ['text'] }, 'null'])
-    assert.equal((await call(checkRequest(body)))[0], 400, JSON.stringify(body));
-  assert.deepEqual([provider.calls.length, ledger.calls.length], [0, 0]);
-
-  const [status, data] = await call(
-    checkRequest({ sample: 'text', text: 'member words', dispatchId: DISPATCH }),
-  );
-  assert.equal(status, 200);
-  assert.deepEqual(data, {
-    sample: 'text',
-    provider: 'test',
-    model: AI_MODEL.id,
-    usage: { inputTokens: 1000, outputTokens: 200 },
-    costMicros: 8000,
-  });
-  const sent = provider.calls.find(([name]) => name === 'complete')[1];
-  assert.ok(!sent.text.includes('member words'));
-  assert.notEqual(ledger.calls[0][1].dispatchId, DISPATCH);
-});
-
-test('a refused or failed sample answers its code with an error status', async () => {
-  for (const [status, ledgerStatus, code] of [
-    [429, 'cap_exceeded', 'CAP_EXCEEDED'],
-    [503, 'not_configured', 'CAP_NOT_CONFIGURED'],
-  ]) {
-    const response = await handleAiCheck(checkRequest({ sample: 'photo' }), {
-      gateway: createAiGateway({ provider: fakeProvider(), ledger: fakeLedger(ledgerStatus) }),
-    });
-    assert.deepEqual([response.status, await response.json()], [status, { sample: 'photo', code }]);
-  }
-  const reported = [];
-  const broken = await handleAiCheck(checkRequest({ sample: 'text' }), {
-    gateway: { analyse: async () => Promise.reject(new Error(KEY)) },
-    report: async (error) => void reported.push(error.message),
-  });
-  assert.equal(broken.status, 500);
-  assert.ok(!JSON.stringify(await broken.json()).includes(KEY));
-  assert.deepEqual(reported, ['ai check failed']);
 });

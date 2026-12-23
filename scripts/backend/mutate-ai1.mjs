@@ -10,7 +10,8 @@ import { AI1_API_URL, AI1_PROJECT_ID } from './replay-ai1.mjs';
 // constraint must match afterwards. Source guards are edited in this checkout and restored byte for byte.
 //   node scripts/backend/mutate-ai1.mjs <replay directory> [mutation name ...]
 
-const UNIT_SUITE = 'scripts/backend/ai-gateway.test.mjs';
+const UNIT_SUITE = 'unit';
+const UNIT_FILES = ['scripts/backend/ai-gateway.test.mjs', 'scripts/backend/ai-check.test.mjs'];
 const DB_SUITE = 'scripts/backend/verify-ai.mjs';
 /** The checks that switch a guard off run apart, on the replay only. */
 const DB_SUITES = [DB_SUITE, 'scripts/backend/verify-ai-replay.mjs'];
@@ -246,7 +247,7 @@ const definition = (db, signature) =>
 
 /** One suite run: its exit status and the names of its failing checks. */
 function runSuite(suite, dir) {
-  const args = DB_SUITES.includes(suite) ? [suite, dir, AI1_API_URL] : ['--test', suite];
+  const args = DB_SUITES.includes(suite) ? [suite, dir, AI1_API_URL] : ['--test', ...UNIT_FILES];
   const run = spawnSync(process.execPath, args, {
     cwd: REPO_ROOT,
     encoding: 'utf8',

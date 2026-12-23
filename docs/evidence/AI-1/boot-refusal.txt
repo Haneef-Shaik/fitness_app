@@ -1,0 +1,5 @@
+# AI-1: the real local Edge runtime, AI-1 replay (127.0.0.1:65301) with no AI_PROVIDER set, 2026-12-23. Synthetic stack; no key is printed.
+POST /functions/v1/ai-check-v1 {"sample":"text"} with the service-role token:
+{"code":"WORKER_ERROR","message":"Function exited due to an error (please check logs)"} [HTTP 500]
+edge runtime log:
+runtime has escaped from the event loop unexpectedly: event loop error: AiConfigError: PROVIDER_NOT_SET: set AI_PROVIDER; there is no default provider

@@ -32,7 +32,7 @@ never the shared stack. Every replay was stopped afterwards and no G15 container
 | Upgrade over AI-3 data | `bash docs/evidence/G15.api/tools/upgrade-check.sh <replay>` | `upgrade check passed` ([output](../../../evidence/G15.api/upgrade-check.txt)) |
 | Mutations | `node scripts/backend/mutate-g15.mjs <replay>` | `39 of 39 mutations caught; database guards restored` |
 | `pnpm check` | in a fresh clone of `d8efac4f` outside the main checkout (`pnpm install --frozen-lockfile`, then `pnpm check`) | exit 0; mobile `Test Suites: 384 passed, 384 total`, `Tests: 6840 passed, 6840 total`; coverage ratchet verified |
-| `pnpm check`, in the nested worktree | `pnpm check` | exit 1: 2 tests of `native-floors.test.ts`, because the package walk leaves the worktree (see "Found for other goals"). The same command passed there before the main checkout's `node_modules` gained `expo-widgets` |
+| `pnpm check`, in the nested worktree | `pnpm check` | exit 1: 2 tests of `native-floors.test.ts`, because the package walk leaves the worktree (see "Found for other goals"). The same command passed there earlier in this run; the main checkout's `node_modules` holds `expo-widgets` now |
 | Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | `Exported: .expo/export-native` (run before the review fixes; `apps/mobile` has not changed since) |
 
 ## Inherited and used

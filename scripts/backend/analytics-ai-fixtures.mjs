@@ -8,15 +8,15 @@ import { localDate } from './plans-harness.mjs';
 // confirmations table and not only a stand-in. Runs only where AI-3's migration is applied, on a disposable replay: it
 // adds a spend cap when there is none, and marks the account as an AI tester.
 
-/** Submits a text meal, lets the model side answer with two items, and confirms both twice. Returns the operation ids. */
-export async function confirmThroughAi(h, db, who) {
+/** Submits a text meal as an AI tester and marks its call dispatched, as the worker would before asking the model. */
+async function submitThroughAi(h, db, who) {
   const call = async (name, body) => ok(await h.rpc(name, body, who.token));
   if (scalar(db, 'select count(*) from private.ai_spend_caps') === 0)
     exec(
       db,
       'insert into private.ai_spend_caps(daily_micros,monthly_micros) values (100000000,1000000000)',
     );
-  exec(db, `insert into private.ai_testers(user_id) values ('${who.id}')`);
+  exec(db, `insert into private.ai_testers(user_id) values ('${who.id}') on conflict do nothing`);
   await call('ai_consent_set_v1', { p_decision: 'accepted' });
   const analysisId = randomUUID();
   const submitOp = randomUUID();
@@ -39,6 +39,28 @@ export async function confirmThroughAi(h, db, who) {
     db,
     `update private.ai_analyses set status = 'processing', dispatched_at = now() where id = '${analysisId}'`,
   );
+  return { call, analysisId, submitOp, dispatch };
+}
+
+/** The worker's report for a dispatched call, through AI-3's own finishing routine. */
+const finish = (db, dispatch, report) =>
+  exec(db, `select private.ai_finish('${dispatch}', '${JSON.stringify(report)}'::jsonb)`);
+
+/** A call the provider refuses for good: AI-3 closes the analysis as failed. Returns the submit's operation id. */
+export async function failThroughAi(h, db, who) {
+  const { submitOp, dispatch } = await submitThroughAi(h, db, who);
+  finish(db, dispatch, {
+    outcome: 'failed',
+    code: 'PROVIDER_UNAVAILABLE',
+    retryable: false,
+    costMicros: 0,
+  });
+  return { submitOp };
+}
+
+/** Submits, lets the model side answer with two items, and confirms both twice. Returns the operation ids. */
+export async function confirmThroughAi(h, db, who) {
+  const { call, analysisId, submitOp, dispatch } = await submitThroughAi(h, db, who);
   const item = (name) => ({
     name,
     quantity: 1,
@@ -47,7 +69,7 @@ export async function confirmThroughAi(h, db, who) {
     confidence: 'medium',
     assumptions: [],
   });
-  const report = JSON.stringify({
+  finish(db, dispatch, {
     outcome: 'ready',
     raw: '{}',
     model: 'test-model',
@@ -57,7 +79,6 @@ export async function confirmThroughAi(h, db, who) {
     costMicros: 1,
     items: [item('Sentinel curry'), item('Sentinel roti')],
   });
-  exec(db, `select private.ai_finish('${dispatch}', '${report}'::jsonb)`);
   const [{ candidates }] = rows(
     db,
     `select candidates from private.ai_proposals where analysis_id = '${analysisId}'`,

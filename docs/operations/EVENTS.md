@@ -22,8 +22,10 @@ It never holds a name, phone number, email address, meal text, weight, image URL
 is a privacy change: `scripts/backend/verify-analytics.mjs` fails until the change is made there too, and
 `packages/domain/src/analytics.ts` states the same closed shape.
 
-The pseudonym is not anonymity. Whoever can read the database can join `analytics_subjects` or an operation ID back to the
-account. No member, gym staff, anonymous or service-role API can read any of these tables; only the database owner can.
+**The pseudonym is not anonymity.** The database owner can link any event to a person: `private.analytics_subjects` maps the
+account to its pseudonym (and `private.analytics_gyms` the gym), and `operation_id` is the ID of a command held in the command
+logs beside the account that sent it. No member, gym staff, anonymous or service-role API can read any of these tables. The
+privacy notice (OW-6) must say that these measurements are linkable by the operator.
 
 ## Catalog
 
@@ -48,17 +50,30 @@ account. No member, gym staff, anonymous or service-role API can read any of the
 | `gym_import_completed` | 1 | `import.commit`, once per batch | The command |
 | `invite_sent` | 1 | `invite.send` | The command |
 | `gym_linked` | 1 | A member claims or is confirmed on an invite | The invite |
-| `visit_saved` | 1 | `visit.record` (staff) or `visit.checkin` (member) | The command |
+| `visit_saved` | 1 | A command that saves a visit: `visit.record` (staff), `visit.checkin` (member), an accepted `visit.reconcile` or a `visit.import` file | The command |
 | `payment_recorded` | 1 | `payment.record`, including a step of a finance group | The command |
 | `freeze_decided` | 1 | `freeze.approve` or `freeze.reject` | The command |
 | `programme_offer_accepted` | 1 | A member accepts a gym programme | The offer |
 
 The account on a gym event is whoever acted (staff, or the member). A gym event never names the member acted on.
 
+What counts, and what does not:
+
+- `visit_saved` counts commands that saved a visit, not visits: an imported file is one event however many rows it saves. A
+  rejected reconciliation, a file whose rows are all already imported and a visit ID sent again save nothing and record
+  nothing. Reviewing a visit that is already saved is not another save.
+- `freeze_decided` is a decision on a request. Withdrawing a request (`freeze.cancel`) and ending an approved freeze early
+  (`freeze.unfreeze`) record nothing.
+- `history_previous_opened` is the Previous screen. The previous values shown inside the logger and an exercise page, and the
+  comparison of a finished workout with the one before it, are not openings of it.
+- `meal_confirmed` and `analysis_confirmed` are one per command, however many items it saves.
+
 ## Rules
 
-- **A failure never costs the member anything.** The triggers catch their own errors and log
-  `analytics: <event> was not recorded (<SQLSTATE>)`. The set, meal or payment still commits.
+- **A failure never costs the member anything.** Every analytics trigger catches its own errors, and the set, meal or payment
+  still commits. The log line is `analytics: <event> was not recorded (<SQLSTATE>)`, or
+  `analytics: a <table> row was not read (<SQLSTATE>)`, with nothing about the account. `verify-analytics.mjs` runs every
+  trigger function against a row that lacks the fields it reads.
 - **Nothing is queued on the phone.** The two phone events are one call each. Offline, or on any error, they are dropped, so
   history retrieval is under-counted for offline use. There is nothing to carry to another account or to clear at sign-out.
   The call names the account that opened the screen; the server drops it unless that account is still the signed-in one.

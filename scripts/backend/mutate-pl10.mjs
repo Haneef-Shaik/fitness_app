@@ -10,9 +10,26 @@ import { PL10_API_URL, PL10_PROJECT_ID } from './replay-pl10.mjs';
 //   node scripts/backend/mutate-pl10.mjs <replay directory> [mutation name ...]
 
 const SUITE = 'scripts/backend/verify-analytics.mjs';
+/** Where the suite's checks are written. */
+const CHECK_SOURCES = [SUITE, 'scripts/backend/analytics-flow-checks.mjs'];
 const EMIT = 'private.analytics_emit(text,uuid,uuid,timestamptz,uuid)';
 const CLIENT = 'private.analytics_client(text,uuid,uuid)';
 const COMMAND = 'private.analytics_on_member_command()';
+const GYM = 'private.analytics_on_gym_command()';
+const gymTrigger = (kinds) =>
+  `drop trigger analytics_gym_command on public.gym_commands; create trigger analytics_gym_command after insert on public.gym_commands for each row when (new.kind in (${kinds.map((kind) => `'${kind}'`).join(',')})) execute function ${GYM}`;
+const GYM_KINDS = [
+  'import.commit',
+  'invite.send',
+  'visit.record',
+  'visit.checkin',
+  'visit.reconcile',
+  'visit.import',
+  'payment.record',
+  'freeze.approve',
+  'freeze.reject',
+];
+const without = (kind) => gymTrigger(GYM_KINDS.filter((other) => other !== kind));
 const fn = (name, signature, expect, from, to) => ({
   name,
   signature,
@@ -114,10 +131,43 @@ export const MUTATIONS = [
   ),
   fn(
     'an-import-counts-twice',
-    'private.analytics_on_gym_command()',
+    GYM,
     'gym_import_completed',
     "if new.kind='import.commit' and exists(",
     'if false and exists(',
+  ),
+  ddl(
+    'reconciled-visits-uncounted',
+    'an owner accepting a queued visit',
+    without('visit.reconcile'),
+    gymTrigger(GYM_KINDS),
+  ),
+  ddl(
+    'imported-visits-uncounted',
+    'a device file is one event per command',
+    without('visit.import'),
+    gymTrigger(GYM_KINDS),
+  ),
+  fn(
+    'a-visit-command-always-counts',
+    GYM,
+    'a visit id sent again',
+    "if new.kind like 'visit.%' and not exists(",
+    'if false and not exists(',
+  ),
+  fn(
+    'a-gym-command-fault-reaches-the-caller',
+    GYM,
+    'no analytics trigger can fail',
+    'exception when others then',
+    'exception when no_data_found then',
+  ),
+  fn(
+    'a-member-command-fault-reaches-the-caller',
+    COMMAND,
+    'no analytics trigger can fail',
+    'exception when others then',
+    'exception when no_data_found then',
   ),
   ddl(
     'a-free-text-column',
@@ -148,7 +198,7 @@ function runSuite(dir) {
 
 /** Every `expect` must be part of a check name, so a renamed check cannot silently turn a mutation into MISSED. */
 export function assertExpectsExist() {
-  const names = readFileSync(join(REPO_ROOT, SUITE), 'utf8');
+  const names = CHECK_SOURCES.map((file) => readFileSync(join(REPO_ROOT, file), 'utf8')).join('\n');
   for (const { name, expect } of MUTATIONS)
     if (!names.includes(expect)) throw new Error(`${name}: no check is named "${expect}"`);
 }

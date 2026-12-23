@@ -138,14 +138,53 @@ test('docs/operations/EVENTS.md lists exactly the catalog', () => {
   assert.deepEqual(rows.map((row) => row[1]).sort(), [...ANALYTICS_EVENTS].sort());
 });
 
+/** Whether SQL gives an analytics table another column, however the statement is spelled. */
+function addsAnalyticsColumn(sql: string): boolean {
+  const text = sql
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/--[^\n]*/g, ' ')
+    .replace(/"/g, '')
+    .toLowerCase();
+  const statements = text.matchAll(
+    /\balter\s+table\s+(?:if\s+exists\s+)?(?:only\b\s*\(?\s*)?(?:private\s*\.\s*)?analytics_(?:events|subjects|gyms)\b([^;]*)/g,
+  );
+  return [...statements].some(([, actions]) =>
+    /\badd\b(?!\s+(?:constraint|check|primary|unique|foreign|exclude)\b)/.test(actions ?? ''),
+  );
+}
+
+test('the column guard reads every spelling of an added column, and lets a constraint pass', () => {
+  for (const sql of [
+    'alter table private.analytics_events add column weight numeric;',
+    'alter table only private.analytics_events add column weight numeric;',
+    'ALTER TABLE IF EXISTS ONLY private.analytics_events ADD COLUMN weight numeric;',
+    'alter table only (private.analytics_events) add column weight numeric;',
+    'alter table private.analytics_events * add column weight numeric;',
+    'alter table "private"."analytics_subjects" add column "name" text;',
+    'alter table analytics_gyms add name text;',
+    'alter table /* why */ private.analytics_events\n  -- why\n  add weight numeric;',
+    'alter table private.analytics_events add constraint c check (true), add column note text;',
+    "do $$ begin execute 'alter table private.analytics_events add column note text'; end $$;",
+  ])
+    assert.equal(addsAnalyticsColumn(sql), true, sql);
+  for (const sql of [
+    'alter table private.analytics_events add constraint c check (true);',
+    'alter table private.analytics_events enable row level security;',
+    'alter table private.analytics_catalog add column note text;',
+    'alter table public.profiles add column weight numeric;',
+    '-- alter table private.analytics_events add column weight numeric;',
+  ])
+    assert.equal(addsAnalyticsColumn(sql), false, sql);
+});
+
 test('no later migration gives an analytics table another column', () => {
   const directory = new URL('supabase/migrations/', root);
   for (const file of readdirSync(directory).filter(
     (name) => name > '20270107090000_pl10_analytics.sql',
   ))
-    assert.doesNotMatch(
-      readFileSync(new URL(file, directory), 'utf8'),
-      /alter\s+table\s+(?:if\s+exists\s+)?private\.analytics_(?:events|subjects|gyms)\b[^;]*\badd\b(?!\s+constraint)/i,
+    assert.equal(
+      addsAnalyticsColumn(readFileSync(new URL(file, directory), 'utf8')),
+      false,
       `${file}: a new column on an analytics table is a privacy change (docs/operations/EVENTS.md)`,
     );
 });

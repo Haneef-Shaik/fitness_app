@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { database, execError, rows, scalar, exec } from './account-harness.mjs';
-import { confirmThroughAi } from './analytics-ai-fixtures.mjs';
+import { confirmThroughAi, failThroughAi } from './analytics-ai-fixtures.mjs';
+import { flowChecks } from './analytics-flow-checks.mjs';
 import { logMeal, nutrients, quickMeal } from './food-harness.mjs';
 import { preview as importPreview, importRows } from './g17-fixtures.mjs';
 import { sqlOn } from './g18-fixtures.mjs';
@@ -358,6 +359,17 @@ async function suite({ h, check, ids, gyms, options, target }) {
       one(who.id, 'analysis_ready', submitOp);
       one(who.id, 'analysis_confirmed', confirmOp);
       one(who.id, 'meal_confirmed', confirmOp);
+    },
+  );
+  await check(
+    'analysis_failed through AI-3 itself, where its migration is applied: a refused call is one event',
+    async () => {
+      if (!scalar(db, `select to_regclass('private.ai_confirmations') is not null`)) return;
+      const who = await member('ai-fail');
+      const { submitOp } = await failThroughAi(h, db, who);
+      one(who.id, 'analysis_started', submitOp);
+      one(who.id, 'analysis_failed', submitOp);
+      assert.equal(named(who.id, 'analysis_ready').length, 0);
     },
   );
   await check(
@@ -907,6 +919,8 @@ async function suite({ h, check, ids, gyms, options, target }) {
       for (const line of empty) assert.match(line, /\|0\|0\|$/, line);
     },
   );
+
+  await flowChecks({ h, check, gyms, db, sql, member, named, signups });
 
   for (const id of signups)
     assert.equal(

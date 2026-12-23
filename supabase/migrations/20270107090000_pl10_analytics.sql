@@ -88,6 +88,9 @@ exception when others then
  raise warning 'analytics: % was not recorded (%)',p_event,sqlstate;
 end $$;
 
+-- Every trigger function here catches whatever it raises while reading its row (and analytics_try what recording raises),
+-- so no fault in analytics can fail the write it watches.
+
 -- Sign-up: an account row is a sign-up started; its first confirmed address is a sign-up completed.
 create function private.analytics_on_account() returns trigger language plpgsql security definer set search_path='' as $$
 begin
@@ -100,6 +103,9 @@ begin
   perform private.analytics_try('signup_completed',new.id,null);
  end if;
  return null;
+exception when others then
+ raise warning 'analytics: a % row was not read (%)',tg_table_name,sqlstate;
+ return null;
 end $$;
 create trigger analytics_account_created after insert on auth.users for each row execute function private.analytics_on_account();
 create trigger analytics_account_confirmed after update of email_confirmed_at,phone_confirmed_at on auth.users
@@ -111,6 +117,9 @@ begin
   perform private.analytics_try('onboarding_completed',new.id,null);
  end if;
  return null;
+exception when others then
+ raise warning 'analytics: a % row was not read (%)',tg_table_name,sqlstate;
+ return null;
 end $$;
 create trigger analytics_profile after insert or update of onboarding_complete on public.profiles
  for each row execute function private.analytics_on_profile();
@@ -120,29 +129,27 @@ create trigger analytics_profile after insert or update of onboarding_complete o
 create function private.analytics_on_member_command() returns trigger language plpgsql security definer set search_path='' as $$
 declare kind_event text;at_time timestamptz;w public.workout_sessions;
 begin
- begin
-  if new.kind='session.create' then
-   kind_event:='workout_started';
-   select started_at into at_time from public.workout_sessions where id=new.entity_id and owner_id=new.owner_id;
-  elsif new.kind='set.commit' then
-   kind_event:='set_committed';
-   select performed_at into at_time from public.performed_sets where mutation_id=new.id and owner_id=new.owner_id;
-  elsif new.kind='meal.log' then
-   kind_event:='meal_confirmed';
-   -- The meal's own time: a meal logged offline counts in the week it was eaten, not the week it synced.
-   select consumed_at into at_time from public.meal_items where id=new.entity_id and owner_id=new.owner_id;
-  elsif new.kind='session.finish' then
-   select * into w from public.workout_sessions where id=new.entity_id and owner_id=new.owner_id;
-   -- A discarded workout was not finished.
-   if w.status='completed' then kind_event:='workout_finished'; at_time:=w.ended_at; end if;
-  else
-   kind_event:='meal_confirmed';
-  end if;
- exception when others then
-  raise warning 'analytics: a % command was not read (%)',new.kind,sqlstate;
-  return null;
- end;
+ if new.kind='session.create' then
+  kind_event:='workout_started';
+  select started_at into at_time from public.workout_sessions where id=new.entity_id and owner_id=new.owner_id;
+ elsif new.kind='set.commit' then
+  kind_event:='set_committed';
+  select performed_at into at_time from public.performed_sets where mutation_id=new.id and owner_id=new.owner_id;
+ elsif new.kind='meal.log' then
+  kind_event:='meal_confirmed';
+  -- The meal's own time: a meal logged offline counts in the week it was eaten, not the week it synced.
+  select consumed_at into at_time from public.meal_items where id=new.entity_id and owner_id=new.owner_id;
+ elsif new.kind='session.finish' then
+  select * into w from public.workout_sessions where id=new.entity_id and owner_id=new.owner_id;
+  -- A discarded workout was not finished.
+  if w.status='completed' then kind_event:='workout_finished'; at_time:=w.ended_at; end if;
+ else
+  kind_event:='meal_confirmed';
+ end if;
  if kind_event is not null then perform private.analytics_try(kind_event,new.owner_id,new.id,at_time); end if;
+ return null;
+exception when others then
+ raise warning 'analytics: a % row was not read (%)',tg_table_name,sqlstate;
  return null;
 end $$;
 create trigger analytics_member_command after insert on public.mutation_outcomes for each row
@@ -157,20 +164,32 @@ begin
      and c.id<>new.id and c.result->>'batchId'=new.result->>'batchId') then
   return null;
  end if;
+ -- A visit command counts when it saved a visit (one event per command, however many): not a rejected reconciliation, a
+ -- file already imported or a visit ID sent again. The visit rows carry the command ID and are written before the command.
+ if new.kind like 'visit.%' and not exists(select 1 from private.gym_visit_meta m where m.gym_id=new.gym_id and m.mutation_key=new.id) then
+  return null;
+ end if;
  perform private.analytics_try(case new.kind
    when 'import.commit' then 'gym_import_completed' when 'invite.send' then 'invite_sent'
-   when 'visit.record' then 'visit_saved' when 'visit.checkin' then 'visit_saved'
-   when 'payment.record' then 'payment_recorded' else 'freeze_decided' end,
+   when 'payment.record' then 'payment_recorded' when 'freeze.approve' then 'freeze_decided'
+   when 'freeze.reject' then 'freeze_decided' else 'visit_saved' end,
   new.actor_id,new.id,null,new.gym_id);
+ return null;
+exception when others then
+ raise warning 'analytics: a % row was not read (%)',tg_table_name,sqlstate;
  return null;
 end $$;
 create trigger analytics_gym_command after insert on public.gym_commands for each row
- when (new.kind in ('import.commit','invite.send','visit.record','visit.checkin','payment.record','freeze.approve','freeze.reject'))
+ when (new.kind in ('import.commit','invite.send','visit.record','visit.checkin','visit.reconcile','visit.import',
+  'payment.record','freeze.approve','freeze.reject'))
  execute function private.analytics_on_gym_command();
 
 create function private.analytics_on_gym_link() returns trigger language plpgsql security definer set search_path='' as $$
 begin
  perform private.analytics_try('gym_linked',new.actor_id,coalesce(new.invite_id,new.id),null,new.gym_id);
+ return null;
+exception when others then
+ raise warning 'analytics: a % row was not read (%)',tg_table_name,sqlstate;
  return null;
 end $$;
 create trigger analytics_gym_link after insert on private.gym_link_events for each row when (new.kind='invite_claimed')
@@ -179,6 +198,9 @@ create trigger analytics_gym_link after insert on private.gym_link_events for ea
 create function private.analytics_on_programme() returns trigger language plpgsql security definer set search_path='' as $$
 begin
  perform private.analytics_try('programme_offer_accepted',new.actor_id,new.offer_id,null,new.gym_id);
+ return null;
+exception when others then
+ raise warning 'analytics: a % row was not read (%)',tg_table_name,sqlstate;
  return null;
 end $$;
 create trigger analytics_programme after insert on private.gym_programme_events for each row when (new.kind='accepted')
@@ -194,6 +216,9 @@ begin
   perform private.analytics_try(kind_event,new.user_id,coalesce(new.operation_id,new.id));
  end if;
  return null;
+exception when others then
+ raise warning 'analytics: a % row was not read (%)',tg_table_name,sqlstate;
+ return null;
 end $$;
 create trigger analytics_analysis_queued after insert on private.jobs for each row when (new.kind='ai.food_analysis')
  execute function private.analytics_on_analysis_job();
@@ -204,13 +229,11 @@ create trigger analytics_analysis_ended after update of status on private.jobs f
 -- AI-3 saves confirmed rows without a member command, so its confirmations count here: once per operation.
 create function private.analytics_ai_confirmed() returns trigger language plpgsql security definer set search_path='' as $$
 begin
- -- Reading the row is guarded too: the table is AI-3's, and a change to it must not fail a confirmation.
- begin
-  perform private.analytics_try('analysis_confirmed',new.owner_id,new.operation_id);
-  perform private.analytics_try('meal_confirmed',new.owner_id,new.operation_id);
- exception when others then
-  raise warning 'analytics: a confirmation was not read (%)',sqlstate;
- end;
+ perform private.analytics_try('analysis_confirmed',new.owner_id,new.operation_id);
+ perform private.analytics_try('meal_confirmed',new.owner_id,new.operation_id);
+ return null;
+exception when others then
+ raise warning 'analytics: a % row was not read (%)',tg_table_name,sqlstate;
  return null;
 end $$;
 -- The confirmations table arrives with AI-3, whose migration sorts before this one. Without it there is nothing to attach to.

@@ -3917,5 +3917,29 @@
     "by": "session:integrator",
     "at": "2026-12-23T23:01:30.258Z",
     "id": "a-1798066890258-tszzxj"
+  },
+  {
+    "kind": "update",
+    "goal": "G15.app",
+    "from": "not started",
+    "to": "claimed",
+    "who": "orchestrator",
+    "ref": "plan/g15-app",
+    "note": "attempt 1",
+    "by": "session:orchestrator",
+    "at": "2026-12-23T23:01:42.357Z",
+    "id": "a-1798066902357-x9u8yd"
+  },
+  {
+    "kind": "update",
+    "goal": "QA-12",
+    "from": "not started",
+    "to": "claimed",
+    "who": "orchestrator",
+    "ref": "plan/qa-12",
+    "note": "attempt 1",
+    "by": "session:orchestrator",
+    "at": "2026-12-23T23:01:42.408Z",
+    "id": "a-1798066902408-6wxp58"
   }
 ]

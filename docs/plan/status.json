@@ -760,6 +760,22 @@
       "note": "",
       "by": "session:integrator",
       "at": "2026-12-23T23:01:30.258Z"
+    },
+    "G15.app": {
+      "status": "claimed",
+      "who": "orchestrator",
+      "ref": "plan/g15-app",
+      "note": "attempt 1",
+      "by": "session:orchestrator",
+      "at": "2026-12-23T23:01:42.357Z"
+    },
+    "QA-12": {
+      "status": "claimed",
+      "who": "orchestrator",
+      "ref": "plan/qa-12",
+      "note": "attempt 1",
+      "by": "session:orchestrator",
+      "at": "2026-12-23T23:01:42.408Z"
     }
   }
 }

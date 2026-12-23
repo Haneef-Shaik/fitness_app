@@ -35,9 +35,10 @@ it('sends exactly the event, an operation id and the account that did it', async
 });
 
 it('a screen records once per opening, under the account that opened it', async () => {
-  const hook = await renderHook(({ user }: { user: string }) =>
-    useScreenEvent('history_previous_opened', user),
-  { initialProps: { user: A } });
+  const hook = await renderHook(
+    ({ user }: { user: string }) => useScreenEvent('history_previous_opened', user),
+    { initialProps: { user: A } },
+  );
   await hook.rerender({ user: A });
   expect(sent().map((args) => args.p_user)).toEqual([A]);
   await hook.rerender({ user: B });

@@ -84,8 +84,16 @@ test('no personal or health value can be added to an event record or a send', ()
   };
   assert.deepEqual(analyticsRecordArgsSchema.parse(send), send);
   for (const [key, value] of Object.entries(PERSONAL)) {
-    assert.equal(analyticsEventRecordSchema.safeParse({ ...record, [key]: value }).success, false, key);
-    assert.equal(analyticsRecordArgsSchema.safeParse({ ...send, [key]: value }).success, false, key);
+    assert.equal(
+      analyticsEventRecordSchema.safeParse({ ...record, [key]: value }).success,
+      false,
+      key,
+    );
+    assert.equal(
+      analyticsRecordArgsSchema.safeParse({ ...send, [key]: value }).success,
+      false,
+      key,
+    );
   }
   // Nor through a field that does exist.
   for (const value of Object.values(PERSONAL)) {
@@ -132,7 +140,9 @@ test('docs/operations/EVENTS.md lists exactly the catalog', () => {
 
 test('no later migration gives an analytics table another column', () => {
   const directory = new URL('supabase/migrations/', root);
-  for (const file of readdirSync(directory).filter((name) => name > '20270107090000_pl10_analytics.sql'))
+  for (const file of readdirSync(directory).filter(
+    (name) => name > '20270107090000_pl10_analytics.sql',
+  ))
     assert.doesNotMatch(
       readFileSync(new URL(file, directory), 'utf8'),
       /alter\s+table\s+(?:if\s+exists\s+)?private\.analytics_(?:events|subjects|gyms)\b[^;]*\badd\b(?!\s+constraint)/i,

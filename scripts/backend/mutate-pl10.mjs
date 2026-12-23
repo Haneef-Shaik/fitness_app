@@ -22,7 +22,14 @@ const fn = (name, signature, expect, from, to) => ({
   to,
   why: `${from} -> ${to || '(removed)'}`,
 });
-const ddl = (name, expect, apply, restore) => ({ name, expect, kind: 'ddl', apply, restore, why: apply });
+const ddl = (name, expect, apply, restore) => ({
+  name,
+  expect,
+  kind: 'ddl',
+  apply,
+  restore,
+  why: apply,
+});
 
 export const MUTATIONS = [
   fn(
@@ -83,9 +90,21 @@ export const MUTATIONS = [
     'where event=p_event',
   ),
   fn('no-daily-limit', CLIENT, 'limited to 200', '>=200 then', '>=100000 then'),
-  fn('one-limit-for-everyone', CLIENT, 'limited to 200', 's.user_id=uid and c.client_sent', 'c.client_sent'),
+  fn(
+    'one-limit-for-everyone',
+    CLIENT,
+    'limited to 200',
+    's.user_id=uid and c.client_sent',
+    'c.client_sent',
+  ),
   fn('a-limit-for-life', CLIENT, 'limited to 200', "and e.recorded_at>now()-interval '1 day'", ''),
-  fn('discarded-is-finished', COMMAND, 'workout_finished', "if w.status='completed' then", 'if true then'),
+  fn(
+    'discarded-is-finished',
+    COMMAND,
+    'workout_finished',
+    "if w.status='completed' then",
+    'if true then',
+  ),
   fn(
     'meals-dated-at-sync',
     COMMAND,
@@ -138,7 +157,9 @@ if (invokedDirectly(import.meta.url)) {
   assertExpectsExist();
   const [dir, ...names] = process.argv.slice(2);
   if (!dir) {
-    process.stderr.write('usage: node scripts/backend/mutate-pl10.mjs <replay directory> [mutation name ...]\n');
+    process.stderr.write(
+      'usage: node scripts/backend/mutate-pl10.mjs <replay directory> [mutation name ...]\n',
+    );
     process.exit(1);
   }
   const db = localDatabase({ projectDir: resolve(dir), expectedApiUrl: PL10_API_URL });

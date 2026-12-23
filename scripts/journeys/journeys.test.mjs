@@ -141,38 +141,59 @@ test('CL measures the live logger through Maestro and is judged by nothing havin
   assert.notDeepEqual(JOURNEYS.CL.check({ server: { sets: [{ id: 'a' }] } }), []);
 });
 
-// G18.app (AC07): the gym-link journeys. Each is on request, needs the gym pilot build, signs in by phone code, and ends in its own server state.
-const G18 = ['G18E', 'G18H', 'G18D', 'G18W', 'G18M'];
+// G18.app and G18.join (AC07): the gym-link journeys. Each is on request and needs the gym pilot build. Members sign in by email and are
+// confirmed by the gym; G18P and G18W keep the phone route; G18O is the owner's side of the confirmation.
+const EMAIL_IN = 'g18-1-email-sign-in.yaml';
+const PHONE_IN = 'g18-1-phone-sign-in.yaml';
+const G18 = {
+  G18E: EMAIL_IN,
+  G18H: EMAIL_IN,
+  G18P: PHONE_IN,
+  G18D: EMAIL_IN,
+  G18W: PHONE_IN,
+  G18M: EMAIL_IN,
+  G18O: 'g18-9-staff-confirm.yaml',
+};
+const moduleSteps = (id) =>
+  JOURNEYS[id].steps.map((step) => step.flow ?? step.module).filter(Boolean);
 
-test('the gym-link journeys are on request, need the gym pilot build and sign in by phone code first', () => {
-  for (const id of G18) {
+test('the gym-link journeys are on request, need the gym pilot build and each signs in by its own route first', () => {
+  for (const [id, signIn] of Object.entries(G18)) {
     assert.ok(JOURNEYS[id], `${id} is missing`);
     assert.equal(JOURNEYS[id].onRequest, true, `${id} must not join the default suite`);
     assert.equal(JOURNEYS[id].needsGymPilot, true, `${id} needs the gym pilot build`);
     assert.equal(typeof JOURNEYS[id].prepare, 'function');
-    assert.equal(flows(id)[0], 'g18-1-phone-sign-in.yaml');
+    assert.equal(flows(id)[0], signIn, id);
+    for (const flow of flows(id))
+      assert.ok(existsSync(new URL(`../../journeys/flows/${flow}`, import.meta.url)), flow);
   }
 });
 
-test('the happy path runs in English and in Hindi through the same flows, each seeded in its own language', () => {
-  assert.deepEqual(flows('G18E'), flows('G18H'));
-  assert.deepEqual(flows('G18E'), [
-    'g18-1-phone-sign-in.yaml',
-    'g18-2-join.yaml',
+test('the email member asks, the gym confirms, and the member checks again and opens the card, in English and in Hindi', () => {
+  assert.deepEqual(moduleSteps('G18E'), moduleSteps('G18H'));
+  assert.deepEqual(moduleSteps('G18E'), [
+    EMAIL_IN,
+    'g18-6-ask.yaml',
+    'gym-join-confirm',
+    'g18-7-confirmed.yaml',
     'g18-3-card.yaml',
   ]);
+  assert.ok(existsSync(new URL('./steps/gym-join-confirm.mjs', import.meta.url)));
+  assert.deepEqual(flows('G18P'), [PHONE_IN, 'g18-2-join.yaml', 'g18-3-card.yaml']);
 });
 
-test('each journey is judged by its own end state: linked for the join, not linked for decline, wrong phone and minor', async () => {
+test('each journey is judged by its own end state: linked for the joins and the staff confirmation, not linked for decline, wrong phone and minor', async () => {
   const seen = [];
   const prepared = { check: async (want) => (seen.push(want), []) };
-  for (const id of G18) await JOURNEYS[id].check({ prepared, server: {} });
+  for (const id of Object.keys(G18)) await JOURNEYS[id].check({ prepared, server: {} });
   assert.deepEqual(seen, [
+    { expectLinked: true },
     { expectLinked: true },
     { expectLinked: true },
     { expectLinked: false, setupMayAdvance: true },
     { expectLinked: false },
     { expectLinked: false },
+    { expectLinked: true },
   ]);
   const failing = { check: async () => ['the register row was linked'] };
   assert.deepEqual(await JOURNEYS.G18W.check({ prepared: failing, server: {} }), [
@@ -183,7 +204,8 @@ test('each journey is judged by its own end state: linked for the join, not link
 test('the refusal journeys show the right refusal, and the decline journey returns to the setup step', () => {
   assert.deepEqual(flows('G18D').slice(1), ['g18-4-decline.yaml']);
   assert.deepEqual(flows('G18W').slice(1), ['g18-5-refused.yaml']);
-  assert.deepEqual(flows('G18M').slice(1), ['g18-5-refused.yaml']);
+  assert.deepEqual(flows('G18M').slice(1), ['g18-8-refused-ask.yaml']);
+  assert.equal(flows('G18O').length, 1);
 });
 
 test('the G19.app check-in journeys need the pilot and probe builds, and each is judged by its own want', async () => {

@@ -1,0 +1,52 @@
+# G18.join (AC07): the invited adult signs in by email and password (mobile-number sign-in was removed, OD23-PH). The account and its password
+# are made at run time by the journey seed (MEMBER_EMAIL, MEMBER_PASSWORD); none is written in this file. It is onboarded with the personal
+# setup not done, so the first screen is the first setup step, where "I have a gym invite" is offered (the gym pilot build only). Every word
+# is in the language of the run (T_* variables from scripts/journeys/gym-link-copy.mjs): for Hindi (CHOOSE_HINDI=true) the language chip on
+# the welcome screen is tapped first, and the choice is kept on the phone.
+appId: ${APP_ID}
+name: G18 email sign-in
+---
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow: common/dismiss-system-dialog.yaml
+- runFlow:
+    when:
+      true: ${CHOOSE_HINDI}
+    commands:
+      - tapOn: 'English · हिन्दी'
+      - waitForAnimationToEnd:
+          timeout: 2000
+- scrollUntilVisible:
+    element: '${T_HAVE_ACCOUNT}'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: '${T_HAVE_ACCOUNT}'
+- scrollUntilVisible:
+    element: '${T_EMAIL}'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: '${T_EMAIL}'
+- waitForAnimationToEnd:
+    timeout: 1500
+- eraseText
+- inputText: ${MEMBER_EMAIL}
+- waitForAnimationToEnd:
+    timeout: 1000
+- hideKeyboard
+- scrollUntilVisible:
+    element: '${T_PASSWORD}'
+- tapOn: '${T_PASSWORD}'
+- waitForAnimationToEnd:
+    timeout: 2000
+- eraseText
+- inputText: ${MEMBER_PASSWORD}
+- waitForAnimationToEnd:
+    timeout: 1000
+- hideKeyboard
+- tapOn: '${T_LOG_IN}'
+- extendedWaitUntil:
+    visible: '${T_HAVE_INVITE}'
+    timeout: 60000
+- runFlow: common/dismiss-system-dialog.yaml
+- takeScreenshot: g18-setup-step-offers-invite

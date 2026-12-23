@@ -1,0 +1,56 @@
+# G18.join (AC07, AC23), the gym side: the owner signs in by email, opens the gym, More, Join requests, and types the code the member reads
+# out (MATCH_CODE, from the seed). The register row then belongs to the member. English only.
+appId: ${APP_ID}
+name: G18 the owner confirms a join request
+---
+- runFlow:
+    file: common/sign-in.yaml
+    env:
+      EMAIL: ${OWNER_EMAIL}
+      PASSWORD: ${OWNER_PASSWORD}
+- tapOn: 'Settings'
+- scrollUntilVisible:
+    element: 'Workspaces.*'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Workspaces.*'
+- extendedWaitUntil:
+    visible: '${GYM_NAME}.*'
+    timeout: 60000
+- tapOn: '${GYM_NAME}.*'
+- extendedWaitUntil:
+    visible: 'More'
+    timeout: 60000
+- tapOn: 'More'
+- scrollUntilVisible:
+    element: 'Join requests'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Join requests'
+- extendedWaitUntil:
+    visible: 'Asha Rao.*'
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: g18j-staff-requests
+- scrollUntilVisible:
+    element: 'Code on their phone'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Code on their phone'
+- waitForAnimationToEnd:
+    timeout: 1500
+- eraseText
+- inputText: '${MATCH_CODE}'
+- waitForAnimationToEnd:
+    timeout: 1000
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Confirm Asha Rao'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Confirm Asha Rao'
+- extendedWaitUntil:
+    visible: "Asha Rao is now linked\\."
+    timeout: 60000
+- takeScreenshot: g18j-staff-linked

@@ -48,8 +48,17 @@ function conflictSteps() {
   ];
 }
 
-/** One gym-link journey: seed the scenario, sign in by phone code, run its flows, and judge the server copy by `linked`. */
-function gymLinkJourney(title, scenario, linked, flowNames, { setupMayAdvance = false } = {}) {
+/**
+ * One gym-link journey: seed the scenario, sign in by `signIn`, run its flows (a string) and steps (an object), and judge the server copy by
+ * `linked`.
+ */
+function gymLinkJourney(
+  title,
+  scenario,
+  linked,
+  flowNames,
+  { setupMayAdvance = false, signIn = 'g18-1-email-sign-in.yaml' } = {},
+) {
   return {
     onRequest: true,
     needsGymPilot: true,
@@ -57,8 +66,8 @@ function gymLinkJourney(title, scenario, linked, flowNames, { setupMayAdvance = 
     prepare: ({ keys }) => seedGymLink({ keys, scenario }),
     steps: [
       { proxy: { mode: 'pass' } },
-      { flow: 'g18-1-phone-sign-in.yaml' },
-      ...flowNames.map((flow) => ({ flow })),
+      ...(signIn ? [{ flow: signIn }] : []),
+      ...flowNames.map((step) => (typeof step === 'string' ? { flow: step } : step)),
     ],
     check: ({ prepared }) =>
       prepared.check(
@@ -546,39 +555,54 @@ export const JOURNEYS = Object.freeze({
     ],
     check: ({ server, proxyLog }) => checkBody({ ...server, proxyLog }),
   },
-  // G18.app (AC07, MS-6): an invited adult signs in by phone code, enters the gym's invite and reaches the gym card; the same in Hindi; a declined
-  // invite, a wrong phone and a minor each leave the register row unlinked. Needs a build with the gym pilot (--gym-pilot) and the replay of
-  // docs/evidence/G18.app/tools/replay.mjs (its phone block), whose directory the wrapper gives as JOURNEY_STACK_DIR.
+  // G18.app and G18.join (AC07, MS-6): an invited adult signs in by email, enters the gym's invite, asks the gym to confirm them, is confirmed
+  // and reaches the gym card (English and Hindi); a declined invite and a minor leave the register row unlinked. G18P and G18W keep the
+  // verified-phone route (an account that already has a verified phone). G18O is the owner confirming on the phone. Needs a build with the gym
+  // pilot (--gym-pilot) and a replay with the phone block (docs/evidence/G18.join/tools/replay.mjs), whose directory the wrapper gives as
+  // JOURNEY_STACK_DIR.
   G18E: gymLinkJourney(
-    'AC07 An invited adult verifies a phone and reaches the right gym card (English)',
+    'AC07 An invited adult asks by email, is confirmed and reaches the right gym card (English)',
     'link',
     true,
-    ['g18-2-join.yaml', 'g18-3-card.yaml'],
+    ['g18-6-ask.yaml', { module: 'gym-join-confirm' }, 'g18-7-confirmed.yaml', 'g18-3-card.yaml'],
   ),
   G18H: gymLinkJourney(
-    'AC07 An invited adult verifies a phone and reaches the right gym card (Hindi)',
+    'AC07 An invited adult asks by email, is confirmed and reaches the right gym card (Hindi)',
     'linkHindi',
     true,
+    ['g18-6-ask.yaml', { module: 'gym-join-confirm' }, 'g18-7-confirmed.yaml', 'g18-3-card.yaml'],
+  ),
+  G18P: gymLinkJourney(
+    'AC07 An adult with a verified phone joins directly and reaches the right gym card',
+    'linkPhone',
+    true,
     ['g18-2-join.yaml', 'g18-3-card.yaml'],
+    { signIn: 'g18-1-phone-sign-in.yaml' },
   ),
   G18D: gymLinkJourney(
     'AC07 A declined invite leaves a working personal app and no link',
     'decline',
     false,
     ['g18-4-decline.yaml'],
-    {
-      setupMayAdvance: true,
-    },
+    { setupMayAdvance: true },
   ),
   G18W: gymLinkJourney(
     'AC07 An invite for another phone is refused and nothing is linked',
     'wrongPhone',
     false,
     ['g18-5-refused.yaml'],
+    { signIn: 'g18-1-phone-sign-in.yaml' },
   ),
-  G18M: gymLinkJourney('AC07 A minor is refused the invite and nothing is linked', 'minor', false, [
-    'g18-5-refused.yaml',
+  G18M: gymLinkJourney('AC07 A minor who asks is refused and nothing is linked', 'minor', false, [
+    'g18-8-refused-ask.yaml',
   ]),
+  G18O: gymLinkJourney(
+    'AC07 AC23 The owner signs in by email and confirms a join request with the member’s code',
+    'staffConfirm',
+    true,
+    ['g18-9-staff-confirm.yaml'],
+    { signIn: null },
+  ),
   MSF: {
     onRequest: true,
     title: 'AC04 AC18 A diary with unknown macros and a manual meal over target',

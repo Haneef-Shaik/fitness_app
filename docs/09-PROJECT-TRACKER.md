@@ -7963,6 +7963,8 @@ _**Verifier's low findings, not fixed:** (1) the "with notifications denied" app
 
 _**Open for later:** delivery to a real device is OW-16. `push-dispatch-v1` sends nothing until it has push credentials (`PUSH_TRANSPORT=expo`, `EXPO_PUSH_ACCESS_TOKEN`, an FCM key in EAS), which belong to OW-16 and the hosted project only; none were created or set here, and nothing schedules the function yet._
 
+_Hosted CI on main d9f66eb4 (pushed 23 December, fast-forward): CI guard (51241500330), Mobile foundation (51241500382), Backend replay (51241500287) and Staging deploy (51241500481) all completed success on the first attempt, no rerun. Staging had 59 of 60 migrations before the run and reports migration version `20261227090000`, 60 of 60 applied; production untouched._
+
 # Handoff — PL-6 · Push notifications switched on        attempt 1 · plan/pl-6 · HEAD: the branch tip
 
 **Outcome claimed.** The server has a push adapter (device tokens, delivery queue, `push-dispatch-v1`) that builds and sends

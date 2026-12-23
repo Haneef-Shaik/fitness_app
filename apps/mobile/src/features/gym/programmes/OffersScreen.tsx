@@ -102,7 +102,6 @@ function OfferList({ offers, names, reload }: Listed & { readonly reload: () => 
       </AppText>
       <AppButton
         label={t('gpNewOffer')}
-        large
         onPress={() =>
           router.push({ pathname: '/gym/[gymId]/programme-offer', params: { gymId: gym.id } })
         }

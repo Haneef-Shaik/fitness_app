@@ -6,7 +6,7 @@ import type { z } from 'zod';
 import { listTemplates } from '@/data/gym-offers-api';
 import { t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Banner, Card, StatePanel } from '@/ui';
+import { AppButton, AppText, Banner, Card, ListRow, Sheet, StatePanel } from '@/ui';
 import { useGym } from '../GymProvider';
 import { LoadGate, useLoad } from '../screens/use-load';
 import { ArchiveSheet } from './ArchiveSheet';
@@ -47,10 +47,12 @@ function TemplateList({
   const router = useRouter();
   const { theme } = useTheme();
   const command = useOfferCommand(gym.id);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [archiving, setArchiving] = useState<Template | null>(null);
   const ordered = [...templates].sort((a, b) => a.position - b.position);
   const active = ordered.filter((x) => !x.archived);
   const archived = ordered.filter((x) => x.archived);
+  const opened = active.find((x) => x.id === openId) ?? null;
   const params = { gymId: gym.id };
 
   async function run(request: Parameters<typeof command.send>[0]) {
@@ -64,67 +66,16 @@ function TemplateList({
       {templates.length === 0 && (
         <StatePanel kind="empty" title={t('gpHubEmptyTitle')} body={t('gpHubEmptyBody')} />
       )}
-      {active.map((template, index) => (
-        <Card key={template.id} radius="hero">
-          <AppText variant="titleLarge" accessibilityRole="header">
-            {tf('gpCardTitle', { name: template.name, version: template.version })}
-          </AppText>
-          <AppText tone="muted">
-            {tf('gpCounts', { days: template.dayCount, exercises: template.exerciseCount })}
-          </AppText>
-          <AppButton
-            label={tf('gpEditNamed', { name: template.name })}
-            variant="secondary"
-            onPress={() =>
-              router.push({
-                pathname: '/gym/[gymId]/programme-template',
-                params: { ...params, templateId: template.id },
-              })
-            }
-          />
-          <AppButton
-            label={tf('gpOfferNamed', { name: template.name })}
-            variant="secondary"
-            onPress={() =>
-              router.push({
-                pathname: '/gym/[gymId]/programme-offer',
-                params: { ...params, templateId: template.id },
-              })
-            }
-          />
-          {active.length > 1 && (
-            <>
-              <AppButton
-                label={tf('gpMoveUpNamed', { name: template.name })}
-                variant="secondary"
-                disabled={index === 0 || command.busy}
-                onPress={() => {
-                  void run({
-                    kind: 'template.move',
-                    // The server counts archived templates in a position, so aim at the shown neighbour's, not one place along.
-                    payload: { templateId: template.id, position: active[index - 1]!.position },
-                  });
-                }}
-              />
-              <AppButton
-                label={tf('gpMoveDownNamed', { name: template.name })}
-                variant="secondary"
-                disabled={index === active.length - 1 || command.busy}
-                onPress={() => {
-                  void run({
-                    kind: 'template.move',
-                    payload: { templateId: template.id, position: active[index + 1]!.position },
-                  });
-                }}
-              />
-            </>
-          )}
-          <AppButton
-            label={tf('gpArchiveNamed', { name: template.name })}
-            variant="secondary"
-            onPress={() => setArchiving(template)}
-          />
-        </Card>
+      {active.map((template) => (
+        <ListRow
+          key={template.id}
+          title={tf('gpCardTitle', { name: template.name, version: template.version })}
+          supporting={tf('gpCounts', {
+            days: template.dayCount,
+            exercises: template.exerciseCount,
+          })}
+          onPress={() => setOpenId(template.id)}
+        />
       ))}
       {archived.map((template) => (
         <Card key={template.id}>
@@ -148,7 +99,6 @@ function TemplateList({
       </Card>
       <AppButton
         label={t('gpCreate')}
-        large
         onPress={() => router.push({ pathname: '/gym/[gymId]/programme-template', params })}
       />
       <AppButton
@@ -156,6 +106,37 @@ function TemplateList({
         variant="secondary"
         onPress={() => router.push({ pathname: '/gym/[gymId]/programme-offers', params })}
       />
+      {opened && (
+        <TemplateActions
+          template={opened}
+          index={active.indexOf(opened)}
+          active={active}
+          busy={command.busy}
+          onDismiss={() => setOpenId(null)}
+          onEdit={() => {
+            setOpenId(null);
+            router.push({
+              pathname: '/gym/[gymId]/programme-template',
+              params: { ...params, templateId: opened.id },
+            });
+          }}
+          onOffer={() => {
+            setOpenId(null);
+            router.push({
+              pathname: '/gym/[gymId]/programme-offer',
+              params: { ...params, templateId: opened.id },
+            });
+          }}
+          onMove={(position) => {
+            setOpenId(null);
+            void run({ kind: 'template.move', payload: { templateId: opened.id, position } });
+          }}
+          onArchive={() => {
+            setOpenId(null);
+            setArchiving(opened);
+          }}
+        />
+      )}
       {archiving && (
         <ArchiveSheet
           name={archiving.name}
@@ -169,5 +150,54 @@ function TemplateList({
         />
       )}
     </View>
+  );
+}
+
+/** What one template offers, under its name. The sheet closes before anything it starts. */
+function TemplateActions({
+  template,
+  index,
+  active,
+  busy,
+  onDismiss,
+  onEdit,
+  onOffer,
+  onMove,
+  onArchive,
+}: {
+  readonly template: Template;
+  readonly index: number;
+  readonly active: readonly Template[];
+  readonly busy: boolean;
+  readonly onDismiss: () => void;
+  readonly onEdit: () => void;
+  readonly onOffer: () => void;
+  /** The server counts archived templates in a position, so this is the shown neighbour's, not one place along. */
+  readonly onMove: (position: number) => void;
+  readonly onArchive: () => void;
+}) {
+  const { name } = template;
+  return (
+    <Sheet visible title={name} closeLabel={t('gpCancel')} onDismiss={onDismiss}>
+      <AppButton label={tf('gpEditNamed', { name })} onPress={onEdit} />
+      <AppButton label={tf('gpOfferNamed', { name })} variant="secondary" onPress={onOffer} />
+      {active.length > 1 && (
+        <>
+          <AppButton
+            label={tf('gpMoveUpNamed', { name })}
+            variant="secondary"
+            disabled={index === 0 || busy}
+            onPress={() => onMove(active[index - 1]!.position)}
+          />
+          <AppButton
+            label={tf('gpMoveDownNamed', { name })}
+            variant="secondary"
+            disabled={index === active.length - 1 || busy}
+            onPress={() => onMove(active[index + 1]!.position)}
+          />
+        </>
+      )}
+      <AppButton label={tf('gpArchiveNamed', { name })} variant="secondary" onPress={onArchive} />
+    </Sheet>
   );
 }

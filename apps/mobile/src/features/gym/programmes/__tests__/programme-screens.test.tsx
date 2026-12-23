@@ -41,6 +41,12 @@ const press = async (name: string, index = 0) => {
     fireEvent.press(screen.getAllByRole('button', { name })[index]!);
   });
 };
+/** A template's actions sit behind its row on the hub (frame 73:690 draws the rows alone). */
+const openTemplate = async (name: string) => {
+  await act(async () => {
+    fireEvent.press(screen.getAllByRole('button', { name: new RegExp(`^${name} · `) })[0]!);
+  });
+};
 const type = async (label: string, value: string) => {
   await act(async () => {
     fireEvent.changeText(screen.getByLabelText(label), value);
@@ -83,7 +89,12 @@ describe('O-23 templates', () => {
     expect(screen.getByText(tf('gpCounts', { days: 1, exercises: 1 }))).toBeTruthy();
     expect(screen.getByText(t('gpHistoryBody'))).toBeTruthy();
     await press(t('gpCreate'));
+    expect(
+      screen.queryByRole('button', { name: tf('gpEditNamed', { name: 'Strength block' }) }),
+    ).toBeNull();
+    await openTemplate('Strength block');
     await press(tf('gpEditNamed', { name: 'Strength block' }));
+    await openTemplate('Strength block');
     await press(tf('gpOfferNamed', { name: 'Strength block' }));
     await press(t('gpSeeOffers'));
     expect(mockPush.mock.calls.map((c) => c[0])).toEqual([
@@ -109,6 +120,7 @@ describe('O-23 templates', () => {
 
   it('archives only after confirming, says accepted copies stay, and can restore', async () => {
     await show(<TemplatesScreen />);
+    await openTemplate('Strength block');
     await press(tf('gpArchiveNamed', { name: 'Strength block' }));
     expect(screen.getByText(tf('gpArchiveBody', { name: 'Strength block' }))).toBeTruthy();
     expect(commands()).toEqual([]);
@@ -125,6 +137,7 @@ describe('O-23 templates', () => {
       id: '00000000-0000-4000-8000-000000000501',
     });
     await show(<TemplatesScreen />);
+    await openTemplate('Strength block');
     await press(tf('gpMoveDownNamed', { name: 'Strength block' }));
     expect(fake.state.commands[0]).toMatchObject({
       kind: 'template.move',
@@ -480,6 +493,7 @@ describe('review fixes: what a lost answer, a conflict or a back press must not 
     });
     fake.state.templates.push(copy(501, 'Old block', true), copy(502, 'Leg block', false));
     await show(<TemplatesScreen />);
+    await openTemplate('Strength block');
     await press(tf('gpMoveDownNamed', { name: 'Strength block' }));
     expect(fake.state.templates.filter((x) => !x.archived).map((x) => x.versions[0]!.name)).toEqual(
       ['Leg block', 'Strength block'],
@@ -546,11 +560,13 @@ describe('review fixes: what a lost answer, a conflict or a back press must not 
   it('an archive whose answer was lost does not swallow a later archive', async () => {
     await show(<TemplatesScreen />);
     fake.state.lose.add('gym_programme_command_v1');
+    await openTemplate('Strength block');
     await press(tf('gpArchiveNamed', { name: 'Strength block' }));
     await press(t('gpArchiveConfirm'));
     screen.unmount();
     await show(<TemplatesScreen />);
     await press(tf('gpRestoreNamed', { name: 'Strength block' }));
+    await openTemplate('Strength block');
     await press(tf('gpArchiveNamed', { name: 'Strength block' }));
     await press(t('gpArchiveConfirm'));
     expect(fake.state.templates[0]!.archived).toBe(true);

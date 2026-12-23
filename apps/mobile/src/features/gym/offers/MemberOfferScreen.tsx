@@ -74,11 +74,7 @@ function OfferBody({
         <AppText variant="titleMedium">{t('moNothingTitle')}</AppText>
         <AppText tone="muted">{t('moNothingBody')}</AppText>
       </Card>
-      <AppButton
-        label={t('moBackProgrammes')}
-        large
-        onPress={() => router.replace('/programmes')}
-      />
+      <AppButton label={t('moBackProgrammes')} onPress={() => router.replace('/programmes')} />
     </>
   );
 }

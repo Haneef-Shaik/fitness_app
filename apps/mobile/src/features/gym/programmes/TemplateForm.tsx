@@ -242,7 +242,6 @@ export function TemplateForm({
       )}
       <AppButton
         label={baseVersion > 0 ? tf('gpSaveVersion', { version: baseVersion + 1 }) : t('gpSaveNew')}
-        large
         loading={command.busy}
         onPress={() => {
           void save();

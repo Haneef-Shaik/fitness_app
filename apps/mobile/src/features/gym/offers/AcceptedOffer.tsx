@@ -72,7 +72,7 @@ function Copy({ programmeId }: { readonly programmeId: string | null }) {
             });
           }}
         />
-        <AppButton label={t('moBackProgrammes')} large onPress={toProgrammes} />
+        <AppButton label={t('moBackProgrammes')} onPress={toProgrammes} />
       </>
     );
   }
@@ -106,7 +106,6 @@ function Copy({ programmeId }: { readonly programmeId: string | null }) {
       {!programme.current && !programme.archived && (
         <AppButton
           label={t('moMakeCurrent')}
-          large
           loading={busy}
           onPress={() => {
             void makeCurrent();

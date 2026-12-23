@@ -87,7 +87,6 @@ export function OfferPreview({
       {problem && <Banner kind="error" message={problem} />}
       <AppButton
         label={t('moAccept')}
-        large
         loading={busy}
         onPress={() => {
           void answer(true);

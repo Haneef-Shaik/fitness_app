@@ -60,7 +60,7 @@ export function OfferReview({
     return (
       <View style={{ gap: theme.spacing.md }}>
         <Banner kind="success" message={tf('gpSentTo', { member: member.name })} />
-        <AppButton label={t('gpBackOffers')} large onPress={toOffers} />
+        <AppButton label={t('gpBackOffers')} onPress={toOffers} />
       </View>
     );
   }
@@ -108,7 +108,6 @@ export function OfferReview({
             {preview.eligible && (
               <AppButton
                 label={t('gpSend')}
-                large
                 loading={command.busy}
                 onPress={() => {
                   void send();

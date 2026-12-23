@@ -7,12 +7,12 @@
 -- works the target out offline from its own history. The rules come from PRD 24.1 and general strength-training practice.
 
 create function private.progression_target(p_load numeric, p_reps integer, p_seconds integer) returns jsonb
-language sql immutable set search_path = '' as $$
+language sql stable set search_path = '' as $$
   select jsonb_build_object('loadKg', trim_scale(p_load), 'reps', p_reps, 'durationSeconds', p_seconds)
 $$;
 
 create function private.progression_out(p_action text, p_reason text, p_target jsonb, p_base jsonb, p_used jsonb) returns jsonb
-language sql immutable set search_path = '' as $$
+language sql stable set search_path = '' as $$
   select jsonb_build_object('action', p_action, 'reason', p_reason, 'target', p_target, 'base', p_base,
     'evidenceSessionIds', coalesce((select jsonb_agg(r.value -> 'sessionId' order by r.ord)
       from jsonb_array_elements(p_used) with ordinality as r(value, ord)), '[]'::jsonb),
@@ -23,7 +23,7 @@ $$;
 
 -- The latest run of failures at one load or target since the last override or accepted deload, oldest first.
 create function private.progression_stalled(p_reads jsonb, p_tolerance numeric) returns jsonb
-language plpgsql immutable set search_path = '' as $$
+language plpgsql stable set search_path = '' as $$
 declare
   total integer := jsonb_array_length(p_reads);
   last_key numeric := (p_reads -> -1 ->> 'key')::numeric;
@@ -47,7 +47,7 @@ begin
 end $$;
 
 create function private.progression_next(p jsonb) returns jsonb
-language plpgsql immutable set search_path = '' as $$
+language plpgsql stable set search_path = '' as $$
 declare
   rule jsonb := p -> 'rule';
   rx jsonb := p -> 'prescription';

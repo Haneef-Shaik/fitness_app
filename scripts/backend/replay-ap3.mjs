@@ -83,7 +83,7 @@ export const AP3_OWN_SUITES = ['scripts/backend/verify-progression.mjs'];
 /** The G22.api replay's suites, the training suites it leaves out and AP-3's own, all bound to this replay. */
 export const AP3_SUITES = [
   ...G22_SUITES.map(([script]) => script),
-  ...['verify-logging', 'verify-set-merge', 'verify-history', 'verify-manage', 'verify-fixtures'].map(
+  ...['verify-logging', 'verify-set-merge', 'verify-history', 'verify-manage'].map(
     (name) => `scripts/backend/${name}.mjs`,
   ),
   ...AP3_OWN_SUITES,

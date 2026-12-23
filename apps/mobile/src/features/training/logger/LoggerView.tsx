@@ -28,7 +28,7 @@ import {
   WavyProgress,
 } from '@/ui';
 import { liveRecord, sessionsWithExercise, type LiveRecord } from './live-record';
-import { answerTarget, confirmStep, markTopSet } from './progression-model';
+import { answerTarget, canAnswer, confirmStep, markTopSet } from './progression-model';
 import { TargetCard } from './TargetCard';
 import { IconButton, LoggerFrame, SyncLineView } from './LoggerFrame';
 import {
@@ -193,7 +193,7 @@ export function LoggerView({
         record,
       });
       setJustSaved(true);
-      if (topSetFor === instance.id) {
+      if (topSetFor === instance.id && (saved.type === 'working' || saved.type === 'failure')) {
         setTopSetFor(null);
         void store
           .updateWorkout(sessionId, (s) => markTopSet(s, instance.id, saved.id))
@@ -359,7 +359,8 @@ export function LoggerView({
             current={!rest}
             onEdit={(s) => nav.toEditSet(s.id)}
           />
-          {!rest && (
+          {/* While resting, only an exercise not yet started still has its answer to give. */}
+          {(!rest || canAnswer(workout, instance.id)) && (
             <TargetCard
               workout={workout}
               instance={instance}

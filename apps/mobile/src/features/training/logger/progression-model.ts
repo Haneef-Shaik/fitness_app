@@ -79,6 +79,9 @@ export function markTopSet(
   instanceId: string,
   setId: string | null,
 ): WorkoutSession {
+  // Only a working set can be the all-out set: a warm-up logged while the mark was waiting is not it.
+  if (setId !== null && !workingSets(workout, instanceId).some((s) => s.id === setId))
+    return workout;
   return onInstance(workout, instanceId, (i) =>
     i.progression ? { ...i, progression: { ...i.progression, amrapSetId: setId } } : i,
   );

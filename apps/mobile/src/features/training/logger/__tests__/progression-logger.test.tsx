@@ -258,6 +258,27 @@ describe('the answer', () => {
     expect(grouped.instances[0]!.prescription!.progression).toEqual(rule);
   });
 
+  it('never takes a warm-up or a drop set for the all-out set', () => {
+    const ex = exercise();
+    const i = {
+      ...instance(ex, prescription(ex, { progression: { ...rule, kind: 'amrap' } })),
+      progression: {
+        ruleVersion: 1 as const,
+        action: 'start' as const,
+        reason: 'no_history' as const,
+        proposed: { loadKg: null, reps: 8, durationSeconds: null },
+        base: null,
+        decision: 'pending' as const,
+        evidenceSessionIds: [],
+        evidenceSetIds: [],
+        amrapSetId: null,
+      },
+    };
+    const warmup = set(i.id, 20, 12, '2026-12-10T10:00:00.000Z', { type: 'warmup' });
+    const s = session([i], [warmup]);
+    expect(markTopSet(s, i.id, warmup.id)).toBe(s);
+  });
+
   it('writes targets in the member’s own units', () => {
     expect(targetText({ loadKg: 62.5, reps: 8, durationSeconds: null }, 'kg')).toBe(
       tf('progressionLoadReps', { load: '62.5 kg', reps: '8' }),
@@ -363,6 +384,19 @@ describe('the logger', () => {
     await waitFor(() =>
       expect(current().instances[0]!.progression!.amrapSetId).toBe(current().sets[1]!.id),
     );
+  });
+
+  it('shows an exercise not yet started its target while the member rests', async () => {
+    const { w, store, sessionId, current } = await secondSession();
+    w.clock.now = Date.now();
+    await store.logSet(
+      sessionId,
+      setInput(current().instances[0]!.id, { loadKg: 20, type: 'warmup' }),
+      90,
+    );
+    await show(store, sessionId);
+    expect(button(t('loggerEndRest'))).not.toBeNull();
+    expect(button(t('progressionUse'))).not.toBeNull();
   });
 
   it('says it in Hindi', async () => {

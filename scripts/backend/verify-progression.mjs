@@ -128,6 +128,33 @@ export async function suite({ h, check, ids, options }) {
       assert.deepStrictEqual((await programme(plan.programmeId)).days, planned.days);
     });
 
+  await check('progression: programme.save, the path the app uses, keeps the rule', async () => {
+    const id = randomUUID();
+    const rows = (await read(`/rest/v1/programmes?id=eq.${plan.programmeId}`)).data;
+    const now = new Date().toISOString();
+    const day = rows[0].days[0];
+    const save = operation(a, 'programme.save', id, 0, {
+      programme: {
+        id,
+        name: 'Saved whole',
+        description: '',
+        version: 1,
+        days: [{ ...day, id: randomUUID() }],
+        archived: false,
+        current: false,
+        createdAt: now,
+        updatedAt: now,
+      },
+    });
+    await applyOk(h, a, save);
+    assert.deepStrictEqual((await programme(id)).days[0].exercises[0].progression, RULE);
+    const broken = structuredClone(save);
+    broken.id = randomUUID();
+    broken.baseRevision = 1;
+    broken.payload.programme.days[0].exercises[0].progression = { ...RULE, kind: 'wave' };
+    await applyRefused(h, a, broken, '22023');
+  });
+
   // A workout with what it was told, one logged set, and then the member's answer.
   const zone = 'Asia/Kolkata';
   const sessionId = randomUUID();

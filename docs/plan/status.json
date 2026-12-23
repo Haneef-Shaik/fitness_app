@@ -730,12 +730,12 @@
       "at": "2026-12-23T20:03:15.205Z"
     },
     "AI-2": {
-      "status": "claimed",
-      "who": "implementer",
-      "ref": "plan/ai-2",
+      "status": "done",
+      "who": "integrator",
+      "ref": "33eb7a02",
       "note": "claimed 24 Dec, attempt 1",
-      "by": "session:implementer",
-      "at": "2026-12-23T19:46:21.621Z"
+      "by": "session:integrator",
+      "at": "2026-12-23T20:12:03.159Z"
     },
     "AP-8": {
       "status": "claimed",

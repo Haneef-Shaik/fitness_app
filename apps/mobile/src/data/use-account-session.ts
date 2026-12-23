@@ -5,7 +5,12 @@ import { supabase } from '@/lib/supabase';
 import { signOutIsDeliberate } from '@/lib/sign-out-intent';
 import { takeRefusalDetail } from '@/lib/refusal-evidence';
 import { loadAccountSnapshot } from '@/features/auth/onboarding-api';
-import { forgetRefused, retryPendingErasures } from '@/features/auth/forget-refused';
+import {
+  forgetRefused,
+  noteErasureTold,
+  retryPendingErasures,
+  untoldErasure,
+} from '@/features/auth/forget-refused';
 import { discardAccountSnapshot } from '@/features/auth/snapshot-prefetch';
 import { discardShellAccess } from '@/shell/access-prefetch';
 import { startColdStart, takeColdStart, warmOnline } from './cold-start-session';
@@ -17,8 +22,11 @@ import { outcomeOf } from './session-outcome';
 export type AccountSession =
   | { phase: 'starting' }
   | { phase: 'signed_out' }
-  /** The server took the account back (D17): said once, then the welcome screen. `userId` is the account to forget. */
-  | { phase: 'refused'; userId: string | null; erased?: boolean }
+  /**
+   * The server took the account back (D17): said once, then the welcome screen. `userId` is the account to forget; `gone`
+   * names an erased account told late, which is already being forgotten.
+   */
+  | { phase: 'refused'; userId: string | null; erased?: boolean; gone?: string }
   | { phase: 'online'; session: Session }
   /** Opened from the member cache with the server out of reach (D15): no gate, a renewal still being asked for. */
   | { phase: 'offline'; userId: string; renewal: Renewal }
@@ -49,6 +57,15 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
   });
   const [attempt, setAttempt] = useState(0);
   const known = useRef<string | null>(null);
+  /**
+   * Tells the member of an erased account that is no longer the open one, only while nobody is signed in: another member is
+   * never interrupted, and the record then waits for a later start.
+   */
+  const tell = useCallback((gone: string) => {
+    setState((now) =>
+      now.phase === 'signed_out' ? { phase: 'refused', userId: null, erased: true, gone } : now,
+    );
+  }, []);
   const refusing = useRef<((userId: string, erased?: boolean) => void) | null>(null);
 
   useEffect(() => {
@@ -82,7 +99,11 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
     const ifCurrent = (userId: string, act: () => void) => {
       if (known.current === userId) act();
     };
-    refusing.current = (userId, erased) => ifCurrent(userId, () => refuseNow(userId, erased));
+    refusing.current = (userId, erased) => {
+      if (known.current === userId) refuseNow(userId, erased);
+      // Confirmed erased after its screen was left (the member signed out of it first): still told.
+      else if (erased) tell(userId);
+    };
     const {
       data: { subscription },
     } = auth.onAuthStateChange((event, next) => {
@@ -157,7 +178,7 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
       active = false;
       subscription.unsubscribe();
     };
-  }, [attempt, onRecovery]);
+  }, [attempt, onRecovery, tell]);
 
   // The cache of a refused account goes once the screen that held it has closed its store (forgetAccount waits for that).
   const refusedUser = state.phase === 'refused' ? state.userId : null;
@@ -169,32 +190,40 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
     // clearing failed; the next start tries again. Not cancelled when the notice is left: an erased account's data still goes.
     if (refusedUser)
       void forgetRefused(refusedUser, refusedErased).then((erased) => {
-        if (erased) setConfirmed(refusedUser);
+        if (!erased) return;
+        setConfirmed(refusedUser);
+        // The member may have left the notice before the answer: told now if nobody is signed in.
+        if (!refusedErased) tell(refusedUser);
       });
-  }, [refusedUser, refusedErased]);
+  }, [refusedUser, refusedErased, tell]);
 
-  // Once a launch, after the start is decided and never awaited by it: a refusal the server had not yet confirmed as an
-  // erasure is asked about again (the deletion may have finished since, or the phone could not ask).
+  // Once a launch, after the start is decided and never awaited by it: what an earlier refusal left unfinished. A member not
+  // yet told is told from the phone's own record; a refusal the server had not confirmed is asked about again.
   const retried = useRef(false);
   const started = state.phase !== 'starting';
   useEffect(() => {
     if (!started || retried.current) return;
     retried.current = true;
-    void retryPendingErasures().then((userId) => {
-      if (!userId) return;
-      // Told only on the way in: nobody's open account is interrupted by another account's notice.
-      // No account named: it is already forgotten, so the notice has nothing left to do.
-      setState((now) =>
-        now.phase === 'signed_out' ? { phase: 'refused', userId: null, erased: true } : now,
-      );
-    });
-  }, [started]);
+    const told = (userId: string | null) => {
+      if (userId) tell(userId);
+    };
+    void untoldErasure().then(told);
+    void retryPendingErasures().then(told);
+  }, [started, tell]);
+
+  const shown: AccountSession =
+    state.phase === 'refused' && state.userId !== null && state.userId === confirmed
+      ? { ...state, erased: true }
+      : state;
+  // Written only once the erased notice is on screen: until then the record keeps it to be told, a killed app included.
+  const toldUser =
+    shown.phase === 'refused' && shown.erased === true ? (shown.userId ?? shown.gone) : undefined;
+  useEffect(() => {
+    if (toldUser) void noteErasureTold(toldUser);
+  }, [toldUser]);
 
   return {
-    state:
-      state.phase === 'refused' && state.userId !== null && state.userId === confirmed
-        ? { ...state, erased: true }
-        : state,
+    state: shown,
     dismissRefusal: useCallback(() => setState({ phase: 'signed_out' }), []),
     retry: useCallback(() => {
       setState({ phase: 'starting' });

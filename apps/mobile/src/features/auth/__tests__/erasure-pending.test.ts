@@ -12,10 +12,44 @@ function memoryStore() {
   };
 }
 
+const entry = (n: number, flags: object = {}) => ({
+  id: account(n),
+  erased: false,
+  cleared: false,
+  told: false,
+  ...flags,
+});
+
 it('keeps every account when two are added at once, and each only once', async () => {
   const pending = createErasurePending(memoryStore());
   await Promise.all([pending.add(account(1)), pending.add(account(2)), pending.add(account(1))]);
-  await expect(pending.list()).resolves.toEqual([account(2), account(1)]);
+  await expect(pending.list()).resolves.toEqual([entry(2), entry(1)]);
+});
+
+it('keeps what is already known of an account when it is added again', async () => {
+  const pending = createErasurePending(memoryStore());
+  await pending.add(account(1), { erased: true });
+  await pending.add(account(1));
+  await expect(pending.list()).resolves.toEqual([entry(1, { erased: true })]);
+});
+
+it.each([
+  ['cleared', 'told'],
+  ['told', 'cleared'],
+] as const)('drops an account only once it is %s and %s', async (first, second) => {
+  const store = memoryStore();
+  const pending = createErasurePending(store);
+  await pending.add(account(1), { erased: true });
+  await pending.update(account(1), { [first]: true });
+  await expect(pending.list()).resolves.toEqual([entry(1, { erased: true, [first]: true })]);
+  await pending.update(account(1), { [second]: true });
+  expect(store.kept.has(KEY)).toBe(false);
+});
+
+it('never adds an account by updating it', async () => {
+  const store = memoryStore();
+  await createErasurePending(store).update(account(1), { erased: true, told: true });
+  expect(store.kept.has(KEY)).toBe(false);
 });
 
 it('leaves no value behind once the last account is removed', async () => {
@@ -26,15 +60,17 @@ it('leaves no value behind once the last account is removed', async () => {
   expect(store.kept.has(KEY)).toBe(false);
 });
 
-it('keeps only the newest twenty', async () => {
-  const pending = createErasurePending(memoryStore());
-  for (let n = 1; n <= 21; n += 1) await pending.add(account(n));
+it('keeps only the newest twenty, small enough for the secure store', async () => {
+  const store = memoryStore();
+  const pending = createErasurePending(store);
+  for (let n = 1; n <= 21; n += 1) await pending.add(account(n), { erased: true, cleared: true });
   const kept = await pending.list();
   expect(kept).toHaveLength(20);
-  expect(kept[0]).toBe(account(2));
+  expect(kept[0]?.id).toBe(account(2));
+  expect(store.kept.get(KEY)!.length).toBeLessThan(2048);
 });
 
-it.each(['not json', '{"a":1}', '["not-an-account", 7, null]'])(
+it.each(['not json', '{"a":1}', '["not-an-account", 7, null]', '[{"i":"not-an-account"},{}]'])(
   'reads a damaged value (%s) as empty',
   async (value) => {
     const store = memoryStore();
@@ -57,5 +93,5 @@ it('fails soft when the store cannot be read or written, and the next write stil
   await expect(pending.list()).resolves.toEqual([]);
   broken = false;
   await pending.add(account(2));
-  await expect(pending.list()).resolves.toEqual([account(2)]);
+  await expect(pending.list()).resolves.toEqual([entry(2)]);
 });

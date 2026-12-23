@@ -7,31 +7,36 @@ const pending = createErasurePending(deviceStore);
 /** The accounts a refusal is being handled for right now: a retry leaves them alone. */
 const inHand = new Set<string>();
 
-/** Deletes everything kept for an erased account. It stays on the pending list until that has worked. */
+/** Deletes everything kept for an erased account. It is not marked cleared until that has worked. */
 async function clearErased(userId: string): Promise<void> {
   const cleared = await forgetAccount(userId, { erased: true }).then(
     () => true,
     () => false,
   );
-  if (cleared) await pending.remove(userId);
+  if (cleared) await pending.update(userId, { cleared: true });
 }
 
 /**
- * Forgets a refused account and finds out whether it was erased (PL-11). `erased` is what the refusal itself said; when it
- * did not say, the server is asked while the account's sets are parked, and only its confirmation deletes them. The clearing
- * runs after the parking has finished, never beside it. Fails soft: the refusal is already written, and an account with no
- * confirmation is asked about again at the next start.
+ * Forgets a refused account and finds out whether it was erased (PL-11). `erased` is what the refusal itself said, in which
+ * case the caller is already showing the erased notice; when it did not say, the server is asked while the account's sets
+ * are parked, and only its confirmation deletes them. The confirmation is written down before anything is cleared, and the
+ * clearing runs after the parking has finished, never beside it. Fails soft: the refusal is already written, and what is
+ * unfinished is taken up at the next start.
  */
 export async function forgetRefused(userId: string, erased: boolean): Promise<boolean> {
   inHand.add(userId);
   try {
-    const noted = pending.add(userId);
+    const noted = pending.add(userId, erased ? { erased: true, told: true } : {});
     if (erased) {
       await noted;
       await clearErased(userId);
       return true;
     }
-    const asked = noted.then(() => confirmedErased(userId));
+    const asked = noted.then(async () => {
+      const gone = await confirmedErased(userId);
+      if (gone) await pending.add(userId, { erased: true });
+      return gone;
+    });
     await forgetAccount(userId, { erased: false }).catch(() => undefined);
     if (!(await asked)) return false;
     await clearErased(userId);
@@ -41,24 +46,38 @@ export async function forgetRefused(userId: string, erased: boolean): Promise<bo
   }
 }
 
+/** The erased notice for this account has been on screen. */
+export const noteErasureTold = (userId: string): Promise<void> =>
+  pending.update(userId, { erased: true, told: true });
+
+/** An account already confirmed erased whose member has not been told. Needs no network. */
+export async function untoldErasure(): Promise<string | null> {
+  return (await pending.list()).find((entry) => entry.erased && !entry.told)?.id ?? null;
+}
+
 /**
- * Asks again, once, about each refused account that never got a confirmation. Returns one now confirmed erased (and
- * cleared), so the member can be told.
+ * Takes up what earlier refusals left unfinished: clears what is confirmed erased, and asks once about each account that
+ * never got a confirmation. Returns one confirmed by this asking, so its member can be told.
  */
 export async function retryPendingErasures(): Promise<string | null> {
   let gone: string | null = null;
-  for (const userId of await pending.list()) {
-    if (inHand.has(userId)) continue;
-    const refused = await firstRun.wasRefused(userId).catch(() => null);
+  for (const { id, erased, cleared } of await pending.list()) {
+    if (inHand.has(id)) continue;
+    if (erased) {
+      if (!cleared) await clearErased(id);
+      continue;
+    }
+    const refused = await firstRun.wasRefused(id).catch(() => null);
     if (refused === null) continue;
     // Admitted again since (the server said `home`): nothing to ask about, and nothing may be cleared.
     if (!refused) {
-      await pending.remove(userId);
+      await pending.remove(id);
       continue;
     }
-    if (!(await confirmedErased(userId))) continue;
-    await clearErased(userId);
-    gone = userId;
+    if (!(await confirmedErased(id))) continue;
+    await pending.add(id, { erased: true });
+    await clearErased(id);
+    gone = id;
   }
   return gone;
 }

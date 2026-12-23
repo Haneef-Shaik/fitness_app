@@ -97,7 +97,12 @@ jest.mock('@/features/auth/FirstRunOffers', () => ({
   FirstRunOffers: ({ children }: { children: React.ReactNode }) => children,
 }));
 jest.mock('@/features/auth/NewPasswordScreen', () => ({ NewPasswordScreen: () => null }));
-jest.mock('@/features/auth/SetupStepScreen', () => ({ SetupStepScreen: () => null }));
+jest.mock('@/features/auth/SetupStepScreen', () => ({
+  SetupStepScreen: () => {
+    const { Text: Words } = jest.requireActual('react-native');
+    return <Words>Their own setup</Words>;
+  },
+}));
 jest.mock('@/features/auth/EligibilityScreen', () => ({ EligibilityScreen: () => null }));
 jest.mock('@/features/gym/join/JoinGymFlow', () => ({ JoinGymFlow: () => null }));
 jest.mock('../CommitBenchmarkScreen', () => ({ CommitBenchmarkScreen: () => null }));
@@ -122,7 +127,54 @@ const tick = () =>
   });
 const PENDING = 'fitlog.erasure-pending';
 const OTHER = '00000000-0000-4000-8000-000000000002';
-const pending = () => JSON.parse(mockDevice.get(PENDING) ?? '[]') as string[];
+/** The stored list: `i` the account, `e` confirmed erased, `c` cleared, `t` the member told. */
+const pending = () => JSON.parse(mockDevice.get(PENDING) ?? '[]') as object[];
+/** What an earlier run of the app left on the phone about a refused account. */
+const leftBehind = (entry: object) => {
+  mockDevice.set(PENDING, JSON.stringify([entry]));
+  mockDevice.set(`fitlog.firstrun.${USER}.refused`, '1');
+};
+const notErasedNotice = () => {
+  expect(screen.queryByText(t('authErasedTitle'))).toBeNull();
+};
+/** Another member's account, open and at its own setup step. */
+const otherSession = { user: { id: OTHER, email_confirmed_at: '2026-12-01T00:00:00Z' } };
+const otherSnapshot = {
+  state: {
+    session: { userId: OTHER, emailVerified: true },
+    accountStatus: 'active',
+    profile: { setupStep: 'units' },
+  },
+  answers: {},
+  displayName: null,
+  dateOfBirth: null,
+};
+/** The notice is closed, the app is opened again: nothing is said, asked or cleared a second time. */
+async function neverAgain(view: { unmount(): void }) {
+  fireEvent.press(screen.getByText(t('authErasedAction')));
+  await tick();
+  expect(screen.getByText('Welcome screen')).toBeTruthy();
+  await reopen(view);
+  notErasedNotice();
+  expect(screen.getByText('Welcome screen')).toBeTruthy();
+  expect(server).not.toHaveBeenCalled();
+  expect(mockCalls).toEqual([]);
+  expect(pending()).toEqual([]);
+}
+/** A server whose answer the test sends when it chooses. */
+function heldAnswer() {
+  let answer: (response: Response) => void = () => {};
+  server.mockImplementation(
+    () =>
+      new Promise<Response>((resolve) => {
+        answer = resolve;
+      }),
+  );
+  return async () => {
+    await act(async () => answer(await says('erased')()));
+    await settleAll();
+  };
+}
 async function launch() {
   const view = render(
     <ThemeProvider>
@@ -207,22 +259,65 @@ describe('a sign-in the server refused', () => {
     expect(mockCalls).toEqual(['park']);
   });
 
-  it('still clears the phone when the member leaves the notice before the answer arrives', async () => {
-    let answer: (response: Response) => void = () => {};
-    server.mockImplementation(
-      () =>
-        new Promise<Response>((resolve) => {
-          answer = resolve;
-        }),
-    );
-    await launch();
+  it('still clears and tells the member who left the notice before the answer arrived', async () => {
+    const erasedNow = heldAnswer();
+    const view = await launch();
     askedToSignInAgain();
     fireEvent.press(screen.getByText(t('authRefusedAction')));
     await tick();
-    await act(async () => answer(await says('erased')()));
-    await settleAll();
+    await erasedNow();
     expect(mockCalls).toEqual(['park', 'clear']);
+    toldErased();
+    await neverAgain(view);
+  });
+
+  it('does not interrupt another member, and tells the erased one at the next signed-out start', async () => {
+    let auth: (event: string, session: unknown) => void = () => {};
+    mockAuth.onChange = (handler) => {
+      auth = handler;
+    };
+    const erasedNow = heldAnswer();
+    mockSnapshot.mockResolvedValue(otherSnapshot);
+    const view = await launch();
+    fireEvent.press(screen.getByText(t('authRefusedAction')));
+    await tick();
+    await act(async () => auth('SIGNED_IN', otherSession));
+    await settleAll();
+    await erasedNow();
+    notErasedNotice();
+    expect(screen.getByText('Their own setup')).toBeTruthy();
+    expect(pending()).toEqual([{ i: USER, e: 1, c: 1 }]);
+
+    server.mockImplementation(says('unknown'));
+    await reopen(view);
+    toldErased();
+    expect(server).not.toHaveBeenCalled();
+    expect(mockCalls).toEqual([]);
+    expect(pending()).toEqual([]);
+  });
+
+  it('clears without a second notice when clearing failed after the member was told', async () => {
+    server.mockImplementation(says('erased'));
+    mockCache.clear = async () => {
+      throw new Error('database is locked');
+    };
+    const view = await launch();
+    toldErased();
+    expect(pending()).toEqual([{ i: USER, e: 1, t: 1 }]);
+    mockCache.clear = async () => {};
+    await reopen(view);
+    notErasedNotice();
     expect(screen.getByText('Welcome screen')).toBeTruthy();
+    expect(mockCalls).toEqual(['clear']);
+    expect(server).not.toHaveBeenCalled();
+    expect(pending()).toEqual([]);
+  });
+
+  it('tells a member once when the refusal itself said the account is gone', async () => {
+    mockStart.mockResolvedValue({ kind: 'refused', userId: USER, erased: true });
+    const view = await launch();
+    toldErased();
+    await neverAgain(view);
   });
 
   it('does not start clearing until the parking has finished', async () => {
@@ -242,7 +337,7 @@ describe('a sign-in the server refused', () => {
   it('asks again at the next start when the erasure was not confirmed yet, then clears and tells the member', async () => {
     const view = await launch();
     askedToSignInAgain();
-    expect(pending()).toEqual([USER]);
+    expect(pending()).toEqual([{ i: USER }]);
     server.mockImplementation(says('erased'));
     await reopen(view);
     toldErased();
@@ -267,21 +362,7 @@ describe('a sign-in the server refused', () => {
     expect(server).toHaveBeenCalledTimes(1);
     expect(mockCalls).toEqual([]);
     expect(screen.getByText('Welcome screen')).toBeTruthy();
-    expect(pending()).toEqual([USER]);
-  });
-
-  it('keeps the account pending when clearing fails, and clears it at the next start', async () => {
-    server.mockImplementation(says('erased'));
-    mockCache.clear = async () => {
-      throw new Error('database is locked');
-    };
-    const view = await launch();
-    toldErased();
-    expect(pending()).toEqual([USER]);
-    mockCache.clear = async () => {};
-    await reopen(view);
-    expect(mockCalls).toEqual(['clear']);
-    expect(pending()).toEqual([]);
+    expect(pending()).toEqual([{ i: USER }]);
   });
 
   it('never asks about an account that was admitted again, and drops it from the list', async () => {
@@ -333,6 +414,37 @@ describe('a sign-in the server refused', () => {
   });
 });
 
+describe('what an earlier run left unfinished', () => {
+  it('tells a member the app closed on before the notice, without the network, and finishes clearing', async () => {
+    leftBehind({ i: USER, e: 1 });
+    mockStart.mockResolvedValue({ kind: 'signed_out' });
+    server.mockImplementation(async () => {
+      throw new TypeError('Network request failed');
+    });
+    const view = await launch();
+    toldErased();
+    expect(server).not.toHaveBeenCalled();
+    expect(mockCalls).toEqual(['clear']);
+    await neverAgain(view);
+  });
+
+  it('clears an erased account while another is open, and tells its member when nobody is signed in', async () => {
+    leftBehind({ i: USER });
+    mockStart.mockResolvedValue({ kind: 'online', session: otherSession });
+    mockSnapshot.mockResolvedValue(otherSnapshot);
+    server.mockImplementation(says('erased'));
+    const view = await launch();
+    notErasedNotice();
+    expect(screen.getByText('Their own setup')).toBeTruthy();
+    expect(mockCalls).toEqual(['clear']);
+    expect(pending()).toEqual([{ i: USER, e: 1, c: 1 }]);
+    await reopen(view);
+    toldErased();
+    expect(server).not.toHaveBeenCalled();
+    expect(pending()).toEqual([]);
+  });
+});
+
 describe('a refusal the onboarding gate finds with a sign-in the phone still holds', () => {
   const session = { user: { id: USER, email_confirmed_at: '2026-12-01T00:00:00Z' } };
   const refusal = Object.assign(new Error('Current sign-in required'), {
@@ -376,25 +488,20 @@ describe('a refusal the onboarding gate finds with a sign-in the phone still hol
     expect(mockCalls).toEqual(['clear']);
   });
 
-  it('still clears when the member signs out of the unavailable screen before the answer arrives', async () => {
+  it('still clears and tells the member who signed out of the unavailable screen before the answer', async () => {
     mockSnapshot.mockResolvedValue(pendingDeletion);
-    let answer: (response: Response) => void = () => {};
-    server.mockImplementation(
-      () =>
-        new Promise<Response>((resolve) => {
-          answer = resolve;
-        }),
-    );
+    const erasedNow = heldAnswer();
     let auth: (event: string, session: unknown) => void = () => {};
     mockAuth.onChange = (handler) => {
       auth = handler;
     };
-    await launch();
+    const view = await launch();
     fireEvent.press(screen.getByText(t('authSignOut')));
     await act(async () => auth('SIGNED_OUT', null));
-    await act(async () => answer(await says('erased')()));
-    await settleAll();
+    await erasedNow();
     expect(mockCalls).toEqual(['park', 'clear']);
+    toldErased();
+    await neverAgain(view);
   });
 
   it('tells an erased member so when the account reads as unavailable', async () => {

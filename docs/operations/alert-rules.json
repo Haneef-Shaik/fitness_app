@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "routes": {
+    "page": { "to": "owner, on call", "respondWithin": "15 minutes, any hour" },
+    "ticket": { "to": "owner", "respondWithin": "the next working day" }
+  },
+  "rules": [
+    { "id": "api-error-rate", "signal": "api.error_rate", "source": "function_logs", "above": 0.005, "window": "5m", "route": "page", "runbook": "provider-outage", "summary": "More than 0.5% of requests answer 5xx (availability SLO 99.5%)" },
+    { "id": "api-latency-p95", "signal": "api.p95_ms", "source": "function_logs", "above": 300, "window": "15m", "route": "ticket", "runbook": "slow-api", "summary": "p95 request time is over 300 ms, AI and file transfer excluded (NF-05)" },
+    { "id": "outbox-age", "signal": "sync.lag_p95_seconds", "source": "database", "above": 900, "window": "1h", "route": "ticket", "runbook": "sync-and-writes", "summary": "Sets wait over 15 minutes on phones before the server has them" },
+    { "id": "push-queue-age", "signal": "push.queued_oldest_seconds", "source": "database", "above": 900, "window": "now", "route": "ticket", "runbook": "messaging", "summary": "A push has been due for over 15 minutes and nothing sent it" },
+    { "id": "writes-rejected", "signal": "writes.rejected_ratio", "source": "platform_logs", "above": 0.05, "window": "1h", "route": "ticket", "runbook": "sync-and-writes", "summary": "Over 5% of write requests are refused" },
+    { "id": "job-failures", "signal": "jobs.failed_1h", "source": "database", "above": 2, "window": "1h", "route": "ticket", "runbook": "jobs-and-queues", "summary": "3 or more job attempts failed in the last hour" },
+    { "id": "job-queue-age", "signal": "jobs.oldest_due_seconds", "source": "database", "above": 600, "window": "now", "route": "page", "runbook": "jobs-and-queues", "summary": "A job has been due for over 10 minutes: no worker is taking it" },
+    { "id": "ai-spend-day", "signal": "ai.spend_day_ratio", "source": "database", "above": 0.8, "window": "day", "route": "page", "runbook": "ai-cost", "summary": "AI spend is over 80% of the day's cap" },
+    { "id": "ai-spend-month", "signal": "ai.spend_month_ratio", "source": "database", "above": 0.8, "window": "month", "route": "page", "runbook": "ai-cost", "summary": "AI spend is over 80% of the month's cap" },
+    { "id": "ai-duration", "signal": "ai.duration_p95_seconds", "source": "database", "above": 60, "window": "1h", "route": "ticket", "runbook": "provider-outage", "summary": "p95 time to a ready analysis is over 60 seconds" },
+    { "id": "ai-stuck", "signal": "ai.oldest_open_seconds", "source": "database", "above": 330, "window": "now", "route": "page", "runbook": "jobs-and-queues", "summary": "An analysis is still open past its five-minute end: the tick is not running" },
+    { "id": "ai-failures", "signal": "ai.failed_1h", "source": "database", "above": 2, "window": "1h", "route": "page", "runbook": "provider-outage", "summary": "3 or more analyses failed in the last hour" },
+    { "id": "webhook-lag", "signal": "webhooks.lag_p95_seconds", "source": "database", "above": 300, "window": "1h", "route": "ticket", "runbook": "billing-mismatch", "summary": "Provider webhooks arrive over 5 minutes after their event" },
+    { "id": "message-held", "signal": "messages.held_oldest_seconds", "source": "database", "above": 3600, "window": "now", "route": "ticket", "runbook": "messaging", "summary": "A message with an unknown result has not been reconciled for an hour" },
+    { "id": "message-queue-age", "signal": "messages.queued_oldest_seconds", "source": "database", "above": 900, "window": "now", "route": "ticket", "runbook": "messaging", "summary": "A gym message has been due for over 15 minutes and nothing sent it" },
+    { "id": "message-cost", "signal": "messages.cost_paise_24h", "source": "database", "above": 100000, "window": "24h", "route": "page", "runbook": "messaging", "summary": "Messages cost over ₹1,000 in 24 hours" },
+    { "id": "receipt-gaps", "signal": "receipts.series_with_gaps", "source": "database", "above": 0, "window": "now", "route": "page", "runbook": "billing-mismatch", "summary": "A gym's receipt numbers do not match its counter" },
+    { "id": "deadline-missed", "signal": "deadlines.overdue", "source": "database", "above": 0, "window": "now", "route": "page", "runbook": "failed-deletion", "summary": "An export or erasure is past its deadline" },
+    { "id": "deadline-near", "signal": "deadlines.due_6h", "source": "database", "above": 0, "window": "6h", "route": "ticket", "runbook": "failed-deletion", "summary": "An export or erasure is due within 6 hours and not done" },
+    { "id": "lifecycle-alerts", "signal": "lifecycle.alerts_24h", "source": "database", "above": 0, "window": "24h", "route": "ticket", "runbook": "failed-deletion", "summary": "An export or erasure step failed or missed its deadline" },
+    { "id": "backup-stale", "signal": "backup.age_seconds", "source": "database", "above": 93600, "onNull": "fire", "window": "26h", "route": "page", "runbook": "backup-restore", "summary": "No successful backup has been reported in 26 hours" }
+  ]
+}

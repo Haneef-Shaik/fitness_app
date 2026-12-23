@@ -8,10 +8,11 @@
 //             finalize_upload_v1; a rejected or expired upload is deleted at once, then confirmed gone
 //   purge     deletes an image marked for deletion (or an unused live one), then asset_purged_v1 confirms it is gone,
 //             which is when its space is released
-// It answers with a JSON body; a refusal from the database keeps its status and code. It logs nothing about the request.
+// It answers with a JSON body; a refusal from the database keeps its status and code. Its log line holds only the request ID and status.
 // Plain fetch against the local API and two local modules (the image check and the error monitor, whose SDK loads only when a DSN is set), so the function runs offline in the Edge runtime.
 
 import { checkImage, MAX_CHECK_BYTES } from './image-check.ts';
+import { withRequestLog } from '../_shared/log.ts';
 import { serverMonitoring } from '../_shared/monitoring.ts';
 
 const BUCKET = 'personal-images';
@@ -218,12 +219,11 @@ export async function handle(request: Request): Promise<Response> {
   return purge(authorization, assetId, objectPath(target.data));
 }
 
-// An unexpected failure is reported to the error monitor (PL-2) without the request, headers or member (see _shared/monitoring.ts),
-// then answered as before.
+// An unexpected failure is reported to the error monitor (PL-2) without the request, headers or member (see
+// _shared/monitoring.ts) and answered 500 INTERNAL; every request leaves one log line (_shared/log.ts).
 const monitoring = serverMonitoring();
-Deno.serve((request) =>
-  handle(request).catch(async (error) => {
-    await monitoring.report(error);
-    return refuse(500, 'INTERNAL', 'Something went wrong; try again');
+Deno.serve(
+  withRequestLog('personal-image-url-v1', handle, {
+    report: (error) => monitoring.report(error),
   }),
 );

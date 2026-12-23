@@ -3,6 +3,7 @@
 // AI-1 gateway, and reports the outcome. The database decides everything that matters: whether a call may be made, whether a
 // failure is retried, and what the member gets. Nothing here logs a member's text, photo or answer.
 
+import type { Log } from '../log.ts';
 import { isServiceRoleBearer } from '../monitoring.ts';
 import type { AiFailureCode, AiGateway } from './gateway.ts';
 import { rpcSpendLedger, type ServiceRpc, type SpendLedger } from './ledger.ts';
@@ -19,6 +20,8 @@ export interface ImageStore {
 interface Job {
   readonly analysisId: string;
   readonly dispatchId: string;
+  /** The member's operation ID, for the log line. */
+  readonly operationId?: string;
   readonly kind: 'text' | 'photo';
   readonly text: string | null;
   readonly objectPath: string | null;
@@ -193,9 +196,9 @@ async function finish(
 }
 
 async function runJobs(
-  deps: Required<Pick<WorkerPorts, 'env' | 'rpc' | 'gateway' | 'store' | 'sleep'>>,
+  deps: Required<Pick<WorkerPorts, 'env' | 'rpc' | 'gateway' | 'store' | 'sleep' | 'log'>>,
 ): Promise<Summary> {
-  const { env, rpc, gateway, store, sleep } = deps;
+  const { env, rpc, gateway, store, sleep, log } = deps;
   const summary: Summary = { claimed: 0, ready: 0, failed: 0, retried: 0, purged: 0 };
   const worker = crypto.randomUUID();
   const allowed = memberInputAllowed(env);
@@ -209,9 +212,18 @@ async function runJobs(
     })) as Job[];
     if (!job) break;
     summary.claimed += 1;
+    const started = Date.now();
     const report = allowed ? await outcome(job, gateway, store) : failed('PROVIDER_NOT_APPROVED');
     if (!report) continue;
     const answer = await finish(rpc, sleep, job.dispatchId, { ...report, worker });
+    log({
+      event: 'ai.job',
+      operationId: job.operationId,
+      jobId: job.analysisId,
+      outcome: answer.status,
+      code: report.outcome === 'failed' ? report.code : undefined,
+      durationMs: Date.now() - started,
+    });
     if (answer.status === 'ready') summary.ready += 1;
     if (answer.status === 'failed') summary.failed += 1;
     if (answer.status === 'retry') {
@@ -234,6 +246,7 @@ export interface WorkerPorts {
   store: ImageStore;
   report?: (error: unknown) => Promise<unknown>;
   sleep?: (ms: number) => Promise<unknown>;
+  log?: Log;
 }
 
 export async function handleAiWorker(request: Request, ports: WorkerPorts): Promise<Response> {
@@ -243,10 +256,11 @@ export async function handleAiWorker(request: Request, ports: WorkerPorts): Prom
   const {
     report = async () => undefined,
     sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms)),
+    log = () => undefined,
     ...rest
   } = ports;
   try {
-    return json(200, await runJobs({ ...rest, sleep }));
+    return json(200, await runJobs({ ...rest, sleep, log }));
   } catch {
     // The cause is not passed on: a database error can quote a row, and a row holds what the member wrote.
     await report(new Error('ai worker failed'));

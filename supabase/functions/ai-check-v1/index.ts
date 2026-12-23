@@ -5,6 +5,7 @@
 import { createAiGatewayFromEnv } from '../_shared/ai/gateway.ts';
 import { handleAiCheck } from '../_shared/ai/check.ts';
 import { rpcSpendLedger } from '../_shared/ai/ledger.ts';
+import { withRequestLog } from '../_shared/log.ts';
 import { serverMonitoring } from '../_shared/monitoring.ts';
 import { serviceRpc } from '../_shared/push/handler.ts';
 
@@ -18,4 +19,8 @@ const gateway = createAiGatewayFromEnv(env, {
   report,
 });
 
-Deno.serve((request) => handleAiCheck(request, { gateway, report }));
+Deno.serve(
+  withRequestLog('ai-check-v1', (request) => handleAiCheck(request, { gateway, report }), {
+    report,
+  }),
+);

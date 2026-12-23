@@ -32,7 +32,13 @@ const REQUIRED = {
   'outbox age': ['outbox-age', 'push-queue-age'],
   'queued and rejected writes': ['writes-rejected'],
   'job failures': ['job-failures', 'job-queue-age'],
-  'AI duration and cost': ['ai-spend-day', 'ai-spend-month', 'ai-duration', 'ai-failures'],
+  'AI duration and cost': [
+    'ai-spend-day',
+    'ai-spend-month',
+    'ai-duration',
+    'ai-stuck',
+    'ai-failures',
+  ],
   'webhook lag': ['webhook-lag'],
   'message reconciliation and cost': ['message-held', 'message-queue-age', 'message-cost'],
   'receipt numbering': ['receipt-gaps'],
@@ -90,7 +96,7 @@ test('a backup that never reported is an alert, not silence', () => {
   assert.equal(stateOf({ 'backup.age_seconds': 100_000 }, 'backup-stale'), 'firing');
 });
 
-const line = (status, durationMs, fn = 'personal-image-url-v1', event = 'request') =>
+const line = (status, durationMs, fn = 'push-dispatch-v1', event = 'request') =>
   JSON.stringify({ time: '2026-12-23T10:00:00.000Z', fn, event, status, durationMs });
 
 test('the error rate and the p95 come from the request log lines', () => {
@@ -124,15 +130,13 @@ test('a firing rule and a missing signal reach the sink of their route; a quiet 
       { sinks: { page: `${sink.url}/page`, ticket: `${sink.url}/ticket` }, at: new Date(0) },
     );
     assert.equal(sent.length, 2);
+    const page = sink.received.find((r) => r.path === '/page');
+    assert.deepEqual(sink.received.map((r) => [r.path, r.body.id, r.body.state]).sort(), [
+      ['/page', 'ai-failures', 'firing'],
+      ['/ticket', 'job-queue-age', 'no_data'],
+    ]);
     assert.deepEqual(
-      sink.received.map((r) => [r.path, r.body.id, r.body.state]),
-      [
-        ['/page', 'ai-failures', 'firing'],
-        ['/ticket', 'job-queue-age', 'no_data'],
-      ],
-    );
-    assert.deepEqual(
-      [sink.received[0].body.value, sink.received[0].body.above, sink.received[0].body.runbook],
+      [page.body.value, page.body.above, page.body.runbook],
       [5, 2, rule('ai-failures').runbook],
     );
   } finally {

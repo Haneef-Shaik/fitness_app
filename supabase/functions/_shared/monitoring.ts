@@ -14,12 +14,14 @@ const MAX_TEXT = 200;
 const FLUSH_MS = 2000;
 const SENTRY_DSN = /^https:\/\/[A-Za-z0-9]+@[A-Za-z0-9.-]+\.sentry\.io\/\d+$/;
 type Loose = Record<string, unknown>;
-/** Addresses, emails, ids and tokens inside an error text: a failed request names the private image it asked for. */
+/** Addresses, emails, ids, tokens and phone numbers inside an error text: a failed request names the private image it asked for. */
 const REDACTIONS: [RegExp, string][] = [
   [/https?:\/\/[^\s)'"]+/g, '[url]'],
   [/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g, '[token]'],
+  [/Expo(?:nent)?PushToken\[[^\]]*\]/g, '[token]'],
   [/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[email]'],
   [/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '[id]'],
+  [/\+\d[\d ()-]{6,17}\d|\b[6-9]\d{9}\b/g, '[phone]'],
 ];
 const cut = (text: unknown) =>
   typeof text === 'string'

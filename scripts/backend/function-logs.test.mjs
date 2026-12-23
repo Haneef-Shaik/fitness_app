@@ -57,7 +57,7 @@ const parsed = (lines) => lines.map((line) => JSON.parse(line));
 
 test('a log line holds only the named fields, and a value of the wrong shape is left out', () => {
   const lines = [];
-  const log = createLogger('worker-v1', (line) => lines.push(line));
+  const log = createLogger('worker-v1', { write: (line) => lines.push(line) });
   log({
     event: 'ai.job',
     requestId: REQUEST_ID,
@@ -77,17 +77,18 @@ test('a log line holds only the named fields, and a value of the wrong shape is 
   assert.deepEqual(Object.keys(first).sort(), ['durationMs', 'event', 'fn', 'requestId', 'time']);
   assert.equal(first.durationMs, 13);
   assert.equal(first.requestId, REQUEST_ID);
-  assert.deepEqual([second.event, second.code, second.status], ['unknown', 'PROVIDER_UNAVAILABLE', 503]);
+  assert.deepEqual(
+    [second.event, second.code, second.status],
+    ['unknown', 'PROVIDER_UNAVAILABLE', 503],
+  );
   assert.equal(second.requestId, undefined);
 });
 
 test('a request is logged once with its IDs, and the response names the request ID', async () => {
   const lines = [];
-  const serve = withRequestLog(
-    'worker-v1',
-    async () => new Response('{}', { status: 201 }),
-    { write: (line) => lines.push(line) },
-  );
+  const serve = withRequestLog('worker-v1', async () => new Response('{}', { status: 201 }), {
+    write: (line) => lines.push(line),
+  });
   const response = await serve(
     post({ 'x-request-id': REQUEST_ID, 'x-operation-id': OPERATION_ID }, { note: POISON }),
   );
@@ -241,7 +242,9 @@ test('no Edge Function writes a log line except through the logger', () => {
 });
 
 test('every Edge Function serves through the request log, under its own name', () => {
-  const served = readdirSync(FUNCTIONS).filter((name) => name !== '_shared' && !name.startsWith('.'));
+  const served = readdirSync(FUNCTIONS).filter(
+    (name) => name !== '_shared' && !name.startsWith('.'),
+  );
   assert.ok(served.length >= 5);
   for (const name of served) {
     const text = readFileSync(join(FUNCTIONS, name, 'index.ts'), 'utf8');

@@ -1,9 +1,11 @@
 // worker-v1 (AI-3; 003 3.5, 3.9). The only function that calls a model for a member. It answers only a POST carrying a
 // service-role token (the gateway verifies the signature; the handler checks the role): the database wakes it when a job is
 // queued and every 30 seconds while one is due (20270102090000_ai3_food_analysis.sql, Vault secrets ai_worker_url and
-// ai_worker_key). It logs nothing about members.
+// ai_worker_key). Its log lines name
+// only IDs, outcomes and codes (../_shared/log.ts).
 import { createAiGatewayFromEnv, type AiGateway } from '../_shared/ai/gateway.ts';
 import { handleAiWorker, workerLedger, type ImageStore } from '../_shared/ai/worker.ts';
+import { withRequestLog } from '../_shared/log.ts';
 import { serverMonitoring } from '../_shared/monitoring.ts';
 import { serviceRpc } from '../_shared/push/handler.ts';
 
@@ -43,4 +45,10 @@ const store: ImageStore = {
   },
 };
 
-Deno.serve((request) => handleAiWorker(request, { env, rpc, gateway, store, report }));
+Deno.serve(
+  withRequestLog(
+    'worker-v1',
+    (request, log) => handleAiWorker(request, { env, rpc, gateway, store, report, log }),
+    { report },
+  ),
+);

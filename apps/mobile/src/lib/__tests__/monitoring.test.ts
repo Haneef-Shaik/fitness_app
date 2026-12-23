@@ -27,6 +27,16 @@ function fakeSdk() {
 }
 
 describe('scrubEvent', () => {
+  it('rewrites a phone number and a push token inside an error text (PL-9)', () => {
+    const push = 'ExponentPushToken[abcdefghijklmnop]';
+    const out = scrubEvent({
+      message: `send to +919876543210 or 9876543210 by ${push}`,
+      exception: { values: [{ value: `no route to +91 98765 43210 for ${push}` }] },
+    });
+    expect(out.message).toBe('send to [phone] or [phone] by [token]');
+    expect(out.exception.values[0]?.value).toBe('no route to [phone] for [token]');
+  });
+
   it('drops the member, the request, extras and the device name, and keeps the error', () => {
     const event = {
       exception: {

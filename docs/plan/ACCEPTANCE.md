@@ -136,7 +136,7 @@ lists what still stands between a gate and its declaration.
 | DEC-16 | — | Barcode database and body-map licences | AP-4, AP-7 | MS-8 | open |
 | DEC-16 | — | Exercise media licence | OW-14, AP-9 | MS-9 | open |
 | DEC-17 | — | Gym P2 numeric fixtures and implementation verified | G29.app, G24 | MS-7 | open |
-| DEC-17 | — | Member P2 numeric fixtures and implementation verified | AP-5, AP-3 | MS-8 | open |
+| DEC-17 | — | Member P2 numeric fixtures and implementation verified | AP-3, AP-5 | MS-8 | open |
 
 ## Supplier deliverables (PRD §26.2)
 

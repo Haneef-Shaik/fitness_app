@@ -1,0 +1,32 @@
+{
+  "about": "AP-5: the header lines and value shapes these fixtures use were read from published export samples on 23 Dec 2026. The rows themselves are FitLog's own made-up data in those formats. Nothing was taken from openGym.",
+  "formats": {
+    "fitnotes.csv": [
+      "github.com/douglastkaiser/kaiserlift data/lifting.csv (MIT)",
+      "github.com/Rootpie-Studios/storkfit FitNotes_Export.csv (no licence stated; header observed only)"
+    ],
+    "fitnotes-header-unit.csv": [
+      "github.com/Kaustubhchimote/FitHeal FitHeal/src/main/res/fitnotes.csv (no licence stated; header observed only)"
+    ],
+    "strong-ios.csv": [
+      "github.com/DaKheera47/strong-statistics data_sample/sample_strong.csv (MIT)",
+      "github.com/thehipposcientist/Makros app/strong_workouts.csv (no licence stated; header and markers observed only)"
+    ],
+    "strong-semicolon.csv": [
+      "github.com/mtanzim/vis-strong-go server/fixtures/example.csv (no licence stated; header observed only)",
+      "github.com/LordRaydenMK/Bybon app/src/test/resources/strong-backup-sample.csv (no licence stated; header observed only)"
+    ],
+    "strong-android.csv": [
+      "github.com/imacek/lifting-with-friends-old examples/android-strong.csv (no licence stated; header observed only)"
+    ],
+    "hevy.csv": [
+      "github.com/TonyTromp/HevyConnect workouts.csv (no licence stated; header observed only)",
+      "github.com/tylerjrichards/throne data/hevy_workout_data.csv (no licence stated; header observed only)"
+    ],
+    "hevy-imperial.csv": [
+      "github.com/sheehanr/fitness-data-visualizer data/raw/workout_data.csv (MIT)",
+      "github.com/theinhumaneme/hevy-visualizer data/workouts.csv (no licence stated; date form observed only)"
+    ],
+    "food.csv": ["FitLog's own format: the minimum fields of PRD 24.1"]
+  }
+}

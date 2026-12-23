@@ -1,0 +1,6 @@
+"title","start_time","end_time","description","exercise_title","superset_id","exercise_notes","set_index","set_type","weight_kg","reps","distance_km","duration_seconds","rpe"
+"Weekend Long","5 Dec 2026, 11:37","5 Dec 2026, 12:55","","Pull Up",,"",0,"normal",,7,,,
+"Weekend Long","5 Dec 2026, 11:37","5 Dec 2026, 12:55","","Preacher Curl (Barbell)",,"",0,"warmup",20,12,,,
+"Weekend Long","5 Dec 2026, 11:37","5 Dec 2026, 12:55","","Preacher Curl (Barbell)",,"",1,"dropset",25,10,,,7.5
+"Weekend Long","5 Dec 2026, 11:37","5 Dec 2026, 12:55","","Preacher Curl (Barbell)",,"",2,"failure",25,6,,,
+"Weekend Long","5 Dec 2026, 11:37","5 Dec 2026, 12:55","","Running",,"",0,"normal",,,3.2,1140,

@@ -18,6 +18,8 @@ export * from './gymLedger.ts';
 export * from './diary.ts';
 export * from './targets.ts';
 export * from './identity.ts';
+export * from './imports.ts';
+export * from './importPlan.ts';
 export * from './plans.ts';
 export * from './relink.ts';
 export * from './units.ts';

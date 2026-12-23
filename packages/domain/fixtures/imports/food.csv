@@ -1,0 +1,7 @@
+consumed_at,timezone,meal_name,food_name,quantity,unit,kcal,protein_g,carbs_g,fat_g,fibre_g
+2026-11-02 08:30,Asia/Kolkata,Breakfast,Idli,3,piece,210,6,45,0.6,
+2026-11-02 08:30,Asia/Kolkata,Breakfast,Sambar,1,bowl,130,,,,
+2026-11-02 13:10,Asia/Kolkata,Lunch,Dal,200,g,240,14,,4,8
+2026-11-02 13:10,Asia/Kolkata,Lunch,Dal,200,g,240,14,,4,8
+2026-11-02 21:00,Mars/Olympus,Dinner,Roti,2,piece,240,,,,
+2026-11-02 21:05,Asia/Kolkata,Dinner,Water,1,glass,,,,,

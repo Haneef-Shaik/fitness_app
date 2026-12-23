@@ -67,7 +67,7 @@ export interface Prefill {
 type Field = keyof Prefill;
 
 /**
- * PRD 7.2 prefill, field by field: the explicit prescription, then the matching set of the previous
+ * PRD 7.2 prefill, field by field: the explicit prescription (or the AP-3 target taken for it), then the matching set of the previous
  * session (same position), then the preceding set of this workout, then empty. A prefill is only a
  * suggestion; nothing is performed until Log set.
  */
@@ -77,10 +77,13 @@ export function prefillFor(
   prior: { sets: readonly PerformedSet[] } | null,
 ): Prefill {
   const p = instance.prescription;
+  // AP-3: a target the member has taken stands in for the plan's numbers. One only proposed changes nothing.
+  const taken =
+    instance.progression?.decision === 'accepted' ? instance.progression.proposed : null;
   const planned: Prefill = {
-    loadKg: p?.loadKg ?? null,
-    reps: p?.repsMin ?? null,
-    durationSeconds: p?.durationSeconds ?? null,
+    loadKg: taken?.loadKg ?? p?.loadKg ?? null,
+    reps: taken?.reps ?? p?.repsMin ?? null,
+    durationSeconds: taken?.durationSeconds ?? p?.durationSeconds ?? null,
     distanceMetres: p?.distanceMetres ?? null,
   };
   const matching = prior?.sets[liveSets.length] ?? null;

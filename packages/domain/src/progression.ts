@@ -146,12 +146,17 @@ const stepsIn = (value: number, step: number) => Math.floor(value / step + 1e-9)
 const min = (values: readonly number[]) => Math.min(...values);
 
 /** The rule's kind against the exercise: the reason it cannot apply, or null. */
-function refusal(rule: ProgressionRule, exercise: ProgressionInput['exercise']) {
-  if (rule.kind === 'timed') return exercise.type === 'timed' ? null : 'not_applicable';
+function refusal(kind: ProgressionKind, exercise: ProgressionInput['exercise']) {
+  if (kind === 'timed') return exercise.type === 'timed' ? null : 'not_applicable';
   if (exercise.loadBasis === 'assistance') return 'assistance';
-  if (rule.kind === 'bodyweight') return exercise.type === 'bodyweight' ? null : 'not_applicable';
+  if (kind === 'bodyweight') return exercise.type === 'bodyweight' ? null : 'not_applicable';
   const lifts = exercise.type === 'resistance' || exercise.type === 'bodyweight';
   return lifts && exercise.loadBasis !== 'none' ? null : 'not_applicable';
+}
+
+/** The rule kinds that apply to an exercise, for the editor: exactly those the rules do not refuse. */
+export function progressionKindsFor(exercise: ProgressionInput['exercise']): ProgressionKind[] {
+  return PROGRESSION_KINDS.filter((kind) => refusal(kind, exercise) === null);
 }
 
 const working = (a: ProgressionAttempt) =>
@@ -322,7 +327,7 @@ export function nextTarget(input: ProgressionInput): ProgressionOutcome {
     evidenceSessionIds: [],
     evidenceSetIds: [],
   });
-  const refused = refusal(rule, input.exercise);
+  const refused = refusal(rule.kind, input.exercise);
   if (refused) return nothing(refused);
   const mode: Mode =
     rule.kind === 'timed' ? 'seconds' : rule.kind === 'bodyweight' ? 'reps' : 'load';
@@ -410,10 +415,22 @@ export function proposeProgression(
       sets,
     };
   });
-  // A step the member confirmed in an earlier workout stays confirmed, unless the plan states its own.
-  const carried = history.filter((h) => h.instance.prescription?.progression?.step != null).at(-1);
-  const step = rule.step ?? carried?.instance.prescription?.progression?.step ?? null;
-  const next = nextTarget({ rule: { ...rule, step }, exercise, prescription, attempts });
+  // A step the member confirmed in an earlier workout stays confirmed, unless the plan states its own. It travels with
+  // its unit and increment, so pounds are never read as kilograms.
+  const carried = history
+    .map((h) => h.instance.prescription?.progression)
+    .filter((r) => r?.step != null)
+    .at(-1);
+  const effective =
+    rule.step === null && carried
+      ? {
+          ...rule,
+          step: carried.step,
+          incrementUnit: carried.incrementUnit,
+          increment: carried.increment,
+        }
+      : rule;
+  const next = nextTarget({ rule: effective, exercise, prescription, attempts });
   return {
     ruleVersion: PROGRESSION_RULE_VERSION,
     action: next.action,

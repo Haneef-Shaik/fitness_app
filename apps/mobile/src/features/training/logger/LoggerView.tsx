@@ -28,6 +28,8 @@ import {
   WavyProgress,
 } from '@/ui';
 import { liveRecord, sessionsWithExercise, type LiveRecord } from './live-record';
+import { answerTarget, confirmStep, markTopSet } from './progression-model';
+import { TargetCard } from './TargetCard';
 import { IconButton, LoggerFrame, SyncLineView } from './LoggerFrame';
 import {
   clockText,
@@ -130,6 +132,8 @@ export function LoggerView({
   const [list, setList] = useState(false);
   const [failed, setFailed] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
+  // AP-3: the exercise whose next set is to be marked as its all-out set.
+  const [topSetFor, setTopSetFor] = useState<string | null>(null);
   const [logged, setLogged] = useState<LoggedSummary | null>(null);
   const [celebration, setCelebration] = useState<{ record: LiveRecord; exercise: Exercise } | null>(
     null,
@@ -189,6 +193,12 @@ export function LoggerView({
         record,
       });
       setJustSaved(true);
+      if (topSetFor === instance.id) {
+        setTopSetFor(null);
+        void store
+          .updateWorkout(sessionId, (s) => markTopSet(s, instance.id, saved.id))
+          .catch(() => setFailed(true));
+      }
       if (record?.celebrate && !celebrated.current.has(saved.id)) {
         celebrated.current.add(saved.id);
         setCelebration({ record, exercise: instance.exercise });
@@ -349,6 +359,34 @@ export function LoggerView({
             current={!rest}
             onEdit={(s) => nav.toEditSet(s.id)}
           />
+          {!rest && (
+            <TargetCard
+              workout={workout}
+              instance={instance}
+              unit={unit}
+              topSetArmed={topSetFor === instance.id}
+              onAnswer={(decision) => {
+                // The dials show the answer's numbers, not an edit made before it.
+                setEdited(null);
+                run(() =>
+                  store.updateWorkout(workout.id, (s) => answerTarget(s, instance.id, decision)),
+                );
+              }}
+              onStep={(step) =>
+                run(() =>
+                  store.updateWorkout(workout.id, (s) =>
+                    confirmStep(s, instance.id, step, unit, data.sessions),
+                  ),
+                )
+              }
+              onArmTopSet={() => setTopSetFor(topSetFor === instance.id ? null : instance.id)}
+              onMarkTopSet={(setId) =>
+                run(() =>
+                  store.updateWorkout(workout.id, (s) => markTopSet(s, instance.id, setId)),
+                )
+              }
+            />
+          )}
           {rest ? (
             <RestPanel
               deadlineMs={Date.parse(workout.restDeadline ?? '')}

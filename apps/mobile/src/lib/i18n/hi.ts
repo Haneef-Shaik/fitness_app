@@ -3,6 +3,7 @@ import { appHi } from './app';
 import { formatCopyHi } from './format-copy';
 import { foodHi } from './food-copy';
 import { loggerHi } from './logger-copy';
+import { progressionHi } from './progression-copy';
 import { trainingHi } from './training-copy';
 import { progressHi } from './progress-copy';
 import { statesHi } from './states-copy';
@@ -31,6 +32,7 @@ export const hi = {
   ...gymChallengeHi,
   ...foodHi,
   ...loggerHi,
+  ...progressionHi,
   ...trainingHi,
   ...progressHi,
   ...settingsHi,

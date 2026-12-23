@@ -436,7 +436,17 @@ export function createMemberStore(
             occurrence.dayId !== day?.id)
         )
           throw new Error('Occurrence unavailable');
-        const session = newWorkoutSession(id, profile, name, now, uuid, day, programme, occurrence);
+        const session = newWorkoutSession(
+          id,
+          profile,
+          name,
+          now,
+          uuid,
+          day,
+          programme,
+          occurrence,
+          snapshot.data.sessions,
+        );
         await saveSession(
           session,
           op('session.create', id, 0, {

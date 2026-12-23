@@ -1,5 +1,6 @@
 import {
   localDateAt,
+  proposeProgression,
   type Occurrence,
   type PlanDay,
   type Programme,
@@ -18,6 +19,7 @@ export function newWorkoutSession(
   day?: PlanDay,
   programme?: Programme,
   occurrence?: Occurrence,
+  history: readonly WorkoutSession[] = [],
 ): WorkoutSession {
   return parseSession({
     id,
@@ -33,12 +35,17 @@ export function newWorkoutSession(
     status: 'in_progress',
     revision: 1,
     instances:
-      day?.exercises.map((p) => ({
-        id: uuid(),
-        exercise: p.exercise,
-        prescription: p,
-        skipped: false,
-      })) ?? [],
+      day?.exercises.map((p) => {
+        // AP-3: an exercise with a rule opens with its target and reason, worked out here once from the history.
+        const progression = proposeProgression(history, p, p.exercise, now);
+        return {
+          id: uuid(),
+          exercise: p.exercise,
+          prescription: p,
+          skipped: false,
+          ...(progression ? { progression } : {}),
+        };
+      }) ?? [],
     sets: [],
     notes: '',
     pauses: [],

@@ -41,6 +41,8 @@ export function withNext(s: WorkoutSession, id: string): boolean {
 }
 
 const planFor = (i: SessionInstance, supersetId: string | null): Prescription => ({
+  // Anything else the plan says, such as a progression rule, stays with the exercise.
+  ...i.prescription,
   id: i.prescription?.id ?? `${i.id}`,
   exercise: i.exercise,
   sets: i.prescription?.sets ?? 3,

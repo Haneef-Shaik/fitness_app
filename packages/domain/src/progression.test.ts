@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
   nextTarget,
+  progressionKindsFor,
   progressionRuleSchema,
   proposeProgression,
   type ProgressionInput,
@@ -209,4 +210,25 @@ test('a target that was only proposed is not required of the member', () => {
 test('the rule refuses unknown fields, versions and kinds', () => {
   for (const bad of [{ ...rule, extra: 1 }, { ...rule, version: 2 }, { ...rule, kind: 'wave' }, { ...rule, step: 0 }, { ...rule, increment: -1 }])
     assert.equal(progressionRuleSchema.safeParse(bad).success, false, JSON.stringify(bad));
+});
+
+test('a step confirmed in pounds is carried in pounds, not read as kilograms', () => {
+  const unconfirmed = { ...prescription, progression: { ...rule, step: null } };
+  const confirmed = { ...rule, step: 5, increment: null, incrementUnit: 'lb' as const };
+  const next = propose(
+    [session(2, 61.23496995, [5, 5], { prescription: { ...prescription, progression: confirmed } })],
+    unconfirmed,
+  )!;
+  assert.equal(next.proposed.loadKg, 63.502932);
+});
+
+test('the kinds offered for an exercise are those the rules accept', () => {
+  const kinds = (type: Exercise['type'], loadBasis: Exercise['loadBasis']) =>
+    progressionKindsFor({ type, loadBasis });
+  assert.deepEqual(kinds('resistance', 'total'), ['linear', 'double', 'amrap']);
+  assert.deepEqual(kinds('bodyweight', 'none'), ['bodyweight']);
+  assert.deepEqual(kinds('bodyweight', 'total'), ['linear', 'double', 'amrap', 'bodyweight']);
+  assert.deepEqual(kinds('bodyweight', 'assistance'), []);
+  assert.deepEqual(kinds('timed', 'none'), ['timed']);
+  assert.deepEqual(kinds('distance', 'none'), []);
 });

@@ -2,6 +2,7 @@ import { appEn } from './app';
 import { formatCopyEn } from './format-copy';
 import { foodEn } from './food-copy';
 import { loggerEn } from './logger-copy';
+import { progressionEn } from './progression-copy';
 import { trainingEn } from './training-copy';
 import { progressEn } from './progress-copy';
 import { statesEn } from './states-copy';
@@ -29,6 +30,7 @@ export const en = {
   ...gymChallengeEn,
   ...foodEn,
   ...loggerEn,
+  ...progressionEn,
   ...trainingEn,
   ...progressEn,
   ...settingsEn,

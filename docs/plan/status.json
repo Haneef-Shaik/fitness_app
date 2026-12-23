@@ -698,12 +698,12 @@
       "at": "2026-12-23T15:49:27.348Z"
     },
     "AP-7": {
-      "status": "claimed",
-      "who": "implementer",
-      "ref": "plan/ap-7",
+      "status": "done",
+      "who": "integrator",
+      "ref": "1ecaf6bb",
       "note": "claimed 23 Dec, attempt 1",
-      "by": "session:implementer",
-      "at": "2026-12-23T15:49:27.395Z"
+      "by": "session:integrator",
+      "at": "2026-12-23T16:53:42.342Z"
     }
   }
 }

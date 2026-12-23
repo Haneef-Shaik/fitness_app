@@ -3665,5 +3665,29 @@
     "by": "session:implementer",
     "at": "2026-12-23T16:47:24.466Z",
     "id": "a-1798044444466-6zegc1"
+  },
+  {
+    "kind": "update",
+    "goal": "AP-7",
+    "from": "claimed",
+    "to": "in review",
+    "who": "integrator",
+    "ref": "plan/ap-7",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-23T16:53:42.250Z",
+    "id": "a-1798044822250-85puau"
+  },
+  {
+    "kind": "update",
+    "goal": "AP-7",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "1ecaf6bb",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-23T16:53:42.342Z",
+    "id": "a-1798044822342-oasa1o"
   }
 ]

@@ -610,12 +610,12 @@
       "at": "2026-12-23T06:02:48.169Z"
     },
     "G18.join": {
-      "status": "claimed",
-      "who": "implementer",
-      "ref": "plan/g18-join",
+      "status": "done",
+      "who": "integrator",
+      "ref": "581a9a38",
       "note": "claimed 23 Dec, attempt 1",
-      "by": "session:implementer",
-      "at": "2026-12-23T03:59:51.506Z"
+      "by": "session:integrator",
+      "at": "2026-12-23T07:40:55.681Z"
     },
     "G22.app": {
       "status": "done",

@@ -1940,6 +1940,7 @@ with complete English and Hindi, clear operational permissions, and no trainer o
 sharing.
 From G20.api (added 23 Dec 2026): call the renewal and alert sweeps once per gym; defer a reminder with a stale end date before judging it frozen; re-plan reminders voided by a renewal that was later cancelled; and settle how gym join, opt-out and linking verify a phone now that phone sign-in is removed.
 From G20.app (added 23 Dec 2026): `gym_calls_v1` must leave archived members out of the absence and praise alerts (the app only filters them today).
+From G18.join (added 23 Dec 2026): if invite delivery fails after the member asks, the member still sees "pending" while staff get `code_revoked` (a new invite clears it); visit history is keyed to the register row, so an account linked after an unlink sees earlier check-ins on that row; G19B, C, O, T and G18W, the staff unlink button and the decline dialog were not run on a phone. The join route does not prove control of the register number (tracker OD23-JOIN).
 
 **PRD.** §§23, 25, 26.2; every G row; NF-02–NF-04; DEC-03, DEC-04, DEC-05, DEC-13; PD-02, PD-03,
 PD-04, PD-07, PD-08.

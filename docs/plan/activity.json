@@ -3281,5 +3281,17 @@
     "by": "session:integrator",
     "at": "2026-12-23T06:00:56.093Z",
     "id": "a-1798005656093-zjoicj"
+  },
+  {
+    "kind": "update",
+    "goal": "G21.app",
+    "from": "in review",
+    "to": "claimed",
+    "who": "implementer",
+    "ref": "plan/g21-app",
+    "note": "attempt 2: box 3 frame and capture pairs",
+    "by": "session:implementer",
+    "at": "2026-12-23T06:02:48.169Z",
+    "id": "a-1798005768169-ealaxj"
   }
 ]

@@ -602,12 +602,12 @@
       "at": "2026-12-23T03:51:13.603Z"
     },
     "G21.app": {
-      "status": "in review",
+      "status": "claimed",
       "who": "implementer",
-      "ref": "plan/g21-app@13056fe1",
-      "note": "attempt 1 handed back, 3/3 boxes (box 3 with agent-drawn frames, OD23-FR), ready for verification",
+      "ref": "plan/g21-app",
+      "note": "attempt 2: box 3 frame and capture pairs",
       "by": "session:implementer",
-      "at": "2026-12-23T05:57:34.492Z"
+      "at": "2026-12-23T06:02:48.169Z"
     },
     "G18.join": {
       "status": "claimed",

@@ -293,6 +293,12 @@ test('the account read models parse what the server returns', () => {
 test('account_erasure_status_v1 says erased or unknown and nothing else (PL-11)', () => {
   for (const status of ['erased', 'unknown'])
     assert.deepEqual(accountErasureStatusSchema.parse({ status }), { status });
-  for (const reply of [{}, { status: 'deleted' }, { status: 'erased', erasedAt: null }, null, 'erased'])
+  for (const reply of [
+    {},
+    { status: 'deleted' },
+    { status: 'erased', erasedAt: null },
+    null,
+    'erased',
+  ])
     assert.equal(accountErasureStatusSchema.safeParse(reply).success, false, JSON.stringify(reply));
 });

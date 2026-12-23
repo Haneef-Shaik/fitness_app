@@ -44,7 +44,12 @@ test('every mutation names a check that exists', () => assertExpectsExist());
 
 test('the replay runs the erasure-status suite first, then erasure and the anonymous-access guards', () => {
   assert.deepEqual(PL11_SUITES[0], ['scripts/backend/verify-erasure-status.mjs', PL11_API_URL]);
-  for (const name of ['verify-erasure', 'verify-account', 'verify-plans-guards', 'verify-food-guards'])
+  for (const name of [
+    'verify-erasure',
+    'verify-account',
+    'verify-plans-guards',
+    'verify-food-guards',
+  ])
     assert.ok(
       PL11_SUITES.some(([script]) => script === `scripts/backend/${name}.mjs`),
       name,

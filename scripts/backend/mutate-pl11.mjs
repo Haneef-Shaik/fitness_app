@@ -64,7 +64,12 @@ export const MUTATIONS = [
   // `$$` because the text is applied with String.replace, where `$'` alone would mean "the rest of the string".
   fn('first-forwarded-entry', 'X-Forwarded-For does not reset', "'^.*,'", "',.*$$'"),
   fn('no-ceiling', 'a ceiling over all addresses', 'if n>ceiling then', 'if false then'),
-  fn('no-pruning', 'old windows are pruned', 'where window_start<', 'where false and window_start<'),
+  fn(
+    'no-pruning',
+    'old windows are pruned',
+    'where window_start<',
+    'where false and window_start<',
+  ),
   ddl(
     'counters-readable',
     'no role may touch its counters',
@@ -124,7 +129,9 @@ function runSuite(suite, dir) {
   const lines = `${run.stdout}\n${run.stderr}`.split('\n');
   const failed =
     suite === 'status'
-      ? lines.filter((line) => /^not ok - /.test(line)).map((line) => line.slice('not ok - '.length))
+      ? lines
+          .filter((line) => /^not ok - /.test(line))
+          .map((line) => line.slice('not ok - '.length))
       : lines.filter((line) => line.includes(EXPOSED) || /failed/i.test(line));
   return { status: run.status, failed };
 }

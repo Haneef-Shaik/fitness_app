@@ -4,7 +4,12 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { database, exec, okData, refused, rows, scalar, serviceRpc } from './account-harness.mjs';
-import { fileRegister, runAccountJobs, unavailableRegister, storageApi } from './account-worker.mjs';
+import {
+  fileRegister,
+  runAccountJobs,
+  unavailableRegister,
+  storageApi,
+} from './account-worker.mjs';
 import { createGym, grantRole } from './gym-fixtures.mjs';
 import { invokedDirectly, LOCAL_API_URL } from './local-stack.mjs';
 import { activeMember, runPlanSuite } from './plans-harness.mjs';
@@ -67,11 +72,14 @@ async function suite({ h, check, ids, gyms, options, target }) {
   const gymId = await createGym(h, owner, gyms);
   await grantRole(h, gymId, subject, 'manager');
 
-  await check('a live account is unknown, asked with no session and with its own token', async () => {
-    windows();
-    await answer(live.id, 'unknown', 'no session');
-    await answer(live.id, 'unknown', 'own token', { token: live.token });
-  });
+  await check(
+    'a live account is unknown, asked with no session and with its own token',
+    async () => {
+      windows();
+      await answer(live.id, 'unknown', 'no session');
+      await answer(live.id, 'unknown', 'own token', { token: live.token });
+    },
+  );
 
   await check('a revoked token is unknown: its account was not erased', async () => {
     windows();
@@ -89,18 +97,24 @@ async function suite({ h, check, ids, gyms, options, target }) {
     });
   });
 
-  await check('an id that never existed and a null id are unknown, with the same reply', async () => {
-    windows();
-    await answer(randomUUID(), 'unknown', 'never existed');
-    await answer(null, 'unknown', 'null');
-  });
+  await check(
+    'an id that never existed and a null id are unknown, with the same reply',
+    async () => {
+      windows();
+      await answer(randomUUID(), 'unknown', 'never existed');
+      await answer(null, 'unknown', 'null');
+    },
+  );
 
-  await check('an actor that is not a member is unknown (it can never carry an erasure time)', async () => {
-    windows();
-    const actor = randomUUID();
-    exec(db, `insert into private.actors(id, kind) values ('${actor}', 'system')`);
-    await answer(actor, 'unknown', 'system actor');
-  });
+  await check(
+    'an actor that is not a member is unknown (it can never carry an erasure time)',
+    async () => {
+      windows();
+      const actor = randomUUID();
+      exec(db, `insert into private.actors(id, kind) values ('${actor}', 'system')`);
+      await answer(actor, 'unknown', 'system actor');
+    },
+  );
 
   let jobId;
   await check('a requested erasure the register has not confirmed is still unknown', async () => {
@@ -113,7 +127,10 @@ async function suite({ h, check, ids, gyms, options, target }) {
       ),
       'request',
     );
-    jobId = scalar(db, `select job_id from private.account_erasures where actor_id = '${subject.id}'`);
+    jobId = scalar(
+      db,
+      `select job_id from private.account_erasures where actor_id = '${subject.id}'`,
+    );
     await answer(subject.id, 'unknown', 'requested');
     await runAccountJobs(h.call, {
       worker: WORKER,
@@ -158,15 +175,18 @@ async function suite({ h, check, ids, gyms, options, target }) {
     await answer(subject.id, 'erased', 'purged');
   });
 
-  await check('a restore that imports the register answers erased with no erasure record', async () => {
-    windows();
-    const restored = randomUUID();
-    exec(
-      db,
-      `select private.restore_tombstones('[{"actorId":"${restored}","erasedAt":"2026-12-01T00:00:00Z","jobId":"${randomUUID()}"}]'::jsonb, false)`,
-    );
-    await answer(restored, 'erased', 'restored tombstone');
-  });
+  await check(
+    'a restore that imports the register answers erased with no erasure record',
+    async () => {
+      windows();
+      const restored = randomUUID();
+      exec(
+        db,
+        `select private.restore_tombstones('[{"actorId":"${restored}","erasedAt":"2026-12-01T00:00:00Z","jobId":"${randomUUID()}"}]'::jsonb, false)`,
+      );
+      await answer(restored, 'erased', 'restored tombstone');
+    },
+  );
 
   await check('only POST answers; a GET says nothing about the account', async () => {
     windows();
@@ -196,22 +216,28 @@ async function suite({ h, check, ids, gyms, options, target }) {
       stored.every((row) => !/203\.0\.113/.test(row.bucket)),
       'no address is stored in the clear',
     );
-    assert.equal(Math.max(...stored.filter((r) => r.bucket !== 'all').map((r) => r.hits)), PER_SOURCE);
-  });
-
-  await check('without a proxy header of its own, a changed X-Forwarded-For does not reset the limit', async () => {
-    await freshMinute();
-    for (let i = 0; i < PER_SOURCE; i += 1)
-      await answer(randomUUID(), 'unknown', `call ${i + 1}`, {
-        headers: { 'x-forwarded-for': `198.51.100.${i}` },
-      });
-    refused(
-      await ask(randomUUID(), { headers: { 'x-forwarded-for': '198.51.100.200' } }),
-      429,
-      'PT429',
-      'the address the proxy appended is what counts',
+    assert.equal(
+      Math.max(...stored.filter((r) => r.bucket !== 'all').map((r) => r.hits)),
+      PER_SOURCE,
     );
   });
+
+  await check(
+    'without a proxy header of its own, a changed X-Forwarded-For does not reset the limit',
+    async () => {
+      await freshMinute();
+      for (let i = 0; i < PER_SOURCE; i += 1)
+        await answer(randomUUID(), 'unknown', `call ${i + 1}`, {
+          headers: { 'x-forwarded-for': `198.51.100.${i}` },
+        });
+      refused(
+        await ask(randomUUID(), { headers: { 'x-forwarded-for': '198.51.100.200' } }),
+        429,
+        'PT429',
+        'the address the proxy appended is what counts',
+      );
+    },
+  );
 
   await check('a ceiling over all addresses holds when the address is forged', async () => {
     await freshMinute();

@@ -277,6 +277,10 @@ export async function suite({ h, check, options }) {
         const closing = await createGym(h, owner2, gyms);
         const shut = await invited({ gymId: closing, by: owner2 });
         sql(`update public.gyms set offboarded_at=now() where id='${closing}'`);
+        // Offboarding revokes the invites too; the invite is put back so the gym's own state is what refuses.
+        sql(
+          `update private.gym_invites set status='sent',revoked_at=null where id='${shut.inviteId}'`,
+        );
         await refused(user, shut, 'invalid', 'offboarded');
       },
     );
@@ -284,8 +288,12 @@ export async function suite({ h, check, options }) {
       'request: refused attempts are counted and the eleventh in fifteen minutes answers 429, sharing the claim budget',
       async () => {
         const guesser = await make('join-guesser');
-        for (let i = 0; i < 9; i += 1)
+        for (let i = 0; i < 5; i += 1)
           await refused(guesser, { code: 'ABCD-EFGH-JKLM' }, 'invalid', `guess ${i + 1}`);
+        // Refusals of a real code count too, not only guesses of unknown ones.
+        const stale = await invited();
+        sql(`update public.gym_members set phone='${nextPhone()}' where id='${stale.member.id}'`);
+        for (let i = 0; i < 4; i += 1) await refused(guesser, stale, 'invalid', `stale ${i + 1}`);
         assert.equal(
           ok(await claim(h, guesser, 'ABCD-EFGH-JKLM'), 'claim guess').status,
           'rejected',
@@ -687,6 +695,12 @@ export async function suite({ h, check, options }) {
         const late = ok(await joinStatus(h, p.user), 'status');
         assert.equal(late[0].status, 'expired');
         assert.equal(late[0].matchCode, null);
+        const listed = ok(await joinList(h, owner, gym), 'list');
+        assert.equal(
+          listed.some((r) => r.requestId === p.request.requestId),
+          false,
+          'an expired request is still listed to staff',
+        );
         assert.deepEqual(ok(await joinStatus(h, stranger), 'stranger'), []);
       },
     );

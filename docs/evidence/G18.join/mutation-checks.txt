@@ -1,0 +1,125 @@
+CAUGHT request-gate-removed: the eleventh in fifteen minutes
+    not ok - request: a minor is refused, including three days short of 18, and an account that never onboarded gets 403
+    not ok - request: refused attempts are counted and the eleventh in fifteen minutes answers 429, sharing the claim budget
+MISSED request-refusals-uncounted: the eleventh in fifteen minutes
+CAUGHT request-adult-check-removed: a minor is refused
+    not ok - request: a minor is refused, including three days short of 18, and an account that never onboarded gets 403
+CAUGHT request-verified-phone-allowed: an account with a verified phone
+    not ok - request: an account with a verified phone is sent to the phone claim, and a mismatching number never falls through to staff
+CAUGHT request-register-phone-unchecked: an archived row, an offboarded gym
+    not ok - request: an archived row, an offboarded gym and a register phone changed after the invite are invalid
+CAUGHT request-archived-allowed: an archived row, an offboarded gym
+    not ok - request: an archived row, an offboarded gym and a register phone changed after the invite are invalid
+MISSED request-offboarded-allowed: an archived row, an offboarded gym
+CAUGHT request-revoked-code-allowed: an expired code is refused
+    not ok - request: an expired code is refused and marked expired; revoked, replaced and unknown codes are invalid
+    not ok - decline: the invite is revoked so the code is dead, the member sees declined and the gym can invite again at once
+CAUGHT request-expired-code-allowed: an expired code is refused
+    not ok - request: an expired code is refused and marked expired; revoked, replaced and unknown codes are invalid
+CAUGHT request-claimed-code-open: a row already linked
+    not ok - request: a row already linked, a claimed code and an account already linked elsewhere in the gym are refused or answered idempotently
+    not ok - unlink: owner or manager removes a wrong link with the current revision; access ends at once and the used code cannot link again
+CAUGHT request-row-linked-to-another: a row already linked
+    not ok - request: a row already linked, a claimed code and an account already linked elsewhere in the gym are refused or answered idempotently
+CAUGHT request-duplicate-linked-identity: a row already linked
+    not ok - request: a row already linked, a claimed code and an account already linked elsewhere in the gym are refused or answered idempotently
+CAUGHT request-duplicate-pending-identity: a row already linked
+    not ok - request: a row already linked, a claimed code and an account already linked elsewhere in the gym are refused or answered idempotently
+CAUGHT request-second-account-shares-code: a leaked or guessed code
+    not ok - request: a leaked or guessed code used by a second account is answered contact_gym, discloses nothing and makes no row
+    not ok - request: parallel requests on one code make exactly one pending request and the other account is refused
+CAUGHT request-not-idempotent: the same account and code
+    not ok - request: the same account and code answers the same pending request and makes no second row
+CAUGHT list-open-to-front-desk: staff roles:
+    not ok - staff roles: only owner and manager list and decide; front desk 403, a stranger and another gym 404, the requester cannot confirm themselves
+CAUGHT list-email-without-consent: staff list: pinned keys
+    not ok - staff list: pinned keys with a masked phone, never the match code, the invite code or the account id, and no email unless shared
+CAUGHT list-unconfirmed-email: staff list: pinned keys
+    not ok - staff list: pinned keys with a masked phone, never the match code, the invite code or the account id, and no email unless shared
+CAUGHT list-phone-unmasked: staff list: pinned keys
+    not ok - staff list: pinned keys with a masked phone, never the match code, the invite code or the account id, and no email unless shared
+CAUGHT list-shows-match-code: staff list: pinned keys
+    not ok - staff list: pinned keys with a masked phone, never the match code, the invite code or the account id, and no email unless shared
+CAUGHT list-shows-expired: status: an account sees only its own
+    not ok - status: an account sees only its own requests with pinned keys, and the match code only while pending
+CAUGHT command-open-to-front-desk: staff roles:
+    not ok - staff roles: only owner and manager list and decide; front desk 403, a stranger and another gym 404, the requester cannot confirm themselves
+    not ok - unlink: owner or manager removes a wrong link with the current revision; access ends at once and the used code cannot link again
+CAUGHT command-self-confirmation: staff roles:
+    not ok - staff roles: only owner and manager list and decide; front desk 403, a stranger and another gym 404, the requester cannot confirm themselves
+CAUGHT command-other-gym-request: staff scope:
+    not ok - staff scope: a request of another gym cannot be confirmed by naming your own gym
+CAUGHT confirm-closed-request-reopened: a wrong code links nothing
+    not ok - confirm: a wrong code links nothing; a replayed command is counted once; the fifth wrong code closes the request and kills the invite
+    not ok - confirm: the right code links the row once, consumes the invite and gives the member a card with the link date and accepted notice
+    not ok - phone route wins: a verified-phone claim on a row with a pending request links the phone owner and closes the request
+CAUGHT confirm-expired-request: an expired request, a revoked invite
+    not ok - confirm: an expired request, a revoked invite, an archived row, a corrected register phone and a row or account linked meanwhile are refused
+CAUGHT confirm-dead-invite: an expired request, a revoked invite
+    not ok - confirm: an expired request, a revoked invite, an archived row, a corrected register phone and a row or account linked meanwhile are refused
+CAUGHT confirm-register-changed: an expired request, a revoked invite
+    not ok - confirm: an expired request, a revoked invite, an archived row, a corrected register phone and a row or account linked meanwhile are refused
+CAUGHT confirm-row-already-linked: an expired request, a revoked invite
+    not ok - confirm: an expired request, a revoked invite, an archived row, a corrected register phone and a row or account linked meanwhile are refused
+CAUGHT confirm-duplicate-identity: an expired request, a revoked invite
+    not ok - confirm: an expired request, a revoked invite, an archived row, a corrected register phone and a row or account linked meanwhile are refused
+CAUGHT confirm-account-unchecked: a requester who is banned
+    not ok - confirm: a requester who is banned, deleting their account or no longer adult is refused without saying why
+CAUGHT account-check-minor: a requester who is banned
+    not ok - confirm: a requester who is banned, deleting their account or no longer adult is refused without saying why
+CAUGHT account-check-banned: a requester who is banned
+    not ok - confirm: a requester who is banned, deleting their account or no longer adult is refused without saying why
+CAUGHT account-check-status: a requester who is banned
+    not ok - confirm: a requester who is banned, deleting their account or no longer adult is refused without saying why
+CAUGHT confirm-any-code: a wrong code links nothing
+    not ok - confirm: a wrong code links nothing; a replayed command is counted once; the fifth wrong code closes the request and kills the invite
+CAUGHT confirm-unlimited-tries: a wrong code links nothing
+    not ok - confirm: a wrong code links nothing; a replayed command is counted once; the fifth wrong code closes the request and kills the invite
+CAUGHT confirm-tries-uncounted: a wrong code links nothing
+    not ok - confirm: a wrong code links nothing; a replayed command is counted once; the fifth wrong code closes the request and kills the invite
+CAUGHT confirm-fifth-keeps-code: a wrong code links nothing
+    not ok - confirm: a wrong code links nothing; a replayed command is counted once; the fifth wrong code closes the request and kills the invite
+CAUGHT command-replay-reapplied: a wrong code links nothing
+    not ok - confirm: a wrong code links nothing; a replayed command is counted once; the fifth wrong code closes the request and kills the invite
+    not ok - confirm: the right code links the row once, consumes the invite and gives the member a card with the link date and accepted notice
+    not ok - unlink: owner or manager removes a wrong link with the current revision; access ends at once and the used code cannot link again
+CAUGHT confirm-offboarded-gym: before the gym was offboarded
+    not ok - confirm: a request made before the gym was offboarded cannot be confirmed afterwards
+CAUGHT confirm-member-event-missing: the right code links the row once
+    not ok - confirm: the right code links the row once, consumes the invite and gives the member a card with the link date and accepted notice
+    not ok - unlink: owner or manager removes a wrong link with the current revision; access ends at once and the used code cannot link again
+CAUGHT confirm-invite-not-consumed: the right code links the row once
+    not ok - confirm: the right code links the row once, consumes the invite and gives the member a card with the link date and accepted notice
+    not ok - unlink: owner or manager removes a wrong link with the current revision; access ends at once and the used code cannot link again
+CAUGHT decline-keeps-code: decline: the invite is revoked
+    not ok - decline: the invite is revoked so the code is dead, the member sees declined and the gym can invite again at once
+CAUGHT unlink-stale-revision: unlink: owner or manager
+    not ok - unlink: owner or manager removes a wrong link with the current revision; access ends at once and the used code cannot link again
+CAUGHT unlink-not-linked: unlink: owner or manager
+    not ok - unlink: owner or manager removes a wrong link with the current revision; access ends at once and the used code cannot link again
+CAUGHT unlink-keeps-link: unlink: owner or manager
+    not ok - unlink: owner or manager removes a wrong link with the current revision; access ends at once and the used code cannot link again
+CAUGHT withdraw-anyones: withdraw: only the requester
+    not ok - withdraw: only the requester can withdraw; the code stays usable by the rightful person
+CAUGHT status-everyones: status: an account sees only its own
+    not ok - status: an account sees only its own requests with pinned keys, and the match code only while pending
+CAUGHT status-code-after-expiry: status: an account sees only its own
+    not ok - status: an account sees only its own requests with pinned keys, and the match code only while pending
+CAUGHT void-phone-claim-ignored: phone route wins
+    not ok - phone route wins: a verified-phone claim on a row with a pending request links the phone owner and closes the request
+CAUGHT void-invite-trigger-off: voiding:
+    not ok - confirm: a request made before the gym was offboarded cannot be confirmed afterwards
+    not ok - phone route wins: a verified-phone claim on a row with a pending request links the phone owner and closes the request
+    not ok - voiding: revoking or replacing the invite and archiving the row close the pending request and drop its match code
+CAUGHT void-archive-trigger-off: voiding:
+    not ok - voiding: revoking or replacing the invite and archiving the row close the pending request and drop its match code
+CAUGHT grant-account-check: grants:
+    not ok - grants: anonymous cannot call any join route, the private table is not readable and no helper is executable
+CAUGHT grant-table: grants:
+    not ok - grants: anonymous cannot call any join route, the private table is not readable and no helper is executable
+CAUGHT rls-off: grants:
+    not ok - grants: anonymous cannot call any join route, the private table is not readable and no helper is executable
+CAUGHT erasure-registry-keeps: erasure:
+    not ok - erasure: the request rows are registered to be purged with the account and the purge removes them
+
+54 of 56 mutations caught; every guard was restored (fingerprint equal)

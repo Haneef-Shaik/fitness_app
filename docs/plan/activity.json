@@ -3749,5 +3749,29 @@
     "by": "session:implementer",
     "at": "2026-12-23T18:07:33.694Z",
     "id": "a-1798049253694-arcwj2"
+  },
+  {
+    "kind": "update",
+    "goal": "AP-5",
+    "from": "claimed",
+    "to": "in review",
+    "who": "integrator",
+    "ref": "09beee85",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-23T18:30:04.265Z",
+    "id": "a-1798050604265-cccozd"
+  },
+  {
+    "kind": "update",
+    "goal": "AP-5",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "09beee85",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-23T18:30:04.308Z",
+    "id": "a-1798050604308-lr9qi4"
   }
 ]

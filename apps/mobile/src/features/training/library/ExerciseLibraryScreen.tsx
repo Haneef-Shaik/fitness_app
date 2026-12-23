@@ -49,7 +49,10 @@ export function ExerciseLibraryScreen() {
   );
   const picking = Boolean(sessionId || selectionKey);
   const workout = data.sessions.find((s) => s.id === sessionId);
-  const replaced = workout?.instances.find((i) => i.id === swapInstanceId);
+  const target = workout?.instances.find((i) => i.id === swapInstanceId);
+  // Kept once seen: choosing replaces an unused exercise in place, and the screen must not change under the closing swap.
+  const [replaced, setReplaced] = useState(target);
+  if (target && target.id !== replaced?.id) setReplaced(target);
   const title = swapInstanceId
     ? t('trainLibSwap')
     : sessionId

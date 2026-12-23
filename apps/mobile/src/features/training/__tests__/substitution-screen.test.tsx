@@ -129,6 +129,27 @@ describe('substitute suggestions on the swap screen', () => {
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
+  it('does not change under the member when the unused exercise is replaced as the screen closes', async () => {
+    swapping(bench, { performed: false });
+    const chosen = { ...workout.instances[0]!, id: 'fresh', exercise: pushUp };
+    const after = trainMember({
+      data: { exercises: library, sessions: [{ ...workout, instances: [chosen] }] },
+    });
+    mockMember.store.updateWorkout.mockImplementationOnce(async () => {
+      mockMember = after;
+    });
+    await renderKit(<ExerciseLibraryScreen />);
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: tf('subUse', { name: 'Push-up' }) }));
+    });
+    // Any later render of the screen reads the changed workout; opening the library causes one.
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: t('subBrowse') }));
+    });
+    expect(mockMember).toBe(after);
+    expect(screen.getByText(tf('subTitle', { name: bench.name }))).toBeOnTheScreen();
+  });
+
   it('says what happens to the sets already logged, and when there are none', async () => {
     const kept = await renderKit(<ExerciseLibraryScreen />);
     expect(screen.getByText(/Your 1 set stay.* under Barbell bench press/)).toBeOnTheScreen();

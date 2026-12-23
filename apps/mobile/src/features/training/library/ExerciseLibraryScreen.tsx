@@ -9,6 +9,7 @@ import { useTheme } from '@/theme';
 import { AppButton, Chip, Field, ListRow, StatePanel } from '@/ui';
 import { TrainFrame } from '../parts/TrainFrame';
 import { ActionFailure, useAction } from '../parts/use-action';
+import { SubstitutionPanel } from '../substitution/SubstitutionPanel';
 import {
   addInstance,
   filterExercises,
@@ -31,11 +32,12 @@ export function ExerciseLibraryScreen() {
     swapInstanceId?: string;
     selectionKey?: string;
   }>();
-  const { data, store } = useMember();
+  const { data, store, profile } = useMember();
   const router = useRouter();
   const { theme } = useTheme();
   const { run, failure } = useAction();
   const [filter, setFilter] = useState<LibraryFilter>(noFilter);
+  const [browsing, setBrowsing] = useState(false);
   const all = useMemo(() => latestVersions(data.exercises), [data.exercises]);
   const shown = filterExercises(all, filter);
   const options = useMemo(
@@ -46,6 +48,8 @@ export function ExerciseLibraryScreen() {
     [all],
   );
   const picking = Boolean(sessionId || selectionKey);
+  const workout = data.sessions.find((s) => s.id === sessionId);
+  const replaced = workout?.instances.find((i) => i.id === swapInstanceId);
   const title = swapInstanceId
     ? t('trainLibSwap')
     : sessionId
@@ -70,7 +74,30 @@ export function ExerciseLibraryScreen() {
   };
   return (
     <TrainFrame title={title}>
-      {all.length === 0 ? (
+      {replaced && (
+        <>
+          <SubstitutionPanel
+            key={replaced.id}
+            current={replaced.exercise}
+            library={all}
+            sessions={data.sessions}
+            performed={
+              workout!.sets.filter((s) => s.instanceId === replaced.id && !s.deletedAt).length
+            }
+            unit={profile.weightUnit}
+            onChoose={choose}
+          />
+          {!browsing && (
+            <AppButton
+              label={t('subBrowse')}
+              variant="outline"
+              icon="search"
+              onPress={() => setBrowsing(true)}
+            />
+          )}
+        </>
+      )}
+      {replaced && !browsing ? null : all.length === 0 ? (
         <StatePanel kind="empty" title={t('trainLibEmptyTitle')} body={t('trainLibEmptyBody')} />
       ) : (
         <>

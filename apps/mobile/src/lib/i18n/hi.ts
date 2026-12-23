@@ -19,6 +19,7 @@ import { manageHi } from './manage-copy';
 import { relinkHi } from './relink-copy';
 import { bodyMapHi } from './body-map-copy';
 import { sessionEditHi } from './session-edit-copy';
+import { substitutionHi } from './substitution-copy';
 
 export const hi = {
   ...appHi,
@@ -39,6 +40,7 @@ export const hi = {
   ...settingsHi,
   ...manageHi,
   ...sessionEditHi,
+  ...substitutionHi,
   ...relinkHi,
   ...bodyMapHi,
   appearance: 'दिखावट',

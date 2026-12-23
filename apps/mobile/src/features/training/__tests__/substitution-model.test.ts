@@ -156,15 +156,15 @@ describe('substitutesFor (AP-11 box 1)', () => {
   });
 
   it('ranks the same movement above another, then more shared muscles', () => {
-    expect(
-      names({ equipmentOff: [], muscles: ['Chest', 'Triceps'], sameMovement: false }),
-    ).toEqual([
-      'Push-up',
-      'Dumbbell bench press',
-      'Incline barbell press',
-      'Cable pushdown',
-      'My chest thing',
-    ]);
+    expect(names({ equipmentOff: [], muscles: ['Chest', 'Triceps'], sameMovement: false })).toEqual(
+      [
+        'Push-up',
+        'Dumbbell bench press',
+        'Incline barbell press',
+        'Cable pushdown',
+        'My chest thing',
+      ],
+    );
   });
 });
 

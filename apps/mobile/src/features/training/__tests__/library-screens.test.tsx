@@ -210,6 +210,10 @@ describe('E-05 Add and swap while logging', () => {
     mockMember = trainMember({ data: { exercises: [bench, squat], sessions: [withSet] } });
     await renderKit(<ExerciseLibraryScreen />);
     expect(screen.getByText('Swap exercise')).toBeOnTheScreen();
+    // AP-11: suggestions come first; the whole library is one press away.
+    await act(async () => {
+      fireEvent.press(screen.getByText('Browse all exercises'));
+    });
     await act(async () => {
       fireEvent.press(screen.getByText('Squat'));
     });

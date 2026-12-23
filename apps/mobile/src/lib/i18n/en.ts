@@ -18,6 +18,7 @@ import { manageEn } from './manage-copy';
 import { relinkEn } from './relink-copy';
 import { bodyMapEn } from './body-map-copy';
 import { sessionEditEn } from './session-edit-copy';
+import { substitutionEn } from './substitution-copy';
 export const en = {
   ...appEn,
   ...formatCopyEn,
@@ -37,6 +38,7 @@ export const en = {
   ...settingsEn,
   ...manageEn,
   ...sessionEditEn,
+  ...substitutionEn,
   ...relinkEn,
   ...bodyMapEn,
   appearance: 'Appearance',

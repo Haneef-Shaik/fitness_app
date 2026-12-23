@@ -704,6 +704,14 @@
       "note": "claimed 23 Dec, attempt 1",
       "by": "session:integrator",
       "at": "2026-12-23T16:53:42.342Z"
+    },
+    "PL-10": {
+      "status": "claimed",
+      "who": "implementer",
+      "ref": "plan/pl-10",
+      "note": "claimed 23 Dec, attempt 1",
+      "by": "session:implementer",
+      "at": "2026-12-23T17:12:48.596Z"
     }
   }
 }

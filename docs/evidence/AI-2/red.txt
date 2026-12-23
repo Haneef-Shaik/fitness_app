@@ -23,3 +23,10 @@ not ok 39 - comparing fewer models later keeps the marks made on the others
 not ok 40 - editing a meal text keeps the mark on its unchanged photo answer
 # pass 38
 # fail 2
+
+9a7533f9, shared portion error (verifier attempt 1), against 4ef2c7e3:
+not ok 41 - portion error side by side counts only the meals every model can be compared on
+not ok 42 - a class with no meal every model can be compared on shows no portion figure
+not ok 43 - the protocol ranks models from the side-by-side tables only
+# pass 40
+# fail 3

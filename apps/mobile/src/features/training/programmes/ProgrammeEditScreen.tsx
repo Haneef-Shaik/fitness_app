@@ -40,7 +40,7 @@ const blank = (current: boolean): Programme => ({
  */
 export function ProgrammeEditScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { data, store, drafts } = useMember();
+  const { data, store, drafts, profile } = useMember();
   const router = useRouter();
   const { theme } = useTheme();
   const { run, busy, failure } = useAction();
@@ -109,6 +109,7 @@ export function ProgrammeEditScreen() {
           />
           <PrescriptionSheet
             prescription={sheetRx}
+            unit={profile.weightUnit}
             onDismiss={() => setRx(null)}
             onSave={(next) => {
               draft.setValue(updatePrescription(programme, day.id, next.id, next));

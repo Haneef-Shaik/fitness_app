@@ -15,6 +15,11 @@ export function exerciseSnapshot(row) {
   };
 }
 
+/** AP-3: the content names a kind; the weight step stays unset until the member confirms theirs. */
+function progressionRule({ kind, maxSeconds = null }) {
+  return { kind, version: 1, increment: null, step: null, incrementUnit: 'kg', threshold: null, maxSeconds };
+}
+
 export function buildStarterTemplates(catalogue) {
   const rows = seedRows(catalogue);
   const bySlug = new Map(catalogue.exercises.map((exercise, index) => [exercise.slug, rows[index]]));
@@ -41,6 +46,7 @@ export function buildStarterTemplates(catalogue) {
         distanceMetres: item.distanceMetres ?? null,
         restSeconds: item.restSeconds,
         supersetId: null,
+        ...(item.progression ? { progression: progressionRule(item.progression) } : {}),
       })),
     })),
     provenance: { ...programme.provenance },

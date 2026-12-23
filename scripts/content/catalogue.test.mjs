@@ -644,6 +644,21 @@ test('box 2: every starter programme records the independent content review of 2
   }
 });
 
+test('AP-3: a programme rule must be a known kind that fits its exercise', () => {
+  const unknown = fresh();
+  programmes(unknown)[0].days[0].items[0].progression = { kind: 'wave' };
+  expectProblem(unknown, /item 1: progression kind wave does not fit dumbbell-goblet-squat$/);
+  const wrong = fresh();
+  programmes(wrong)[0].days[0].items[0].progression = { kind: 'timed', maxSeconds: 60 };
+  expectProblem(wrong, /item 1: progression kind timed does not fit dumbbell-goblet-squat$/);
+  const short = fresh();
+  programmes(short)[0].days[0].items.at(-1).progression = { kind: 'timed', maxSeconds: 10 };
+  expectProblem(short, /item 5: progression maxSeconds must be at least durationSeconds$/);
+  const extra = fresh();
+  programmes(extra)[0].days[0].items[0].progression = { kind: 'double', step: 2.5 };
+  expectProblem(extra, /item 1 progression: .*step/);
+});
+
 test('starter days carry warm-up and stop guidance, and introductory programmes leave out the moves the content review flagged (F5, F7, F8, F9)', () => {
   for (const programme of loadCatalogue().programmes) {
     for (const day of programme.days) {

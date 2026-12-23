@@ -4,18 +4,27 @@ import type { Prescription } from '@fitlog/domain';
 import { labelWithUnit, t } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Field, Sheet } from '@/ui';
+import type { WeightUnit } from '../logger/logger-model';
 import { prescriptionProblem } from './programme-model';
+import { RuleFields } from './RuleFields';
+import { ruleForm, withRule, type RuleForm } from './rule-model';
 
 const num = (v: string) => (v.trim() === '' ? null : Number(v.replace(',', '.')));
 const text = (v: number | null) => (v === null ? '' : String(v));
 
-/** C-07: the prescription of one exercise in a plan day. PRD 6.2's ranges are checked before it is kept. */
+/**
+ * C-07: the prescription of one exercise in a plan day, with its optional progression rule (AP-3). PRD 6.2's ranges are
+ * checked before it is kept.
+ */
 export function PrescriptionSheet({
   prescription,
+  unit,
   onSave,
   onDismiss,
 }: {
   prescription: Prescription | null;
+  /** The member's weight unit: the one a new rule's step is entered in. */
+  unit: WeightUnit;
   onSave: (next: Prescription) => void;
   onDismiss: () => void;
 }) {
@@ -29,6 +38,7 @@ export function PrescriptionSheet({
     duration: '',
     distance: '',
   });
+  const [rule, setRule] = useState<RuleForm>(() => ruleForm(null, unit));
   const [shown, setShown] = useState<string | null>(null);
   if (prescription && shown !== prescription.id) {
     setShown(prescription.id);
@@ -41,8 +51,9 @@ export function PrescriptionSheet({
       duration: text(prescription.durationSeconds),
       distance: text(prescription.distanceMetres),
     });
+    setRule(ruleForm(prescription, unit));
   }
-  const next = prescription
+  const edited = prescription
     ? {
         ...prescription,
         sets: Number(form.sets),
@@ -54,6 +65,7 @@ export function PrescriptionSheet({
         distanceMetres: num(form.distance),
       }
     : null;
+  const next = edited ? withRule(edited, rule) : null;
   const [tried, setTried] = useState(false);
   const problem = next ? prescriptionProblem(next) : null;
   const timed =
@@ -116,6 +128,9 @@ export function PrescriptionSheet({
             onChangeText={set('distance')}
             inputMode="decimal"
           />
+        )}
+        {prescription && (
+          <RuleFields exercise={prescription.exercise} form={rule} onChange={setRule} />
         )}
         {tried && problem && (
           <AppText tone="error" accessibilityLiveRegion="polite">

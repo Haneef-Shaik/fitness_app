@@ -5,6 +5,7 @@ import {
   type PlanDay,
   type Prescription,
   type Programme,
+  progressionRuleSchema,
 } from '@fitlog/domain';
 
 /** C-03 to C-07: programme edits as pure functions: every one returns a new programme (PRD 6.2). */
@@ -151,6 +152,7 @@ export function prescriptionProblem(e: Prescription): CopyKey | null {
     !(Number.isFinite(e.distanceMetres) && e.distanceMetres > 0 && e.distanceMetres <= 1_000_000)
   )
     return 'trainRxDistance';
+  if (e.progression && !progressionRuleSchema.safeParse(e.progression).success) return 'trainRxRule';
   return null;
 }
 

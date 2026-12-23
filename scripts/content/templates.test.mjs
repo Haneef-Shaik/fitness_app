@@ -21,7 +21,11 @@ test('starter templates use exactly the keys of the published persisted days con
     for (const day of template.days) {
       assert.deepEqual(sorted(Object.keys(day)), sorted(daySchema.required), `${template.slug} day keys`);
       for (const prescription of day.exercises) {
-        assert.deepEqual(sorted(Object.keys(prescription)), sorted(prescriptionSchema.required), `${template.slug} prescription keys`);
+        // `progression` (AP-3) is the contract's one optional prescription key.
+        const keys = Object.keys(prescription).filter((key) => key !== 'progression');
+        assert.deepEqual(sorted(keys), sorted(prescriptionSchema.required), `${template.slug} prescription keys`);
+        if (prescription.progression)
+          assert.deepEqual(sorted(Object.keys(prescription.progression)), sorted(prescriptionSchema.properties.progression.required), `${template.slug} rule keys`);
         assert.deepEqual(sorted(Object.keys(prescription.exercise)), sorted(snapshotSchema.required), `${template.slug} snapshot keys`);
       }
     }
@@ -100,4 +104,21 @@ test('box 4: the G14.hi backlog lists every record without Hindi exactly once, a
   const after = hindiBacklog(copy);
   assert.equal(after.length, backlog.length - 1);
   assert.ok(!after.some((entry) => entry.kind === 'exercise' && entry.key === copy.exercises[0].slug));
+});
+
+test('AP-3: every starter prescription that a rule can serve carries one, with no weight step assumed', () => {
+  for (const template of buildStarterTemplates(catalogue))
+    for (const p of template.days.flatMap((day) => day.exercises)) {
+      const { type, loadBasis, name } = p.exercise;
+      const expected =
+        type === 'timed' ? 'timed'
+        : loadBasis === 'assistance' || type === 'distance' ? undefined
+        : loadBasis === 'none' ? 'bodyweight'
+        : 'double';
+      assert.equal(p.progression?.kind, expected, name);
+      if (!p.progression) continue;
+      assert.equal(p.progression.version, 1);
+      assert.equal(p.progression.step, null, `${name}: the member confirms the step`);
+      if (type === 'timed') assert.ok(p.progression.maxSeconds >= p.durationSeconds, `${name}: the limit allows the hold`);
+    }
 });

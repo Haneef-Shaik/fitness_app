@@ -587,7 +587,27 @@ const PROGRAMME_REQUIRED = [
 ];
 const DAY_REQUIRED = ['slug', 'name', 'notes', 'weekdays', 'items', 'hi'];
 const ITEM_REQUIRED = ['exercise', 'sets', 'repsMin', 'repsMax', 'restSeconds'];
-const ITEM_OPTIONAL = ['durationSeconds', 'distanceMetres'];
+const ITEM_OPTIONAL = ['durationSeconds', 'distanceMetres', 'progression'];
+
+/** AP-3: the rule kinds an exercise can take (packages/domain progression.ts refuses the rest). */
+function ruleKinds({ loggingType, loadBasis }) {
+  if (loggingType === 'timed') return ['timed'];
+  if (loadBasis === 'assistance' || loggingType === 'distance') return [];
+  const loaded = loadBasis === 'none' ? [] : ['linear', 'double', 'amrap'];
+  return loggingType === 'bodyweight' ? [...loaded, 'bodyweight'] : loaded;
+}
+
+function checkRule(check, where, item, exercise) {
+  const rule = item.progression;
+  if (!check.keys(`${where} progression`, rule, ['kind'], ['maxSeconds'])) return;
+  if (!ruleKinds(exercise).includes(rule.kind))
+    check.report(where, `progression kind ${rule.kind} does not fit ${item.exercise}`);
+  else if (
+    rule.maxSeconds !== undefined &&
+    !(rule.kind === 'timed' && isInt(rule.maxSeconds, item.durationSeconds ?? 1, 86400))
+  )
+    check.report(where, 'progression maxSeconds must be at least durationSeconds');
+}
 
 function checkItem(check, where, item, exercises) {
   if (!check.keys(where, item, ITEM_REQUIRED, ITEM_OPTIONAL)) return;
@@ -615,6 +635,7 @@ function checkItem(check, where, item, exercises) {
   )
     check.report(where, 'distanceMetres must be a number above 0 and at most 1000000');
   if (!exercise) return;
+  if (item.progression !== undefined) checkRule(check, where, item, exercise);
   const type = exercise.loggingType;
   if (type === 'timed' && item.durationSeconds === undefined)
     check.report(where, `timed exercise ${item.exercise} needs durationSeconds`);

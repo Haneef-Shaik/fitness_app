@@ -149,6 +149,36 @@ export const JOURNEYS = Object.freeze({
     ],
     { count: null },
   ),
+  // AP-6: the records are downloaded online, then the phone goes into airplane mode, the app is killed and started again, and History,
+  // analytics and the diary are read with their last-sync time. `adb reverse` runs over USB and ignores airplane mode, so the proxy
+  // refuses every request as well; steps/airplane.mjs judges both and always puts the phone's setting back.
+  OFF: {
+    onRequest: true,
+    title:
+      'AP-6 History, analytics and the diary open after a cold start in airplane mode with the last-sync time',
+    prepare: async ({ keys, account }) => {
+      const training = await seedTraining(keys, account);
+      await seedFood(keys, account);
+      return { flowEnv: training.flowEnv };
+    },
+    steps: [
+      { proxy: { mode: 'pass' } },
+      { flow: 'off-1-sign-in.yaml' },
+      { proxy: { mode: 'offline' } },
+      { forceStop: true },
+      { module: 'airplane', args: { set: 'on' } },
+      { flow: 'off-2-offline-reads.yaml' },
+      { module: 'airplane', args: { set: 'check' } },
+      { module: 'airplane', args: { set: 'off' } },
+      { proxy: { mode: 'pass' } },
+    ],
+    check: ({ server }) =>
+      server.sessions.length === 3 && server.meals.length === 2
+        ? []
+        : [
+            `reading offline changed the server: ${server.sessions.length} workouts, ${server.meals.length} meals`,
+          ],
+  },
   AC01: {
     title: 'AC01 Chest day planned, logged, finished and reloaded',
     steps: [{ proxy: { mode: 'pass' } }, { flow: 'ac01-chest-day.yaml' }],

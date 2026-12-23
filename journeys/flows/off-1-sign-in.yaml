@@ -1,0 +1,12 @@
+# AP-6, part 1 (online): the seeded member signs in and the records arrive. The diary's figure (800 of 2,300 kcal) is shown only
+# from downloaded records, so the download has happened when it is on screen.
+appId: ${APP_ID}
+name: AP-6 Sign in and download
+---
+- runFlow: common/sign-in.yaml
+- tapOn: 'Food'
+- extendedWaitUntil:
+    visible: '800 of 2,300.*'
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 5000

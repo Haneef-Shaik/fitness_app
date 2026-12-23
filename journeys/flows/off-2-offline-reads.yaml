@@ -1,0 +1,44 @@
+# AP-6, part 2: airplane mode is on and the proxy refuses everything. A cold start (launchApp stops the app first), then the
+# diary, food analytics, training analytics and History: each shows the seeded records and the last-sync time.
+appId: ${APP_ID}
+name: AP-6 Offline reads after a cold start
+---
+- launchApp
+- runFlow: common/dismiss-system-dialog.yaml
+- extendedWaitUntil:
+    visible: 'Train'
+    timeout: 60000
+- tapOn: 'Food'
+- extendedWaitUntil:
+    visible: '800 of 2,300.*'
+    timeout: 60000
+- extendedWaitUntil:
+    visible: '.*Last updated .*'
+    timeout: 30000
+- assertVisible: 'You are offline'
+- takeScreenshot: off-diary
+- tapOn: 'Analytics'
+- extendedWaitUntil:
+    visible: 'Nutrition'
+    timeout: 30000
+- assertVisible: '.*Last updated .*'
+- assertVisible: 'Average calories'
+- assertVisible: '800 kcal'
+- takeScreenshot: off-food-analytics
+- back
+- runFlow: common/open-analytics.yaml
+- assertVisible: '.*Last updated .*'
+- assertVisible: '1,920'
+- takeScreenshot: off-analytics
+- back
+- scrollUntilVisible:
+    element: 'Workout history'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Workout history'
+- extendedWaitUntil:
+    visible: 'Chest day.*'
+    timeout: 30000
+- assertVisible: '.*Last updated .*'
+- assertVisible: 'Chest day.*${AC03_DATE}.*'
+- takeScreenshot: off-history

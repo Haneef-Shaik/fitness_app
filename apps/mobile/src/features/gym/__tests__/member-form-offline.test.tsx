@@ -77,7 +77,9 @@ test('opening the edit form caches no phone, email, notes or name from the serve
 
 test('what staff type is kept, and only that', async () => {
   await renderKit(<GymMemberEditScreen />);
-  await act(async () => fireEvent.changeText(screen.getByDisplayValue(SERVER.phone), '+919811111111'));
+  await act(async () =>
+    fireEvent.changeText(screen.getByDisplayValue(SERVER.phone), '+919811111111'),
+  );
   await autosave();
   expect(stored()).toContain('+919811111111');
   expect(stored()).not.toContain(SERVER.email);

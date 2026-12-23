@@ -21,7 +21,7 @@ const PROPERTY = /^ro\.[a-z0-9._]+$/;
 
 /**
  * Every adb call the journeys make, as exact argument shapes. Anything else is refused, so no call can clear, stop,
- * uninstall or change another app or a device setting, and no token can smuggle a second command into `adb shell`
+ * uninstall or change another app, or any device setting but airplane mode (AP-6), and no token can smuggle a second command into `adb shell`
  * (which joins its arguments into one device shell line).
  */
 const ALLOWED = [
@@ -113,6 +113,13 @@ const ALLOWED = [
   (a) =>
     a.length === 3 && a[0] === 'reverse' && a[1] === PORT && (a[2] === PORT || a[2] === REPLAY_API),
   (a) => a.length === 3 && a[0] === 'reverse' && a[1] === '--remove' && a[2] === PORT,
+  // AP-6: airplane mode for the offline reads journey: read, on and off, nothing else of `cmd`. The journey puts it back.
+  (a) =>
+    (a.length === 4 || (a.length === 5 && (a[4] === 'enable' || a[4] === 'disable'))) &&
+    a[0] === 'shell' &&
+    a[1] === 'cmd' &&
+    a[2] === 'connectivity' &&
+    a[3] === 'airplane-mode',
   // QA-3.rest: the reset link opened in the suite app only (the app's callback with a code and nothing else).
   (a) =>
     a.length === 9 &&

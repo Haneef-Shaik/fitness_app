@@ -88,7 +88,8 @@ export const statesHi = {
   stateRefreshFailedTitle: 'रीफ़्रेश नहीं हो सका',
   stateSavedData: 'सेव किया हुआ डेटा दिख रहा है।',
   stateSavedDataUpdated: 'सेव किया हुआ डेटा दिख रहा है। आख़िरी अपडेट {time}।',
-  stateNeverSynced: 'इस फ़ोन पर अभी कुछ सिंक नहीं हुआ है। अपने रिकॉर्ड पाने के लिए एक बार कनेक्ट करें।',
+  stateNeverSynced:
+    'इस फ़ोन पर अभी कुछ सिंक नहीं हुआ है। अपने रिकॉर्ड पाने के लिए एक बार कनेक्ट करें।',
   stateRefreshing: 'रीफ़्रेश हो रहा है',
   goToToday: 'आज पर जाएँ',
   sessionExpiredTitle: 'आप लॉग आउट हो गए हैं',

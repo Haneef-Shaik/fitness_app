@@ -266,3 +266,31 @@ test('the timing journey makes at least 30 check-ins and 30 cold starts unless a
     ['coldCards', 'checkins'],
   );
 });
+
+test('AP-6 reads offline only between turning airplane mode on and checking it held, with the proxy refusing', () => {
+  const steps = JOURNEYS.OFF.steps.map(
+    (s) => s.flow ?? s.proxy?.mode ?? (s.module ? `${s.module}:${s.args.set}` : 'stop'),
+  );
+  assert.deepEqual(steps, [
+    'pass',
+    'off-1-sign-in.yaml',
+    'offline',
+    'stop',
+    'airplane:on',
+    'off-2-offline-reads.yaml',
+    'airplane:check',
+    'airplane:off',
+    'pass',
+  ]);
+  assert.ok(JOURNEYS.OFF.onRequest);
+});
+
+test('AP-6 writes nothing: the server holds what was seeded and no more', () => {
+  const server = {
+    sessions: [1, 2, 3].map((n) => ({ id: `s${n}` })),
+    meals: [1, 2].map((n) => ({ id: `m${n}` })),
+  };
+  assert.deepEqual(JOURNEYS.OFF.check({ server }), []);
+  const more = { ...server, meals: [...server.meals, { id: 'm3' }] };
+  assert.notDeepEqual(JOURNEYS.OFF.check({ server: more }), []);
+});

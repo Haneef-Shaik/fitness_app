@@ -270,3 +270,18 @@ test('G19.app: the gym card link, the poster text, Back, and a read of the app l
   ];
   for (const args of bad) assert.throws(() => adbArgs('s1', args), /refusing/, args.join(' '));
 });
+
+test('AP-6: airplane mode is read, turned on and turned off in these exact shapes only', () => {
+  const base = ['shell', 'cmd', 'connectivity', 'airplane-mode'];
+  for (const allowed of [base, [...base, 'enable'], [...base, 'disable']])
+    assert.deepEqual(adbArgs('abc123', allowed).slice(2), allowed);
+  for (const forbidden of [
+    [...base, 'toggle'],
+    [...base, 'enable;', 'reboot'],
+    [...base, 'enable', 'x'],
+    ['shell', 'cmd', 'connectivity', 'airplane-mode;reboot'],
+    ['shell', 'cmd', 'wifi', 'set-wifi-enabled', 'disabled'],
+    ['shell', 'svc', 'data', 'disable'],
+  ])
+    assert.throws(() => adbArgs('abc123', forbidden), /refusing adb/);
+});

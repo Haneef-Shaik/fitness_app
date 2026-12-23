@@ -12,6 +12,8 @@ import { AI1_API_URL, AI1_PROJECT_ID } from './replay-ai1.mjs';
 
 const UNIT_SUITE = 'scripts/backend/ai-gateway.test.mjs';
 const DB_SUITE = 'scripts/backend/verify-ai.mjs';
+/** The checks that switch a guard off run apart, on the replay only. */
+const DB_SUITES = [DB_SUITE, 'scripts/backend/verify-ai-replay.mjs'];
 const AI = 'supabase/functions/_shared/ai';
 
 const source = (name, expect, file, from, to) => ({
@@ -109,7 +111,49 @@ export const MUTATIONS = [
     "if (!isServiceRoleBearer(request.headers.get('authorization')))",
     'if (!isServiceRoleBearer)',
   ),
+  source(
+    'another-model-is-asked',
+    'asked for the pinned model',
+    'gateway.ts',
+    'model: AI_MODEL.id,\n          maxOutputTokens',
+    "model: 'other-model',\n          maxOutputTokens",
+  ),
+  source(
+    'more-output-than-reserved',
+    'asked for the pinned model',
+    'gateway.ts',
+    'maxOutputTokens: AI_LIMITS.maxOutputTokens,',
+    'maxOutputTokens: 64_000,',
+  ),
+  source(
+    'a-conflict-is-released',
+    'classified as billed or not',
+    'anthropic.ts',
+    'status === 409 || ',
+    '',
+  ),
+  source(
+    'requests-are-traced',
+    'neither retries, logs, traces',
+    'anthropic.ts',
+    'openTelemetry: false,',
+    '',
+  ),
+  source(
+    'requests-are-logged',
+    'neither retries, logs, traces',
+    'anthropic.ts',
+    "logLevel: 'off',",
+    '',
+  ),
   // ---- box 2, the ledger ----
+  fn(
+    'the-month-is-only-today',
+    'a charge from earlier this month',
+    RESERVE,
+    "private.ai_spend_since(date_trunc('month',today)::date)+p_micros",
+    'private.ai_spend_since(today)+p_micros',
+  ),
   fn(
     'no-daily-cap',
     'the daily cap and the monthly cap each bind',
@@ -202,7 +246,7 @@ const definition = (db, signature) =>
 
 /** One suite run: its exit status and the names of its failing checks. */
 function runSuite(suite, dir) {
-  const args = suite === DB_SUITE ? [suite, dir, AI1_API_URL] : ['--test', suite];
+  const args = DB_SUITES.includes(suite) ? [suite, dir, AI1_API_URL] : ['--test', suite];
   const run = spawnSync(process.execPath, args, {
     cwd: REPO_ROOT,
     encoding: 'utf8',
@@ -238,7 +282,11 @@ function mutate(db, dir, mutation) {
     sql(db, `${original.replace(mutation.from, () => mutation.to)};`);
   } else sql(db, `${mutation.apply};`);
   try {
-    return runSuite(DB_SUITE, dir);
+    const runs = DB_SUITES.map((suite) => runSuite(suite, dir));
+    return {
+      status: runs.find((run) => run.status !== 0)?.status ?? 0,
+      failed: runs.flatMap((run) => run.failed),
+    };
   } finally {
     sql(db, `${original ?? mutation.restore};`);
   }
@@ -257,7 +305,7 @@ if (invokedDirectly(import.meta.url)) {
     throw new Error('Not the AI-1 replay; refusing to break anything');
   assertSourcesExist();
   const selected = MUTATIONS.filter((m) => !names.length || names.includes(m.name));
-  for (const suite of [UNIT_SUITE, DB_SUITE]) {
+  for (const suite of [UNIT_SUITE, ...DB_SUITES]) {
     const baseline = runSuite(suite, resolve(dir));
     if (baseline.status !== 0)
       throw new Error(`${suite} is not green before any mutation: ${baseline.failed.join('; ')}`);

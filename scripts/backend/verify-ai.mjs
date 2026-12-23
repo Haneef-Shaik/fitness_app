@@ -10,8 +10,9 @@ import { activeMember, runPlanSuite } from './plans-harness.mjs';
 import { database, exec, execError, okData, rows, scalar, serviceRpc } from './account-harness.mjs';
 
 // AI-1, the AI spend cap (PRD 10.3; DEC-08) over the real ledger: the gateway with the test provider, and the service RPCs of
-// 20261230090000_ai1_spend_ledger.sql. The ledger is append-only, so a run never deletes: every cap is set relative to what the
-// stack has already spent, and the run ends by setting both caps to zero, which refuses every call.
+// 20261230090000_ai1_spend_ledger.sql. The ledger is append-only and this suite runs on the shared stack too, so it switches no
+// guard off and deletes nothing: every cap is set relative to what the stack has already spent. The checks that need a row moved
+// in time or the caps removed are in verify-ai-replay.mjs, which runs on the disposable replay only.
 
 const RESERVE = maxCostMicros(AI_MODEL);
 const request = (dispatchId = randomUUID()) => ({
@@ -77,21 +78,8 @@ async function suite({ h, check, ids, options, target }) {
          from private.ai_spend_events where dispatch_id = '${dispatch}' order by id`,
     );
 
+  const found = await summary();
   try {
-    await check('with no cap configured every reservation is refused', async () => {
-      // Inside a rolled-back transaction, so the append-only history is left as it was.
-      const out = db.psql(
-        ['-qAt'],
-        `begin;
-         alter table private.ai_spend_caps disable trigger user;
-         delete from private.ai_spend_caps;
-         select private.ai_spend_reserve('${randomUUID()}', '${AI_MODEL.id}', 'text', 1)->>'status';
-         rollback;`,
-      );
-      assert.equal(out.status, 0, out.stderr);
-      assert.equal(out.stdout.trim(), 'not_configured');
-    });
-
     await check('a tiny cap stops the gateway before the provider is called', async () => {
       await room(1);
       const before = await summary();
@@ -228,44 +216,6 @@ async function suite({ h, check, ids, options, target }) {
       },
     );
 
-    await check(
-      'a settlement is charged to the day of its reservation, and an earlier day or month does not count today',
-      async () => {
-        await room(1_000_000);
-        const backdate = async (days) => {
-          const id = randomUUID();
-          await reserve(70, id);
-          const before = await summary();
-          exec(
-            db,
-            `begin;
-             alter table private.ai_spend_events disable trigger user;
-             update private.ai_spend_events set charged_day = ${days} where dispatch_id = '${id}';
-             alter table private.ai_spend_events enable trigger user;
-             commit;`,
-          );
-          return { id, before };
-        };
-        const month = `date_trunc('month', now() at time zone 'utc')::date`;
-        const lastMonth = await backdate(`${month} - 1`);
-        let now = await summary();
-        assert.equal(now.dayMicros, lastMonth.before.dayMicros - 70);
-        assert.equal(now.monthMicros, lastMonth.before.monthMicros - 70);
-        await settle(lastMonth.id, 50);
-        assert.deepEqual(await summary(), now, 'a settlement of last month');
-        const earlier = await backdate(`(now() at time zone 'utc')::date - 1`);
-        now = await summary();
-        assert.equal(now.dayMicros, earlier.before.dayMicros - 70);
-        // Yesterday is in this month except on the 1st.
-        const first = scalar(db, `extract(day from now() at time zone 'utc')::int`) === 1;
-        assert.equal(now.monthMicros, earlier.before.monthMicros - (first ? 70 : 0));
-        await settle(earlier.id, 50);
-        const [reserved, closed] = events(earlier.id);
-        assert.equal(closed.charged_day, reserved.charged_day);
-        assert.equal((await summary()).dayMicros, now.dayMicros);
-      },
-    );
-
     await check('the ledger and the caps are append-only', async () => {
       await room(100);
       await reserve(1);
@@ -365,7 +315,11 @@ async function suite({ h, check, ids, options, target }) {
       },
     );
   } finally {
-    await serviceRpc(h, 'ai_spend_cap_set_v1', { p_daily_micros: 0, p_monthly_micros: 0 });
+    // The cap that was in force comes back; a stack that had none is left refusing everything.
+    await serviceRpc(h, 'ai_spend_cap_set_v1', {
+      p_daily_micros: found.dayCapMicros ?? 0,
+      p_monthly_micros: found.monthCapMicros ?? 0,
+    });
   }
 }
 

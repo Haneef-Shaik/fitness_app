@@ -85,6 +85,7 @@ export const stop = (dir, run = spawnRunner) => supabase(['stop', '--no-backup']
 /** The ledger over the real database, then the function in the real Edge runtime: [script, API URL]. */
 export const AI1_SUITES = [
   ['scripts/backend/verify-ai.mjs', AI1_API_URL],
+  ['scripts/backend/verify-ai-replay.mjs', AI1_API_URL],
   ['scripts/backend/verify-ai-function.mjs', AI1_API_URL],
 ];
 const runSuite = (script, args) =>

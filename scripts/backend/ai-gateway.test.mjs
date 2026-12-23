@@ -175,12 +175,10 @@ test('a configuration error never quotes a value from the environment', () => {
     { AI_PROVIDER: KEY, SUPABASE_URL: HOSTED },
     { AI_PROVIDER: 'test', SUPABASE_URL: `https://${KEY}.supabase.co` },
   ]) {
-    try {
-      loadAiConfig(envOf(values));
-      assert.fail('loaded');
-    } catch (error) {
-      assert.ok(!error.message.includes(KEY), error.message);
-    }
+    assert.throws(
+      () => loadAiConfig(envOf(values)),
+      (error) => !error.message.includes(KEY),
+    );
   }
 });
 
@@ -292,6 +290,21 @@ test('a model check that could not run refuses the call and is tried again, neve
 });
 
 // ---- box 2: the spend cap ----
+
+test('the provider is asked for the pinned model, with no more output than was reserved for', async () => {
+  const provider = fakeProvider();
+  await createAiGateway({ provider, ledger: fakeLedger() }).analyse(textRequest());
+  const sent = provider.calls.find(([name]) => name === 'complete')[1];
+  assert.deepEqual([sent.model, sent.maxOutputTokens], ['claude-opus-5-6', 4_000]);
+});
+
+test('one call reserves 160,000 micro-USD, and the input limits fit inside what that pays for', () => {
+  assert.equal(maxCostMicros(AI_MODEL), 160_000);
+  // Characters at one token each, with room for a picture's tokens (under 5,000).
+  const { maxTextChars, maxInstructionChars, maxSchemaChars, maxInputTokens } = AI_LIMITS;
+  assert.ok(maxTextChars + maxInstructionChars + maxSchemaChars + 5_000 <= maxInputTokens);
+  assert.equal(maxTextChars, 2_000, 'PRD: AI text is at most 2,000 characters');
+});
 
 test('the worst-case cost is reserved before the call and the real cost settled after it', async () => {
   const ledger = fakeLedger();
@@ -606,6 +619,7 @@ test('a provider error is classified as billed or not, is not retried and never 
     [413, 'PROVIDER_REJECTED', 'no'],
     [429, 'PROVIDER_UNAVAILABLE', 'no'],
     [408, 'PROVIDER_UNAVAILABLE', 'unknown'],
+    [409, 'PROVIDER_UNAVAILABLE', 'unknown'],
     [500, 'PROVIDER_UNAVAILABLE', 'unknown'],
     [529, 'PROVIDER_UNAVAILABLE', 'unknown'],
   ]) {
@@ -628,6 +642,54 @@ test('a provider error is classified as billed or not, is not retried and never 
     billed: 'unknown',
   });
   assert.equal(dropped.calls.length, 1);
+});
+
+test('the client neither retries, logs, traces nor waits without end, whatever the environment says', () => {
+  const before = {
+    log: process.env.ANTHROPIC_LOG,
+    mode: process.env.ANTHROPIC_OPEN_TELEMETRY_TRACES_CONTENT_MODE,
+  };
+  process.env.ANTHROPIC_LOG = 'debug';
+  process.env.ANTHROPIC_OPEN_TELEMETRY_TRACES_CONTENT_MODE = 'content';
+  try {
+    const client = createAnthropicClient(Anthropic, KEY);
+    assert.deepEqual([client.maxRetries, client.logLevel, client.timeout], [0, 'off', 60_000]);
+    assert.equal(client.openTelemetry.traces.enabled, false);
+  } finally {
+    for (const [name, value] of [
+      ['ANTHROPIC_LOG', before.log],
+      ['ANTHROPIC_OPEN_TELEMETRY_TRACES_CONTENT_MODE', before.mode],
+    ])
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+  }
+});
+
+test('an SDK that could not load is loaded again on the next call', async () => {
+  const http = fakeFetch((url) =>
+    url.includes('/v1/models/')
+      ? { body: { type: 'model', id: AI_MODEL.id } }
+      : { body: message() },
+  );
+  let loads = 0;
+  const gateway = createAiGatewayFromEnv(
+    envOf({ AI_PROVIDER: 'anthropic', AI_PROVIDER_API_KEY: KEY, SUPABASE_URL: HOSTED }),
+    {
+      ledger: fakeLedger(),
+      loadSdk: async () => {
+        loads += 1;
+        if (loads === 1) throw new Error('registry down');
+        return Anthropic;
+      },
+      fetchImpl: http.fetchImpl,
+    },
+  );
+  assert.deepEqual(await gateway.analyse(textRequest()), {
+    ok: false,
+    code: 'PROVIDER_UNAVAILABLE',
+  });
+  assert.equal((await gateway.analyse(textRequest())).ok, true);
+  assert.equal(loads, 2);
 });
 
 test('the model check reads the provider model list entry, and only a 404 means the model is not listed', async () => {

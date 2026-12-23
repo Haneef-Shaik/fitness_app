@@ -1,0 +1,26 @@
+> fitlog@ backend:test:replay-ai1 /Users/Adya/personals/fitness_app/.claude/worktrees/agent-a68d2ca46c21bf258
+> node scripts/backend/replay-ai1.mjs verify
+ok - a tiny cap stops the gateway before the provider is called
+ok - with room for one call the first runs and is settled at its cost and the second is refused
+ok - the daily cap and the monthly cap each bind on their own
+ok - a second reservation made while the first is uncommitted waits for it and is refused
+ok - many reservations at once never pass the cap
+ok - a dispatch ID permits one call only, whatever became of it
+ok - settling replaces the reservation with the cost, a release frees it, and the first of either is final
+ok - the ledger and the caps are append-only
+ok - amounts that are not positive whole numbers are refused
+ok - no member or visitor can reach the ledger or change a cap
+ok - the ledger holds no account column, so erasure and export have nothing to miss
+ai passed, 11 checks on http://127.0.0.1:65301
+ok - with no cap configured every reservation is refused
+ok - a charge from earlier this month still counts against the monthly cap
+ok - a settlement is charged to the day of its reservation, and an earlier day or month does not count today
+ai-replay passed, 3 checks on http://127.0.0.1:65301
+ok - the check function refuses a member, the public key and a forged token
+ok - the deployed check runs both samples and spends their cost
+ok - a tiny cap makes the deployed check answer CAP_EXCEEDED and spend nothing
+ai-function passed, 3 checks on http://127.0.0.1:65301
+{"results":[],"message":"db lint"}
+supabase db lint found no warning or error in public, private, in supabase_db_fitlog_ai1_replay at http://127.0.0.1:65301
+private.contracts matches the persisted section of contract 0.19.0 (packages/domain/contracts/0.19.0.json, sha256 bb4ebf44269b18fc7bf4224c8942d04634969b030b7215b1b5844b2602e64712, as manifest.json records): 8 schemas (days, exercise, food, goal, instances, measurements, nutrients, set) in supabase_db_fitlog_ai1_replay at http://127.0.0.1:65301
+AI-1 replay: all 3 suites, the SQL lint and the contract check passed on a fresh fitlog_ai1_replay (http://127.0.0.1:65301); the replay was stopped

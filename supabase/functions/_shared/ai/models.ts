@@ -19,7 +19,8 @@ export const AI_MODEL: PinnedModel = Object.freeze({
 
 /**
  * What one call may hold. The input bounds keep a call under `maxInputTokens` even at one token a character, so the amount
- * reserved for it is the most it can cost. `maxImageChars` is the base64 of a 10 MB picture (PRD 10.1).
+ * reserved for it is the most it can cost. `maxImageChars` is the
+ * provider's 10 MB of base64 for one picture; a member photo is resized well under it before it is sent (PRD 10.1).
  */
 export const AI_LIMITS = Object.freeze({
   maxInputTokens: 20_000,
@@ -27,7 +28,7 @@ export const AI_LIMITS = Object.freeze({
   maxTextChars: 2_000,
   maxInstructionChars: 4_000,
   maxSchemaChars: 8_000,
-  maxImageChars: 13_981_016,
+  maxImageChars: 10_000_000,
 });
 
 export interface TokenUsage {

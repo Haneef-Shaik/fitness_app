@@ -30,6 +30,8 @@ export function createAnthropicClient(
     maxRetries: 0,
     timeout: CALL_TIMEOUT_MS,
     logLevel: 'off',
+    // Otherwise the environment can turn on tracing that records the request.
+    openTelemetry: false,
     ...(fetchImpl ? { fetch: fetchImpl } : {}),
   });
 }

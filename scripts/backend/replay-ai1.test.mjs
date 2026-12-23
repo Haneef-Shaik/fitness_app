@@ -50,6 +50,7 @@ test('the replay runs the ledger suite and then the deployed function', () => {
     AI1_SUITES.map(([script, url]) => [script, url]),
     [
       ['scripts/backend/verify-ai.mjs', AI1_API_URL],
+      ['scripts/backend/verify-ai-replay.mjs', AI1_API_URL],
       ['scripts/backend/verify-ai-function.mjs', AI1_API_URL],
     ],
   );
@@ -57,4 +58,9 @@ test('the replay runs the ledger suite and then the deployed function', () => {
 
 test("every source mutation's text is in its file", () => {
   assertSourcesExist();
+});
+
+test('the suite that also runs on the shared stack switches no guard off', () => {
+  const shared = readFileSync(join(REPO_ROOT, 'scripts/backend/verify-ai.mjs'), 'utf8');
+  assert.doesNotMatch(shared, /disable trigger|drop trigger|session_replication_role/i);
 });

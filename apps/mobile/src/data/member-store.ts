@@ -750,6 +750,15 @@ export function createMemberStore(
         return value;
       });
     },
+    /** Removes every draft `matches` names, chosen at its turn in the write queue, so a save still ahead of it goes too. */
+    dropDrafts(matches: (key: string) => boolean) {
+      return serialize(() => {
+        const kept = Object.entries(snapshot.drafts).filter(
+          ([key]) => isReservedDraftKey(key) || !matches(key),
+        );
+        return persist(snapshot.data, snapshot.operations, Object.fromEntries(kept));
+      });
+    },
     /** With `replacing`, applies only if the profile is still that one: a change made here meanwhile wins (G19.cold). */
     updateProfile(next: Profile, replacing?: Profile) {
       if (next.id !== profile.id) throw new Error('Account mismatch');

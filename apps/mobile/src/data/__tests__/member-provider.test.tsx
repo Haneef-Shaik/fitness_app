@@ -6,9 +6,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import type { Operation } from '@fitlog/domain';
-import { t } from '@/lib/i18n';
+import { getCurrentLocale, setCurrentLocale, t } from '@/lib/i18n';
 import { ThemeProvider } from '@/theme';
+import type { Admission } from '../admission';
+import { createAdmission } from '../admission';
 import { MemberProvider } from '../MemberProvider';
+import { afterStoreClosed } from '../store-closing';
 import { discardProfile, prefetchProfile } from '../profile-prefetch';
 import type { LocalCache, MemberData, Profile } from '../types';
 import { emptyMemberData } from '../types';
@@ -28,6 +31,10 @@ const mockApp = {
   loadProfile: async (): Promise<Profile | null> => null,
   cache: undefined as LocalCache | undefined,
   opened: 0,
+  admission: null as Admission | null,
+  load: jest.fn(async (): Promise<never> => {
+    throw new Error('Offline');
+  }),
 };
 
 jest.mock('react-native-reanimated', () =>
@@ -48,9 +55,7 @@ jest.mock('@/lib/supabase', () => {
 jest.mock('@/data/api', () => ({
   loadProfile: () => mockApp.loadProfile(),
   currentUserId: async () => '00000000-0000-4000-8000-000000000001',
-  loadMemberData: async () => {
-    throw new Error('Offline');
-  },
+  loadMemberData: () => mockApp.load(),
   sendOperation: async () => {
     throw new Error('Offline');
   },
@@ -74,9 +79,14 @@ jest.mock('expo-linking', () => ({
 }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => '00000000-0000-4000-8000-000000000999' }));
 // The gate and the first-run offers have their own tests (SC-5); here they pass the app through.
-jest.mock('@/features/auth/OnboardingGate', () => ({
-  OnboardingGate: ({ children }: { children: React.ReactNode }) => children,
-}));
+jest.mock('@/features/auth/OnboardingGate', () => {
+  const { AdmissionContext } = jest.requireActual<typeof import('../admission')>('../admission');
+  return {
+    OnboardingGate: ({ children }: { children: React.ReactNode }) => (
+      <AdmissionContext.Provider value={mockApp.admission}>{children}</AdmissionContext.Provider>
+    ),
+  };
+});
 jest.mock('@/features/auth/FirstRunOffers', () => ({
   FirstRunOffers: ({ children }: { children: React.ReactNode }) => children,
 }));
@@ -131,6 +141,7 @@ beforeEach(() => {
   mockApp.opened = 0;
   mockApp.cache = memoryCache(null);
   mockApp.loadProfile = async () => null;
+  mockApp.admission = null;
 });
 
 describe('the member workspace opens over the gate (MB-3 with SC-5)', () => {
@@ -262,5 +273,58 @@ describe('the profile asked at sign-in is the one the workspace opens with (QA-3
     await launch();
     expect(screen.getByText('Member home')).toBeTruthy();
     expect(screen.queryByText('Another member')).toBeNull();
+  });
+});
+
+describe('a workspace opened on the saved profile, and what the server says behind it (G19.cold)', () => {
+  it('a profile read that never answers holds nothing up: the store can still close', async () => {
+    mockApp.cache = withSavedProfile();
+    mockApp.loadProfile = () => new Promise(() => {});
+    const view = await launch();
+    expect(screen.getByText('Member home')).toBeTruthy();
+    view.unmount();
+    let closed = false;
+    void afterStoreClosed(savedProfile.id).then(() => (closed = true));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(closed).toBe(true);
+  });
+
+  it('no profile on the server closes it, and Retry asks the server instead of the phone', async () => {
+    mockApp.cache = withSavedProfile();
+    mockApp.loadProfile = async () => null;
+    await launch();
+    expect(screen.getByText(t('loadFailed'))).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByText(t('retry')));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(screen.getByText(t('loadFailed'))).toBeTruthy();
+    expect(screen.queryByText('Member home')).toBeNull();
+  });
+
+  it('a language changed elsewhere is applied when it arrives', async () => {
+    mockApp.cache = withSavedProfile();
+    mockApp.loadProfile = async () => ({ ...savedProfile, locale: 'hi' });
+    await launch();
+    expect(getCurrentLocale()).toBe('hi');
+    setCurrentLocale('en');
+  });
+
+  it('sends and loads nothing while the admission is held', async () => {
+    const admission = createAdmission();
+    mockApp.admission = admission;
+    mockApp.cache = withSavedProfile();
+    mockApp.loadProfile = async () => savedProfile;
+    mockApp.load.mockClear();
+    await launch();
+    expect(screen.getByText('Member home')).toBeTruthy();
+    expect(mockApp.load).not.toHaveBeenCalled();
+    await act(async () => {
+      admission.admit();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(mockApp.load).toHaveBeenCalled();
   });
 });

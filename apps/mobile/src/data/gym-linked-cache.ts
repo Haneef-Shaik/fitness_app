@@ -40,7 +40,7 @@ export function loadLinkedGyms(
 
 /** Always goes through the write queue, so a save that is still being written is removed too. */
 export async function clearLinkedGyms(store: MemberStore): Promise<void> {
-  noteRemoval(store.profile.id);
+  noteRemoval(store.profile.id, 'links');
   await store.mutateDraft(LINKED_KEY, () => null);
 }
 
@@ -55,7 +55,7 @@ export async function saveLinkedGyms(
   since: number = removalMark(),
 ): Promise<void> {
   const userId = store.profile.id;
-  if (removedSince(since, userId)) return;
+  if (removedSince(since, userId, 'links')) return;
   if (linked.size === 0) return clearLinkedGyms(store);
   const next = stored.parse({
     userId: store.profile.id,

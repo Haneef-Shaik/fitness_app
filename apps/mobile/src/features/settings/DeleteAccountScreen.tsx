@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { noteRemoval } from '@/data/copy-removals';
 import { BackHandler, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
@@ -130,6 +131,8 @@ function Review({
       const receipt = await requestDeletion(operationId);
       // The server has ended every session; this phone now forgets the account's data before showing the receipt.
       // Each part is tried; if any fails, the receipt says this phone may still hold some of it.
+      // Saves still on their way write nothing after this (G19.cold).
+      noteRemoval(profile.id);
       const cleared = await Promise.allSettled([store.clear(), forgetAccountOnDevice(profile.id)]);
       onDeleted(
         receipt,

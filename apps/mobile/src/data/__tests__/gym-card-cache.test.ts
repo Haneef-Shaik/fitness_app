@@ -1,7 +1,12 @@
 import { createMemberStore } from '../member-store';
 import { emptyMemberData, type LocalCache, type Profile } from '../types';
 import type { MyGymCard } from '../gym-link-api';
-import { clearCachedCard, loadCachedCard, saveCachedCard } from '../gym-card-cache';
+import {
+  clearCachedCard,
+  clearCachedCards,
+  loadCachedCard,
+  saveCachedCard,
+} from '../gym-card-cache';
 import { removalMark } from '../copy-removals';
 
 // G19.app, NF-04: the card is kept in the signed-in member's own encrypted store so a cold start can draw it before the network
@@ -115,4 +120,12 @@ describe('a removal outranks a save that was asked for before it (G19.cold)', ()
     await saveCachedCard(store, card, Date.now, since);
     expect(loadCachedCard(store, GYM)).toBeNull();
   });
+});
+
+it('clearing every card takes the first save of a gym still in the queue too (G19.cold)', async () => {
+  const store = fixture();
+  const saving = saveCachedCard(store, card);
+  const clearing = clearCachedCards(store);
+  await Promise.all([saving, clearing]);
+  expect(loadCachedCard(store, GYM)).toBeNull();
 });

@@ -3,11 +3,13 @@ import { AppState } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
 import type { SetupStep } from '@fitlog/domain';
 import { resumeStep } from '@/data/onboarding';
+import { AdmissionContext, createAdmission, type Admission } from '@/data/admission';
 import { removalMark, removedSince } from '@/data/copy-removals';
 import { discardProfile } from '@/data/profile-prefetch';
 import { discardShellAccess } from '@/shell/access-prefetch';
 import { t } from '@/lib/i18n';
 import { markStartup } from '@/lib/startup-trace';
+import { isAuthFailure } from '@/shell/access';
 import { GYM_PILOT_ENABLED } from '@/shell/gym-pilot';
 import { JoinGymFlow } from '@/features/gym/join/JoinGymFlow';
 import { AppButton, Screen, StatePanel } from '@/ui';
@@ -36,12 +38,25 @@ type Load =
   /** The server could not be reached, and this device has admitted the account before: open from the member cache. */
   | { status: 'offline_admitted'; staffStart: boolean }
   /** G19.cold: admitted recently, so the app opened before the server answered; the answer is taken behind it. */
-  | { status: 'from_phone'; staffStart: boolean }
+  | { status: 'from_phone'; staffStart: boolean; admission: Admission }
   /** `skippedSetup`: gym staff with no register link, at a personal setup step: the app opens, in its gym workspace (D19). */
-  | { status: 'ready'; snapshot: AccountSnapshot; skippedSetup: boolean };
+  | {
+      status: 'ready';
+      snapshot: AccountSnapshot;
+      skippedSetup: boolean;
+      /** Kept from a `from_phone` open, so the app's tree and what it holds stay the same. */
+      admission: Admission | null;
+    };
 
 /** How long after a look that got no answer the next one is made, while the app is open on this phone's record. */
 export const RECHECK_DELAYS_MS = [5_000, 15_000, 60_000] as const;
+
+/** A server that is busy or failing has said nothing about the account: the open app stays and asks again. */
+function saysNothing(failure: unknown): boolean {
+  const status = (failure as { status?: unknown } | null)?.status;
+  if (typeof status !== 'number') return false;
+  return status >= 500 || status === 408 || status === 429;
+}
 
 /** This phone's record of a recent admission, or null when the app must wait for the server. */
 async function recentAdmission(userId: string): Promise<{ staffStart: boolean } | null> {
@@ -92,6 +107,7 @@ export function OnboardingGate({
     let unanswered = 0;
     let waiting = false;
     const mark = removalMark();
+    const admission = createAdmission();
 
     if (attempt === 0 && emailVerified) {
       void recentAdmission(userId).then((record) => {
@@ -99,11 +115,12 @@ export function OnboardingGate({
         fromPhone = record;
         markStartup('gate-from-phone');
         markStartup('gate-ready');
-        setLoad({ status: 'from_phone', staffStart: record.staffStart });
+        setLoad({ status: 'from_phone', staffStart: record.staffStart, admission });
       });
     }
 
     const refuseOpenApp = (erased: boolean) => {
+      admission.giveUp();
       dropEarlyReads();
       if (onRefused) return onRefused(userId, erased);
       // With nobody to tell, the app still closes before anything is cleared.
@@ -127,14 +144,21 @@ export function OnboardingGate({
       const skip = await loadStaffSkip(userId, step);
       if (!active) return;
       // Open for staff on this phone's record, and the roles cannot be read now: nothing says it is no longer staff-only.
-      if (fromPhone?.staffStart && skip === null) return;
+      if (fromPhone?.staffStart && skip === null) {
+        admission.giveUp();
+        return askLater();
+      }
       const skippedSetup = skip === true;
       markStartup('gate-ready');
       // The profile asked when the sign-in became known is the one before any setup: a member who finishes the notices or the
       // setup now would open the workspace on it. Only a member who is ready for the app keeps it.
       if (step !== 'home') discardProfile();
       if (step === 'unavailable' && fromPhone) return refuseOpenApp(false);
-      setLoad({ status: 'ready', snapshot, skippedSetup });
+      // Admitted only while the server says `home` or the account skips setup as staff.
+      const admitted = step === 'home' || skippedSetup;
+      if (admitted) admission.admit();
+      else admission.giveUp();
+      setLoad({ status: 'ready', snapshot, skippedSetup, admission: fromPhone && admission });
       // A taken-back account (disabled, deletion pending, or no readable profile on an active one) outranks the cache (D17).
       if (step === 'unavailable') {
         dropEarlyReads();
@@ -145,13 +169,13 @@ export function OnboardingGate({
           }),
         );
       }
-      // Roles that could not be read (`null`) show the member setup, but change nothing the device remembers. Nor does an
-      // answer for an account whose copies were removed while it was on its way.
-      if (skip === null || removedSince(mark, userId)) return;
-      // Admitted only while the server says `home` or the account skips setup as staff; any other answer takes the
-      // device's admission back. The staff start is remembered only with an admission.
-      const admitted = step === 'home' || skippedSetup;
-      keep(admitted ? firstRun.markAdmitted(userId) : firstRun.unmarkAdmitted(userId));
+      // Roles that could not be read (`null`) show the member setup, but change nothing the device remembers.
+      if (skip === null) return;
+      // Any other answer takes the device's admission back, whatever else happened meanwhile. A new admission is not written
+      // for a session that has ended since it was asked. The staff start is remembered only with an admission.
+      if (!admitted) keep(firstRun.unmarkAdmitted(userId));
+      else if (!removedSince(mark, userId)) keep(firstRun.markAdmitted(userId));
+      else return;
       keep(skippedSetup ? firstRun.markStaffSkip(userId) : firstRun.unmarkStaffSkip(userId));
     };
 
@@ -163,7 +187,9 @@ export function OnboardingGate({
       answered = true;
       if (fromPhone) {
         if (isServerRefusal(failure)) return refuseOpenApp(isErasure(failure));
-        if (isNetworkFailure(failure)) return askLater();
+        admission.giveUp();
+        if (!isAuthFailure(failure) && (isNetworkFailure(failure) || saysNothing(failure)))
+          return askLater();
         // The server answered with an error: the app closes, and the next start asks before it opens.
         await firstRun.unconfirm(userId).catch(() => undefined);
         if (active) setLoad({ status: 'error' });
@@ -202,6 +228,7 @@ export function OnboardingGate({
       active = false;
       clearTimeout(timer);
       appState.remove();
+      admission.giveUp();
     };
   }, [userId, emailVerified, attempt, onRefused]);
 
@@ -218,11 +245,13 @@ export function OnboardingGate({
       </Screen>
     );
   // Every way the app is open renders the same tree, so an answer that confirms it never mounts it again.
-  const app = (staffStart: boolean) => (
-    <StaffSetupSkipProvider value={staffStart}>{children}</StaffSetupSkipProvider>
+  const app = (staffStart: boolean, admission: Admission | null) => (
+    <AdmissionContext.Provider value={admission}>
+      <StaffSetupSkipProvider value={staffStart}>{children}</StaffSetupSkipProvider>
+    </AdmissionContext.Provider>
   );
-  if (load.status === 'offline_admitted' || load.status === 'from_phone')
-    return app(load.staffStart);
+  if (load.status === 'offline_admitted') return app(load.staffStart, null);
+  if (load.status === 'from_phone') return app(load.staffStart, load.admission);
   if (load.status === 'error')
     return (
       <Screen>
@@ -241,12 +270,12 @@ export function OnboardingGate({
       </Screen>
     );
 
-  const { snapshot, skippedSetup } = load;
-  if (skippedSetup) return app(true);
+  const { snapshot, skippedSetup, admission } = load;
+  if (skippedSetup) return app(true, admission);
   const step = resumeStep(snapshot.state);
   switch (step) {
     case 'home':
-      return app(false);
+      return app(false, admission);
     case 'sign_in':
     case 'verify_email':
     case 'unavailable':

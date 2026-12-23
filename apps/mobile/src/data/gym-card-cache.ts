@@ -58,7 +58,7 @@ export async function saveCachedCard(
   now: () => number = Date.now,
   since: number = removalMark(),
 ): Promise<void> {
-  if (removedSince(since, store.profile.id, value.gym.id)) return;
+  if (removedSince(since, store.profile.id, 'cards', value.gym.id)) return;
   const next = stored.parse({ card: value, cachedAt: new Date(now()).toISOString() });
   await store.saveDraft(keyFor(value.gym.id), next);
 }
@@ -81,7 +81,6 @@ export async function clearCachedCard(store: MemberStore, gymId: string): Promis
 
 /** Every kept card of this account: the session itself was refused. */
 export async function clearCachedCards(store: MemberStore): Promise<void> {
-  noteRemoval(store.profile.id);
-  const keys = Object.keys(store.getSnapshot().drafts).filter((k) => k.startsWith(CARD_KEY_PREFIX));
-  await Promise.all(keys.map((key) => store.mutateDraft(key, () => null)));
+  noteRemoval(store.profile.id, 'cards');
+  await store.dropDrafts((key) => key.startsWith(CARD_KEY_PREFIX));
 }

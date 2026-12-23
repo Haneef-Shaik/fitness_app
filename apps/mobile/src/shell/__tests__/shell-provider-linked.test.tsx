@@ -177,5 +177,5 @@ it('an answer that refuses the session removes the kept cards too (G19.cold)', a
   await mockStore.saveDraft(`gym-card:v1:${GYM}`, { card: {} });
   loadGyms.mockRejectedValue(Object.assign(new Error('no'), { status: 401 }));
   await start();
-  expect(mockStore.getSnapshot().drafts[`gym-card:v1:${GYM}`]).toBeNull();
+  expect(mockStore.getSnapshot().drafts[`gym-card:v1:${GYM}`]).toBeUndefined();
 });

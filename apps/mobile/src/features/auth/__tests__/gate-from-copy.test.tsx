@@ -1,6 +1,7 @@
 import { act, screen } from '@testing-library/react-native';
-import { useEffect } from 'react';
+import { useContext, useEffect } from 'react';
 import { AppState, Text } from 'react-native';
+import { AdmissionContext, type Admission } from '@/data/admission';
 import { noteRemoval } from '@/data/copy-removals';
 import { OnboardingGate } from '../OnboardingGate';
 import { discardAccountSnapshot } from '../snapshot-prefetch';
@@ -54,7 +55,10 @@ jest.mock('@/data/cache', () => ({
 jest.mock('../onboarding-api', () => ({
   loadAccountSnapshot: (...args: unknown[]) => mockLook(...args),
 }));
-jest.mock('@/shell/access', () => ({ loadGymAccess: (id: string) => mockAccess(id) }));
+jest.mock('@/shell/access', () => ({
+  ...jest.requireActual<typeof import('@/shell/access')>('@/shell/access'),
+  loadGymAccess: (id: string) => mockAccess(id),
+}));
 
 const record = createFirstRun(mockDevice);
 const session = (id = OWNER, confirmed: string | null = '2026-12-01T00:00:00Z') =>
@@ -94,7 +98,9 @@ const OFFLINE = Object.assign(new Error('Network request failed'), { status: 0 }
 
 let mounts = 0;
 let unmounts = 0;
+let admission: Admission | null = null;
 function Home() {
+  admission = useContext(AdmissionContext);
   useEffect(() => {
     mounts += 1;
     return () => {
@@ -121,6 +127,7 @@ const confirmed = () => record.confirmedRecently(OWNER);
 beforeEach(async () => {
   mounts = 0;
   unmounts = 0;
+  admission = null;
   appState = [];
   mockLook.mockReset();
   mockAccess.mockReset();
@@ -280,5 +287,112 @@ describe('the server’s answer behind the screen', () => {
     noteRemoval(OWNER);
     await server.answer(snapshot());
     expect(await confirmed()).toBe(false);
+  });
+});
+
+describe('nothing queued leaves until the server has admitted the account', () => {
+  const state = () => {
+    const seen = { value: 'held' };
+    void admission!.settled().then(
+      () => (seen.value = 'admitted'),
+      () => (seen.value = 'refused'),
+    );
+    return seen;
+  };
+
+  it('holds until the answer, then lets it go', async () => {
+    const server = held();
+    await open();
+    const seen = state();
+    await settle();
+    expect(seen.value).toBe('held');
+    await server.answer(snapshot());
+    expect(seen.value).toBe('admitted');
+  });
+
+  it.each([
+    ['a disabled account', (s: ReturnType<typeof held>) => s.answer(snapshot('disabled'))],
+    ['a setup step', (s: ReturnType<typeof held>) => s.answer(snapshot('active', 'units'))],
+    ['no network', (s: ReturnType<typeof held>) => s.fail(OFFLINE)],
+  ])('fails the wait, so the store can close, on %s', async (_name, act_) => {
+    const server = held();
+    await open();
+    const seen = state();
+    await act_(server);
+    expect(seen.value).toBe('refused');
+  });
+
+  it('holds nothing for an account that waited for the server', async () => {
+    mockDevice.kept.clear();
+    mockLook.mockResolvedValue(snapshot());
+    await open();
+    expect(home()).toBeTruthy();
+    expect(admission).toBeNull();
+  });
+});
+
+describe('an open app and an answer that is not about this account', () => {
+  it.each([429, 500, 503])('stays open on a %s and asks again', async (status) => {
+    const server = held();
+    await open();
+    await server.fail({ status, code: '', message: 'busy' });
+    expect(home()).toBeTruthy();
+    expect(await confirmed()).toBe(true);
+  });
+
+  it('refreshes the admission although the kept links were cleared meanwhile', async () => {
+    await record.markAdmitted(OWNER, () => Date.now() - 60_000);
+    const before = mockDevice.kept.get(`fitlog.firstrun.${OWNER}.confirmed`);
+    const server = held();
+    await open();
+    noteRemoval(OWNER, 'links');
+    await server.answer(snapshot());
+    expect(mockDevice.kept.get(`fitlog.firstrun.${OWNER}.confirmed`)).not.toBe(before);
+  });
+
+  it('asks again when a staff start cannot read its roles', async () => {
+    await record.markStaffSkip(OWNER);
+    mockAccess.mockRejectedValue(new Error('no roles'));
+    const server = held();
+    await open();
+    await server.answer(snapshot('active', 'units'));
+    const asked = mockLook.mock.calls.length;
+    mockLook.mockResolvedValue(snapshot('disabled'));
+    await act(async () => appState.forEach((listener) => listener('active')));
+    await settle();
+    expect(mockLook.mock.calls.length).toBe(asked + 1);
+    expect(onRefused).toHaveBeenCalled();
+  });
+});
+
+describe('the server answering before the phone’s record is read', () => {
+  function slowRecord() {
+    let release!: () => void;
+    const wait = new Promise<void>((resolve) => (release = resolve));
+    const read = mockDevice.getItem;
+    jest.spyOn(mockDevice, 'getItem').mockImplementation(async (key: string) => {
+      await wait;
+      return read(key);
+    });
+    return () => act(async () => release());
+  }
+
+  it('the record does not reopen an app the server refused', async () => {
+    const release = slowRecord();
+    mockLook.mockRejectedValue({ status: 401, code: 'PGRST301', message: 'JWT expired' });
+    await open();
+    await release();
+    await settle();
+    expect(home()).toBeNull();
+  });
+
+  it('nor one whose copies were removed while it was read', async () => {
+    const release = slowRecord();
+    held();
+    await open();
+    noteRemoval(OWNER);
+    await release();
+    await settle();
+    expect(home()).toBeNull();
   });
 });

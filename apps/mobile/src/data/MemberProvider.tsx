@@ -21,6 +21,7 @@ import { AuthFlow } from '@/features/auth/AuthFlow';
 import { FirstRunOffers } from '@/features/auth/FirstRunOffers';
 import { NewPasswordScreen } from '@/features/auth/NewPasswordScreen';
 import { OnboardingGate } from '@/features/auth/OnboardingGate';
+import { AdmissionContext, holdSessionDeps } from './admission';
 import { openCache } from './cache';
 import type { MemberStore } from './member-store';
 import { currentUserId, loadMemberData, sendOperation } from './api';
@@ -116,7 +117,7 @@ function SignedInProvider({ children }: PropsWithChildren) {
   if (recovery) return <NewPasswordScreen onDone={() => setRecovery(false)} />;
   // The gate sends the account to the notices, the next personal setup step or the app (MB-1 resumeStep): the app mounts only at `home`.
   return (
-    <OnboardingGate session={session} onRefused={refuse}>
+    <OnboardingGate key={session.user.id} session={session} onRefused={refuse}>
       <MemberWorkspace key={session.user.id} userId={session.user.id} onRefused={refuse}>
         {children}
       </MemberWorkspace>
@@ -141,6 +142,8 @@ function MemberWorkspace({
   const [attempt, setAttempt] = useState(0);
   // Off once the server said it has no profile for this account: a retry then asks it before opening.
   const useSaved = useRef(true);
+  // Set when the gate opened the app before the server answered (G19.cold): sends wait for its admission.
+  const admission = useContext(AdmissionContext);
   useEffect(() => {
     let active = true;
     let instance: MemberStore | undefined;
@@ -164,7 +167,11 @@ function MemberWorkspace({
       const opened = await openMemberStore(
         userId,
         cache,
-        renewal ? gateSessionDeps(deps, renewal) : deps,
+        renewal
+          ? gateSessionDeps(deps, renewal)
+          : admission
+            ? holdSessionDeps(deps, admission)
+            : deps,
         () => active,
         { useSaved: useSaved.current },
       );
@@ -176,31 +183,41 @@ function MemberWorkspace({
       markStartup('store-open');
       setCurrentLocale(opened.profile.locale);
       setStore(opened.store);
-      // Opened on the profile saved on this phone (G19.cold): the server is asked now, behind the screen.
-      const answer = await opened.confirm?.();
-      if (!active || !answer) return;
-      if (answer.kind === 'changed') setCurrentLocale(answer.profile.locale);
-      if (answer.kind === 'missing') {
-        useSaved.current = false;
-        setStore(null);
-        setError(t('loadFailed'));
-      }
-    })().catch((failure: unknown) => {
+      return opened.confirm;
+    })();
+    const failed = (failure: unknown) => {
       // The server took the account back while its workspace opened: refused, never "could not load" (D17).
       if (active && isServerRefusal(failure)) return onRefused(userId, isErasure(failure));
       // Fixed copy: a server or database message is never shown to the member.
       if (active) setError(t('loadFailed'));
-    });
+    };
+    // Opened on the profile saved on this phone (G19.cold): the server is asked now, behind the screen. Outside `opening`,
+    // which a closing store waits for: a read that never answers must not hold up a sign-out or a refusal.
+    void opening
+      .then(async (confirm) => {
+        const answer = await confirm?.();
+        if (!active || !answer) return;
+        if (answer.kind === 'changed') setCurrentLocale(answer.profile.locale);
+        if (answer.kind === 'missing') {
+          useSaved.current = false;
+          setStore(null);
+          setError(t('loadFailed'));
+        }
+      })
+      .catch(failed);
     return () => {
       active = false;
       // The opening itself is tracked, not only the store it yields: a refusal that lands while it is still running must
       // wait for its last cache write too, or the write would put the data back after the wipe.
       trackClose(
         userId,
-        opening.then(() => instance?.close()),
+        opening.then(
+          () => instance?.close(),
+          () => instance?.close(),
+        ),
       );
     };
-  }, [userId, attempt, renewal, onRefused]);
+  }, [userId, attempt, renewal, admission, onRefused]);
   useEffect(() => {
     if (!store) return;
     const timer = setInterval(() => {

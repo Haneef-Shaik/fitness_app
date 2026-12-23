@@ -95,3 +95,9 @@ it('does nothing to a store that holds nothing', async () => {
   await dropPhoneCopies(OWNER);
   expect(mockCache.saved).toBeNull();
 });
+
+it('takes the admission but leaves the store alone when the account is already back', async () => {
+  await dropPhoneCopies(OWNER, () => true);
+  expect(await record.confirmedRecently(OWNER)).toBe(false);
+  expect(mockCache.saved!.drafts.__profile).toBeDefined();
+});

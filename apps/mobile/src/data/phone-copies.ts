@@ -12,12 +12,17 @@ import { afterStoreClosed } from './store-closing';
 const isCopy = (key: string) =>
   key === '__profile' || key === LINKED_KEY || key.startsWith(CARD_KEY_PREFIX);
 
-export async function dropPhoneCopies(userId: string): Promise<void> {
+/** `isBack` is asked once the old store has closed: an account signed in again meanwhile has a new store writing its own. */
+export async function dropPhoneCopies(
+  userId: string,
+  isBack: () => boolean = () => false,
+): Promise<void> {
   // First, and before anything is awaited: saves already under way write nothing from here on.
   noteRemoval(userId);
   // The admission goes first and alone: without it the next start asks the server before it opens anything.
   await firstRun.unconfirm(userId).catch(() => undefined);
   await afterStoreClosed(userId);
+  if (isBack()) return;
   const cache = await openCache(userId);
   try {
     const saved = await cache.read();

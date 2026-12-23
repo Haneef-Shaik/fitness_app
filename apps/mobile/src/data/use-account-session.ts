@@ -127,7 +127,11 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
         if (known.current !== null && known.current !== next.user.id) sessionEnded(known.current);
         known.current = next.user.id;
         // An account opened offline keeps its own tree: a renewed token changes nothing it shows.
-        setState((now) => (now.phase === 'offline' ? now : { phase: 'online', session: next }));
+        setState((now) =>
+          now.phase === 'offline' && now.userId === next.user.id
+            ? now
+            : { phase: 'online', session: next },
+        );
       } else if (event === 'SIGNED_OUT') {
         const userId = known.current;
         // Nobody was signed in, or the member asked, or the end of the session came with no word from the server about the
@@ -199,7 +203,10 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
 
   // Runs after the screens of that account have unmounted, so their store's last write is already being waited for.
   useEffect(() => {
-    if (ended) void dropPhoneCopies(ended.userId).catch(() => undefined);
+    if (ended)
+      void dropPhoneCopies(ended.userId, () => known.current === ended.userId).catch(
+        () => undefined,
+      );
   }, [ended]);
 
   // The cache of a refused account goes once the screen that held it has closed its store (forgetAccount waits for that).

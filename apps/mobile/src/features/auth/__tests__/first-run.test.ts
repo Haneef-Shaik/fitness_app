@@ -110,3 +110,29 @@ describe('the recent admission the gate may open on before the server answers (G
     expect(await run.confirmedRecently(OWNER, () => T0)).toBe(false);
   });
 });
+
+describe('each guard of the recent admission on its own', () => {
+  const T0 = Date.parse('2026-12-23T05:00:00.000Z');
+  const now = () => T0;
+  const fresh = new Date(T0).toISOString();
+  it.each([
+    ['a refusal beside a fresh record', { activated: '1', confirmed: fresh, refused: '1' }],
+    ['a record with no admission', { confirmed: fresh }],
+  ])('refuses %s', async (_name, values) => {
+    const store = memoryStore();
+    for (const [name, value] of Object.entries(values))
+      await store.setItem(`fitlog.firstrun.${OWNER}.${name}`, value);
+    expect(await createFirstRun(store).confirmedRecently(OWNER, now)).toBe(false);
+  });
+
+  it.each(['unmarkAdmitted', 'clear', 'markRefused'] as const)(
+    '%s removes the record itself',
+    async (action) => {
+      const store = memoryStore();
+      const run = createFirstRun(store);
+      await run.markAdmitted(OWNER, now);
+      await run[action](OWNER);
+      expect(await store.getItem(`fitlog.firstrun.${OWNER}.confirmed`)).toBeNull();
+    },
+  );
+});

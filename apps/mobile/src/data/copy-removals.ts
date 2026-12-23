@@ -3,23 +3,24 @@
 // was removed. A save already in the store's write queue needs no check: the removal is queued behind it and runs after.
 
 let count = 0;
-/** The count at the last removal of an account's copies, or of one gym's. */
+/** The count at the last removal: of everything an account keeps (its session ended), or of one part of it. */
 const removedAt = new Map<string, number>();
-const keyOf = (userId: string, gymId?: string) =>
-  gymId === undefined ? userId : `${userId}:${gymId.toLowerCase()}`;
+const keyOf = (userId: string, part?: string) =>
+  part === undefined ? userId : `${userId}:${part.toLowerCase()}`;
 
 /** Taken when a read is sent; handed to the save of its answer. */
 export function removalMark(): number {
   return count;
 }
 
-export function noteRemoval(userId: string, gymId?: string): void {
+/** Without `part`, the session ended or was refused. A part is `links`, `cards` or one gym's id. */
+export function noteRemoval(userId: string, part?: string): void {
   count += 1;
-  removedAt.set(keyOf(userId, gymId), count);
+  removedAt.set(keyOf(userId, part), count);
 }
 
-/** Whether the account's copies (or, with `gymId`, that gym's) were removed after `mark` was taken. */
-export function removedSince(mark: number, userId: string, gymId?: string): boolean {
+/** Whether everything, or one of `parts`, was removed after `mark` was taken. */
+export function removedSince(mark: number, userId: string, ...parts: string[]): boolean {
   const last = (key: string) => (removedAt.get(key) ?? 0) > mark;
-  return last(userId) || (gymId !== undefined && last(keyOf(userId, gymId)));
+  return last(userId) || parts.some((part) => last(keyOf(userId, part)));
 }

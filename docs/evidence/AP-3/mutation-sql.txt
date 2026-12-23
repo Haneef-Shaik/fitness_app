@@ -1,7 +1,8 @@
 CAUGHT missed reps advance the load: not ok - progression SQL: linear: one missed rep holds the load (14 failing)
 CAUGHT a left-out set is ignored: not ok - progression SQL: linear: a skipped set holds the load (2 failing)
-CAUGHT a lighter load counts: not ok - progression SQL: linear: reps met at a lighter load than the accepted target do not advance (1 failing)
-CAUGHT mixed loads are advanced: not ok - progression SQL: linear: different loads with no target cannot be advanced (1 failing)
+CAUGHT a lighter load counts: not ok - progression SQL: linear: reps met at a lighter load than the accepted target do not advance (2 failing)
+CAUGHT a load within rounding is not snapped: not ok - progression SQL: linear: a load within rounding of the accepted target is the target (1 failing)
+CAUGHT mixed loads are advanced: not ok - progression SQL: linear: different loads with no target cannot be advanced (2 failing)
 CAUGHT assistance gains load: not ok - progression SQL: linear: assistance never gains load (1 failing)
 CAUGHT an unmarked top set is inferred: not ok - progression SQL: amrap: no marked top set holds (3 failing)
 CAUGHT a short top set advances: not ok - progression SQL: amrap: a top set short of the threshold holds (2 failing)
@@ -14,7 +15,7 @@ CAUGHT two failures make a stall: not ok - progression SQL: stall: the third fai
 CAUGHT a met session does not break the run: not ok - progression SQL: stall: a met session breaks the run (1 failing)
 CAUGHT an override keeps the old baseline: not ok - progression SQL: stall: an override starts a new baseline (1 failing)
 CAUGHT an accepted deload keeps the run: not ok - progression SQL: stall: an accepted deload resets the run (1 failing)
-CAUGHT prescription.save drops the rule: not ok - progression: prescription.save keeps the rule (7 failing)
+CAUGHT prescription.save drops the rule: not ok - progression: prescription.save keeps the rule (8 failing)
 CAUGHT the rule functions are open to members: not ok - progression: the functions are private to the database (1 failing)
 
-18 of 18 mutations caught
+19 of 19 mutations caught

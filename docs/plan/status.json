@@ -626,12 +626,12 @@
       "at": "2026-12-23T06:54:54.540Z"
     },
     "PL-11": {
-      "status": "claimed",
-      "who": "implementer",
-      "ref": "plan/pl-11",
+      "status": "done",
+      "who": "integrator",
+      "ref": "4f714b3a",
       "note": "claimed 23 Dec, attempt 1",
-      "by": "session:implementer",
-      "at": "2026-12-23T06:12:02.831Z"
+      "by": "session:integrator",
+      "at": "2026-12-23T08:46:53.502Z"
     },
     "AP-3": {
       "status": "claimed",
@@ -656,6 +656,14 @@
       "note": "OD23-G21FR: the Figma Starter plan's monthly tool-call quota refuses every read and use_figma call (tried 23 Dec); upgrading costs money, so it waits for the quota to reset or the owner to export the frames",
       "by": "session:integrator",
       "at": "2026-12-23T07:55:53.854Z"
+    },
+    "AP-4": {
+      "status": "claimed",
+      "who": "implementer",
+      "ref": "plan/ap-4",
+      "note": "claimed 23 Dec, attempt 1",
+      "by": "session:implementer",
+      "at": "2026-12-23T08:46:53.611Z"
     }
   }
 }

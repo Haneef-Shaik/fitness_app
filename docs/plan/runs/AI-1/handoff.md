@@ -43,7 +43,7 @@ call). Until both secrets are set the deployed function does not start, which is
 | CI script tests | `node --test scripts/ci/*.test.mjs` | 131 of 131, 0 skipped |
 | Staging script tests | `node --test scripts/staging/*.test.mjs` | 70 of 70, 0 skipped |
 | Backend on a replay (653xx) | `pnpm backend:test:replay-ai1` (ledger, replay-only ledger, deployed function, SQL lint, contracts) | exit 0: 11 + 3 + 3 checks, lint clean, contract 0.19.0 matches |
-| Existing database suites on the same kind of replay | `verify-push.mjs` and the 28 suites of `replay-account.mjs` `REPLAY_SUITES` (identity, plans, food, logging, training, body, photos, account, erasure, inbox among them) | 29 of 29 suites passed (`docs/evidence/AI-1/regression-replay.txt`). The gym suites of `backend:test` were not run |
+| Existing database suites on the same kind of replay | `verify-push.mjs` and the 28 suites of `replay-account.mjs` `REPLAY_SUITES` (identity, plans, food, logging, training, body, photos, account, erasure, inbox among them) | 29 of 29 suites passed (`docs/evidence/AI-1/regression-replay.txt`). In `backend:test` but not run here: `verify-freeze-projection`, `verify-gym-owner`, `verify-fixtures`, `verify-auth-email`, `verify-ac16`, `verify-set-merge`, `verify-body-fixtures` |
 | Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android` | exit 0, iOS and Android bundled |
 | `pnpm backend:test` | not run | it targets the shared 55321 stack, which does not have this migration; the replays stand in |
 

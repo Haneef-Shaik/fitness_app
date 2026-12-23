@@ -1,6 +1,7 @@
-# Handoff — AP-12 · Nutrition depth        attempt 1 · plan/ap-12
+# Handoff — AP-12 · Nutrition depth        attempt 1 · plan/ap-12 · 4055e570
 
 Base: `main` at `38c19656`. Contract 0.31.0, migration `20270108090000_ap12_micronutrients.sql`.
+The last code commit is `4055e570`; only this handoff changed after it.
 
 **Outcome claimed.** Vitamins and minerals a source states are kept with their units, shown, scaled and summed without ever
 turning an unknown into zero; no personalised nutrition suggestion can be offered without a recorded qualified review; and
@@ -30,9 +31,12 @@ AP-12 is in no ledger row (`status.mjs show AP-12` lists none).
 
 ## Gates
 
+`pnpm check`, the export, the script tests and the AP-12 replay ran on `4055e570`. The other suites and the database
+mutations ran before it; it changed no migration (the replay suite only gained a `finally`).
+
 | Gate | Command | Result |
 |------|---------|--------|
-| check | `pnpm check` | exit 0: mobile 372 suites, 6681 tests, coverage 91.32 / 87.75 / 86.42 / 92.73 (floors 89 / 85 / 83 / 90); domain 487 tests, 98.14 / 95.06 / 98.24; plan board check |
+| check | `pnpm check` | exit 0: mobile 372 suites, 6682 tests, coverage 91.32 / 87.75 / 86.42 / 92.73 (floors 89 / 85 / 83 / 90); domain 487 tests, 98.14 / 95.06 / 98.24; plan board check |
 | export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | exit 0 |
 | scripts | `node --test scripts/ci/*.test.mjs scripts/backend/*.test.mjs` | exit 0: 480 pass, 0 fail, 0 skipped |
 | sources | `node scripts/backend/check-sql-sources.mjs` | 68 migrations verified, 1 new |

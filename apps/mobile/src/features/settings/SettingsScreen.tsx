@@ -127,6 +127,12 @@ export function SettingsScreen() {
       route: '/data-privacy',
     },
     {
+      title: t('impTitle'),
+      supporting: t('impRowSub'),
+      icon: 'history',
+      route: '/import-history',
+    },
+    {
       title: t('appearance'),
       supporting: t('setRowAppearanceSub'),
       icon: 'star',

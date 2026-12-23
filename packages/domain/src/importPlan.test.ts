@@ -75,8 +75,16 @@ test('unmatched names are offered as new exercises of the type their sets show',
     workout(),
     workout({
       exercises: [
-        { name: 'Skipping', category: '', sets: [set({ reps: null, loadKg: null, durationSeconds: 60 })] },
-        { name: 'Sled', category: '', sets: [set({ reps: null, loadKg: null, durationSeconds: 60, distanceMetres: 50 })] },
+        {
+          name: 'Skipping',
+          category: '',
+          sets: [set({ reps: null, loadKg: null, durationSeconds: 60 })],
+        },
+        {
+          name: 'Sled',
+          category: '',
+          sets: [set({ reps: null, loadKg: null, durationSeconds: 60, distanceMetres: 50 })],
+        },
         { name: 'Dips', category: '', sets: [set({ loadKg: 0 })] },
       ],
     }),
@@ -103,7 +111,12 @@ test('the request places wall times in the chosen zone and names new exercises w
   assert.equal(sent!.endedAt, '2026-11-02T13:34:11.000Z');
   assert.equal(sent!.replaceRevision, null);
   assert.deepEqual(
-    out.payload.exercises.map((e) => [e.ref, e.exerciseId, e.create?.loadBasis, e.create?.primaryMuscles]),
+    out.payload.exercises.map((e) => [
+      e.ref,
+      e.exerciseId,
+      e.create?.loadBasis,
+      e.create?.primaryMuscles,
+    ]),
     [
       ['Bench Press (Barbell)', bench.id, undefined, undefined],
       ['Cable Thing', null, 'total', ['other']],
@@ -113,19 +126,34 @@ test('the request places wall times in the chosen zone and names new exercises w
 });
 
 test('a set that does not fit its exercise is named by row, and a skipped exercise is left out', () => {
-  const workouts = [workout({ exercises: [...workout().exercises, { name: 'Plank', category: '', sets: [set({ row: 9 })] }] })];
+  const workouts = [
+    workout({
+      exercises: [...workout().exercises, { name: 'Plank', category: '', sets: [set({ row: 9 })] }],
+    }),
+  ];
   const out = buildWorkoutImport('strong', workouts, catalogue, {
-    choices: { ...defaultChoices(importNames(workouts), catalogue), 'Cable Thing': { kind: 'skip' } },
+    choices: {
+      ...defaultChoices(importNames(workouts), catalogue),
+      'Cable Thing': { kind: 'skip' },
+    },
     zone: 'Asia/Kolkata',
     fallbackName: 'x',
   });
   assert.deepEqual(out.errors, [{ row: 9, code: 'doesNotFit' }]);
-  assert.deepEqual(out.payload.workouts[0]!.exercises.map((e) => e.ref), ['Bench Press (Barbell)']);
-  assert.deepEqual(out.payload.exercises.map((e) => e.ref), ['Bench Press (Barbell)']);
+  assert.deepEqual(
+    out.payload.workouts[0]!.exercises.map((e) => e.ref),
+    ['Bench Press (Barbell)'],
+  );
+  assert.deepEqual(
+    out.payload.exercises.map((e) => e.ref),
+    ['Bench Press (Barbell)'],
+  );
 });
 
 test('a resistance set with no load is read as unloaded, not refused', () => {
-  const workouts = [workout({ exercises: [{ name: 'Flat bench', category: '', sets: [set({ loadKg: null })] }] })];
+  const workouts = [
+    workout({ exercises: [{ name: 'Flat bench', category: '', sets: [set({ loadKg: null })] }] }),
+  ];
   const out = buildWorkoutImport('strong', workouts, catalogue, {
     choices: defaultChoices(importNames(workouts), catalogue),
     zone: 'UTC',
@@ -146,7 +174,10 @@ test('a wall time the zone skipped is reported, and one it repeated takes one in
   };
   const gap = build('2026-03-29');
   assert.equal(gap.payload.workouts.length, 0);
-  assert.deepEqual(gap.errors.map((e) => e.code), ['timeDoesNotExist']);
+  assert.deepEqual(
+    gap.errors.map((e) => e.code),
+    ['timeDoesNotExist'],
+  );
   const twice = build('2026-10-25').payload.workouts[0]!.startedAt;
   assert.ok(['2026-10-25T00:30:00.000Z', '2026-10-25T01:30:00.000Z'].includes(twice), twice);
 });
@@ -198,4 +229,35 @@ test('only chosen items are sent, and a changed one carries the revision the mem
     ],
   );
   assert.equal(selectImport(payload, preview, new Set(['k1'])).meals.length, 1);
+});
+
+test('a workout or a meal dated ahead of now is named by row, not sent: the server would refuse the whole file', () => {
+  const now = Date.parse('2026-11-02T00:00:00Z');
+  const names = importNames([workout()]);
+  const built = buildWorkoutImport('strong', [workout()], catalogue, {
+    choices: defaultChoices(names, catalogue),
+    zone: 'UTC',
+    fallbackName: 'Workout',
+    now,
+  });
+  assert.deepEqual(built.payload.workouts, []);
+  assert.deepEqual(built.errors, [{ row: 2, code: 'futureDate' }]);
+
+  const meal: ImportedMeal = {
+    key: 'k',
+    row: 7,
+    label: 'Idli',
+    category: 'Breakfast',
+    quantity: 3,
+    unit: 'piece',
+    date: '2026-11-04',
+    time: '08:00:00',
+    instant: null,
+    timezone: 'UTC',
+    nutrients: { kcal: 200, protein: null, carbs: null, fat: null, fibre: null },
+  };
+  const food = buildFoodImport([meal], now);
+  assert.deepEqual(food.payload.meals, []);
+  assert.deepEqual(food.errors, [{ row: 7, code: 'futureDate' }]);
+  assert.equal(buildFoodImport([meal], Date.parse('2026-11-05T00:00:00Z')).payload.meals.length, 1);
 });

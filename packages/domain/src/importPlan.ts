@@ -45,7 +45,9 @@ export const historyImportSchema = z.strictObject({
       timezone,
       notes: z.string().max(2000),
       replaceRevision: z.number().int().positive().nullable(),
-      exercises: z.array(z.strictObject({ ref: short, sets: z.array(importSetSchema).min(1) })).min(1),
+      exercises: z
+        .array(z.strictObject({ ref: short, sets: z.array(importSetSchema).min(1) }))
+        .min(1),
     }),
   ),
   meals: z.array(
@@ -191,13 +193,15 @@ export interface WorkoutImportOptions {
   zone: string;
   /** The name for a workout whose format has none. */
   fallbackName: string;
+  /** The present, to leave out what the file dates ahead of it. */
+  now?: number;
 }
 
 export function buildWorkoutImport(
   source: HistoryImport['source'],
   workouts: readonly ImportedWorkout[],
   exercises: readonly Exercise[],
-  { choices, zone, fallbackName }: WorkoutImportOptions,
+  { choices, zone, fallbackName, now = Date.now() }: WorkoutImportOptions,
 ): { payload: HistoryImport; errors: ImportRowError[] } {
   const names = new Map(importNames(workouts).map((n) => [n.name, n]));
   const typeOf = (name: string): ImportExerciseType | null => {
@@ -209,8 +213,9 @@ export function buildWorkoutImport(
   const errors: ImportRowError[] = [];
   const sent = workouts.flatMap((w) => {
     const startedAt = placed(w.date, w.time, zone);
-    if (!startedAt) {
-      errors.push({ row: w.exercises[0]!.sets[0]!.row, code: 'timeDoesNotExist' });
+    if (!startedAt || Date.parse(startedAt) > now) {
+      const code = startedAt ? 'futureDate' : 'timeDoesNotExist';
+      errors.push({ row: w.exercises[0]!.sets[0]!.row, code });
       return [];
     }
     const kept = w.exercises.flatMap((e) => {
@@ -262,20 +267,36 @@ export function buildWorkoutImport(
   };
 }
 
-export function buildFoodImport(meals: readonly ImportedMeal[]): {
+/** A meal may be a day ahead, as the server allows for a member in a zone ahead of it. */
+const MEAL_AHEAD_MS = 86_400_000;
+
+export function buildFoodImport(
+  meals: readonly ImportedMeal[],
+  now = Date.now(),
+): {
   payload: HistoryImport;
   errors: ImportRowError[];
 } {
   const errors: ImportRowError[] = [];
   const sent = meals.flatMap((m) => {
     const consumedAt = m.instant ?? placed(m.date, m.time, m.timezone);
-    if (!consumedAt) {
-      errors.push({ row: m.row, code: 'timeDoesNotExist' });
+    if (!consumedAt || Date.parse(consumedAt) > now + MEAL_AHEAD_MS) {
+      errors.push({ row: m.row, code: consumedAt ? 'futureDate' : 'timeDoesNotExist' });
       return [];
     }
     const { key, label, category, quantity, unit, timezone: zone, nutrients } = m;
     return [
-      { key, label, category, quantity, unit, consumedAt, timezone: zone, nutrients, replaceRevision: null },
+      {
+        key,
+        label,
+        category,
+        quantity,
+        unit,
+        consumedAt,
+        timezone: zone,
+        nutrients,
+        replaceRevision: null,
+      },
     ];
   });
   return {

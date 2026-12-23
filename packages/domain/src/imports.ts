@@ -29,6 +29,7 @@ export type ImportRowCode =
   | 'noNutrition'
   | 'duplicateRow'
   | 'timeDoesNotExist'
+  | 'futureDate'
   | 'doesNotFit';
 export interface ImportRowError {
   row: number;

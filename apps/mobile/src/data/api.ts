@@ -3,6 +3,8 @@ import {
   exerciseSchema,
   foodSchema,
   goalSchema,
+  historyImportSchema,
+  importPreviewSchema,
   mealItemSchema,
   occurrenceSchema,
   programmeSchema,
@@ -10,6 +12,8 @@ import {
   targetSchema,
   type BodyEntry,
   type Goal,
+  type HistoryImport,
+  type ImportPreview,
   type Operation,
 } from '@fitlog/domain';
 import * as Crypto from 'expo-crypto';
@@ -238,6 +242,21 @@ export async function rescheduleOccurrence(id: string, revision: number, date: s
     p_date: date,
   });
   if (error) throw error;
+}
+/**
+ * AP-5: what a history file's items would do (`apply` false), or do it (`apply` true). One transaction on the server,
+ * and safe to send again: what an earlier import saved comes back as already imported.
+ */
+export async function importHistory(
+  request: HistoryImport,
+  apply: boolean,
+): Promise<ImportPreview> {
+  const { data, error } = await requireBackend().rpc('import_history_v1', {
+    p_import: historyImportSchema.parse(request) as unknown as Json,
+    p_apply: apply,
+  });
+  if (error) throw error;
+  return importPreviewSchema.parse(data);
 }
 export async function scheduleProgramme(
   id: string,

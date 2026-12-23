@@ -91,6 +91,8 @@ export const ROUTES: readonly RouteRule[] = [
   personal('/notification-settings'),
   personal('/ai-permission'),
   personal('/data-privacy'),
+  // AP-5: bring history over from another app.
+  personal('/import-history'),
   personal('/account-exports'),
   personal('/account-export/[id]'),
   personal('/account-delete'),

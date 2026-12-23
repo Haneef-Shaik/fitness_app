@@ -19,6 +19,7 @@ import { manageEn } from './manage-copy';
 import { relinkEn } from './relink-copy';
 import { bodyMapEn } from './body-map-copy';
 import { barcodeEn } from './barcode-copy';
+import { importEn } from './import-copy';
 import { sessionEditEn } from './session-edit-copy';
 import { substitutionEn } from './substitution-copy';
 export const en = {
@@ -45,6 +46,7 @@ export const en = {
   ...relinkEn,
   ...bodyMapEn,
   ...barcodeEn,
+  ...importEn,
   appearance: 'Appearance',
   appearanceIntro: 'Find your focus. Choose how FitLog looks on your device.',
   colorScheme: 'Color theme',

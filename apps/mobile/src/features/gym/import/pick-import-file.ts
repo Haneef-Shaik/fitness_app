@@ -31,20 +31,28 @@ export interface PickerDeps {
   isTemporary(uri: string): boolean;
 }
 
-export type PickOutcome =
+export type PickOutcome<T = CsvResult> =
   | { readonly kind: 'cancelled' }
-  | { readonly kind: 'read'; readonly name: string; readonly result: CsvResult };
+  | { readonly kind: 'read'; readonly name: string; readonly result: T | Refusal };
 
-const refused = (
-  name: string,
-  problem: 'tooLarge' | 'missing' | 'unreadable' | 'unsupportedType',
-): PickOutcome => ({
+interface Refusal {
+  readonly ok: false;
+  readonly problem: 'tooLarge' | 'missing' | 'unreadable' | 'unsupportedType';
+}
+
+const refused = <T>(name: string, problem: Refusal['problem']): PickOutcome<T> => ({
   kind: 'read',
   name,
   result: { ok: false, problem },
 });
 
-async function read(handle: FileHandle, asset: PickedAsset): Promise<PickOutcome> {
+type ReadBytes<T> = (bytes: Uint8Array, name: string) => T;
+
+async function read<T>(
+  handle: FileHandle,
+  asset: PickedAsset,
+  readBytes: ReadBytes<T>,
+): Promise<PickOutcome<T>> {
   if (hasUnsupportedName(asset.name)) return refused(asset.name, 'unsupportedType');
   let size: number;
   try {
@@ -62,11 +70,18 @@ async function read(handle: FileHandle, asset: PickedAsset): Promise<PickOutcome
   } catch {
     return refused(asset.name, 'missing');
   }
-  return { kind: 'read', name: asset.name, result: readImportBytes(bytes, asset.name) };
+  return { kind: 'read', name: asset.name, result: readBytes(bytes, asset.name) };
 }
 
 /** Lets the owner choose a file and reads it into import rows, or says why it cannot be used. */
-export async function pickImportFile(deps: PickerDeps): Promise<PickOutcome> {
+export const pickImportFile = (deps: PickerDeps): Promise<PickOutcome> =>
+  pickFile(deps, readImportBytes);
+
+/** The same choosing and clean-up for another reader of the bytes (the member's history import, AP-5). */
+export async function pickFile<T>(
+  deps: PickerDeps,
+  readBytes: ReadBytes<T>,
+): Promise<PickOutcome<T>> {
   let asset: PickedAsset | null;
   try {
     asset = await deps.pick();
@@ -81,7 +96,7 @@ export async function pickImportFile(deps: PickerDeps): Promise<PickOutcome> {
     return refused(asset.name, 'unreadable');
   }
   try {
-    return await read(handle, asset);
+    return await read(handle, asset, readBytes);
   } finally {
     if (deps.isTemporary(asset.uri)) {
       try {

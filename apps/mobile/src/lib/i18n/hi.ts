@@ -22,6 +22,7 @@ import { bodyMapHi } from './body-map-copy';
 import { barcodeHi } from './barcode-copy';
 import { sessionEditHi } from './session-edit-copy';
 import { substitutionHi } from './substitution-copy';
+import { importHi } from './import-copy';
 
 export const hi = {
   ...appHi,
@@ -44,6 +45,7 @@ export const hi = {
   ...manageHi,
   ...sessionEditHi,
   ...substitutionHi,
+  ...importHi,
   ...relinkHi,
   ...bodyMapHi,
   ...barcodeHi,

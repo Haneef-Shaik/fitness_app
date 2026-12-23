@@ -181,6 +181,14 @@ export const deletionStatusSchema = z.strictObject({
 });
 export type DeletionStatus = z.infer<typeof deletionStatusSchema>;
 
+/**
+ * account_erasure_status_v1: the one question a phone may ask without a session (PL-11). `erased` only once the tombstone
+ * register has confirmed the erasure; `unknown` for every other id. The phone deletes unsent data on `erased`, so nothing
+ * else parses.
+ */
+export const accountErasureStatusSchema = z.strictObject({ status: z.enum(['erased', 'unknown']) });
+export type AccountErasureStatus = z.infer<typeof accountErasureStatusSchema>;
+
 export const DELETION_CONSEQUENCES = [
   'sign_out_everywhere',
   'personal_data_erased',

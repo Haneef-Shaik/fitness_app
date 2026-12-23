@@ -2684,6 +2684,7 @@ export type Database = {
         Returns: Json;
       };
       account_erasure_purge_v1: { Args: { p_job: string; p_worker: string }; Returns: Json };
+      account_erasure_status_v1: { Args: { p_user: string }; Returns: Json };
       account_erasure_tombstoned_v1: {
         Args: { p_job: string; p_receipt: string; p_worker: string };
         Returns: Json;

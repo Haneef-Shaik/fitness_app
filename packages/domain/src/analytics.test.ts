@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import {
   analyticsEventRecordSchema,
   analyticsRecordArgsSchema,
@@ -128,4 +128,14 @@ test('the migration seeds exactly the catalog, with the client flag on the two c
 test('docs/operations/EVENTS.md lists exactly the catalog', () => {
   const rows = [...read('docs/operations/EVENTS.md').matchAll(/^\| `([a-z_]+)` \| \d+ \|/gm)];
   assert.deepEqual(rows.map((row) => row[1]).sort(), [...ANALYTICS_EVENTS].sort());
+});
+
+test('no later migration gives an analytics table another column', () => {
+  const directory = new URL('supabase/migrations/', root);
+  for (const file of readdirSync(directory).filter((name) => name > '20270107090000_pl10_analytics.sql'))
+    assert.doesNotMatch(
+      readFileSync(new URL(file, directory), 'utf8'),
+      /alter\s+table\s+(?:if\s+exists\s+)?private\.analytics_(?:events|subjects|gyms)\b[^;]*\badd\b(?!\s+constraint)/i,
+      `${file}: a new column on an analytics table is a privacy change (docs/operations/EVENTS.md)`,
+    );
 });

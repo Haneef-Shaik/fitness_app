@@ -54,7 +54,7 @@ revoke all on private.analytics_catalog,private.analytics_subjects,private.analy
 
 -- The one writer. False, and nothing written, for an unknown event, an account that is not an active member (being deleted or
 -- erased: nothing may recreate its pseudonym), or an operation already recorded. Without an operation ID (sign-up and
--- onboarding have none) one is derived from the pseudonym, so each is recorded once per account.
+-- onboarding have none) one is derived from the pseudonym (a well-formed UUID), so each is recorded once per account.
 create function private.analytics_emit(p_event text,p_user uuid,p_operation uuid,p_at timestamptz default null,p_gym uuid default null)
 returns boolean language plpgsql volatile security definer set search_path='' as $$
 declare v smallint;subject uuid;gym uuid;
@@ -73,7 +73,7 @@ begin
   select subject_id into gym from private.analytics_gyms where gym_id=p_gym;
  end if;
  insert into private.analytics_events(event,version,subject_id,gym_subject_id,operation_id,occurred_at)
-  values(p_event,v,subject,gym,coalesce(p_operation,md5(subject::text||':'||p_event)::uuid),least(coalesce(p_at,now()),now()))
+  values(p_event,v,subject,gym,coalesce(p_operation,private.derived_uuid(subject::text||':'||p_event)),least(coalesce(p_at,now()),now()))
   on conflict(subject_id,event,operation_id) do nothing;
  return found;
 end $$;
@@ -127,6 +127,10 @@ begin
   elsif new.kind='set.commit' then
    kind_event:='set_committed';
    select performed_at into at_time from public.performed_sets where mutation_id=new.id and owner_id=new.owner_id;
+  elsif new.kind='meal.log' then
+   kind_event:='meal_confirmed';
+   -- The meal's own time: a meal logged offline counts in the week it was eaten, not the week it synced.
+   select consumed_at into at_time from public.meal_items where id=new.entity_id and owner_id=new.owner_id;
   elsif new.kind='session.finish' then
    select * into w from public.workout_sessions where id=new.entity_id and owner_id=new.owner_id;
    -- A discarded workout was not finished.
@@ -148,6 +152,11 @@ create trigger analytics_member_command after insert on public.mutation_outcomes
 -- Gym commands, by staff or the member. finance.group writes one payment.record command per step, so those are counted too.
 create function private.analytics_on_gym_command() returns trigger language plpgsql security definer set search_path='' as $$
 begin
+ -- Committing a batch that is already committed writes a second command: one import is one event.
+ if new.kind='import.commit' and exists(select 1 from public.gym_commands c where c.gym_id=new.gym_id and c.kind='import.commit'
+     and c.id<>new.id and c.result->>'batchId'=new.result->>'batchId') then
+  return null;
+ end if;
  perform private.analytics_try(case new.kind
    when 'import.commit' then 'gym_import_completed' when 'invite.send' then 'invite_sent'
    when 'visit.record' then 'visit_saved' when 'visit.checkin' then 'visit_saved'
@@ -195,8 +204,13 @@ create trigger analytics_analysis_ended after update of status on private.jobs f
 -- AI-3 saves confirmed rows without a member command, so its confirmations count here: once per operation.
 create function private.analytics_ai_confirmed() returns trigger language plpgsql security definer set search_path='' as $$
 begin
- perform private.analytics_try('analysis_confirmed',new.owner_id,new.operation_id);
- perform private.analytics_try('meal_confirmed',new.owner_id,new.operation_id);
+ -- Reading the row is guarded too: the table is AI-3's, and a change to it must not fail a confirmation.
+ begin
+  perform private.analytics_try('analysis_confirmed',new.owner_id,new.operation_id);
+  perform private.analytics_try('meal_confirmed',new.owner_id,new.operation_id);
+ exception when others then
+  raise warning 'analytics: a confirmation was not read (%)',sqlstate;
+ end;
  return null;
 end $$;
 -- The confirmations table arrives with AI-3, whose migration sorts before this one. Without it there is nothing to attach to.
@@ -220,6 +234,8 @@ begin
   raise exception 'Unsupported event' using errcode='22023';
  end if;
  if p_user is distinct from uid then return false; end if;
+ -- Counted and written under one per-account lock, so parallel calls cannot pass the limit together.
+ perform pg_advisory_xact_lock(hashtextextended('analytics:'||uid::text,0));
  if (select count(*) from private.analytics_events e join private.analytics_subjects s on s.subject_id=e.subject_id
      join private.analytics_catalog c on c.event=e.event
      where s.user_id=uid and c.client_sent and e.recorded_at>now()-interval '1 day')>=200 then
@@ -240,10 +256,10 @@ revoke all on function public.analytics_record_v1(text,uuid,uuid) from public,an
 grant execute on function public.analytics_record_v1(text,uuid,uuid) to authenticated;
 
 -- Erasure (MB-7): the pseudonym is purged with the account's other rows and its events go with it. Neither is in the export
--- (PRD 22.3 lists none): an event holds nothing the export does not already give in full.
+-- (PRD 22.3 lists no analytics). owner_column of the events is the pseudonym they leave with.
 alter table private.personal_entities drop constraint personal_entities_erase_check;
 alter table private.personal_entities add constraint personal_entities_erase_check
  check(erase in ('purge','profile','auth','keep','set_null','cascade'));
 insert into private.personal_entities(entity,relation,owner_column,disposition,erase,purge_order,columns,omit_columns,reason) values
  ('analytics_subjects','private.analytics_subjects','user_id','exclude','purge',2,null,'{}','Random pseudonym for product measurement; purging it removes the account''s events.'),
- ('analytics_events','private.analytics_events',null,'exclude','cascade',null,null,'{}','Pseudonymous events with no personal field; deleted with their pseudonym.');
+ ('analytics_events','private.analytics_events','subject_id','exclude','cascade',null,null,'{}','Pseudonymous events with no personal field; deleted with their pseudonym.');

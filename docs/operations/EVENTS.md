@@ -15,7 +15,7 @@ One row in `private.analytics_events`. There is no property bag.
 | `subject_id` | A random pseudonym for the account (`private.analytics_subjects`). Not derived from the account id. |
 | `gym_subject_id` | A random pseudonym for the gym (`private.analytics_gyms`), on gym events. |
 | `operation_id` | The ID of the command that did the thing. |
-| `occurred_at` | When it happened (the workout or set time for a phone that syncs later), never after `recorded_at`. |
+| `occurred_at` | When it happened (the workout, set or logged meal time for a phone that syncs later), never after `recorded_at`. |
 | `recorded_at` | When the server recorded it. |
 
 It never holds a name, phone number, email address, meal text, weight, image URL, health value or free text. Adding a column
@@ -45,7 +45,7 @@ account. No member, gym staff, anonymous or service-role API can read any of the
 | `analysis_failed` | 1 | That job fails. A cancelled or permission-blocked one is not a failure | The analysis |
 | `paywall_opened` | 1 | The phone (`analytics_record_v1`). No paywall screen exists yet: G15.app calls it | New per opening |
 | `purchase_verified` | 1 | `private.analytics_emit`, called by the verified purchase command. None exists yet: G15.api calls it | The purchase command |
-| `gym_import_completed` | 1 | `import.commit` | The command |
+| `gym_import_completed` | 1 | `import.commit`, once per batch | The command |
 | `invite_sent` | 1 | `invite.send` | The command |
 | `gym_linked` | 1 | A member claims or is confirmed on an invite | The invite |
 | `visit_saved` | 1 | `visit.record` (staff) or `visit.checkin` (member) | The command |
@@ -67,7 +67,8 @@ The account on a gym event is whoever acted (staff, or the member). A gym event 
   the disclosed pilot-measurement purpose (PRD 23.3). The privacy notice must say so before launch (OW-6, DEC-04).
 - **Erasure and retention.** Events are kept until the account is erased; the erasure purge deletes the pseudonym and every
   event with it. An account being deleted records nothing more. No separate retention period is set (DEC-04).
-- **Export.** Not part of the personal export: the export already holds, in full, every record an event points at.
+- **Export.** Not part of the personal export: PRD 22.3 lists no analytics. Most events repeat a record the export holds;
+  the two screen openings (`history_previous_opened`, `paywall_opened`) exist only here and are not exported.
 
 ## Reading the funnel
 
@@ -80,8 +81,10 @@ means the base is empty, never 0%. A dashboard on staging is OW-19.
 
 Limits of the query:
 
-- Accounts created before this migration have no sign-up events and are not in the activation funnel.
-- Weekly logging counts finished workouts and confirmed meals. PRD 23.3 has no event for a body entry, so the pilot metric
+- Accounts created before this migration have no sign-up or onboarding events: they are not in the activation funnel,
+  weekly logging or the conversion base.
+- Weekly logging has a row for every week from the first onboarding to the latest activity. It counts finished workouts and
+  confirmed meals. PRD 23.3 has no event for a body entry, so the pilot metric
   that also counts body entries is computed from domain records, not from this query.
 - Events are launch product measures. The pilot gates of PRD 23.3 are computed from the signed protocol, not from here.
 

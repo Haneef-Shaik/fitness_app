@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { REPO_ROOT } from './local-stack.mjs';
+import { assertExpectsExist } from './mutate-pl10.mjs';
 import { create, pl10Config, PL10_API_URL, PL10_SUITES, stop } from './replay-pl10.mjs';
 
 const config = readFileSync(join(REPO_ROOT, 'supabase/config.toml'), 'utf8');
@@ -54,3 +55,5 @@ test('the replay runs the analytics suite first, then the commands it measures, 
       name,
     );
 });
+
+test('every mutation names a check that exists', () => assertExpectsExist());

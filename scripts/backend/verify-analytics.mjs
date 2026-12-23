@@ -19,6 +19,7 @@ import {
   addMember,
 } from './gym-fixtures.mjs';
 import { invokedDirectly, REPO_ROOT } from './local-stack.mjs';
+import { analyticsEventRecordSchema } from '../../packages/domain/src/analytics.ts';
 import { setOp, startOp } from './logging-harness.mjs';
 import { activeMember, applyOk, localDate, operation, runPlanSuite } from './plans-harness.mjs';
 
@@ -78,6 +79,7 @@ async function suite({ h, check, ids, gyms, options, target }) {
     scalar(db, `select subject_id from private.analytics_gyms where gym_id = '${gymId}'`);
   const oneInGym = (userId, event, gymId, operationId) => {
     const row = one(userId, event, operationId);
+    assert.match(String(row.gym_subject_id), UUID, `${event} has a gym pseudonym`);
     assert.equal(row.gym_subject_id, gymPseudonym(gymId), `${event} gym pseudonym`);
     assert.notEqual(row.gym_subject_id, gymId, `${event} must not carry the gym id`);
     return row;
@@ -85,6 +87,8 @@ async function suite({ h, check, ids, gyms, options, target }) {
 
   // ------------------------------------------------------------ signup
   let signup;
+  // Accounts the sign-up route made are not in the harness's registry, so the suite removes them itself.
+  const signups = [];
   const signUpRaw = async () => {
     const address = `analytics-signup-${randomUUID()}@example.test`;
     const password = `Pw-${randomUUID()}`;
@@ -95,6 +99,7 @@ async function suite({ h, check, ids, gyms, options, target }) {
     assert.equal(out.ok, true, `signup: ${out.status} ${JSON.stringify(out.data)}`);
     const id = out.data.id ?? out.data.user?.id;
     ids.push(id);
+    signups.push(id);
     return { id, address, password };
   };
   await check('signup_started: a sign-up request is one event, before the address is confirmed', async () => {
@@ -189,6 +194,14 @@ async function suite({ h, check, ids, gyms, options, target }) {
     one(eater.id, 'meal_confirmed', op.id);
     await logMeal(h, eater, { ...meal, category: 'dinner' }, 1);
     assert.equal(named(eater.id, 'meal_confirmed').length, 1, 'an edit is not a new confirmation');
+    assert.equal(Date.parse(named(eater.id, 'meal_confirmed')[0].occurred_at), Date.parse(meal.consumedAt), 'the meal time');
+    const copy = operation(eater, 'meal.copy', randomUUID(), 0, {
+      sourceDate: meal.localDate,
+      destinationDate: localDate(eater.timezone, new Date(Date.now() - 86_400_000)),
+      timezone: eater.timezone,
+    });
+    await applyOk(h, eater, copy);
+    assert.equal(named(eater.id, 'meal_confirmed').filter((r) => r.operation_id === copy.id).length, 1, 'meal.copy');
   });
 
   // AI-3 queues an analysis as an ai.food_analysis job and ends the job as succeeded or failed.
@@ -230,6 +243,12 @@ async function suite({ h, check, ids, gyms, options, target }) {
     const job = queueAnalysis(analyst.id);
     endJob(job, 'failed');
     one(analyst.id, 'analysis_failed', job.operationId);
+    const stuck = queueAnalysis(analyst.id);
+    endJob(stuck, 'needs_attention');
+    assert.equal(named(analyst.id, 'analysis_failed').filter((r) => r.operation_id === stuck.operationId).length, 1);
+    const ready = named(analyst.id, 'analysis_ready').length;
+    exec(db, `update private.jobs set status = 'succeeded' where user_id = '${analyst.id}' and kind = 'account.export_probe'`);
+    assert.equal(named(analyst.id, 'analysis_ready').length, ready, 'another job kind ends no analysis');
   });
   await check('analysis_confirmed: confirming proposals is one event and one meal_confirmed per operation', async () => {
     const who = await member('confirmer');
@@ -314,33 +333,69 @@ async function suite({ h, check, ids, gyms, options, target }) {
     }
     assert.equal(eventsOf(a.id).filter((r) => r.event !== 'onboarding_completed' && !r.event.startsWith('signup')).length, 0);
   });
-  await check('a phone is limited to 200 events a day', async () => {
+  await check('a phone is limited to 200 of its own events a day, per account', async () => {
     const who = await member('flood');
+    const emit = (event, count) =>
+      exec(db, `select private.analytics_emit('${event}','${who.id}',gen_random_uuid()) from generate_series(1,${count})`);
+    // Server events do not use the allowance.
+    emit('set_committed', 250);
+    emit('history_previous_opened', 199);
+    assert.equal(okData(await send(who, 'paywall_opened')), true, 'the 200th');
+    assert.equal(okData(await send(who, 'paywall_opened')), false, 'the 201st');
+    assert.equal(named(who.id, 'paywall_opened').length, 1);
+    const other = await member('quiet');
+    assert.equal(okData(await send(other, 'paywall_opened')), true, 'another account is not limited');
     exec(
       db,
-      `select private.analytics_emit('history_previous_opened','${who.id}',gen_random_uuid()) from generate_series(1,200)`,
+      `update private.analytics_events e set recorded_at = now() - interval '25 hours', occurred_at = now() - interval '25 hours'
+       from private.analytics_subjects s where s.subject_id = e.subject_id and s.user_id = '${who.id}'`,
     );
-    assert.equal(okData(await send(who, 'paywall_opened')), false);
-    assert.equal(named(who.id, 'paywall_opened').length, 0);
+    assert.equal(okData(await send(who, 'paywall_opened')), true, 'yesterday does not count');
   });
 
   // ------------------------------------------------------------ gym
   const notices = await noticeVersions(h);
   const owner = await member('owner');
   const gymId = await createGym(h, owner, gyms);
-  await check('payment_recorded, visit_saved and freeze_decided come from the gym commands', async () => {
+  let ledger;
+  const operationOf = (kind) =>
+    scalar(db, `select id from public.gym_commands where gym_id = '${gymId}' and kind = '${kind}'`);
+  await check('payment_recorded: recording a payment is one event with its operation id', async () => {
     const who = await addMember(h, gymId, owner, SENTINEL.person);
-    const ledger = await seedLedger(h, gymId, owner, who);
-    const operationOf = (kind) =>
-      scalar(db, `select id from public.gym_commands where gym_id = '${gymId}' and kind = '${kind}'`);
+    ledger = await seedLedger(h, gymId, owner, who);
     oneInGym(owner.id, 'payment_recorded', gymId, operationOf('payment.record'));
+  });
+  await check('visit_saved: a visit staff record is one event with its operation id', async () => {
     oneInGym(owner.id, 'visit_saved', gymId, operationOf('visit.record'));
-    const decision = randomUUID();
+  });
+  await check('freeze_decided: approving and rejecting a freeze are each one event; asking is none', async () => {
+    assert.equal(named(owner.id, 'freeze_decided').length, 0);
+    const approve = { memberId: ledger.memberId, freezeId: ledger.freezeId, shiftRenewals: false };
+    const preview = ok(await freezeCmd(h, owner, gymId, 'approve', approve, { preview: true }), 'preview');
+    const approval = randomUUID();
     ok(
-      await freezeCmd(h, owner, gymId, 'reject', { memberId: who, freezeId: ledger.freezeId, requestRevision: 1, reason: 'Fixture' }, { id: decision }),
+      await freezeCmd(h, owner, gymId, 'approve', { ...approve, previewHash: preview.previewHash }, { id: approval }),
+      'freeze approve',
+    );
+    oneInGym(owner.id, 'freeze_decided', gymId, approval);
+    const freezeId = randomUUID();
+    ok(
+      await freezeCmd(h, owner, gymId, 'request', {
+        memberId: ledger.memberId,
+        freezeId,
+        membershipId: ledger.membershipId,
+        startsOn: localDate('Asia/Kolkata', new Date(Date.now() + 10 * 86_400_000)),
+        endsOn: localDate('Asia/Kolkata', new Date(Date.now() + 12 * 86_400_000)),
+        reason: 'Fixture freeze',
+      }),
+      'second request',
+    );
+    const rejection = randomUUID();
+    ok(
+      await freezeCmd(h, owner, gymId, 'reject', { memberId: ledger.memberId, freezeId, requestRevision: 1, reason: 'Fixture' }, { id: rejection }),
       'freeze reject',
     );
-    oneInGym(owner.id, 'freeze_decided', gymId, decision);
+    assert.deepEqual(named(owner.id, 'freeze_decided').map((r) => r.operation_id), [approval, rejection]);
   });
   await check('gym_import_completed: committing a register import is one event; a preview is none', async () => {
     const importer = await member('importer');
@@ -365,18 +420,37 @@ async function suite({ h, check, ids, gyms, options, target }) {
       'import.commit',
     );
     oneInGym(importer.id, 'gym_import_completed', gym, operationId);
+    ok(
+      await h.rpc(
+        'gym_import_command_v1',
+        {
+          p_command: {
+            id: randomUUID(),
+            gymId: gym,
+            kind: 'import.commit',
+            payload: { batchId, previewHash: previewed.previewHash, selectedRows: [2], noticeVersion: 'dev' },
+          },
+        },
+        importer.token,
+      ),
+      'import.commit again',
+    );
+    oneInGym(importer.id, 'gym_import_completed', gym, operationId);
   });
   let linked;
-  await check('invite_sent and gym_linked: a real invite, claimed by the member', async () => {
-    linked = await linkedAdult(h, sql, owner, gymId, notices, SENTINEL.person);
-    ids.push(linked.user.id);
-    const invite = rows(
+  const invite = () =>
+    rows(
       db,
       `select c.id as command, l.invite_id from public.gym_commands c, private.gym_link_events l
        where c.gym_id = '${gymId}' and c.kind = 'invite.send' and l.gym_id = c.gym_id and l.kind = 'invite_claimed'`,
     )[0];
-    oneInGym(owner.id, 'invite_sent', gymId, invite.command);
-    oneInGym(linked.user.id, 'gym_linked', gymId, invite.invite_id);
+  await check('invite_sent: sending a real invite is one event with its operation id', async () => {
+    linked = await linkedAdult(h, sql, owner, gymId, notices, SENTINEL.person);
+    ids.push(linked.user.id);
+    oneInGym(owner.id, 'invite_sent', gymId, invite().command);
+  });
+  await check('gym_linked: the member claiming the invite is one event of their own', async () => {
+    oneInGym(linked.user.id, 'gym_linked', gymId, invite().invite_id);
   });
   await check('visit_saved: a member checking in is one event of their own', async () => {
     const poster = ok(await posterCmd(h, owner, gymId, 'poster.issue'), 'poster.issue').payload;
@@ -401,6 +475,27 @@ async function suite({ h, check, ids, gyms, options, target }) {
       ).map((row) => row.c),
       EVENT_COLUMNS,
     );
+    for (const [table, columns] of [
+      ['analytics_subjects', ['subject_id:uuid', 'user_id:uuid']],
+      ['analytics_gyms', ['gym_id:uuid', 'subject_id:uuid']],
+    ])
+      assert.deepEqual(
+        rows(
+          db,
+          `select column_name || ':' || data_type as c from information_schema.columns
+           where table_schema = 'private' and table_name = '${table}' order by column_name`,
+        ).map((row) => row.c),
+        columns,
+        table,
+      );
+    // Every stored row is a record of the published closed shape.
+    const stored = rows(
+      db,
+      `select event, version, subject_id as "subjectId", gym_subject_id as "gymSubjectId", operation_id as "operationId",
+        occurred_at as "occurredAt" from private.analytics_events`,
+    );
+    assert.ok(stored.length > 20);
+    for (const row of stored) analyticsEventRecordSchema.parse(row);
     // The only text column is the event name, and only a catalog name fits it.
     assert.match(
       execError(
@@ -468,6 +563,27 @@ async function suite({ h, check, ids, gyms, options, target }) {
     });
     assert.equal(anon.ok, false);
     assert.ok([401, 403, 404].includes(anon.status), String(anon.status));
+    for (const signature of [
+      'private.analytics_try(text,uuid,uuid,timestamptz,uuid)',
+      'private.analytics_attach_ai()',
+    ])
+      for (const role of ['anon', 'authenticated', 'service_role'])
+        assert.equal(scalar(db, `select has_function_privilege('${role}','${signature}','execute')`), false, `${role} ${signature}`);
+    const who = await member('leaving');
+    const noOperation = await h.rpc('analytics_record_v1', { p_event: 'paywall_opened', p_operation_id: null, p_user: who.id }, who.token);
+    assert.equal(noOperation.data.code, '22023');
+    exec(db, `update public.profiles set status = 'deletion_pending' where id = '${who.id}'`);
+    const out = await send(who, 'paywall_opened');
+    assert.equal(out.ok, false, 'an account being deleted cannot send');
+    assert.equal(out.data.code, '42501');
+    const agent = await member('support');
+    exec(db, `update private.actors set kind = 'support' where id = '${agent.id}'`);
+    assert.equal(
+      scalar(db, `select private.analytics_emit('paywall_opened','${agent.id}',gen_random_uuid())`),
+      false,
+      'only a member actor is measured',
+    );
+    exec(db, `update private.actors set kind = 'member' where id = '${agent.id}'`);
   });
   await check('a broken event sink never loses the set, the meal or the sign-up', async () => {
     const who = await member('broken');
@@ -516,51 +632,63 @@ async function suite({ h, check, ids, gyms, options, target }) {
   // ------------------------------------------------------------ the launch funnel
   await check('the checked-in query reads the launch funnel from a test sink, with exact numbers', async () => {
     const query = readFileSync(FUNNEL_SQL, 'utf8');
-    // Five synthetic sign-ups in an otherwise empty sink, all rolled back: 5 start, 4 confirm, 3 onboard, 3 start a
-    // workout, 2 finish one; 2 analyse, 1 confirms; 1 reopens history; nobody sees a paywall.
-    const people = Array.from({ length: 5 }, () => randomUUID());
-    const emit = (event, who, at = '2026-01-06T10:00:00Z') =>
-      `perform private.analytics_emit('${event}','${people[who]}',gen_random_uuid(),'${at}');`;
-    const reach = (event, count, at) =>
-      Array.from({ length: count }, (_, i) => emit(event, i, at)).join('');
+    const table = (sink) =>
+      sql(`begin; set local timezone = 'Asia/Kolkata'; delete from private.analytics_subjects; ${sink}\n${query}\nrollback;`)
+        .split('\n')
+        .filter((line) => line.includes('|'));
+    // Six synthetic sign-ups in an otherwise empty sink, all rolled back. Groups deliberately do not nest, so each rule of
+    // the query changes a number if it is dropped.
+    const people = Array.from({ length: 6 }, () => randomUUID());
+    const reach = (event, who, at = '2026-01-06T10:00:00Z') =>
+      who.map((i) => `perform private.analytics_emit('${event}','${people[i]}',gen_random_uuid(),'${at}');`).join('');
     const sink = `
-      begin;
-      delete from private.analytics_subjects;
       insert into auth.users(id, aud, role) select unnest(array['${people.join("','")}']::uuid[]), 'authenticated', 'authenticated';
       do $$ begin
-        ${reach('signup_completed', 4)}
-        ${reach('onboarding_completed', 3)}
-        ${reach('workout_started', 3)}
-        ${reach('set_committed', 3)}
-        ${reach('workout_finished', 2)}
-        ${reach('workout_finished', 1, '2026-01-13T10:00:00Z')}
-        ${reach('meal_confirmed', 2, '2026-01-13T11:00:00Z')}
-        ${reach('analysis_started', 2)}
-        ${reach('analysis_ready', 2)}
-        ${reach('analysis_confirmed', 1)}
-        ${reach('history_previous_opened', 1)}
+        ${reach('signup_completed', [0, 1, 2, 3])}
+        ${reach('onboarding_completed', [0, 1, 2, 4])}
+        ${reach('onboarding_completed', [5], '2026-01-20T10:00:00Z')}
+        ${reach('workout_started', [0, 1, 2, 3])}
+        ${reach('set_committed', [0, 1, 2])}
+        ${reach('workout_finished', [0, 1])}
+        ${reach('workout_finished', [5])}
+        ${reach('workout_finished', [3])}
+        ${reach('meal_confirmed', [2], '2026-01-11T23:59:00Z')}
+        ${reach('meal_confirmed', [4], '2026-01-12T00:01:00Z')}
+        ${reach('workout_finished', [0], '2026-01-20T10:00:00Z')}
+        ${reach('analysis_started', [0, 1])}
+        ${reach('analysis_ready', [0, 1, 2])}
+        ${reach('analysis_confirmed', [0, 3])}
+        ${reach('analysis_failed', [1, 4])}
+        ${reach('history_previous_opened', [0, 2])}
+        ${reach('paywall_opened', [3, 4])}
+        ${reach('purchase_verified', [4, 0])}
       end $$;`;
-    const out = sql(`${sink}\n${query}\nrollback;`);
-    const table = out.split('\n').filter((line) => line.includes('|'));
-    assert.deepEqual(table, [
-      'activation|1|signup_started||5|5|100.0',
-      'activation|2|signup_completed||4|5|80.0',
+    assert.deepEqual(table(sink), [
+      'activation|1|signup_started||6|6|100.0',
+      'activation|2|signup_completed||4|6|66.7',
       'activation|3|onboarding_completed||3|4|75.0',
       'activation|4|workout_started||3|3|100.0',
       'activation|5|set_committed||3|3|100.0',
       'activation|6|workout_finished||2|3|66.7',
-      'weekly_logging|1|logged_a_workout_or_meal|2026-01-05|2|3|66.7',
-      'weekly_logging|1|logged_a_workout_or_meal|2026-01-12|2|3|66.7',
+      'weekly_logging|1|logged_a_workout_or_meal|2026-01-05|3|4|75.0',
+      'weekly_logging|1|logged_a_workout_or_meal|2026-01-12|1|4|25.0',
+      'weekly_logging|1|logged_a_workout_or_meal|2026-01-19|1|5|20.0',
       'ai_confirmation|1|analysis_started||2|2|100.0',
       'ai_confirmation|2|analysis_ready||2|2|100.0',
-      'ai_confirmation|3|analysis_confirmed||1|2|50.0',
-      'ai_confirmation|4|analysis_failed||0|2|0.0',
-      'history_retrieval|1|history_previous_opened||1|2|50.0',
-      'conversion|1|paywall_opened||0|3|0.0',
-      'conversion|2|purchase_verified||0|0|',
+      'ai_confirmation|3|analysis_confirmed||1|3|33.3',
+      'ai_confirmation|4|analysis_failed||1|2|50.0',
+      'history_retrieval|1|history_previous_opened||1|4|25.0',
+      'conversion|1|paywall_opened||1|5|20.0',
+      'conversion|2|purchase_verified||1|2|50.0',
     ]);
+    // An empty sink: nobody, and no percentage rather than 0%.
+    const empty = table('');
+    assert.ok(empty.length >= 10);
+    for (const line of empty) assert.match(line, /\|0\|0\|$/, line);
   });
 
+  for (const id of signups)
+    assert.equal((await h.call(`/auth/v1/admin/users/${id}`, { method: 'DELETE', admin: true })).ok, true, 'sign-up removed');
   assert.deepEqual(await purgeGyms(h, gyms.splice(0), options), [], 'gym fixtures removed');
   if (jobs.length) exec(db, `delete from private.jobs where id in ('${jobs.join("','")}') or kind = 'account.export_probe'`);
 }

@@ -1,4 +1,5 @@
-# Handoff — AI-3 · Food AI: text and photo to confirmed meals        attempt 2 · plan/ai-3 · code at 60e886de (later commits are this handoff and evidence)
+# Handoff — AI-3 · Food AI: text and photo to confirmed meals        attempt 2 · plan/ai-3 · product code at 60e886de (the later commits harden the new test and hold this handoff and evidence; `pnpm check`,
+export and the replay repeats ran on 60e886de, the three job-suite runs, script tests and format check after the hardening)
 
 Base: `main` at `b56954fd`. The coordinator rebased the branch there (`a71a21e9` regenerates 0.25.0 over 0.23.0). Commit
 ids below from attempt 1 (`627fadda`, `cd028804`, `db716fe4`) are the ids before that rebase.

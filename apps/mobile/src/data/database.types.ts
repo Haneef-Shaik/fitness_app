@@ -537,6 +537,7 @@ export type Database = {
           brand: string;
           created_at: string;
           id: string;
+          micronutrients: NonNullable<Json>;
           name: string;
           nutrients: NonNullable<Json>;
           owner_id: string | null;
@@ -554,6 +555,7 @@ export type Database = {
           brand?: string;
           created_at?: string;
           id: string;
+          micronutrients?: NonNullable<Json>;
           name: string;
           nutrients: NonNullable<Json>;
           owner_id?: string | null;
@@ -570,6 +572,7 @@ export type Database = {
           brand?: string;
           created_at?: string;
           id?: string;
+          micronutrients?: NonNullable<Json>;
           name?: string;
           nutrients?: NonNullable<Json>;
           owner_id?: string | null;
@@ -1811,6 +1814,7 @@ export type Database = {
           kcal: number | null;
           label: string;
           local_date: string;
+          micronutrients: NonNullable<Json>;
           owner_id: string;
           portion: Json | null;
           protein: number | null;
@@ -1839,6 +1843,7 @@ export type Database = {
           kcal?: number | null;
           label: string;
           local_date: string;
+          micronutrients?: NonNullable<Json>;
           owner_id: string;
           portion?: Json | null;
           protein?: number | null;
@@ -1866,6 +1871,7 @@ export type Database = {
           kcal?: number | null;
           label?: string;
           local_date?: string;
+          micronutrients?: NonNullable<Json>;
           owner_id?: string;
           portion?: Json | null;
           protein?: number | null;

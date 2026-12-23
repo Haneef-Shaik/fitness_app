@@ -223,6 +223,8 @@ async function suite({ h, check, ids, gyms, options, target }) {
         [],
       );
       assert.deepEqual(readers, [
+        // PL-9: the monitoring signal reads only the age of the oldest queued delivery, never a token or an account.
+        'ops_signals',
         'push_claim',
         'push_fan_out',
         'push_receipts_claim',

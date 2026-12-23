@@ -144,13 +144,13 @@ const MUTANTS = [
     'private.ops_signals',
     'where c.last<>',
     'where false and c.last<>',
-    'each seeded fault',
+    'real receipts make a whole series',
   ],
   [
     'a missed deadline is not counted',
     'private.ops_signals',
-    'and j.deadline<=now())',
-    'and false)',
+    "'failed') and j.deadline<=now()",
+    "'failed') and false",
     'each seeded fault',
   ],
 ];
@@ -184,8 +184,13 @@ const cases = [
   ]),
   ...EXTRA,
 ];
+// A mutant can stop the suite from switching a flag back (one closes the flag call itself), so each case starts from all on.
+const RESET = `do $$ begin if to_regclass('private.feature_flags_away') is not null then
+  alter table private.feature_flags_away rename to feature_flags; end if; end $$;
+  update private.feature_flags set enabled=true;`;
 let failures = 0;
 for (const [why, apply, restore, check] of cases) {
+  run(RESET);
   run(apply);
   let out;
   try {
@@ -196,6 +201,7 @@ for (const [why, apply, restore, check] of cases) {
     });
   } finally {
     run(restore);
+    run(RESET);
   }
   const caught = out.stdout.split('\n').find((line) => line.startsWith(`not ok - ${check}`));
   if (!caught) failures += 1;

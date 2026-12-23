@@ -1,27 +1,32 @@
-PL-9 unit mutation checks, 23 Dec 2026. Each mutant is applied to a fresh copy of the source; the named test must fail.
-Tests run: scripts/backend/{function-logs,ops-alerts,server-monitoring}.test.mjs
+PL-9 database-free mutation checks, 24 Dec 2026 (scripts/backend/mutate-pl9-units.mjs).
 
-caught    unknown fields reach the line  not ok 1 - a log line holds only the named fields, and a value of the wrong shape is left out
-caught    request ID not checked  not ok 1 - a log line holds only the named fields, and a value of the wrong shape is left out
-caught    operation ID not checked  not ok 1 - a log line holds only the named fields, and a value of the wrong shape is left out
-caught    any caller request ID accepted  not ok 3 - an ID that is not a UUID is never taken from the caller: a new request ID is made
-caught    code not checked  not ok 1 - a log line holds only the named fields, and a value of the wrong shape is left out
-caught    outcome not checked  not ok 1 - a log line holds only the named fields, and a value of the wrong shape is left out
-caught    response does not name the request  not ok 2 - a request is logged once with its IDs, and the response names the request ID
-caught    uncaught error text returned  not ok 4 - a handler that throws is answered 500 and logged by code, never by its message
-caught    operation ID missing from the request line  not ok 2 - a request is logged once with its IDs, and the response names the request ID
-caught    threshold is inclusive  not ok 14 - a rule fires only above its threshold; nothing to measure is quiet; a missing signal is said
-caught    a missing backup reads as fine  not ok 15 - a backup that never reported is an alert, not silence
-caught    an absent signal reads as fine  not ok 14 - a rule fires only above its threshold; nothing to measure is quiet; a missing signal is said
-caught    no_data is not sent  not ok 18 - a firing rule and a missing signal reach the sink of their route; a quiet rule sends nothing
-caught    any sink address accepted  not ok 19 - an alert is never posted to a plain HTTP address outside this machine, and a failed delivery is loud
-caught    an undelivered alert is swallowed  not ok 19 - an alert is never posted to a plain HTTP address outside this machine, and a failed delivery is loud
-caught    model calls counted in the API p95  not ok 16 - the error rate and the p95 come from the request log lines
-caught    a ratio from too few requests  not ok 17 - too few requests measure nothing
-caught    a rule without a threshold passes  not ok 12 - a rule with a missing threshold, an unknown route or a repeated id is a problem
-caught    a duplicate rule passes  not ok 12 - a rule with a missing threshold, an unknown route or a repeated id is a problem
-caught    phone numbers kept  not ok 7 - an error report to the monitor carries no phone number or push token either
-caught    push tokens kept  not ok 7 - an error report to the monitor carries no phone number or push token either
-caught    a stray console call in a function  not ok 8 - no Edge Function writes a log line except through the logger
-caught    a signal loses its rule  not ok 13 - every database signal a rule reads is one private.ops_signals answers
-23/23 caught
+caught    unknown fields reach the line  a log line holds only the named fields, and a value of the wrong shape is left out
+caught    request ID not checked  a log line holds only the named fields, and a value of the wrong shape is left out
+caught    operation ID not checked  a log line holds only the named fields, and a value of the wrong shape is left out
+caught    any caller request ID accepted  an ID that is not a UUID is never taken from the caller: a new request ID is made
+caught    code not checked  a log line holds only the named fields, and a value of the wrong shape is left out
+caught    outcome not checked  a log line holds only the named fields, and a value of the wrong shape is left out
+caught    response does not name the request  a request is logged once with its IDs, and the response names the request ID
+caught    uncaught error text returned  a handler that throws is answered 500 and logged by code, never by its message
+caught    refusal code not logged  a refusal is logged with its code, and nothing else from its body
+caught    worker job lines lose their wiring  worker-v1 hands its request logger to the worker, so job lines carry the operation ID
+caught    threshold is inclusive  a rule fires only above its threshold; nothing to measure is quiet; a missing signal is said
+caught    a missing backup reads as fine  a backup that never reported is an alert, not silence
+caught    an absent signal reads as fine  a rule fires only above its threshold; nothing to measure is quiet; a missing signal is said
+caught    no_data is not sent  a firing rule and a missing signal reach the sink of their route; a quiet rule sends nothing
+caught    any sink address accepted  an alert is never posted to a plain HTTP address outside this machine, and a failed delivery is loud
+caught    an undelivered alert is swallowed  an alert is never posted to a plain HTTP address outside this machine, and a failed delivery is loud
+caught    model calls counted in the API p95  the error rate and the p95 come from the request log lines
+caught    a ratio from too few requests  too few requests measure nothing
+caught    many failures among few requests ignored  a few requests that mostly fail are an error rate, not silence
+caught    no request lines read as healthy  logs with no request in them are no data, never healthy
+caught    the window is ignored  each rule reads only the lines inside its own window
+caught    a rule without a threshold passes  a rule with a missing threshold, an unknown route or a repeated id is a problem
+caught    a duplicate rule passes  a rule with a missing threshold, an unknown route or a repeated id is a problem
+caught    phone numbers kept  an error report to the monitor carries no phone number or push token either
+caught    push tokens kept  an error report to the monitor carries no phone number or push token either
+caught    flags switched on the shared stack  flags are switched on a replay or in CI, never on the shared local stack
+caught    a stray console call in a function  no Edge Function writes a log line except through the logger
+caught    a signal loses its rule  every database signal a rule reads is one private.ops_signals answers
+
+28/28 caught

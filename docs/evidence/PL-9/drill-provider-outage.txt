@@ -1,15 +1,15 @@
 PL-9 provider outage drill (scripts/backend/drill-provider-outage.mjs)
 Stack: disposable local replay http://127.0.0.1:64901; synthetic accounts; fake AI provider; local test sink.
 
-2026-12-23T18:23:18.798Z  baseline  ai.failed_1h=0
-2026-12-23T18:23:18.799Z  fault injected  the AI provider refuses every call (PROVIDER_UNAVAILABLE)
-2026-12-23T18:23:19.243Z  members see  3 analyses failed; their allowance is given back
-2026-12-23T18:23:19.243Z  log  {"time":"2026-12-23T18:23:18.857Z","fn":"worker-v1","event":"ai.job","requestId":"1474f8db-3223-4841-8752-4dcbd4dad758","operationId":"bbb4e2e3-0204-4fbe-9ebc-cc2253893980","jobId":"52474d20-6daa-4edd-a5e2-addfe8829467","outcome":"retry","code":"PROVIDER_UNAVAILABLE","durationMs":12}
-2026-12-23T18:23:19.243Z  log  {"time":"2026-12-23T18:23:18.872Z","fn":"worker-v1","event":"ai.job","requestId":"1474f8db-3223-4841-8752-4dcbd4dad758","operationId":"30d32529-abb6-46ca-a119-5bcfd7679ac5","jobId":"baded040-f866-4f71-8e83-fa4055f0afbc","outcome":"retry","code":"PROVIDER_UNAVAILABLE","durationMs":12}
-2026-12-23T18:23:19.252Z  sink received  /page {"id":"ai-failures","state":"firing","route":"page","value":3,"above":2,"summary":"3 or more analyses failed in the last hour","runbook":"provider-outage","at":"2026-12-23T18:23:19.246Z"}
-2026-12-23T18:23:19.252Z  also sent  writes-rejected(no_data) job-failures(firing) backup-stale(firing)
-2026-12-23T18:23:19.252Z  runbook: provider-outage step 2  feature_flag_set_v1('ai', false)
-2026-12-23T18:23:19.265Z  a new analysis  503 AI_UNAVAILABLE
-2026-12-23T18:23:19.344Z  while off  workout started, set logged, finished; manual meal logged
-2026-12-23T18:23:19.344Z  provider recovered
-2026-12-23T18:23:19.599Z  runbook: provider-outage step 5  AI on; a new analysis is ready
+2026-12-23T18:38:51.695Z  baseline  ai.failed_1h=0
+2026-12-23T18:38:51.698Z  fault injected  the AI provider refuses every call (PROVIDER_UNAVAILABLE)
+2026-12-23T18:38:52.208Z  members see  3 analyses failed; their allowance is given back
+2026-12-23T18:38:52.208Z  log  {"time":"2026-12-23T18:38:51.767Z","fn":"worker-v1","event":"ai.job","requestId":"3d76dc55-56c7-4024-83d4-7d2bd2de1346","operationId":"a5e0b0dd-f112-4da5-bb81-2ac166b86f64","jobId":"548a859a-9e3c-419c-8030-c1a4e6fe3830","outcome":"retry","code":"PROVIDER_UNAVAILABLE","durationMs":12}
+2026-12-23T18:38:52.208Z  log  {"time":"2026-12-23T18:38:51.783Z","fn":"worker-v1","event":"ai.job","requestId":"3d76dc55-56c7-4024-83d4-7d2bd2de1346","operationId":"6abf2862-6c6f-4e90-8b8e-b5830ae1ea8d","jobId":"834cee6e-411f-4201-8bbb-6b8939756d57","outcome":"retry","code":"PROVIDER_UNAVAILABLE","durationMs":12}
+2026-12-23T18:38:52.217Z  sink received  /page {"id":"ai-failures","state":"firing","route":"page","value":3,"above":2,"summary":"3 or more analyses failed in the last hour","runbook":"provider-outage","at":"2026-12-23T18:38:52.212Z"}
+2026-12-23T18:38:52.217Z  also sent  writes-rejected(no_data) job-failures(firing) backup-stale(firing)
+2026-12-23T18:38:52.217Z  runbook: provider-outage step 2  feature_flag_set_v1('ai', false)
+2026-12-23T18:38:52.230Z  a new analysis  503 AI_UNAVAILABLE
+2026-12-23T18:38:52.317Z  while off  workout started, set logged, finished; manual meal logged
+2026-12-23T18:38:52.317Z  provider recovered
+2026-12-23T18:38:52.570Z  runbook: provider-outage step 5  AI on; a new analysis is ready

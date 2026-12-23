@@ -1,3 +1,5 @@
+PL-9 database mutation checks on a disposable replay, 24 Dec 2026 (scripts/backend/mutate-pl9.mjs).
+
 caught  every flag reads as on: not ok - gym off: every gym screen and call is 503 FEATURE_DISABLED, the exits and account paths are not
 caught  the gym gate never closes: not ok - gym off: every gym screen and call is 503 FEATURE_DISABLED, the exits and account paths are not
 caught  the gym gate misses my_gym_ calls: not ok - every gym table and every client call that reads gym data is behind the gym gate
@@ -6,9 +8,16 @@ caught  a queued job is dispatched with AI off: not ok - AI off: a job accepted 
 caught  a failed call is retried with AI off: not ok - AI off: a call that fails after the switch is not tried again
 caught  gym messages are claimed with messaging off: not ok - messaging off: gym messages and pushes stay queued and unsent, and go once it is on
 caught  pushes are claimed with messaging off: not ok - messaging off: gym messages and pushes stay queued and unsent, and go once it is on
-caught  receipt gaps are never counted: not ok - each seeded fault shows in the signals and fires its rule
+caught  the gym switch closes every route, logging included: not ok - all three off, and the flags table gone: a workout is still started, logged, finished and read
+caught  gym tables stay readable through another table: not ok - gym off: every gym screen and call is 503 FEATURE_DISABLED, the exits and account paths are not
+caught  held work is counted as late: not ok - queued messages and pushes, their cost and lifecycle alerts each show a seeded fault, and held work is not late
+caught  a replaced failed export stays overdue: not ok - an overdue or near erasure counts, a finished one and a replaced failed export do not
+caught  a finished erasure counts as overdue: not ok - an overdue or near erasure counts, a finished one and a replaced failed export do not
+caught  AI spend is not measured: not ok - the AI cost, duration and stuck-analysis signals each show a seeded fault
+caught  receipt gaps are never counted: not ok - real receipts make a whole series, and one missing number is a gap
 caught  a missed deadline is not counted: not ok - each seeded fault shows in the signals and fires its rule
 caught  a signed-in member may read the signals: not ok - only the service role reads or switches a flag, reads signals or reports a heartbeat
+caught  a gym table lacks the second lock: not ok - every gym table and every client call that reads gym data is behind the gym gate
 caught  the change history can be rewritten: not ok - a flag change needs a reason and a name, and its history cannot be rewritten
 
-12/12 mutants caught
+19/19 mutants caught

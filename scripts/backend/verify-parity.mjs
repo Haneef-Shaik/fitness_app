@@ -659,11 +659,15 @@ export async function suite({ h, check, ids, options }) {
   await check('import food: a row with no nutrition or an unknown zone is refused', async () => {
     const a = await activeMember(h, 'import-food-bad', ids);
     const none = { kcal: null, protein: null, carbs: null, fat: null, fibre: null };
-    for (const bad of [
-      meal({ nutrients: none }),
-      meal({ timezone: 'Mars/Olympus' }),
-      meal({ quantity: 0 }),
-    ])
+    // The table's own constraint would also refuse this; the command says why.
+    const empty = await refused(
+      a,
+      'import_history_v1',
+      { p_import: foodRequest([meal({ nutrients: none })]), p_apply: true },
+      '22023',
+    );
+    assert.equal(message(empty), 'Give at least one value');
+    for (const bad of [meal({ timezone: 'Mars/Olympus' }), meal({ quantity: 0 })])
       await refused(
         a,
         'import_history_v1',

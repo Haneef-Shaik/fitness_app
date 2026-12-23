@@ -1,0 +1,18 @@
+CAUGHT v2 estimates above 12 reps: not ok - e1RM SQL vector v2-thirteen-is-not (5 failing)
+CAUGHT a started workout moves: not ok - reschedule: refused for the past, too far ahead, another member, no sign-in and a held workout (1 failing)
+CAUGHT a stale move is accepted: not ok - reschedule: the same request again changes nothing; a stale revision is refused (1 failing)
+CAUGHT a move into the past is accepted: not ok - reschedule: refused for the past, too far ahead, another member, no sign-in and a held workout (1 failing)
+CAUGHT a moved workout is generated again: not ok - reschedule: a moved workout is not generated again, and every other date is unchanged (2 failing)
+CAUGHT a moved workout is judged by the day it moved to: not ok - reschedule: saving the schedule again keeps the move; dropping its weekday cancels it (1 failing)
+CAUGHT a preview saves: not ok - import: a preview writes nothing; applying it saves completed workouts once, however often (1 failing)
+CAUGHT a changed workout is overwritten unasked: not ok - import: a changed workout is shown, never overwritten without the revision the member saw (1 failing)
+CAUGHT a stale replacement is accepted: not ok - import: a changed workout is shown, never overwritten without the revision the member saw (1 failing)
+CAUGHT a deleted workout comes back: not ok - import: a workout the member deleted stays deleted, and one at the same time is only offered (1 failing)
+CAUGHT another member’s exercise is usable: not ok - import: only the caller’s own or the catalogue’s exercises, and each member gets their own records (1 failing)
+CAUGHT the row limit is gone: not ok - import: a bad item refuses the whole request and saves nothing (1 failing)
+CAUGHT a changed meal is overwritten unasked: not ok - import food: once, with unknown values unknown; a change needs the revision; a delete stays (1 failing)
+CAUGHT a deleted meal comes back: not ok - import food: once, with unknown values unknown; a change needs the revision; a delete stays (1 failing)
+CAUGHT a meal with no nutrition is saved: not ok - import food: a row with no nutrition or an unknown zone is refused (1 failing)
+CAUGHT the import internals are open to members: not ok - reschedule: the private functions are closed to the API roles (1 failing)
+
+16 of 16 mutations caught

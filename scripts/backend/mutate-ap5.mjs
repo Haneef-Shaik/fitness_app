@@ -1,0 +1,174 @@
+import { spawnSync } from 'node:child_process';
+import { resolve } from 'node:path';
+import { mutate } from './mutate-gym.mjs';
+import { invokedDirectly, localDatabase, REPO_ROOT } from './local-stack.mjs';
+import { AP5_API_URL, AP5_PROJECT_ID } from './replay-ap5.mjs';
+
+// Guard mutation checks for AP-5. Each one breaks a guard on the disposable AP-5 replay (never the shared stack), runs
+// verify-parity, and puts the guard back. A mutation must name the check that has to fail through `expect`.
+//   node scripts/backend/mutate-ap5.mjs <replay directory>
+
+const E1RM = 'private.epley_e1rm(text,text,text,text,integer,numeric,boolean)';
+const MOVE = 'private.reschedule_occurrence(uuid,integer,date)';
+const REFRESH = 'private.refresh_schedule(uuid)';
+const RECONCILE = 'private.reconcile_schedule(uuid)';
+const EXERCISES = 'private.import_exercises(uuid,text,jsonb,boolean)';
+const WORKOUT = 'private.import_workout(uuid,text,jsonb,jsonb,boolean)';
+const MEAL = 'private.import_meal(uuid,text,jsonb,boolean)';
+const IMPORT = 'private.import_history(jsonb,boolean)';
+const fn = (name, signature, from, to, expect) => ({
+  name,
+  kind: 'function',
+  suite: 'parity',
+  signature,
+  from,
+  to,
+  expect,
+  why: name,
+});
+
+export const MUTATIONS = [
+  fn('v2 estimates above 12 reps', E1RM, 'p_reps > 12', 'p_reps > 30', 'e1RM SQL vector'),
+  fn(
+    'a started workout moves',
+    MOVE,
+    "o.session_id is not null or o.status not in ('pending', 'missed')",
+    'false',
+    'reschedule: refused for the past',
+  ),
+  fn(
+    'a stale move is accepted',
+    MOVE,
+    'o.revision is distinct from p_revision',
+    'false',
+    'a stale revision is refused',
+  ),
+  fn(
+    'a move into the past is accepted',
+    MOVE,
+    'p_date < today or ',
+    '',
+    'reschedule: refused for the past',
+  ),
+  fn(
+    'a moved workout is generated again',
+    REFRESH,
+    'coalesce(original_date,local_date)=dt',
+    'local_date=dt',
+    'a moved workout is not generated again',
+  ),
+  fn(
+    'a moved workout is judged by the day it moved to',
+    RECONCILE,
+    'coalesce(o.original_date, o.local_date)',
+    'o.local_date',
+    'saving the schedule again keeps the move',
+  ),
+  fn(
+    'a preview saves',
+    WORKOUT,
+    "if p_apply and (v_state in ('new', 'overlap')",
+    "if (v_state in ('new', 'overlap')",
+    'import: a preview writes nothing',
+  ),
+  fn(
+    'a changed workout is overwritten unasked',
+    WORKOUT,
+    "(v_state = 'changed' and replace_rev is not null)",
+    "v_state = 'changed'",
+    'import: a changed workout is shown',
+  ),
+  fn(
+    'a stale replacement is accepted',
+    WORKOUT,
+    'if w.revision <> replace_rev then',
+    'if false then',
+    'import: a changed workout is shown',
+  ),
+  fn(
+    'a deleted workout comes back',
+    WORKOUT,
+    "if w.deleted_at is not null or w.status <> 'completed' then",
+    'if false then',
+    'import: a workout the member deleted stays deleted',
+  ),
+  fn(
+    'another member’s exercise is usable',
+    EXERCISES,
+    '(owner_id is null or owner_id = p_uid)',
+    'true',
+    'import: only the caller',
+  ),
+  fn(
+    'the row limit is gone',
+    IMPORT,
+    "rows_sent + jsonb_array_length(p_import -> 'meals') > 2000",
+    "rows_sent + jsonb_array_length(p_import -> 'meals') > 200000",
+    'import: a bad item refuses the whole request',
+  ),
+  fn(
+    'a changed meal is overwritten unasked',
+    MEAL,
+    "v_state = 'changed' and replace_rev is not null then",
+    "v_state = 'changed' then",
+    'import food: once',
+  ),
+  fn(
+    'a deleted meal comes back',
+    MEAL,
+    "when m.deleted_at is not null then 'deleted'",
+    "when false then 'deleted'",
+    'import food: once',
+  ),
+  fn(
+    'a meal with no nutrition is saved',
+    MEAL,
+    'if not private.has_any_nutrient(n) then',
+    'if false then',
+    'a row with no nutrition',
+  ),
+  {
+    name: 'the import internals are open to members',
+    kind: 'ddl',
+    suite: 'parity',
+    apply:
+      'grant execute on function private.import_workout(uuid,text,jsonb,jsonb,boolean) to authenticated',
+    restore:
+      'revoke execute on function private.import_workout(uuid,text,jsonb,jsonb,boolean) from authenticated',
+    expect: 'private functions are closed',
+    why: 'the import internals are open to members',
+  },
+];
+
+const runSuite = (dir) => () => {
+  const run = spawnSync(process.execPath, ['scripts/backend/verify-parity.mjs', dir, AP5_API_URL], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  return {
+    status: run.status,
+    failed: `${run.stdout}\n${run.stderr}`
+      .split('\n')
+      .filter((line) => /^not ok - /.test(line))
+      .map((line) => line.replace(/^not ok - /, '')),
+  };
+};
+
+if (invokedDirectly(import.meta.url)) {
+  const dir = resolve(process.argv[2] ?? '');
+  const db = localDatabase({ projectDir: dir, expectedApiUrl: AP5_API_URL });
+  if (db.container !== `supabase_db_${AP5_PROJECT_ID}`)
+    throw new Error('Not the AP-5 replay; refusing to mutate');
+  let missed = 0;
+  for (const mutation of MUTATIONS) {
+    const out = mutate(db, dir, mutation, { suite: runSuite(dir) });
+    const hit = out.failed.find((name) => name.includes(mutation.expect));
+    if (!hit) missed += 1;
+    process.stdout.write(
+      `${hit ? 'CAUGHT' : 'MISSED'} ${mutation.name}: ${hit ? `not ok - ${hit}` : `no failing check names "${mutation.expect}"`} (${out.failed.length} failing)\n`,
+    );
+  }
+  process.stdout.write(`\n${MUTATIONS.length - missed} of ${MUTATIONS.length} mutations caught\n`);
+  process.exitCode = missed ? 1 : 0;
+}

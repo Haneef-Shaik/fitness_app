@@ -1,4 +1,4 @@
-# Handoff — PL-11 · Tell an erased account it was erased        attempt 3 · plan/pl-11 · 56110171 (code head)
+# Handoff — PL-11 · Tell an erased account it was erased        attempt 3 · plan/pl-11 · e09b2a25 (code head)
 
 **Outcome claimed.** One sessionless RPC says `erased` only for a register-confirmed erasure and `unknown` for every other
 id, and the app tells an erased member so while a revoked session is asked to sign in again. Attempt 1 failed boxes 1
@@ -9,7 +9,7 @@ and 3 (`verdict-attempt1.md`), attempt 2 failed box 3 (`verdict-attempt2.md`); a
 |-----|-----|----------|
 | A versioned RPC `account_erasure_status_v1(p_user)` that works without a session returns `erased` only for an account whose erasure the tombstone register has confirmed, and `unknown` for every other id (live, revoked, never existing) with the same reply shape, is rate-limited and returns nothing else; integration tests on a disposable replay cover a live account, a revoked token, a never-existing id and an erased one | yes | `supabase/migrations/20261229090000_pl11_erasure_status.sql`; `scripts/backend/verify-erasure-status.mjs`, "verify-erasure-status passed, 17 checks" (`docs/evidence/PL-11/fresh-replay-run.txt`); 18 of 18 guard mutations caught (`docs/evidence/PL-11/mutation-checks.txt`) |
 | It ships with the contract version bump and snapshot, regenerated `database.types.ts` and a row in `docs/evidence/QA-9/rpc-test-inventory.md`, and the retention rule (the signal lasts as long as the tombstone) is written in the architecture record | yes | contract 0.21.0 (`packages/domain/contracts/0.21.0.json`, sha256 17bd67c2f780e795f116ad4f8bfc70d6683e8520e80ef5b1ac355ca619b4e232); one added line in `database.types.ts`, generated from the replay with `--schema public`; inventory §1.11; architecture 003 §3.3 "Erasure signal", §4.11, §4.12, revision row. Unchanged in attempt 2 except the §4.11/§4.12 and inventory wording for the limit |
-| The app tells an erased member so in plain words, and a merely revoked session still asks them to sign in again (screen tests) | yes | `apps/mobile/src/data/__tests__/erasure-notice.test.tsx` (real `MemberProvider`, gate, `forgetAccount` and status call; network and storage faked), with `erasure-signal.test.ts`, `features/auth/__tests__/erasure-pending.test.ts` and `forget-refused.test.ts`; 46 of 46 mutations caught (`docs/evidence/PL-11/mutation-checks-app.txt`, rerun with `python3 -I docs/evidence/PL-11/mutate-app.py`). No device run, as the task required |
+| The app tells an erased member so in plain words, and a merely revoked session still asks them to sign in again (screen tests) | yes | `apps/mobile/src/data/__tests__/erasure-notice.test.tsx` (real `MemberProvider`, gate, `forgetAccount` and status call; network and storage faked), with `erasure-signal.test.ts`, `features/auth/__tests__/erasure-pending.test.ts` and `forget-refused.test.ts`; 47 of 47 mutations caught (`docs/evidence/PL-11/mutation-checks-app.txt`, rerun with `python3 -I docs/evidence/PL-11/mutate-app.py`). No device run, as the task required |
 
 ## Fixed in attempt 3 (box 3)
 - **A late notice does not call the account theirs.** Every notice told after the one that follows the refusal goes
@@ -17,7 +17,7 @@ and 3 (`verdict-attempt1.md`), attempt 2 failed box 3 (`verdict-attempt2.md`); a
   instruction to create one (English and Hindi). "Your account was erased" appears only on the notice that directly
   follows the refusal. The verifier's sequence is a screen test.
 - **An old record never touches a live account.** The record is dropped when the gate, or the status check of an account
-  opened offline, reads the account as `active`. A start that holds the account's sign-in (open, offline or not admitted)
+  opened offline, reads the account as `active` (the status check also needs a readable profile). A start that holds the account's sign-in (open, offline or not admitted)
   does not clear it on the record alone. A late `active` answer cannot remove what a newer refusal wrote.
 - 003 §3.3 says what the phone really keeps. Red run: `red-attempt3.txt` (13 failures before the fix).
 
@@ -47,12 +47,12 @@ and 3 (`verdict-attempt1.md`), attempt 2 failed box 3 (`verdict-attempt2.md`); a
 `status.mjs show PL-11` lists no ledger rows. None written.
 
 ## Gates
-`check`, the CI script tests and the export ran on `56110171`. The backend rows are from attempt 2: nothing under `supabase/`,
+`check`, the CI script tests and the export ran on `e09b2a25`. The backend rows are from attempt 2: nothing under `supabase/`,
 `scripts/` or `packages/` changed since.
 
 | Gate | Command | Result |
 |------|---------|--------|
-| check | `pnpm check` | exit 0; mobile 328 suites, 5903 tests; statements 90.36, branches 86.79, functions 85.07, lines 91.75 |
+| check | `pnpm check` | exit 0; mobile 328 suites, 5904 tests; statements 90.37, branches 86.79, functions 85.1, lines 91.75 |
 | backend, fresh replay | `pnpm backend:test:replay-pl11` | exit 0; "all 29 suites, the SQL lint and the contract check passed on a fresh fitlog_pl11_replay"; replay stopped |
 | `pnpm backend:test`, part by part | **not run as one command** | it targets the shared 55321 stack, which does not have this migration and must not be changed. Its parts ran on disposable PL-11 replays (the rows above and below); `check-sql-sources` and `check-auth-config` passed on the checkout. **Not run at all: `verify.mjs`**, which is hard-wired to 55321 |
 | backend, the other `backend:test` suites | `verify-freeze-projection`, `-gym-owner`, `-auth-email`, `-ac16`, `-set-merge`, `-push`, `-fixtures`, `-body-fixtures`, each pointed at a fresh replay | "all 8 passed; the replay was stopped" (`docs/evidence/PL-11/remaining-suites-run.txt`) |
@@ -81,8 +81,9 @@ runs are the proof that the checks can fail.
 ## Review findings
 Attempt 2: `code-reviewer`, `security-reviewer` and `tdd-guide` found no critical or high; two medium and one low were
 fixed. Attempt 3: `code-reviewer` on the box 3 diff found the offline and not-admitted gaps (fixed in `164e884f`), and a
-second pass on that fix found the late `active` answer (fixed in `56110171` as it suggested, with a test that fails
-without it). **That last fix of a few lines was not reviewed again.**
+second pass on that fix found the late `active` answer (fixed in `56110171`, with a test that fails without it). The
+status check was then also made to require a profile, as the gate does (`e09b2a25`, with a test and a mutation).
+**Those last two fixes, a few lines each, were not reviewed again.**
 
 Left open, all low:
 - `20261229090000`: the address hash is unsalted, and the last windows stay until the next call prunes them.

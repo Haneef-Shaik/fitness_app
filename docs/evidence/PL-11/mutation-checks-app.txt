@@ -99,9 +99,11 @@ CAUGHT open-account-not-passed: 'known.current === userId || unopened.current ==
     ● an old erasure record and an account that is open › is left alone until the gate answers, and dropped when it admits the account (units)
 CAUGHT unadmitted-sign-in-cleared: 'known.current === userId || unopened.current === userId' -> 'known.current === userId'
     ● an old erasure record and an account that is open › is not acted on for a sign-in this device has not admitted
-CAUGHT offline-check-keeps-the-record: "if (accountStatus === 'active' && isWanted()) void forgetErasureRecord(userId);" -> ''
+CAUGHT offline-check-keeps-the-record: "if (accountStatus === 'active' && profile && isWanted()) void forgetErasureRecord(userId);" -> ''
     ● an old erasure record and an account that is open › is dropped when an account opened offline is later read as active
-CAUGHT late-active-answer-drops-the-record: "accountStatus === 'active' && isWanted()" -> "accountStatus === 'active'"
+CAUGHT offline-check-drops-without-a-profile: "accountStatus === 'active' && profile && isWanted()" -> "accountStatus === 'active' && isWanted()"
+    ● an old erasure record and an account that is open › is kept when an account opened offline reads as active with no profile
+CAUGHT late-active-answer-drops-the-record: "accountStatus === 'active' && profile && isWanted()" -> "accountStatus === 'active' && profile"
     ● an old erasure record and an account that is open › is not dropped by an active answer that arrives after the account was refused
 CAUGHT gate-drops-without-an-active-account: "if (snapshot.state.accountStatus === 'active') keep(" -> 'keep('
     ● an old erasure record and an account that is open › is kept when the gate reads no activated account
@@ -118,4 +120,4 @@ CAUGHT gate-unavailable-never-says-erased: 'if (erased) onRefused?.(userId, true
     ● a refusal the onboarding gate finds with a sign-in the phone still holds › still clears and tells the member who signed out of the unavailable screen before the answer
     ● a refusal the onboarding gate finds with a sign-in the phone still holds › tells an erased member so when the account reads as unavailable
 
-46 of 46 mutations caught; every file was restored
+47 of 47 mutations caught; every file was restored

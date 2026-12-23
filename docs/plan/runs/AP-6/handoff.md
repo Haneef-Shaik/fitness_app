@@ -104,7 +104,7 @@ Nothing on the card.
 
 ## Requests for other lanes' files
 Changed here, outside S1, for the owners to know: `features/food/**` (S6), `features/gym/GymMembersScreen.tsx` and
-`roster/roster-store.ts` (S5), `data/**` (S8), `states/CachedContent.tsx` and `features/auth/session-actions.ts` (S3),
+`roster/roster-store.ts` (S5), `data/**` (S8), `states/CachedContent.tsx` and `features/auth/__tests__/session-actions.test.ts` (S3),
 `lib/i18n/states-copy.ts` and `features/progress/cached-state.ts` (S4), `scripts/journeys/**` and `journeys/**` (S7).
 
 ## Decisions forced (for the tracker decision log)

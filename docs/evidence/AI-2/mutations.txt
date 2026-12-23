@@ -1,54 +1,21 @@
-AI-2 guard mutations, run 24 Dec 2026 at ec773093: one guard broken at a time, its tests run, the source restored.
-The fixture-banner line comes from a second run; its first pattern did not match the formatted source.
+AI-2 guard mutations, 24 Dec 2026: one guard broken at a time, its tests run, the source restored.
 
-16 matches in 16F:
-
-[file] 1 (1):
-     0: not ok 12 - a run stopped by the spend cap says so, keeps what it measured an...
-
-[file] 10 (1):
-     0: not ok 13 - a stand-in run never takes the owner's meals, and a real run neve...
-
-[file] 11 (1):
-     0: not ok 25 - a second run is refused while one is using the same answers file
-
-[file] 12 (1):
-     0: not ok 24 - an answers file that cannot be trusted stops the run and is left ...
-
-[file] 13 (1):
-     0: not ok 28 - six outages in a row stop the run, so an outage cannot use up the...
-
-[file] 14 (1):
-     0: not ok 11 - the committed fixture report is what the script produces now
-
-[file] 15 (1):
-     0: not ok 37 - the review sheet shows every number, and keeps what the owner marked
-
-[file] 17 (1):
-     0: not ok 8 - the model is checked against the provider list once, and an unlist...
-
-[file] 2 (1):
-     0: not ok 23 - the money for a call is on disk before the provider is asked
-
-[file] 3 (1):
-     0: not ok 1 - a meal is worth its share of the cooked recipe, and an unknown nut...
-
-[file] 4 (1):
-     0: not ok 7 - a value the model or the weighing does not have is left out, never...
-
-[file] 5 (1):
-     0: not ok 26 - an unusable answer is the model's failure, is not asked again, an...
-
-[file] 6 (1):
-     0: not ok 14 - a real run without a key stops before any request and writes no r...
-
-[file] 7 (1):
-     0: not ok 17 - a changed meal is asked again, and only that one
-
-[file] 8 (1):
-     0: not ok 4 - a photo is sent without location or any other metadata, including ...
-
-[file] 9 (1):
-     0: not ok 34 - a photo stored sideways is refused, since removing its rotation n...
-
+CAUGHT no spend cap -> 4 failing, first: not ok 12 - a run stopped by the spend cap says so, keeps what it measured and fails
+CAUGHT reservation not saved before the call -> 1 failing, first: not ok 23 - the money for a call is on disk before the provider is asked
+CAUGHT unknown truth counted as zero -> 2 failing, first: not ok 1 - a meal is worth its share of the cooked recipe, and an unknown nutrient stays unknown
+CAUGHT unknown answer counted as zero -> 2 failing, first: not ok 7 - a value the model or the weighing does not have is left out, never counted as zero
+CAUGHT refusal not the model's failure -> 1 failing, first: not ok 26 - an unusable answer is the model's failure, is not asked again, and the run goes on
+CAUGHT real run without a key uses stand-ins -> 1 failing, first: not ok 14 - a real run without a key stops before any request and writes no report
+CAUGHT stale answer scored -> 2 failing, first: not ok 17 - a changed meal is asked again, and only that one
+CAUGHT metadata not stripped -> 10 failing, first: not ok 4 - a photo is sent without location or any other metadata, including data after the picture
+CAUGHT rotated photo sent -> 1 failing, first: not ok 34 - a photo stored sideways is refused, since removing its rotation note would send it turned
+CAUGHT meals in a checkout accepted -> 2 failing, first: not ok 13 - a stand-in run never takes the owner's meals, and a real run never takes the fixtures
+CAUGHT no run lock -> 1 failing, first: not ok 25 - a second run is refused while one is using the same answers file
+CAUGHT damaged spend accepted -> 1 failing, first: not ok 24 - an answers file that cannot be trusted stops the run and is left alone
+CAUGHT outages never stop the run -> 1 failing, first: not ok 28 - six outages in a row stop the run, so an outage cannot use up the cap
+CAUGHT models compared on different meals -> 2 failing, first: not ok 11 - the committed fixture report is what the script produces now
+CAUGHT review marks lost -> 3 failing, first: not ok 37 - the review sheet shows every number, and keeps what the owner marked
+CAUGHT uncovered marks dropped -> 1 failing, first: not ok 39 - comparing fewer models later keeps the marks made on the others
+CAUGHT meal text decides the mark -> 1 failing, first: not ok 40 - editing a meal text keeps the mark on its unchanged photo answer
 CAUGHT fixture banner missing -> 2 failing, first: not ok 10 - with no key and no flag, two stand-in models are scored from the fixture set and labelled as such
+CAUGHT deployed gateway unpinned -> 5 failing, first: not ok 8 - the model is checked against the provider list once, and an unlisted model is never called or reserved for

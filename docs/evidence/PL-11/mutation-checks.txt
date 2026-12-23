@@ -1,0 +1,35 @@
+BASELINE status: green before any mutation
+BASELINE plans: green before any mutation
+BASELINE food: green before any mutation
+CAUGHT every-id-is-erased: a.id=p_user and a.erased_at is not null -> a.id=p_user
+    a live account is unknown, asked with no session and with its own token
+CAUGHT a-request-counts-as-erased: and a.erased_at is not null) -> and (a.erased_at is not null or exists(select 1 from private.account_erasures e where e.actor_id=a.id)))
+    a requested erasure the register has not confirmed is still unknown
+CAUGHT erased-is-never-said: then 'erased' -> then 'unknown'
+    once the register confirmed the append, the id is erased
+CAUGHT no-address-limit: if n>per_source then -> if false then
+    one address is limited, whatever id it asks about, with one reply
+CAUGHT erased-ids-are-not-limited: if n>per_source then -> if n>per_source and not exists(select 1 from private.actors a where a.id=p_user and a.erased_at is not null) then
+    one address is limited, whatever id it asks about, with one reply
+CAUGHT first-forwarded-entry: '^.*,' -> ',.*$$'
+    without a proxy header of its own, a changed X-Forwarded-For does not reset the limit
+CAUGHT no-ceiling: if n>ceiling then -> if false then
+    a ceiling over all addresses holds when the address is forged
+CAUGHT no-pruning: where window_start< -> where false and window_start<
+    old windows are pruned
+CAUGHT counters-readable: grant select on private.erasure_status_windows to authenticated
+    grants: it is the only function a signed-out caller may run, and no role may touch its counters
+CAUGHT anon-enters-private: grant usage on schema private to anon
+    grants: it is the only function a signed-out caller may run, and no role may touch its counters
+CAUGHT second-anonymous-function: grant execute on function public.account_deletion_status_v1(uuid) to anon
+    grants: it is the only function a signed-out caller may run, and no role may touch its counters
+CAUGHT plans-guard-second-anonymous-function: grant execute on function public.account_deletion_status_v1(uuid) to anon
+    psql:<stdin>:157: ERROR:  plans guards failed: public.account_deletion_status_v1 is executable by anon or PUBLIC
+CAUGHT plans-guard-route-open-to-public: grant execute on function public.account_erasure_status_v1(uuid) to public
+    psql:<stdin>:157: ERROR:  plans guards failed: public.account_erasure_status_v1 is executable by anon or PUBLIC
+CAUGHT food-guard-second-anonymous-function: grant execute on function public.account_deletion_status_v1(uuid) to anon
+    psql:<stdin>:175: ERROR:  food guards failed: public.account_deletion_status_v1 is executable by anon or PUBLIC
+CAUGHT food-guard-route-open-to-public: grant execute on function public.account_erasure_status_v1(uuid) to public
+    psql:<stdin>:175: ERROR:  food guards failed: public.account_erasure_status_v1 is executable by anon or PUBLIC
+
+15 of 15 mutations caught; every guard was restored

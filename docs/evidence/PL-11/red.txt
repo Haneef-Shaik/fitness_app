@@ -1,0 +1,29 @@
+not ok - a live account is unknown, asked with no session and with its own token
+  psql exited 1:
+not ok - a revoked token is unknown: its account was not erased
+  psql exited 1:
+not ok - an id that never existed and a null id are unknown, with the same reply
+  psql exited 1:
+not ok - an actor that is not a member is unknown (it can never carry an erasure time)
+  psql exited 1:
+not ok - a requested erasure the register has not confirmed is still unknown
+  psql exited 1:
+not ok - once the register confirmed the append, the id is erased
+  psql exited 1:
+not ok - it stays erased after the rows and the auth user are gone
+  psql exited 1:
+not ok - a restore that imports the register answers erased with no erasure record
+  psql exited 1:
+not ok - only POST answers; a GET says nothing about the account
+  psql exited 1:
+not ok - one address is limited, whatever id it asks about, with one reply
+  psql exited 1:
+not ok - without a proxy header of its own, a changed X-Forwarded-For does not reset the limit
+  psql exited 1:
+not ok - a ceiling over all addresses holds when the address is forged
+  psql exited 1:
+not ok - old windows are pruned
+  psql exited 1:
+not ok - grants: it is the only function a signed-out caller may run, and no role may touch its counters
+  Expected values to be strictly deep-equal:
+verify-erasure-status setup failed: psql exited 1:

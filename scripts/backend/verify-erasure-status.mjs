@@ -251,27 +251,40 @@ async function suite({ h, check, ids, gyms, options, target }) {
   const answered = async (address, what) =>
     answer(randomUUID(), 'unknown', what, { headers: { 'cf-connecting-ip': address } });
 
-  await check('one IPv6 /64 shares one limit, and an unrelated address is still answered', async () => {
-    await freshMinute();
-    await spend((i) => `2001:db8:1:2:${(i + 1).toString(16)}:abcd::${i + 1}`);
-    await limited('2001:db8:1:2:ffff:ffff:ffff:ffff', 'the same /64');
-    await limited('2001:DB8:1:2::1', 'the same /64, written another way');
-    await answered('2001:db8:1:3::1', 'the neighbouring /64');
-    await answered('203.0.113.9', 'an unrelated address');
-  });
+  await check(
+    'one IPv6 /64 shares one limit, and an unrelated address is still answered',
+    async () => {
+      await freshMinute();
+      await spend((i) => `2001:db8:1:2:${(i + 1).toString(16)}:abcd::${i + 1}`);
+      await limited('2001:db8:1:2:ffff:ffff:ffff:ffff', 'the same /64');
+      await limited('2001:DB8:1:2::1', 'the same /64, written another way');
+      await answered('2001:db8:1:3::1', 'the neighbouring /64');
+      await answered('203.0.113.9', 'an unrelated address');
+    },
+  );
 
-  await check('an IPv4-mapped address counts as its IPv4 address, never as one shared /64', async () => {
-    await freshMinute();
-    await spend(() => '::ffff:198.51.100.7');
-    await limited('198.51.100.7', 'the plain form of the same address');
-    await limited('::ffff:c633:6407', 'the same address in hexadecimal');
-    await answered('::ffff:198.51.100.8', 'another mapped address');
-    await answered('198.51.100.9', 'another address');
-  });
+  await check(
+    'an IPv4-mapped address counts as its IPv4 address, never as one shared /64',
+    async () => {
+      await freshMinute();
+      await spend(() => '::ffff:198.51.100.7');
+      await limited('198.51.100.7', 'the plain form of the same address');
+      await limited('::ffff:c633:6407', 'the same address in hexadecimal');
+      await answered('::ffff:198.51.100.8', 'another mapped address');
+      await answered('198.51.100.9', 'another address');
+    },
+  );
 
   await check('an unreadable address header joins one shared limit and never fails', async () => {
     await freshMinute();
-    const junk = ['nonsense', '999.1.1.1', 'fe80::1%eth0', '1.2.3.4, 5.6.7.8', "'; drop table x;--", 'x'.repeat(300)];
+    const junk = [
+      'nonsense',
+      '999.1.1.1',
+      'fe80::1%eth0',
+      '1.2.3.4, 5.6.7.8',
+      "'; drop table x;--",
+      'x'.repeat(300),
+    ];
     await spend((i) => junk[i % junk.length]);
     await limited('still nonsense', 'another unreadable value');
     await answered('203.0.113.10', 'a readable address');

@@ -118,6 +118,19 @@ const AXES = [
   ['light', 'hi'],
 ] as const;
 
+describe('the accepted copy when the member has no current programme', () => {
+  it('says there is none, offers to choose this one, and offers nothing to keep', async () => {
+    seed();
+    memberState.data = { exercises: [], programmes: [] };
+    await open();
+    await press(t('moAccept'));
+    expect(screen.getByText(t('moNoCurrent'))).toBeTruthy();
+    expect(screen.queryByText(t('moCurrentBody'))).toBeNull();
+    expect(screen.queryByRole('button', { name: t('moKeep') })).toBeNull();
+    expect(screen.getByRole('button', { name: t('moMakeCurrent') })).toBeTruthy();
+  });
+});
+
 describe.each(AXES)('AC26 through the screens, %s %s', (scheme, locale) => {
   const view = { scheme, locale };
 

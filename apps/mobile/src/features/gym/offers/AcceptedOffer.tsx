@@ -99,7 +99,7 @@ function Copy({ programmeId }: { readonly programmeId: string | null }) {
           <AppText variant="titleMedium">
             {current ? tf('moCurrentTitle', { name: current.name }) : t('moNoCurrent')}
           </AppText>
-          <AppText tone="muted">{t('moCurrentBody')}</AppText>
+          {current && <AppText tone="muted">{t('moCurrentBody')}</AppText>}
         </Card>
       )}
       {failed && <Banner kind="error" message={t('ownErrGeneral')} />}
@@ -117,7 +117,7 @@ function Copy({ programmeId }: { readonly programmeId: string | null }) {
         variant="secondary"
         onPress={() => router.push({ pathname: '/programme/[id]', params: { id: programme.id } })}
       />
-      {!programme.current && (
+      {!programme.current && current && (
         <AppButton label={t('moKeep')} variant="secondary" onPress={toProgrammes} />
       )}
     </>

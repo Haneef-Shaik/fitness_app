@@ -13,11 +13,12 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 jest.mock('expo-crypto', () => ({ randomUUID: () => '00000000-0000-4000-8000-000000000042' }));
 jest.mock('@/data/api', () => ({ saveBody: jest.fn(async () => undefined) }));
 let mockBody = [typed(1)];
+let mockOffline = false;
 jest.mock('@/data/MemberProvider', () => ({
   useMember: () => ({
     profile: { id: '00000000-0000-4000-8000-000000000001', timezone: 'Asia/Kolkata' },
     data: { body: mockBody },
-    offline: false,
+    offline: mockOffline,
     store: { onlineWrite: async (work: () => Promise<void>) => work() },
   }),
 }));
@@ -36,6 +37,7 @@ beforeEach(async () => {
   }));
   resetHealthOutcomes();
   mockBody = [typed(1)];
+  mockOffline = false;
   listeners.length = 0;
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
     listeners.push(listener as (state: AppStateStatus) => void);
@@ -76,6 +78,26 @@ it('copies on start, again after a new entry, and again on return without copyin
   await flush();
   expect(health.granted).toHaveBeenCalled();
   expect(health.write).toHaveBeenCalledTimes(2);
+});
+
+it('reads again as soon as the connection is back', async () => {
+  await saveHealthSettings(OWNER, (current) => ({
+    ...current,
+    read: true,
+    since: '2026-12-12T00:00:00.000Z',
+  }));
+  mockOffline = true;
+  const health = fakeHealthStore();
+  const view = render(<HealthUpkeep health={health} />);
+  await flush();
+  await flush();
+  expect(health.read).not.toHaveBeenCalled();
+
+  mockOffline = false;
+  view.rerender(<HealthUpkeep health={health} />);
+  await flush();
+  await flush();
+  expect(health.read).toHaveBeenCalledTimes(1);
 });
 
 it('does nothing on a device with no health store', async () => {

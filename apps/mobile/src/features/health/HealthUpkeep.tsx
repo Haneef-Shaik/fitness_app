@@ -8,10 +8,10 @@ import { useHealthSync } from './use-health-sync';
 
 /**
  * Keeps weight in step while the signed-in app is open (AP-10), for a member who turned a direction on: on start, on each
- * return to the app and when a body entry changes. Nothing runs with the app closed. Renders nothing.
+ * return to the app, when the connection comes back and when a body entry changes. Nothing runs with the app closed. Renders nothing.
  */
 export function HealthUpkeep({ health = healthStore }: { health?: HealthStore | null }) {
-  const { profile, data } = useMember();
+  const { profile, data, offline } = useMember();
   const settings = useHealthSettings(profile.id);
   const { sync } = useHealthSync(health);
   const enabled = !!settings && (settings.read || settings.write);
@@ -23,7 +23,7 @@ export function HealthUpkeep({ health = healthStore }: { health?: HealthStore | 
 
   useEffect(() => {
     if (enabled) void sync();
-  }, [enabled, entries, sync]);
+  }, [enabled, entries, offline, sync]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {

@@ -122,7 +122,7 @@ lists what still stands between a gate and its declaration.
 | DEC-06 | — | Localized Pro price, SKUs and store billing accounts | OW-7, G15.app | MS-4 | open |
 | DEC-07 | — | City, five signed gyms, baseline and sample records | OW-9, OW-10 | MS-6 | open |
 | DEC-07 | — | Ten-week scale memo | OW-12 | MS-7 | open |
-| DEC-08 | — | AI model, vendor and DPA, measured quality and monetary spend caps | AI-1, AI-2 | MS-4 | open |
+| DEC-08 | — | AI model, vendor and DPA, measured quality and monetary spend caps | AI-1, AI-2, OW-22 | MS-4 | open |
 | DEC-09 | — | Backup, PITR and object recovery provisioned; restore drill verified | PL-5 | MS-1 | open |
 | DEC-10 | — | Payment provider, submerchant and autopay contract with reconciliation proof (P2) | G27 | MS-7 | open |
 | DEC-11 | — | Calling vendor, counsel, disclosure, recording and consent approvals (P2) | G26 | MS-7 | open |

@@ -1347,8 +1347,7 @@ the launch model and feeds the gym go memo (OW-10) and the register reader (G30)
 **PRD.** §§10, 27 (DEC-08).
 
 **Done when.**
-- [ ] A re-runnable script and a weighed-meal protocol produce the error per macro and per dish class for at least two models, in `docs/evidence/AI-2/`
-- [ ] The chosen launch model, its measured cost and the spend cap are in the tracker decision log, and the DEC-08 ledger row has a pass result
+- [ ] A re-runnable script and a weighed-meal protocol produce the error per macro and per dish class for two or more models, proven on a fixture set with stand-in providers, in `docs/evidence/AI-2/`; the measured table from real models is OW-22 (OD23-AI2)
 
 ### G15.api · Pro entitlements and the AI allowance lifecycle
 - **Lane:** S6 Food, AI & Pro · **Size:** M · **Milestone:** M4 · **Label:** entitlements API
@@ -1394,7 +1393,7 @@ verifying states.
 
 ### MS-4 · Launch foundations
 - **Lane:** Milestones · **Size:** S · **Milestone:** M4 · **Label:** M4 phone/Hindi/AI/Pro
-- **Needs:** OW-5, G14.data, G14.hi, OW-15, G15.app, AI-2, OW-20
+- **Needs:** OW-5, G14.data, G14.hi, OW-15, G15.app, AI-2, OW-22, OW-20
 
 **Exit.** Email and Google sign-in (the owner removed phone sign-in on 21 Dec 2026), complete Hindi, Indian food depth, real guarded food AI and Pro are on
 `main`, proven on an Android release build against staging.
@@ -1624,7 +1623,7 @@ responses without claiming any purchase.
 
 ### OW-10 · Evidence-based gym go/no-go memo
 - **Lane:** You · **Size:** S · **Milestone:** M6 · **Label:** gym go memo
-- **Needs:** OW-9, AI-2
+- **Needs:** OW-9, AI-2, OW-22
 
 **Outcome.** A written Go or No-go for the trainer-free India gym pilot. This is field readiness, not
 the later Scale gate, and the member launch is independent of it.
@@ -2108,7 +2107,7 @@ sender screens. There is no PT pack, assessment day, coaching floor or trainer w
 
 ### G30 · Paper-register reader (the one free AI)
 - **Lane:** S6 Food, AI & Pro · **Size:** M · **Milestone:** M7 · **Label:** register reader
-- **Needs:** OW-12, AI-2
+- **Needs:** OW-12, AI-2, OW-22
 
 **Outcome.** An owner photographs the paper register and gets member rows to confirm. It is free
 because it is how a gym goes live.
@@ -2298,6 +2297,17 @@ explained and approved.
 
 **Done when.**
 - [ ] A build containing AP-7 scans one real packaged food and the product card appears, with a capture in `docs/evidence/AP-7/`
+
+### OW-22 · Measure food-AI accuracy and pick the launch model *(new 23 Dec)*
+- **Lane:** You · **Size:** S · **Milestone:** M4 · **Label:** real AI accuracy
+- **Needs:** AI-2, OW-3.later
+
+**Outcome.** The accuracy and cost of real models on weighed meals are measured, and the launch model
+is chosen. Split from AI-2 (OD23-AI2): there is no AI provider key until OW-3.later.
+
+**Done when.**
+- [ ] The AI-2 harness runs on real weighed meals with at least two real models, with error per macro and dish class and measured cost, in `docs/evidence/AI-2/`
+- [ ] The chosen launch model, its measured cost and the spend cap are in the tracker decision log, and the DEC-08 ledger row has a pass result
 
 ### MS-8 · Depth and polish
 - **Lane:** Milestones · **Size:** S · **Milestone:** M8 · **Label:** M8 depth

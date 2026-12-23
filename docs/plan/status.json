@@ -728,6 +728,22 @@
       "note": "claimed 23 Dec, attempt 1",
       "by": "session:implementer",
       "at": "2026-12-23T18:07:33.694Z"
+    },
+    "AI-2": {
+      "status": "claimed",
+      "who": "implementer",
+      "ref": "plan/ai-2",
+      "note": "claimed 24 Dec, attempt 1",
+      "by": "session:implementer",
+      "at": "2026-12-23T19:46:21.621Z"
+    },
+    "AP-8": {
+      "status": "claimed",
+      "who": "implementer",
+      "ref": "plan/ap-8",
+      "note": "claimed 24 Dec, attempt 1",
+      "by": "session:implementer",
+      "at": "2026-12-23T19:46:21.685Z"
     }
   }
 }

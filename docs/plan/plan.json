@@ -1103,6 +1103,7 @@
         "OW-15",
         "G15.app",
         "AI-2",
+        "OW-22",
         "OW-20"
       ],
       "size": "S",
@@ -1317,7 +1318,8 @@
       "owner": "You",
       "needs": [
         "OW-9",
-        "AI-2"
+        "AI-2",
+        "OW-22"
       ],
       "size": "S",
       "track": "M6",
@@ -1726,7 +1728,8 @@
       "owner": "S6 Food, AI & Pro",
       "needs": [
         "OW-12",
-        "AI-2"
+        "AI-2",
+        "OW-22"
       ],
       "size": "M",
       "track": "M7",
@@ -1923,6 +1926,19 @@
       "track": "M8",
       "label": "real barcode scan",
       "doc": "docs/plan/GOALS.md#ow-21--scan-one-real-packet-on-the-phone-new-23-dec"
+    },
+    {
+      "id": "OW-22",
+      "title": "Measure food-AI accuracy and pick the launch model *(new 23 Dec)*",
+      "owner": "You",
+      "needs": [
+        "AI-2",
+        "OW-3.later"
+      ],
+      "size": "S",
+      "track": "M4",
+      "label": "real AI accuracy",
+      "doc": "docs/plan/GOALS.md#ow-22--measure-food-ai-accuracy-and-pick-the-launch-model-new-23-dec"
     },
     {
       "id": "MS-8",

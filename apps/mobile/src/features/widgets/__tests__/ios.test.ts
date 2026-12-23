@@ -37,6 +37,18 @@ describe('iosTimeline', () => {
     expect(chosen?.props.lock.kind).toBe('figures');
   });
 
+  // Cairo's clocks jump from 00:00 to 01:00 on 24 April 2026: the day has no midnight.
+  it('still ends the day on the eve of a skipped midnight', () => {
+    const eve = new Date('2026-04-23T18:00:00+02:00');
+    const [, end] = iosTimeline(
+      { ...snapshot, date: '2026-04-23', timezone: 'Africa/Cairo', asOf: eve.toISOString() },
+      eve,
+      'en',
+    );
+    expect(end?.date.toISOString()).toBe('2026-04-23T22:00:00.000Z');
+    expect(end?.props.home.kind).toBe('stale');
+  });
+
   it('has one entry when there is nothing saved or it is already old', () => {
     expect(iosTimeline(null, NOW, 'en')).toHaveLength(1);
     const later = new Date('2026-12-26T09:00:00+05:30');
@@ -70,6 +82,13 @@ function runLayout(source: string, props: unknown, environment: unknown): Node {
       ].map((n) => [n, modifier(n)]),
     ),
   };
+  // Under coverage the serialized text carries the instrumenter's counters; they count nothing here.
+  const sink = (): unknown =>
+    new Proxy(() => undefined, {
+      get: (_target, key) => (key === Symbol.toPrimitive ? () => 0 : sink()),
+      set: () => true,
+    });
+  for (const name of new Set(source.match(/\bcov_[A-Za-z0-9_$]+/g) ?? [])) scope[name] = sink;
   for (const name of new Set(source.match(/\b_[A-Za-z0-9$_]*[Jj]sx[A-Za-z0-9$_]*/g) ?? []))
     scope[name] = /Runtime/.test(name) ? { jsx, jsxs: jsx, Fragment: 'Fragment' } : jsx;
   const layout = new Function(...Object.keys(scope), `return (${source});`)(
@@ -119,5 +138,38 @@ describe('the iOS layout', () => {
     expect(words(hidden)).toContain('Tap to see today');
     expect(links(hidden)).toEqual(['fitlog://today']);
     expect(words(draw('accessoryRectangular', { lockDetails: true }))).toContain('Leg day');
+  });
+
+  const hidden = (nodes: Node[], text: string) =>
+    nodes
+      .find((n) => n.props.children === text)
+      ?.props.modifiers?.find((m) => m.name === 'privacySensitive')?.value;
+
+  it.each(['systemSmall', 'systemMedium'])(
+    'marks every figure on %s for redaction on a locked phone until the member chooses to show them',
+    (family) => {
+      const texts = ['Leg day', '3 exercises', '86 g', 'Protein of 140 g'];
+      const shut = draw(family);
+      expect(texts.map((text) => hidden(shut, text))).toEqual([true, true, true, true]);
+      const open = draw(family, { lockDetails: true });
+      expect(texts.map((text) => hidden(open, text))).toEqual([false, false, false, false]);
+    },
+  );
+
+  it('says a partial total is a floor on the lock screen', () => {
+    const nodes = draw('accessoryRectangular', {
+      lockDetails: true,
+      protein: { grams: 42, target: 150, incomplete: true },
+    });
+    expect(words(nodes)).toContain('≥42 g');
+  });
+
+  it('draws the day after as a new day with no figure', () => {
+    const [, midnight] = iosTimeline(snapshot, NOW, 'en');
+    const nodes = walk(
+      runLayout(source, midnight!.props, { widgetFamily: 'systemSmall', colorScheme: 'dark' }),
+    );
+    expect(words(nodes)).toContain('A new day');
+    expect(JSON.stringify(nodes)).not.toMatch(/Leg day|86 g/);
   });
 });

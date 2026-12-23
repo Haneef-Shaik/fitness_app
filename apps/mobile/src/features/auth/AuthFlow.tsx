@@ -22,7 +22,7 @@ export function AuthFlow() {
   useLocale();
   // Signed out, however it happened (a lost session included): no figure stays on the home-screen widgets (AP-8).
   useEffect(() => {
-    void widgetPublisher.clear();
+    widgetPublisher.clear().catch(() => undefined);
   }, []);
   const [mode, setMode] = useState<Mode>('welcome');
   const [email, setEmail] = useState('');

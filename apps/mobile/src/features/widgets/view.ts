@@ -91,7 +91,8 @@ function proteinView(protein: ProteinFact, locale: Locale): ProteinView {
   const { grams, target, incomplete } = protein;
   return {
     label: t('widgetProtein', locale),
-    amount: formatMeasure(grams, 'g', locale),
+    // A partial total says so in the figure itself: the small sizes have no room for the note.
+    amount: `${incomplete && grams !== null ? '≥' : ''}${formatMeasure(grams, 'g', locale)}`,
     target:
       target === null
         ? null

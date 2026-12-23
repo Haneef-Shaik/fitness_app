@@ -21,7 +21,9 @@ export function WidgetAccountWatch({
     const {
       data: { subscription },
     } = auth.onAuthStateChange((event, session) => {
-      if (event !== 'INITIAL_SESSION') void publisher.sessionChanged(session?.user.id ?? null);
+      // A clear that fails is tried again by the signed-out screens and by the next account's first publish.
+      if (event !== 'INITIAL_SESSION')
+        publisher.sessionChanged(session?.user.id ?? null).catch(() => undefined);
     });
     return () => subscription.unsubscribe();
   }, [auth, publisher]);

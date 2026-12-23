@@ -46,7 +46,10 @@ export function WidgetUpkeep({
       });
       if (!restamp && sent.current && sameFigures(sent.current, snapshot)) return;
       sent.current = snapshot;
-      void publisher.publish(snapshot);
+      void publisher.publish(snapshot).then((written) => {
+        // Not written: the same figures must not be skipped as already on the widget.
+        if (!written && sent.current === snapshot) sent.current = null;
+      });
     };
   });
 

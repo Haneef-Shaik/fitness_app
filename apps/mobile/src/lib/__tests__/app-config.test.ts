@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import config from '../../../app.config';
 import momentum from '../../theme/themes/momentum.json';
 import { widgetFonts } from '../../features/widgets/android/palette';
-import { HOME_WIDGET, IOS_WIDGET, LOCK_WIDGET } from '../../features/widgets/links';
+import { HOME_WIDGET, IOS_WIDGET, LOCK_WIDGET, WIDGET_LINKS } from '../../features/widgets/links';
 
 /**
  * `expo prebuild` and a release build need an app identity and a splash image (DS-1, 2 Dec 2026). Without
@@ -123,6 +123,11 @@ describe('app.config native identity and splash', () => {
     const bundled = (plugin?.[1].fonts ?? []).map((font) => font.split('/').pop()?.replace('.ttf', ''));
     for (const locale of ['en', 'hi'] as const)
       for (const font of Object.values(widgetFonts(locale))) expect(bundled).toContain(font);
+  });
+
+  it('owns the scheme every widget link uses (AP-8)', () => {
+    for (const link of Object.values(WIDGET_LINKS))
+      expect(link.startsWith(`${String(config.scheme)}://`)).toBe(true);
   });
 
   it('declares the iOS widget for the home and lock screens, and leaves expo-widgets out of Android (AP-8)', () => {

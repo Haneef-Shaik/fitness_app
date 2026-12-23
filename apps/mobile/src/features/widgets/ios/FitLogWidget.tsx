@@ -40,6 +40,8 @@ export function fitLogWidgetLayout(props: IosWidgetProps, environment: WidgetEnv
     );
   const workout = view.workout;
   const protein = view.protein;
+  // iOS also shows home-screen sizes on a locked phone (Today View, StandBy), so every size is marked.
+  const secret = privacySensitive(props.redact);
   const training = workout ? (
     <VStack alignment="leading">
       <Text modifiers={[font({ size: 11, weight: 'bold' }), ...ink]}>{workout.label}</Text>
@@ -47,14 +49,16 @@ export function fitLogWidgetLayout(props: IosWidgetProps, environment: WidgetEnv
         modifiers={[
           font({ size: locked ? 15 : 19, weight: 'bold' }),
           lineLimit(1),
-          privacySensitive(locked),
+          secret,
           ...ink,
         ]}
       >
         {workout.title}
       </Text>
       {workout.detail && !locked ? (
-        <Text modifiers={[font({ size: 12 }), lineLimit(1), ...ink]}>{workout.detail}</Text>
+        <Text modifiers={[font({ size: 12 }), lineLimit(1), secret, ...ink]}>
+          {workout.detail}
+        </Text>
       ) : null}
     </VStack>
   ) : null;
@@ -63,17 +67,17 @@ export function fitLogWidgetLayout(props: IosWidgetProps, environment: WidgetEnv
       <Text
         modifiers={[
           font({ size: locked ? 15 : 24, weight: 'bold', design: 'rounded' }),
-          privacySensitive(locked),
+          secret,
           ...ink,
         ]}
       >
         {protein.amount}
       </Text>
-      <Text modifiers={[font({ size: 11 }), lineLimit(1), ...ink]}>
+      <Text modifiers={[font({ size: 11 }), lineLimit(1), secret, ...ink]}>
         {protein.target ? protein.label + ' ' + protein.target : protein.label}
       </Text>
       {protein.note && !locked ? (
-        <Text modifiers={[font({ size: 10 }), lineLimit(2), ...ink]}>{protein.note}</Text>
+        <Text modifiers={[font({ size: 10 }), lineLimit(2), secret, ...ink]}>{protein.note}</Text>
       ) : null}
     </VStack>
   ) : null;

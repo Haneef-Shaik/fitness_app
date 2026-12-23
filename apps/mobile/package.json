@@ -20,6 +20,7 @@
     "theme:generate": "node --import tsx scripts/generate-palette.ts"
   },
   "dependencies": {
+    "@expo/ui": "~57.0.26",
     "@expo-google-fonts/google-sans-flex": "0.4.6",
     "@expo-google-fonts/material-symbols-rounded": "0.4.67",
     "@expo-google-fonts/noto-sans-devanagari": "0.4.1",

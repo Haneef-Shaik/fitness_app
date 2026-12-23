@@ -130,7 +130,7 @@ describe('createWidgetPublisher', () => {
       },
       redraw,
     });
-    await publisher.clear();
+    await expect(publisher.clear()).rejects.toThrow();
     expect(redraw).toHaveBeenCalledWith(null);
   });
 
@@ -148,6 +148,51 @@ describe('createWidgetPublisher', () => {
     expect(redraw).toHaveBeenCalledWith(next);
   });
 
+  it('reports a clear it could not make, so an account deletion does not claim a clean phone', async () => {
+    const redraw = jest.fn(async () => {});
+    const refusing = createWidgetPublisher({
+      save: async () => {
+        throw new Error('keystore');
+      },
+      redraw,
+    });
+    await expect(refusing.clear()).rejects.toThrow('could not be removed');
+    expect(redraw).toHaveBeenCalledWith(null);
+    const undrawable = createWidgetPublisher({
+      save: async () => {},
+      redraw: async () => {
+        throw new Error('no widget host');
+      },
+    });
+    await expect(undrawable.clear()).rejects.toThrow('no widget host');
+  });
+
+  it('counts a clear as made when the second try removes the copy', async () => {
+    let calls = 0;
+    const publisher = createWidgetPublisher({
+      save: async () => {
+        if (calls++ === 0) throw new Error('busy');
+      },
+      redraw: async () => {},
+    });
+    await expect(publisher.clear()).resolves.toBeUndefined();
+  });
+
+  it('says whether a publish was written', async () => {
+    let fail = false;
+    const publisher = createWidgetPublisher({
+      save: async (s) => {
+        if (s && fail) throw new Error('full');
+      },
+      redraw: async () => {},
+    });
+    await expect(publisher.publish(snapshot())).resolves.toBe(false);
+    publisher.open(USER);
+    await expect(publisher.publish(snapshot())).resolves.toBe(true);
+    fail = true;
+    await expect(publisher.publish(snapshot())).resolves.toBe(false);
+  });
+
   it('keeps working after a failed publish', async () => {
     let fail = true;
     const redraw = jest.fn(async () => {
@@ -162,6 +207,12 @@ describe('createWidgetPublisher', () => {
   });
 
   describe('sessionChanged', () => {
+    it('clears on sign-out when no account was opened yet', async () => {
+      const { ports, log } = fakePorts();
+      await createWidgetPublisher(ports).sessionChanged(null);
+      expect(log).toEqual(['save:null', 'draw:null']);
+    });
+
     it('clears on sign-out', async () => {
       const { ports, log } = fakePorts();
       const publisher = createWidgetPublisher(ports);

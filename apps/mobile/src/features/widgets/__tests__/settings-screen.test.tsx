@@ -54,7 +54,7 @@ describe('WidgetSettingsScreen', () => {
   it('previews the widget with the member’s own figures and their time', async () => {
     await renderKit(<WidgetSettingsScreen />);
     expect(screen.getByText('Leg day')).toBeOnTheScreen();
-    expect(screen.getByText('86 g')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Protein: 86 / 140 g')).toBeOnTheScreen();
     expect(screen.getByText('of 140 g')).toBeOnTheScreen();
     expect(screen.getByText('Thu 24 Dec · As of 9:40 pm')).toBeOnTheScreen();
   });
@@ -64,6 +64,33 @@ describe('WidgetSettingsScreen', () => {
     await renderKit(<WidgetSettingsScreen />);
     expect(lockSwitch().props.accessibilityState).toMatchObject({ checked: false });
     expect(screen.getByText('Tap to see today')).toBeOnTheScreen();
+  });
+
+  it('shows no zero, on screen or to a screen reader, for a member with nothing logged', async () => {
+    mockMember = { ...mockUser('empty'), data: memberData({ targets: [target(140)] }) };
+    await renderKit(<WidgetSettingsScreen />);
+    expect(screen.getByText('—')).toBeOnTheScreen();
+    expect(screen.getByText('Nothing logged')).toBeOnTheScreen();
+    expect(screen.queryByText('0')).toBeNull();
+    expect(screen.queryByLabelText(/Protein: 0/)).toBeNull();
+  });
+
+  it('reads back one member’s choice, and never shows it for another', async () => {
+    jest
+      .mocked(AsyncStorage.getItem)
+      .mockImplementation(async (key: string) =>
+        key === 'fitlog.widgetLockDetails.v1.shows' ? 'true' : null,
+      );
+    mockMember = mockUser('shows');
+    const first = await renderKit(<WidgetSettingsScreen />);
+    await act(async () => {});
+    expect(lockSwitch().props.accessibilityState).toMatchObject({ checked: true });
+    first.unmount();
+    mockMember = mockUser('hides');
+    await renderKit(<WidgetSettingsScreen />);
+    await act(async () => {});
+    expect(lockSwitch().props.accessibilityState).toMatchObject({ checked: false });
+    jest.mocked(AsyncStorage.getItem).mockImplementation(async () => null);
   });
 
   it('keeps the choice for this account and shows the lock screen with details', async () => {

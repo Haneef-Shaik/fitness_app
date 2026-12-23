@@ -76,7 +76,8 @@ describe('home widget', () => {
         'Leg day',
         '3 exercises',
         '86 g',
-        'Protein of 140 g',
+        'Protein',
+        'of 140 g',
         'Thu 24 Dec',
         'As of 9:40 pm',
       ]),
@@ -104,8 +105,12 @@ describe('home widget', () => {
   });
 
   it('draws one panel when the other could not be read', () => {
-    expect(texts(draw(HOME_WIDGET, { protein: null }).light)).not.toContain('86 g');
-    expect(texts(draw(HOME_WIDGET, { workout: null }).light)).not.toContain('Leg day');
+    const noProtein = texts(draw(HOME_WIDGET, { protein: null }).light);
+    expect(noProtein).toContain('Leg day');
+    expect(noProtein).not.toContain('86 g');
+    const noWorkout = texts(draw(HOME_WIDGET, { workout: null }).light);
+    expect(noWorkout).toContain('86 g');
+    expect(noWorkout).not.toContain('Leg day');
   });
 
   it('keeps one line per panel when it is short', () => {
@@ -115,7 +120,47 @@ describe('home widget', () => {
       NOW,
       { width: 320, height: 110 },
     );
+    expect(texts(light)).toEqual(expect.arrayContaining(['—', 'Protein']));
     expect(texts(light)).not.toContain('Nothing logged');
+  });
+
+  const partial = { protein: { grams: 42, target: 150, incomplete: true } };
+  const rings = (tree: WidgetTree) => props(tree).filter((p) => p.svgString !== undefined);
+
+  it.each([
+    [200, 150],
+    [320, 110],
+    [250, 180],
+  ])('marks a partial protein total as a floor at %i x %i', (width, height) => {
+    const { light } = draw(HOME_WIDGET, partial, NOW, { width, height });
+    expect(texts(light)).toContain('≥42 g');
+    expect(texts(light)).not.toContain('42 g');
+    // A ring would draw a share the app does not know.
+    expect(rings(light)).toEqual([]);
+  });
+
+  // The sizes a OnePlus launcher gave the 4 x 2 widget, and the declared minimum (110dp high).
+  it.each([
+    [200, 150],
+    [260, 150],
+    [320, 150],
+    [320, 200],
+  ])('keeps the ring inside its panel at %i x %i', (width, height) => {
+    const { light } = draw(HOME_WIDGET, {}, NOW, { width, height });
+    const [ring] = rings(light);
+    const size = Number(/width="(\d+)"/.exec(ring!.svgString!)![1]);
+    const panel = (width - 26) * 0.4 - 12;
+    expect(size).toBeGreaterThanOrEqual(48);
+    expect(size).toBeLessThanOrEqual(panel);
+    expect(size).toBeLessThanOrEqual(height - 42 - 12 - 32);
+  });
+
+  it('drops the ring, never the figure or its date, at the smallest size', () => {
+    const { light } = draw(HOME_WIDGET, {}, NOW, { width: 180, height: 110 });
+    expect(rings(light)).toEqual([]);
+    expect(texts(light)).toEqual(
+      expect.arrayContaining(['86 g', 'Protein', 'of 140 g', 'Thu 24 Dec', 'As of 9:40 pm']),
+    );
   });
 
   it('uses the Devanagari fonts for a Hindi member', () => {
@@ -151,10 +196,20 @@ describe('lock widget', () => {
     }
   });
 
+  it('marks a partial total as a floor, and names it where there is room', () => {
+    const partial = { lockDetails: true, protein: { grams: 42, target: 150, incomplete: true } };
+    expect(texts(draw(LOCK_WIDGET, partial, NOW, { width: 320, height: 50 }).light)).toContain(
+      'Protein ≥42 g',
+    );
+    expect(texts(draw(LOCK_WIDGET, partial, NOW, { width: 180, height: 50 }).light)).toContain(
+      '≥42 g',
+    );
+  });
+
   it('shows the figures and their time once chosen', () => {
     const { light } = draw(LOCK_WIDGET, { lockDetails: true });
     expect(texts(light)).toEqual(
-      expect.arrayContaining(['Leg day', '86 g', 'Thu 24 Dec · As of 9:40 pm']),
+      expect.arrayContaining(['Leg day', 'Protein 86 g', 'Thu 24 Dec · As of 9:40 pm']),
     );
   });
 });
@@ -184,6 +239,21 @@ describe('widgetTaskHandler (drawn with the app closed)', () => {
   };
 
   beforeEach(() => jest.mocked(readSnapshot).mockResolvedValue(snapshot));
+
+  it('draws the lock widget private by default, with the app closed too', async () => {
+    const render = jest.fn();
+    await widgetTaskHandler(
+      {
+        widgetAction: 'WIDGET_UPDATE',
+        widgetInfo: { ...info, widgetName: LOCK_WIDGET },
+        renderWidget: render,
+      } as never,
+      () => NOW,
+    );
+    const tree = buildWidgetTree(render.mock.calls[0]![0].light);
+    expect(texts(tree)).toContain('Tap to see today');
+    expect(exposed(tree)).not.toMatch(/Leg day|86|140/);
+  });
 
   it.each(['WIDGET_ADDED', 'WIDGET_UPDATE', 'WIDGET_RESIZED'])(
     'draws the saved snapshot on %s',

@@ -17,7 +17,8 @@ let mockLock = false;
 jest.mock('../use-widget-lock', () => ({
   useWidgetLockPreference: () => ({ value: mockLock }),
 }));
-jest.mock('@/features/today/use-local-today', () => ({ useLocalToday: () => '2026-12-24' }));
+let mockDate = '2026-12-24';
+jest.mock('@/features/today/use-local-today', () => ({ useLocalToday: () => mockDate }));
 jest.mock('../publish', () => ({ widgetPublisher: {} }));
 
 let listener: ((state: AppStateStatus) => void) | null = null;
@@ -25,6 +26,7 @@ const remove = jest.fn();
 beforeEach(() => {
   mockMember = member();
   mockLock = false;
+  mockDate = '2026-12-24';
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, handler) => {
     listener = handler as (state: AppStateStatus) => void;
     return { remove } as unknown as ReturnType<typeof AppState.addEventListener>;
@@ -39,6 +41,7 @@ function harness() {
     publish: jest.fn(async (snapshot: WidgetSnapshot) => {
       calls.push('publish');
       published.push(snapshot);
+      return true;
     }),
   };
   let clock = NOW.getTime();
@@ -101,6 +104,42 @@ describe('WidgetUpkeep', () => {
     mockLock = true;
     update();
     expect(published.at(-1)?.lockDetails).toBe(true);
+  });
+
+  it('publishes the new day at midnight with the app open', () => {
+    const { published, update, tick } = harness();
+    tick(4 * 60 * 60 * 1000);
+    mockDate = '2026-12-25';
+    update();
+    expect(published.map((s) => s.date)).toEqual(['2026-12-24', '2026-12-25']);
+  });
+
+  it('publishes as soon as the records have been read', () => {
+    mockMember = member({ ready: false });
+    const { published, update } = harness();
+    mockMember = member();
+    update();
+    expect(published).toHaveLength(1);
+  });
+
+  it('opens and publishes again for another account', () => {
+    const { calls, update } = harness();
+    mockMember = member({
+      profile: { id: 'other', timezone: ZONE, locale: 'en', weeklyGoal: 3 },
+    });
+    update();
+    expect(calls).toEqual([`open:${USER}`, 'publish', 'open:other', 'publish']);
+  });
+
+  it('tries the same figures again after a write that failed', async () => {
+    const { publisher, published, update } = harness();
+    publisher.publish.mockResolvedValueOnce(false);
+    mockMember = member({ data: memberData({ meals: [meal(30)] }) });
+    await act(async () => update());
+    mockMember = member({ data: memberData({ meals: [meal(30)] }) });
+    await act(async () => update());
+    expect(published).toHaveLength(2);
+    expect(publisher.publish).toHaveBeenCalledTimes(3);
   });
 
   it('stops listening when the workspace closes', () => {

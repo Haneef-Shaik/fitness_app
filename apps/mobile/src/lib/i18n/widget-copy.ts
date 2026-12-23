@@ -26,7 +26,7 @@ export const widgetEn = {
   widgetTitle: 'Home-screen widget',
   widgetRowSub: 'Today’s workout and protein at a glance',
   widgetIntro:
-    'Your workout and protein on the home screen. Every figure shows the date and time it was read, and after midnight the widget asks you to open FitLog instead of showing yesterday’s numbers.',
+    'Your workout and protein on the home screen. Every figure shows the date and time it was read. Within about half an hour after midnight, the widget stops showing that day and asks you to open FitLog.',
   widgetPreview: 'Preview with your figures',
   widgetPreviewLock: 'On the lock screen',
   widgetAdd: 'Add to home screen',
@@ -62,7 +62,7 @@ export const widgetHi: Record<keyof typeof widgetEn, string> = {
   widgetTitle: 'होम-स्क्रीन विजेट',
   widgetRowSub: 'आज की कसरत और प्रोटीन एक नज़र में',
   widgetIntro:
-    'आपकी कसरत और प्रोटीन होम स्क्रीन पर। हर आँकड़े के साथ तारीख और समय दिखता है, और आधी रात के बाद विजेट कल के आँकड़े दिखाने के बजाय FitLog खोलने को कहता है।',
+    'आपकी कसरत और प्रोटीन होम स्क्रीन पर। हर आँकड़े के साथ तारीख और समय दिखता है। आधी रात के लगभग आधे घंटे के भीतर विजेट बीते दिन के आँकड़े हटाकर FitLog खोलने को कहता है।',
   widgetPreview: 'आपके आँकड़ों के साथ झलक',
   widgetPreviewLock: 'लॉक स्क्रीन पर',
   widgetAdd: 'होम स्क्रीन पर जोड़ें',

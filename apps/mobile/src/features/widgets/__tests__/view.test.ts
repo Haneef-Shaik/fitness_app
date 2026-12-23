@@ -78,7 +78,7 @@ describe('widgetView', () => {
 
   it('says a partly stated total is a lower bound and draws no ring share for it', () => {
     const view = figures({ protein: { grams: 20, target: 140, incomplete: true } });
-    expect(view.protein).toMatchObject({ amount: '20 g', note: 'At least; some food has no protein', ratio: null });
+    expect(view.protein).toMatchObject({ amount: '≥20 g', note: 'At least; some food has no protein', ratio: null });
     const unstated = figures({ protein: { grams: null, target: null, incomplete: true } });
     expect(unstated.protein).toMatchObject({ amount: '—', note: 'Protein not stated', target: null });
   });
@@ -151,5 +151,32 @@ describe('widgetView', () => {
     expect(view.protein?.label).toMatch(/[\u0900-\u097F]/);
     expect(view.workout?.label).toMatch(/[\u0900-\u097F]/);
     expect(view.asOf).toMatch(/[\u0900-\u097F]/);
+  });
+});
+
+describe('a partial protein total', () => {
+  it('reads as a floor in the amount itself, and an exact one does not', () => {
+    const amount = (incomplete: boolean, grams: number | null = 42) => {
+      const view = widgetView(
+        {
+          version: 1,
+          userId: 'u',
+          date: '2026-12-24',
+          timezone: 'Asia/Kolkata',
+          locale: 'en',
+          asOf: '2026-12-24T16:10:00.000Z',
+          workout: null,
+          protein: { grams, target: 150, incomplete },
+          lockDetails: false,
+        },
+        'home',
+        new Date('2026-12-24T16:10:00.000Z'),
+        'en',
+      );
+      return view.kind === 'figures' ? view.protein?.amount : null;
+    };
+    expect(amount(true)).toBe('≥42 g');
+    expect(amount(false)).toBe('42 g');
+    expect(amount(true, null)).toBe('—');
   });
 });

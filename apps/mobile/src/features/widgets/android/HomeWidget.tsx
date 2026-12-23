@@ -20,7 +20,6 @@ const open = (uri: string) => ({ clickAction: 'OPEN_URI', clickActionData: { uri
 function WorkoutPanel({ workout, skin }: { workout: WorkoutView; skin: WidgetSkin }) {
   const { palette, locale } = skin;
   const font = widgetFonts(locale);
-  const short = skin.height < SHORT;
   return (
     <FlexWidget
       {...open(WIDGET_LINKS.train)}
@@ -32,7 +31,7 @@ function WorkoutPanel({ workout, skin }: { workout: WorkoutView; skin: WidgetSki
         backgroundColor: palette.accent,
         borderRadius: radius.list,
         paddingHorizontal: 14,
-        paddingVertical: short ? 6 : 12,
+        paddingVertical: skin.height < SHORT ? 4 : skin.height < TALL ? 8 : 12,
       }}
     >
       <TextWidget
@@ -43,10 +42,10 @@ function WorkoutPanel({ workout, skin }: { workout: WorkoutView; skin: WidgetSki
       />
       <TextWidget
         text={workout.title}
-        maxLines={short ? 1 : 2}
+        maxLines={skin.height < TWO_LINES ? 1 : 2}
         truncate="END"
         style={{
-          fontSize: (short ? type.titleMedium : type.titleLarge).fontSize,
+          fontSize: (skin.height < TALL ? type.titleMedium : type.titleLarge).fontSize,
           fontFamily: font.bold,
           color: palette.onAccent,
         }}
@@ -67,11 +66,53 @@ function WorkoutPanel({ workout, skin }: { workout: WorkoutView; skin: WidgetSki
   );
 }
 
-function ProteinPanel({ protein, skin }: { protein: ProteinView; skin: WidgetSkin }) {
+/**
+ * The ring's size for the panel the launcher left, or null for no ring: a share the app cannot state (no target, a
+ * partial total) draws none, and a small widget keeps the figure, its name and the target instead.
+ */
+function ringSize(protein: ProteinView, skin: WidgetSkin, beside: boolean): number | null {
+  if (protein.ratio === null) return null;
+  // The widget less its padding and the gap, two fifths of it beside the workout, less the panel's own padding.
+  const width = (skin.width - 20 - (beside ? 6 : 0)) * (beside ? 0.4 : 1) - 12;
+  // Less the widget's padding, the date line, the panel's padding and the two lines under the ring.
+  const height = skin.height - 42 - 12 - 32;
+  const size = Math.floor(Math.min(RING, width, height));
+  return size < SMALLEST_RING ? null : size;
+}
+
+function ProteinPanel({
+  protein,
+  skin,
+  beside,
+}: {
+  protein: ProteinView;
+  skin: WidgetSkin;
+  beside: boolean;
+}) {
   const { palette, locale } = skin;
   const font = widgetFonts(locale);
-  const short = skin.height < SHORT;
-  const ring = short ? 48 : 76;
+  const ring = ringSize(protein, skin, beside);
+  const small = ring === null ? skin.height < SHORT : ring < RING;
+  const line = (text: string, colour: `#${string}` = palette.ink, family: string = font.bold) => (
+    <TextWidget
+      text={text}
+      maxLines={1}
+      truncate="END"
+      style={{ fontSize: type.labelSmall.fontSize, fontFamily: family, color: colour }}
+    />
+  );
+  const figure = (text: string) => (
+    <TextWidget
+      text={text}
+      maxLines={1}
+      allowFontScaling={false}
+      style={{
+        fontSize: (small ? type.numberXS : type.numberSmall).fontSize,
+        fontFamily: font.number,
+        color: palette.ink,
+      }}
+    />
+  );
   return (
     <FlexWidget
       {...open(WIDGET_LINKS.food)}
@@ -86,39 +127,30 @@ function ProteinPanel({ protein, skin }: { protein: ProteinView; skin: WidgetSki
         padding: 6,
       }}
     >
-      <OverlapWidget style={{ width: ring, height: ring }}>
-        <SvgWidget
-          svg={ringSvg(ring, protein.ratio, palette.track, palette.fill)}
-          style={{ width: ring, height: ring }}
-        />
-        <FlexWidget
-          style={{
-            width: ring,
-            height: ring,
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <TextWidget
-            text={protein.amount}
-            maxLines={1}
-            allowFontScaling={false}
-            style={{
-              fontSize: (short ? type.numberXS : type.numberSmall).fontSize,
-              fontFamily: font.number,
-              color: palette.ink,
-            }}
+      {ring === null ? (
+        figure(protein.amount)
+      ) : (
+        <OverlapWidget style={{ width: ring, height: ring }}>
+          <SvgWidget
+            svg={ringSvg(ring, protein.ratio, palette.track, palette.fill)}
+            style={{ width: ring, height: ring }}
           />
-        </FlexWidget>
-      </OverlapWidget>
-      <TextWidget
-        text={protein.target ? `${protein.label} ${protein.target}` : protein.label}
-        maxLines={1}
-        truncate="END"
-        style={{ fontSize: type.labelSmall.fontSize, fontFamily: font.bold, color: palette.ink }}
-      />
-      {protein.note !== null && !short && (
+          <FlexWidget
+            style={{
+              width: ring,
+              height: ring,
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            {figure(protein.amount)}
+          </FlexWidget>
+        </OverlapWidget>
+      )}
+      {line(protein.label)}
+      {protein.target !== null && line(protein.target, palette.muted, font.regular)}
+      {protein.note !== null && ring === null && skin.height >= TWO_LINES && (
         <TextWidget
           text={protein.note}
           maxLines={2}
@@ -134,8 +166,15 @@ function ProteinPanel({ protein, skin }: { protein: ProteinView; skin: WidgetSki
   );
 }
 
-/** Below this height the widget drops to one line per panel. */
+// Heights in dp. The declared minimum is 110; a OnePlus launcher gave the same 4 x 2 widget about 150.
+/** Below this there is room for one line per panel. */
 const SHORT = 130;
+/** From this the workout's name may take two lines. */
+const TWO_LINES = 145;
+/** From this there is room for the large title. */
+const TALL = 170;
+const RING = 76;
+const SMALLEST_RING = 48;
 
 export function HomeWidget({ view, skin }: { view: WidgetView; skin: WidgetSkin }) {
   if (view.kind !== 'figures') return <Notice view={view} skin={skin} />;
@@ -157,7 +196,9 @@ export function HomeWidget({ view, skin }: { view: WidgetView; skin: WidgetSkin 
     >
       <FlexWidget style={{ flex: 1, width: 'match_parent', flexDirection: 'row', flexGap: 6 }}>
         {view.workout !== null && <WorkoutPanel workout={view.workout} skin={skin} />}
-        {view.protein !== null && <ProteinPanel protein={view.protein} skin={skin} />}
+        {view.protein !== null && (
+          <ProteinPanel protein={view.protein} skin={skin} beside={view.workout !== null} />
+        )}
       </FlexWidget>
       <FlexWidget
         style={{

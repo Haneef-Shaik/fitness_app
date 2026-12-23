@@ -43,14 +43,20 @@ export function WidgetPreview({
         )}
         {view.protein !== null && protein !== null && (
           <Card tone="high" radius="list" style={{ flexGrow: 2, flexBasis: 140, alignItems: 'center' }}>
-            <ProgressRing
-              value={protein.grams ?? 0}
-              target={protein.target}
-              label={view.protein.label}
-              unit="g"
-              incomplete={protein.incomplete || protein.grams === null}
-            />
-            <AppText variant="numberSmall">{view.protein.amount}</AppText>
+            {protein.grams !== null && view.protein.ratio !== null ? (
+              <ProgressRing
+                value={protein.grams}
+                target={protein.target}
+                label={view.protein.label}
+                unit="g"
+              />
+            ) : (
+              // No ring for a share the app cannot state: an unknown total is never drawn as zero.
+              <>
+                <AppText variant="labelLarge">{view.protein.label}</AppText>
+                <AppText variant="numberSmall">{view.protein.amount}</AppText>
+              </>
+            )}
             {view.protein.target !== null && (
               <AppText variant="bodySmall" tone="muted">
                 {view.protein.target}

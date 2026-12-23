@@ -1,4 +1,4 @@
-import { addDays, instantAtLocalTime } from '@fitlog/domain';
+import { localDayRange } from '@fitlog/domain';
 import type { Locale } from '@/lib/i18n';
 import { WIDGET_PALETTES, type WidgetPalette } from '../android/palette';
 import { WIDGET_LINKS } from '../links';
@@ -6,11 +6,14 @@ import type { WidgetSnapshot } from '../snapshot';
 import { widgetView, type WidgetView } from '../view';
 
 // iOS draws from a timeline it holds itself, with the app closed. The props carry finished words for both surfaces, so
-// the widget extension decides nothing about privacy or staleness: it picks the surface it is on.
+// the widget extension decides nothing about privacy or staleness: it picks the surface it is on. WidgetKit keeps the
+// timeline in the app group, outside the encrypted store: one day's words, replaced on sign-out like the widget itself.
 
 export interface IosWidgetProps {
   readonly home: WidgetView;
   readonly lock: WidgetView;
+  /** The member has not chosen to show details on a locked phone: the figures are marked for redaction. */
+  readonly redact: boolean;
   readonly links: typeof WIDGET_LINKS;
   readonly colors: { readonly light: WidgetPalette; readonly dark: WidgetPalette };
 }
@@ -24,6 +27,7 @@ function propsAt(snapshot: WidgetSnapshot | null, at: Date, locale: Locale): Ios
   return {
     home: widgetView(snapshot, 'home', at, locale),
     lock: widgetView(snapshot, 'lock', at, locale),
+    redact: !snapshot?.lockDetails,
     links: WIDGET_LINKS,
     colors: WIDGET_PALETTES,
   };
@@ -37,9 +41,8 @@ export function iosTimeline(
 ): IosTimelineEntry[] {
   const current = { date: now, props: propsAt(snapshot, now, fallbackLocale) };
   if (!snapshot) return [current];
-  const midnight = new Date(
-    instantAtLocalTime(addDays(snapshot.date, 1), snapshot.timezone, 0, 0),
-  );
+  // The day's end, not "00:00": some zones skip that minute when their clocks change.
+  const midnight = new Date(localDayRange(snapshot.date, snapshot.timezone).end);
   if (midnight.getTime() <= now.getTime()) return [current];
   return [current, { date: midnight, props: propsAt(snapshot, midnight, fallbackLocale) }];
 }

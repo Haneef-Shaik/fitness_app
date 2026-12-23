@@ -7,6 +7,9 @@ import type { WidgetSkin } from './HomeWidget';
 import { Notice } from './Notice';
 import { widgetFonts } from './palette';
 
+/** From this width, in dp, the figure is named as well. */
+const NAMED = 250;
+
 /** A compact row for the lock screen. With the member's choice off it only invites a tap (`view.kind` private). */
 export function LockWidget({ view, skin }: { view: WidgetView; skin: WidgetSkin }) {
   if (view.kind !== 'figures') return <Notice view={view} skin={skin} />;
@@ -32,15 +35,18 @@ export function LockWidget({ view, skin }: { view: WidgetView; skin: WidgetSkin 
       <FlexWidget
         style={{ width: 'match_parent', flexDirection: 'row', justifyContent: 'space-between' }}
       >
-        <TextWidget
-          text={workout ? workout.title : view.date}
-          maxLines={1}
-          truncate="END"
-          style={{ fontSize: type.titleMedium.fontSize, fontFamily: font.bold, color: palette.ink }}
-        />
+        {/* The name gives way, never the figure beside it. */}
+        <FlexWidget style={{ flex: 1, flexDirection: 'row', paddingRight: 8 }}>
+          <TextWidget
+            text={workout ? workout.title : view.date}
+            maxLines={1}
+            truncate="END"
+            style={{ fontSize: type.titleMedium.fontSize, fontFamily: font.bold, color: palette.ink }}
+          />
+        </FlexWidget>
         {protein !== null && (
           <TextWidget
-            text={protein.amount}
+            text={skin.width >= NAMED ? `${protein.label} ${protein.amount}` : protein.amount}
             maxLines={1}
             style={{
               fontSize: type.numberSmall.fontSize,

@@ -16,7 +16,9 @@ export interface MemberSessionDeps {
 }
 /** What the server said about a profile the workspace had already opened on. `same` includes "it could not be asked". */
 export type ProfileAnswer =
-  { kind: 'same' } | { kind: 'changed'; profile: Profile } | { kind: 'missing' };
+  | { kind: 'same' }
+  | { kind: 'changed'; profile: Profile }
+  | { kind: 'missing' };
 export type OpenedMember =
   | { kind: 'onboarding' }
   | {

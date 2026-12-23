@@ -185,7 +185,10 @@ describe('other starts', () => {
   it('an unreachable or refused answer reports nothing lost', async () => {
     const lost = jest.fn();
     await resolveColdStart(
-      deps({ getSession: async () => answer({ name: 'AuthRetryableFetchError', status: 0 }), lost }),
+      deps({
+        getSession: async () => answer({ name: 'AuthRetryableFetchError', status: 0 }),
+        lost,
+      }),
     );
     await resolveColdStart(
       deps({ getSession: async () => answer({ status: 400, code: 'user_banned' }), lost }),

@@ -54,7 +54,8 @@ export function useMyGymCard(
       (card) => {
         if (latest.current !== mine) return;
         setHeld({ gymId, card, failure: null });
-        if (store !== null) void saveCachedCard(store, card, Date.now, since).catch(() => undefined);
+        if (store !== null)
+          void saveCachedCard(store, card, Date.now, since).catch(() => undefined);
       },
       (error: unknown) => {
         if (latest.current !== mine) return;

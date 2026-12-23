@@ -10,7 +10,7 @@
 ## Decision
 
 - Minimum supported iOS: **16.4**. The PRD target was iOS 16. It is not reachable on this stack: every Expo SDK 57 native package declares `:ios => '16.4'` in its podspec, and `expo prebuild` writes `IPHONEOS_DEPLOYMENT_TARGET = 16.4` and `platform :ios, '16.4'`. iPhones that can run iOS 16 can run 16.4 or later; only a device held back on 16.0 to 16.3 is excluded.
-- Minimum supported Android: **Android 10 (API 29)**, as the PRD selects. The stack allows it with room: React Native sets minSdk 24 and the merged release manifest says so, so the build installs from Android 7. Supported means tested and promised, not what the installer accepts. Raising minSdk to 29 so the store blocks older devices needs a Gradle override (for example `expo-build-properties`, a new dependency). That is an owner decision, listed in the DS-5 handoff; this record does not make it.
+- Minimum supported Android: **Android 10 (API 29)**, as the PRD selects. The stack allows it with room: React Native sets minSdk 24 and the merged release manifest says so, so the build installs from Android 7. Supported means tested and promised, not what the installer accepts. Raising minSdk to 29 so the store blocks older devices needs a Gradle override (for example `expo-build-properties`, a new dependency). That is an owner decision, listed in the DS-5 handoff; this record does not make it. From AP-10 the app installs from **API 26**, not 24: `androidx.health.connect:connect-client` needs it, and `plugins/with-health-sync.js` sets `android.minSdkVersion=26`. No supported device (API 29 and later) is affected.
 - What is **not** proved here. Native compilation and a release run on an Android 14 emulator (DS-4). No device or simulator has run the app on Android 10 or on iOS 16.4. Performance and accessibility on named reference devices belong to MS-5 (QA-3, QA-4).
 
 ## Build toolchain, read from the installed packages
@@ -36,7 +36,9 @@ Expo SDK package `expo` 57.0.34; React Native 0.86.3.
 | `@expo/dom-webview` | 57.0.1 | 16.4 | app |
 | `@expo/log-box` | 57.0.5 | 16.4 | app |
 | `@expo/ui` | 57.0.26 | 16.4 | app |
+| `@kingstinct/react-native-healthkit` | 16.2.0 | RN helper | app |
 | `@react-native-async-storage/async-storage` | 2.2.0 | 9.0 | app |
+| `@react-native-healthkit/core` | 16.2.0 | RN helper | app |
 | `@react-native-masked-view/masked-view` | 0.3.2 | 9.0 | 16 |
 | `@sentry/react-native` | 7.11.0 | 12.0 | 21 |
 | `expo` | 57.0.34 | 16.4 | app |
@@ -71,6 +73,8 @@ Expo SDK package `expo` 57.0.34; React Native 0.86.3.
 | `react-native` | 0.86.3 | 15.1 | app |
 | `react-native-android-widget` | 0.26.1 | RN helper | app |
 | `react-native-gesture-handler` | 3.3.0 | 15.1 | 24 |
+| `react-native-health-connect` | 5.2.0 | RN helper | app |
+| `react-native-nitro-modules` | 0.35.10 | RN helper | app |
 | `react-native-reanimated` | 4.5.1 | 13.4 | app |
 | `react-native-safe-area-context` | 5.7.0 | 12.4 | 16 |
 | `react-native-screens` | 4.26.2 | 15.1 | 21 |

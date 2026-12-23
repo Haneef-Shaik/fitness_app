@@ -46,6 +46,8 @@ const config: ExpoConfig = {
     // at build time and is skipped without it (or with SENTRY_DISABLE_AUTO_UPLOAD=true).
     ['@sentry/react-native/expo', { organization: 'fitlog-m6', project: 'fitlog-app' }],
     'expo-sharing',
+    // AP-10: weight sync with Health Connect and Apple Health (plugins/with-health-sync.js).
+    './plugins/with-health-sync',
     // Google sign-in opens Supabase's Google page in an in-app browser tab (features/auth/google-oauth.ts).
     'expo-web-browser',
     // The camera reads codes and nothing else: the gym's poster QR code (G19.app) and food packet barcodes (AP-7). No

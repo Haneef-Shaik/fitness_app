@@ -1,127 +1,156 @@
-# Handoff — PL-10 · Product analytics events        attempt 1 · plan/pl-10 · code at 26735b8a
+# Handoff — PL-10 · Product analytics events        attempt 2 · plan/pl-10 · code at e526eeb5
 
 **Outcome claimed.** The server records the PRD 23.3 events as pseudonymous rows with no field that can hold personal data,
-and a checked-in query reads the launch funnel from them. Two events (`paywall_opened`, `purchase_verified`) have no product
-feature to call them yet.
+every event whose product flow exists is emitted by it, and a checked-in query reads the launch funnel from them.
+
+## Attempt 2: what changed
+
+| Finding | Fix | Evidence |
+|---|---|---|
+| The column guard passed `alter table only …` | The guard reads `only`, `if exists`, quoted names, `*`, `add` without `column`, and ignores comments and semicolons inside strings | `docs/evidence/PL-10/column-guard.log`: the mutation passed 8/8 before, failed after, 9/9 once removed |
+| The duplicate-import query could fail a gym command | Every analytics trigger function now catches its own errors | "no analytics trigger can fail the write it watches …" |
+| Accepted `visit.reconcile` and `visit.import` recorded nothing | `visit_saved` for any visit command that wrote a visit row | three `visit_saved:` checks in `analytics-flow-checks.mjs` |
+| Linkability not stated | EVENTS.md and "Privacy, for OW-6" below | |
+
+The same rule also stops a count that was wrong: a visit ID sent again under a new command no longer records an event.
+`docs/evidence/PL-10/attempt2-red.log` is the new checks failing against the attempt 1 migration.
 
 ## Done when
 
+The card's box 1 changed on `main` (12fbbe83, OD23-PL10). This branch's copy of the card is the old one.
+
 | Box | Met | Evidence |
 |-----|-----|----------|
-| Every §23.3 member event is emitted with pseudonymous IDs, a version, a timestamp and the operation ID (one test per event) | yes, with two call sites missing (see the table below) | `scripts/backend/verify-analytics.mjs`, one named check per event: `analytics passed, 34 checks`. Catalog drift: `packages/domain/src/analytics.test.ts` |
-| A test fails if a name, phone, meal text, weight, image URL or health value enters an event payload | yes | Checks "the event table has no column …" (exact column list of all three tables, event name foreign key, every stored row parsed against the strict schema) and "nothing a member or a gym typed or measured …"; `analytics.test.ts` "no personal or health value can be added …" and "no later migration gives an analytics table another column" (runs in `pnpm check`). Mutations `a-free-text-column`, `events-readable` |
-| The event catalog is in `docs/operations/EVENTS.md`, and a checked-in query shows the launch funnel from a test sink; the dashboard on staging is OW-19 | yes | `docs/operations/EVENTS.md`; `scripts/analytics/launch-funnel.sql`; check "the checked-in query reads the launch funnel from a test sink, with exact numbers" (16 exact rows, an empty percent for an empty base, then an empty sink) |
+| Every §23.3 member event has a recorder with pseudonymous IDs, a version, a timestamp and the operation ID (one test per event), and every event whose product flow exists is emitted by it; `paywall_opened` and `purchase_verified` are emitted by G15.app and G15.api (OD23-PL10) | yes | `scripts/backend/verify-analytics.mjs`, `analytics passed, 43 checks` with AI-3 applied (`docs/evidence/PL-10/with-ai3.log`). Table below |
+| A test fails if a name, phone, meal text, weight, image URL or health value enters an event payload | yes | "the event table has no column …" (exact columns of all three tables, event foreign key, every stored row parsed against the strict schema), "nothing a member or a gym typed or measured …"; `analytics.test.ts` "no personal or health value can be added …", "the column guard reads every spelling …", "no later migration gives an analytics table another column" |
+| The event catalog is in `docs/operations/EVENTS.md`, and a checked-in query shows the launch funnel from a test sink; the dashboard on staging is OW-19 | yes | `docs/operations/EVENTS.md`; `scripts/analytics/launch-funnel.sql`; "the checked-in query reads the launch funnel from a test sink, with exact numbers" |
 
-### Box 1, event by event
+### Box 1: event, writers, recorder, check
 
-"Real" means the check drives the product's own command or route.
+Writers were read from `pg_proc.prosrc` on a replay with AI-3 applied (pattern search for inserts and updates of each source
+table); `supabase/functions` on `main` writes none of them directly.
 
-| Event | Driven by | Live call site |
-|---|---|---|
-| signup_started, signup_completed | GoTrue `/auth/v1/signup`, then admin confirm | yes |
-| onboarding_completed | `complete_onboarding_v1` | yes |
-| workout_started, set_committed, workout_finished, meal_confirmed | `apply_operation_v1` | yes |
-| history_previous_opened | `analytics_record_v1`; the Previous screen calls it (`history-screens.test.tsx`) | yes |
-| analysis_started, analysis_ready, analysis_failed | rows in `private.jobs` of kind `ai.food_analysis`; started and ready also through AI-3's `ai_submit_v1` and `ai_finish` (failed only from a job row) | after PL-10 merges over AI-3 |
-| analysis_confirmed (and meal_confirmed from a proposal) | AI-3's `ai_confirm_v1`, two items confirmed twice: one event of each (`docs/evidence/PL-10/with-ai3.log`). On this branch alone, only a stand-in table with the two columns the trigger reads | after PL-10 merges over AI-3 |
-| paywall_opened | `analytics_record_v1` | **no: no paywall screen exists (G15.app)** |
-| purchase_verified | `private.analytics_emit` | **no: no purchase command exists (G15.api)** |
-| payment_recorded, visit_saved (staff and self), freeze_decided, gym_import_completed, invite_sent, gym_linked, programme_offer_accepted | the gym commands, a claimed invite and an accepted offer | yes |
+| Event | Writers of the source | Recorder (trigger) | Checks |
+|---|---|---|---|
+| signup_started, signup_completed | GoTrue on `auth.users` | `analytics_account_created`, `_confirmed` | sign-up request; confirming the address; a row that arrives confirmed; the admin route |
+| onboarding_completed | `activate_member`, `update_preferences`, `save_setup_step` | `analytics_profile` | finishing onboarding |
+| workout_started, workout_finished | `apply_member_operation_core` (`session.finish` is the only route to completed) | `analytics_member_command` | the start command; finishing |
+| set_committed | `apply_member_operation_core`, `apply_set_commit` | `analytics_member_command` | a set |
+| meal_confirmed | `meal_save` (`meal.log`), `meal_copy` (`meal.copy`), `ai_confirm` | `analytics_member_command`, `analytics_ai_confirmed` | logging a meal; AI-3 itself |
+| history_previous_opened | the Previous screen (only entry: History) | `analytics_record_v1` | once per operation id; `history-screens.test.tsx` |
+| analysis_started | `ai_accept` (submit and retry) | `analytics_analysis_queued` | queueing; AI-3 itself |
+| analysis_ready, analysis_failed | `ai_finish`, `ai_close`, `ai_expire`, the job routines, all through `private.jobs.status` | `analytics_analysis_ended` | finished; failed; AI-3 itself for both |
+| analysis_confirmed | `ai_confirm` | `analytics_ai_confirmed` | proposals; AI-3 itself |
+| paywall_opened | none yet (G15.app) | `analytics_record_v1` | a phone records it |
+| purchase_verified | none yet (G15.api) | `analytics_emit` | the server-only emitter |
+| gym_import_completed | `gym_import_command` | `analytics_gym_command` | a register import |
+| invite_sent | `gym_invite_command` | `analytics_gym_command` | a real invite |
+| gym_linked | `gym_invite_claim`, `gym_join_command` | `analytics_gym_link` | claiming; a confirmed join request |
+| visit_saved | `gym_checkin`, `gym_visit_command` (`record`, accepted `reconcile`, `import`) | `analytics_gym_command` | staff record; member check-in; reconcile; device file; repeated visit ID |
+| payment_recorded | `gym_command_core`, directly and as `finance.group` steps | `analytics_gym_command` | a payment; a finance group step |
+| freeze_decided | `freeze_action` | `analytics_gym_command` | approve and reject |
+| programme_offer_accepted | `gym_offer_accept` | `analytics_programme` | accepting |
+
+`gym_command_core` still has an old `visit.record` branch that nothing reaches: `gym_command` routes every `visit.*` first.
+
+Judged not to be these events (written in EVENTS.md): `freeze.cancel` and `freeze.unfreeze` are not decisions on a request;
+previous values shown inline in the logger and exercise page, and the compare screen, are not openings of the Previous
+screen. `visit_saved` counts commands, so an imported file is one event.
+
+**For the verifier to weigh:** AP-5 reached `main` during this attempt. Its `import_history_v1` writes completed workouts,
+sets and meals straight into the tables, with no command row, so no event fires. That is deliberate: imported past history is
+not a workout or meal logged in FitLog, and counting it would report activation that did not happen (written in EVENTS.md).
+
+## Privacy, for OW-6
+
+The pseudonym is not anonymity. The database owner can link any event to a person through `private.analytics_subjects`, and
+`operation_id` joins an event to the command logs and the record the command changed, including the gym member a staff action
+was about. No API role can read the tables. OW-6's privacy notice must cover this.
 
 ## Acceptance evidence
 
 | Ledger row | Run | Result | Evidence | Row written here? |
 |---|---|---|---|---|
-| PD-02 (event catalog part) | local disposable replay, 23 Dec 2026 | catalog present | `docs/operations/EVENTS.md` | no: PL-10 is not the last prover (G23) |
+| PD-02 (event catalog part) | local disposable replay, 24 Dec 2026 | catalog present | `docs/operations/EVENTS.md` | no: PL-10 is not the last prover (G23) |
 
 ## Gates
 
-PL-10's checks ran on the disposable replay `fitlog_pl10_replay` (port 64801, orbstack). One exception: `verify.mjs`
-ignores its arguments and accepts only `http://127.0.0.1:55321`, so it ran on the **shared** stack. It passed; it creates and
-removes its own synthetic fixtures; that stack does not have this migration, so the run says nothing about PL-10.
-`pnpm backend:test` as a whole was not run against the shared stack.
+All on the disposable replay `fitlog_pl10_replay` (port 64801, orbstack). Attempt 2 did not touch the shared stack. In
+attempt 1, `verify.mjs` (it accepts only `http://127.0.0.1:55321`) ran on the shared stack once; it was not run again.
 
 | Gate | Command | Result |
 |------|---------|--------|
-| check | `pnpm check` | exit 0; 368 suites, 6598 mobile tests; domain 476 pass, lines 98.23%, branches 94.90% |
+| check | `pnpm check` | exit 0; 368 suites, 6598 mobile tests; domain 477 pass, lines 98.32%, branches 94.90% |
 | replay | `pnpm backend:test:replay-pl10` | all 31 suites, the SQL lint and the contract check passed on a fresh replay |
-| other backend suites | each `verify-*.mjs` named in `backend:test`, plus the G18-G22, push, manage, relink and erasure-status suites; on a replay, except `verify.mjs` (above) | all pass. `verify-ai-function` and `verify-ai-replay` (not in `backend:test`) need the AI-1 replay and refuse this one |
-| lint and contract | `backend-ci.mjs lint`, `verify-contracts` on the replay | no warning or error; contract 0.30.0 matches |
-| export | `expo export --platform ios --platform android` | exit 0 |
+| with every `main` migration | `verify-analytics.mjs` with AI-3 and AP-5 (79e1398f) added | 43 checks pass; no erasure-registry gap |
+| with AI-3 | `main`'s `verify-account.mjs` | 13 checks pass |
 | CI scripts | `node --test scripts/ci/*.test.mjs` | 131 pass, 0 fail |
-| backend unit tests, SQL sources | `node --test scripts/backend/*.test.mjs`, `check-sql-sources.mjs`, `plan/build.mjs --check` | 332 pass; verified; up to date |
+| backend unit tests, SQL sources, plan | `node --test scripts/backend/*.test.mjs`, `check-sql-sources.mjs`, `plan/build.mjs --check` | 332 pass; verified; up to date |
 
-The suite failed against the replay before the migration existed (all database checks red), then passed.
-After the full replay, `verify-analytics.mjs` gained one check and dates its logged meal in the past (noon today is ahead
-of a morning run). Only that suite was rerun, with and without AI-3, plus the CI and backend unit tests (131 and 332 pass).
+`expo export` was last run in attempt 1 (exit 0); attempt 2 changes no app file.
 
 ## Inherited and used
 
 | From | Claim | Held? |
 |------|-------|-------|
-| MB-7 | Every table that refers to an account must be in `private.personal_entities` | yes: the sweep caught the new tables; `verify-account` also requires an owner column for anything not kept |
+| MB-7 | Every table that refers to an account must be in `private.personal_entities` | yes |
 | PL-11 | Only one function is open to anonymous callers | yes: nothing anonymous was added |
-| AI-3 (merged into `main` while this ran) | Analyses are `ai.food_analysis` jobs; confirmations are rows in `private.ai_confirmations(owner_id, operation_id, …)` | yes: run with AI-3's migration from `main` (78349e58); 34 checks pass, the trigger attaches itself, the erasure registry has no gaps and `main`'s `verify-account.mjs` passes (13 checks) |
+| AI-3 (on `main`) | Analyses are `ai.food_analysis` jobs; confirmations are rows in `private.ai_confirmations` | yes: 43 checks pass with its migration, the trigger attaches itself, `main`'s `verify-account.mjs` passes |
+| G19 | A visit command writes its visit rows, carrying the command ID, before the command row | yes: the `visit_saved` checks |
 
 ## Mutation checks
 
-`docs/evidence/PL-10/mutations.log` (`scripts/backend/mutate-pl10.mjs`, 17 guards, all caught: 15 in the first run, the
-other two after the suite was fixed). By hand, each restored afterwards:
-
-- funnel query without the cumulative-step rule, without the week cutoff, and with the earlier-step join turned into a cross
-  join → the funnel check failed each time;
-- `analyticsEventRecordSchema` made non-strict → "no personal or health value can be added …" failed;
-- the screen hook ignoring an account change → "a screen records once per opening, under the account that opened it" failed.
+`docs/evidence/PL-10/mutations.log` (`scripts/backend/mutate-pl10.mjs`): 23 guards, all caught in one run, suite green after. New in attempt 2: reconcile and import
+dropped from the trigger, the wrote-a-visit rule removed, the gym and member command handlers removed, the confirmed-row
+branch removed. A review found that `a-fault-reaches-the-caller` had stopped being caught once the triggers had their own
+handlers; the broken-sink check now also calls the recorder directly. By hand in attempt 1, each restored: the funnel query
+(cumulative rule, week cutoff, join), a non-strict event schema, the screen hook ignoring an account change.
 
 ## Review findings left open
 
-- low · `verify-analytics.mjs` · runs only in `backend:test:replay-pl10`, not in `backend:test` or CI. Two checks alter a table
-  on purpose (broken sink, funnel sink), which must never touch a shared stack; PL-11 set the same precedent. The column guard
-  also runs in `pnpm check` through `analytics.test.ts`.
-- low · `apps/mobile/src/data/analytics.ts` · offline openings are dropped, so history retrieval is under-counted offline
-  (documented). No queue means nothing to clear at sign-out or erasure.
-- low · `scripts/analytics/launch-funnel.sql` · accounts older than the migration have no sign-up or onboarding events
-  (documented). No backfill: events are not invented.
-- note · tests and code landed in the same commits.
+- low · `analytics.test.ts` · the column guard reads migration text, so SQL assembled from fragments would pass it. The exact
+  column list in `verify-analytics.mjs` reads the database itself, but runs only on the replay.
+- low · `verify-analytics.mjs` · the two "AI-3 itself" checks return early, and read `ok`, where AI-3 is not applied (this
+  branch alone). After the rebase they run.
+- low · the triggers' `when others` does not catch a cancelled statement (timeout), as in any PL/pgSQL.
+- low · `verify-analytics.mjs` · runs only in `backend:test:replay-pl10`, not in `backend:test` or CI (two checks alter a
+  table on purpose).
+- low · `apps/mobile/src/data/analytics.ts` · offline openings are dropped (documented).
+- low · `launch-funnel.sql` · accounts older than the migration have no sign-up or onboarding events (documented).
 
 ## Left undone, and why
 
-- `paywall_opened` and `purchase_verified` call sites: the features do not exist.
 - The staging dashboard is OW-19. No phone or emulator run: the only app change is one call on the Previous screen.
 
 ## Found for other goals
 
 - **G15.app:** call `useScreenEvent('paywall_opened', profile.id)` on the paywall.
 - **G15.api:** call `private.analytics_emit('purchase_verified', <user>, <operation id>)` inside the verified purchase command.
-- **AI-3 / integrator:** merge AI-3 **before** PL-10. The confirmation trigger is attached when `20270107090000` runs and only
-  if `private.ai_confirmations` exists. On a fresh build AI-3's `20270102090000` sorts first, so it works. A database that got
-  PL-10 before AI-3 needs a later migration calling `select private.analytics_attach_ai();`. AI-3 is on `main` now, so the
-  order holds there. After the rebase the suite drives a real confirmation through AI-3's RPCs.
-- **Integrator:** `main` moved after this branch was cut (AI-3). `git merge-tree` shows conflicts in
+- **Integrator:** `main` has moved (AI-3, the PL-10 card, AP-5). `git merge-tree` showed conflicts in
   `packages/domain/src/contract.ts`, `packages/domain/contracts/manifest.json` and `apps/mobile/src/data/database.types.ts`:
-  keep both sides, keep 0.30.0 the newest contract and regenerate its snapshot.
-- **OW-6 / DEC-04:** the privacy notice must disclose these measurements; no analytics retention period is set.
+  keep both sides, keep 0.30.0 the newest contract and regenerate its snapshot. The confirmation trigger attaches because
+  AI-3's migration sorts first; a database that somehow got PL-10 before AI-3 needs a migration calling
+  `select private.analytics_attach_ai();`.
+- **OW-6 / DEC-04:** the notice above; no analytics retention period is set.
 
 ## Requests for other lanes' files
 
-Small edits made outside S1's lane, because the card needs them: `apps/mobile/src/data/analytics.ts` (new, S8),
-`PreviousScreen.tsx` (one call, S4) and its test, `packages/domain/` (S8: `analytics.ts`, contract 0.30.0), and the shared
-`package.json` (one script) and `database.types.ts` (the four lines of the new RPC; the file is identical to the
-prettier-formatted `supabase gen types` output of a replay of this branch).
+Small edits outside S1's lane that the card needs: `apps/mobile/src/data/analytics.ts` (new, S8), `PreviousScreen.tsx` (one
+call, S4) and its test, `packages/domain/` (S8: `analytics.ts`, contract 0.30.0), `package.json` (one script) and
+`database.types.ts` (the new RPC).
 
-**Contract order:** 0.30.0 must merge after 0.25.0 (AI-3) and 0.28.0 (AP-5); `manifest.json` versions must strictly increase,
-so the integrator regenerates the snapshot after rebasing.
+**Contract order:** 0.30.0 merges after 0.25.0 (AI-3) and 0.28.0 (AP-5), both now on `main`. Not rebased here.
 
 ## Decisions forced (for the tracker decision log)
 
-- Analytics is first-party and pseudonymous, in FitLog's own database, with no third party and no separate consent purpose
-  (the PRD defines none; 23.3 names a disclosed pilot-measurement purpose).
+- Analytics is first-party and pseudonymous, with no third party and no separate consent purpose (PRD 23.3).
 - Events are recorded by the server from the command logs; only two screen openings are sent by the phone, never queued.
 - Events are not in the personal export (PRD 22.3 lists none) and are deleted at erasure.
-- The seven gym events in 23.3 are recorded too, under whoever acted; they never name the member acted on.
+- Gym events are recorded under whoever acted; the event never names the member acted on.
+- `visit_saved` is one per command that saves a visit.
 
 ## Traps hit
 
-- `private.personal_entities` needed a new erase value, `cascade`, for rows that leave with another purged row.
+- `private.personal_entities` needed a new erase value, `cascade`.
 - `md5(...)::uuid` is not a well-formed UUID for a strict parser; `private.derived_uuid` is.
-- Accounts made through the sign-up route are not tracked by the test harness, so the suite deletes them itself.
+- A handler added around a caller can silence the mutation of the handler inside it.

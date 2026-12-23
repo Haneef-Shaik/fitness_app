@@ -88,8 +88,11 @@ function lastDone(
   before: string,
 ): Substitute['history'] {
   const previous = previousPerformance([...sessions], exercise, before);
-  const counted = previous?.sets.filter((s) => s.type !== 'warmup') ?? [];
-  const set = counted.at(-1) ?? previous?.sets.at(-1);
+  // A sync can return sets in any order, so the latest is found by when it was performed.
+  const sets = [...(previous?.sets ?? [])].sort(
+    (a, b) => Date.parse(a.performedAt) - Date.parse(b.performedAt),
+  );
+  const set = sets.filter((s) => s.type !== 'warmup').at(-1) ?? sets.at(-1);
   return previous && set ? { localDate: previous.session.localDate, set } : null;
 }
 

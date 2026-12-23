@@ -12,6 +12,7 @@ import { ThemeProvider } from '@/theme';
 import { createPreferenceStore } from '@/theme/preference-store';
 import { compareSessions } from '../history/history-model';
 import { swapInstance } from '../library/library-model';
+import { setProgress } from '../logger/logger-model';
 import { LoggerView, type LoggerNav } from '../logger/LoggerView';
 import { DOUBLE_TAP_WINDOW_MS } from '../logger/use-set-commit';
 import { moveInstance } from '../session/session-model';
@@ -99,11 +100,17 @@ async function open(exercises: Exercise[]) {
   }));
   const themes = createPreferenceStore({ getItem: async () => null, setItem: async () => {} });
   await themes.hydrate();
-  render(
-    <ThemeProvider store={themes}>
-      <Harness store={store} sessionId={sessionId} />
-    </ThemeProvider>,
-  );
+  const show = () =>
+    render(
+      <ThemeProvider store={themes}>
+        <Harness store={store} sessionId={sessionId} />
+      </ThemeProvider>,
+    );
+  let view = show();
+  const reopen = () => {
+    view.unmount();
+    view = show();
+  };
   const workout = () => store.getSnapshot().data.sessions.find((s) => s.id === sessionId)!;
   const log = async (kg: string, reps: string) => {
     const before = workout().sets.length;
@@ -131,7 +138,7 @@ async function open(exercises: Exercise[]) {
       );
     });
   };
-  return { store, sessionId, workout, log, endRest, swap };
+  return { store, sessionId, workout, log, endRest, swap, reopen };
 }
 
 const loggedUnder = (w: ReturnType<Store['getSnapshot']>['data']['sessions'][number]) =>
@@ -180,6 +187,24 @@ describe('swapping in the live logger (AP-11 box 2)', () => {
     });
     await t0.log('100', '5');
     expect(loggedUnder(t0.workout())).toEqual([squat.name]);
+  });
+
+  it('reopens on the substitute, not on the swapped-out exercise', async () => {
+    const t0 = await open([bench, squat]);
+    await t0.log('60', '8');
+    await t0.endRest();
+    await t0.swap(0, dumbbell);
+    t0.reopen();
+    await t0.log('22.5', '10');
+    expect(loggedUnder(t0.workout())).toEqual([bench.name, dumbbell.name]);
+  });
+
+  it('keeps counting the sets done on a swapped-out exercise', async () => {
+    const t0 = await open([bench]);
+    await t0.log('60', '8');
+    await t0.endRest();
+    await t0.swap(0, dumbbell);
+    expect(setProgress(t0.workout())).toEqual({ done: 1, total: 1 });
   });
 
   it('gives each exercise its own history, and keeps the swapped-out one in records and comparisons', async () => {

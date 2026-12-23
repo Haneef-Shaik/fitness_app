@@ -150,9 +150,37 @@ describe('substitute suggestions on the swap screen', () => {
     expect(screen.getByText(tf('subTitle', { name: bench.name }))).toBeOnTheScreen();
   });
 
+  it('takes one choice: a second press while the screen closes does nothing', async () => {
+    await renderKit(<ExerciseLibraryScreen />);
+    const use = () =>
+      act(async () => {
+        fireEvent.press(screen.getByRole('button', { name: tf('subUse', { name: 'Push-up' }) }));
+      });
+    await use();
+    await use();
+    expect(mockMember.store.updateWorkout).toHaveBeenCalledTimes(1);
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not count a deleted set as performed', async () => {
+    const deleted = workout.sets.map((s) => ({ ...s, deletedAt: s.performedAt }));
+    mockMember = trainMember({
+      data: { exercises: library, sessions: [{ ...workout, sets: deleted }] },
+    });
+    await renderKit(<ExerciseLibraryScreen />);
+    expect(screen.getByText(tf('subReplaces', { name: bench.name }))).toBeOnTheScreen();
+  });
+
+  it("shows the last figures in the member's unit", async () => {
+    swapping(bench, { past: [session('2026-11-30', [[10, 20]], { exercise: dumbbell })] });
+    mockMember = { ...mockMember, profile: { ...mockMember.profile, weightUnit: 'lb' as 'kg' } };
+    await renderKit(<ExerciseLibraryScreen />);
+    expect(screen.getByText(/Your last: [\d.]+ lb × 10 on 30 Nov/)).toBeOnTheScreen();
+  });
+
   it('says what happens to the sets already logged, and when there are none', async () => {
     const kept = await renderKit(<ExerciseLibraryScreen />);
-    expect(screen.getByText(/Your 1 set stay.* under Barbell bench press/)).toBeOnTheScreen();
+    expect(screen.getByText(/Kept under Barbell bench press: 1 set\./)).toBeOnTheScreen();
     await kept.unmount();
     swapping(bench, { performed: false });
     await renderKit(<ExerciseLibraryScreen />);

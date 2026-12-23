@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import type { SessionInstance } from '@fitlog/domain';
 
+/** The exercise the logger opens on: the first still to be done, so never one that was swapped out. */
+export const openingIndex = (instances: readonly SessionInstance[] | undefined): number =>
+  Math.max(0, instances?.findIndex((i) => !i.skipped) ?? 0);
+
 /**
  * Where the logger stands after exercises joined the workout on another screen (a swap on the library). It stays with the
  * exercise it was on; when that one was swapped out it moves to the substitute. Without this the member would be left on
@@ -12,6 +16,8 @@ export function followSwap(
   after: readonly SessionInstance[],
 ): number {
   if (after.every((i) => before.includes(i.id))) return index;
+  // The workout arrived after the logger opened.
+  if (!before.length) return openingIndex(after);
   const at = after.findIndex((i) => i.id === before[index]);
   // Replaced in place (nothing had been performed): the substitute has the same position.
   if (at < 0) return Math.max(0, Math.min(index, after.length - 1));

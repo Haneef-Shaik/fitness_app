@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import type { Exercise, WorkoutSession } from '@fitlog/domain';
 import { formatCount, t, tf } from '@/lib/i18n';
@@ -57,7 +57,11 @@ export function SubstitutionPanel({
   const [filter, setFilter] = useState(() => defaultFilter(current));
   const [all, setAll] = useState(false);
   const movement = movementOf(current);
-  const found = substitutesFor(current, library, filter, movementOf, sessions);
+  // The library below re-renders on every search keystroke; the ranking reads the whole history.
+  const found = useMemo(
+    () => substitutesFor(current, library, filter, movementOf, sessions),
+    [current, library, filter, sessions],
+  );
   const muscle = (name: string) => {
     const muscles = toggleIn(filter.muscles, name);
     // With no muscle there is nothing to match on, so the last one stays selected.

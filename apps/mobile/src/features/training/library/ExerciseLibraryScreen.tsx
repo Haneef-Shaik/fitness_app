@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
@@ -60,8 +60,11 @@ export function ExerciseLibraryScreen() {
       : selectionKey
         ? t('trainLibChoose')
         : t('trainLibTitle');
+  // One choice closes the screen; a second press during the closing animation must not add another exercise.
+  const chosen = useRef(false);
   const choose = (exercise: Exercise) => {
     if (!picking) return router.push({ pathname: '/exercise-detail', params: { id: exercise.id } });
+    if (chosen.current) return;
     void run(async () => {
       if (sessionId) {
         const id = Crypto.randomUUID();
@@ -72,6 +75,7 @@ export function ExerciseLibraryScreen() {
         );
         void store.sync();
       } else await store.saveDraft(selectionKey!, exercise);
+      chosen.current = true;
       router.back();
     });
   };
@@ -85,7 +89,7 @@ export function ExerciseLibraryScreen() {
             library={all}
             sessions={data.sessions}
             performed={
-              workout!.sets.filter((s) => s.instanceId === replaced.id && !s.deletedAt).length
+              workout?.sets.filter((s) => s.instanceId === replaced.id && !s.deletedAt).length ?? 0
             }
             unit={profile.weightUnit}
             onChoose={choose}

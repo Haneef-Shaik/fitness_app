@@ -52,7 +52,7 @@ import { useClockAt, useTick } from './use-tick';
 import { WorkoutComplete } from './WorkoutComplete';
 import { FinishSheet } from '../session/FinishSheet';
 import { SessionListSheet } from '../session/SessionListSheet';
-import { useFollowSwap } from '../session/follow-swap';
+import { openingIndex, useFollowSwap } from '../session/follow-swap';
 import { indexAfter } from '../session/session-model';
 
 /** What the logger reads from the member workspace (`useMember()` gives all of it). */
@@ -127,7 +127,7 @@ export function LoggerView({
   const { theme } = useTheme();
   const unit = profile.weightUnit;
   const workout = data.sessions.find((s) => s.id === sessionId);
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(() => openingIndex(workout?.instances));
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [actions, setActions] = useState(false);
   const [list, setList] = useState(false);

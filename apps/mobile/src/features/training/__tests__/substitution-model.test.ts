@@ -9,7 +9,7 @@ import {
 } from '../substitution/substitution-model';
 import { movementOf } from '../substitution/movement';
 import { MOVEMENT_BY_ID } from '../substitution/movements.generated';
-import { exercise, session } from './train-fixtures';
+import { exercise, session, set } from './train-fixtures';
 
 const id = (n: number) => `20000000-0000-4000-8000-0000000001${String(n).padStart(2, '0')}`;
 const make = (n: number, name: string, over = {}) => exercise({ id: id(n), name, ...over });
@@ -139,20 +139,44 @@ describe('substitutesFor (AP-11 box 1)', () => {
     expect(unknown).toMatchObject({ movement: null, sameMovement: false });
   });
 
-  it('carries each suggestion its own last performance and ranks a familiar one first', () => {
-    const done = session('2026-12-01', [[10, 22.5]], { exercise: dbPress });
+  it('carries each suggestion its own last performance, without warm-ups, latest set last', () => {
+    const done = session('2026-12-01', [], { exercise: dbPress });
+    const instanceId = done.instances[0]!.id;
+    const at = (minute: number) => `2026-12-01T04:0${minute}:00Z`;
+    const sets = [
+      set(instanceId, 10, 22.5, { performedAt: at(2) }),
+      set(instanceId, 12, 20, { performedAt: at(1) }),
+      set(instanceId, 15, 5, { performedAt: at(3), type: 'warmup' }),
+    ];
+    const [found] = substitutesFor(bench, [dbPress], defaultFilter(bench, lookup), lookup, [
+      { ...done, sets },
+    ]);
+    expect(found!.history).toMatchObject({ localDate: '2026-12-01', set: { loadKg: 22.5 } });
+    const warmupOnly = substitutesFor(bench, [dbPress], defaultFilter(bench, lookup), lookup, [
+      { ...done, sets: [sets[2]!] },
+    ]);
+    expect(warmupOnly[0]!.history!.set).toMatchObject({ loadKg: 5 });
+  });
+
+  // Each pair ties on every earlier key, and the expected winner is later both in the library and by name.
+  it.each([
+    ['logged the same way', { type: 'bodyweight' as const, loadBasis: 'none' as const }, {}],
+    ['done before', {}, {}],
+    ['fewer other muscles', { primaryMuscles: ['Chest', 'Lats'] }, { primaryMuscles: ['Chest'] }],
+    ['name', {}, { name: 'Aaa' }],
+  ])('breaks a tie by %s', (key, loser, winner) => {
+    const first = make(20, 'Bbb', { equipment: 'Machine', primaryMuscles: ['Chest'], ...loser });
+    const second = make(21, 'Ccc', { equipment: 'Machine', primaryMuscles: ['Chest'], ...winner });
+    const past =
+      key === 'done before' ? [session('2026-12-01', [[10, 20]], { exercise: second })] : [];
     const found = substitutesFor(
       bench,
-      library,
-      { equipmentOff: ['barbell'], muscles: ['Chest'], sameMovement: true },
-      lookup,
-      [done],
+      [first, second],
+      { equipmentOff: [], muscles: ['Chest'], sameMovement: false },
+      () => null,
+      past,
     );
-    // Push-up and the dumbbell press share one selected muscle each; the one with history comes first.
-    expect(found.map((s) => s.exercise.name)).toEqual(['Dumbbell bench press', 'Push-up']);
-    expect(found[0]!.history).toMatchObject({ localDate: '2026-12-01' });
-    expect(found[0]!.history!.set).toMatchObject({ loadKg: 22.5, reps: 10 });
-    expect(found[1]!.history).toBeNull();
+    expect(found[0]!.exercise.id).toBe(second.id);
   });
 
   it('ranks the same movement above another, then more shared muscles', () => {

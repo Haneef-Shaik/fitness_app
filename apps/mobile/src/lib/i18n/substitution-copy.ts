@@ -4,7 +4,7 @@
  */
 export const substitutionEn = {
   subTitle: 'Swap out {name}',
-  subKeeps: 'Your {sets} stay under {name}. The new exercise keeps its own history.',
+  subKeeps: 'Kept under {name}: {sets}. The new exercise keeps its own history.',
   subReplaces: 'Nothing is logged on {name} yet, so it is simply replaced.',
   subEquipment: 'Equipment you can use',
   subMuscles: 'Muscles to keep training',
@@ -20,7 +20,7 @@ export const substitutionEn = {
   subWhyInstead: '{equipment} instead of {busy}',
   subWhyEquipment: 'Same equipment: {equipment}',
   subLast: 'Your last: {value} on {date}',
-  subFresh: 'No history yet. It starts its own.',
+  subFresh: 'No earlier sets to compare yet.',
   subUse: 'Use {name}',
   subMore: 'Show more suggestions',
   subNoneTitle: 'No suggestion matches',
@@ -45,7 +45,7 @@ export const substitutionEn = {
 
 export const substitutionHi: typeof substitutionEn = {
   subTitle: '{name} की जगह दूसरा चुनें',
-  subKeeps: 'आपके {sets} {name} में ही रहेंगे। नए व्यायाम का इतिहास अलग रहेगा।',
+  subKeeps: '{name} में ही रहेंगे: {sets}। नए व्यायाम का इतिहास अलग रहेगा।',
   subReplaces: '{name} में अभी कुछ दर्ज नहीं है, इसलिए इसे सीधे बदल दिया जाएगा।',
   subEquipment: 'जो उपकरण आप इस्तेमाल कर सकते हैं',
   subMuscles: 'जिन मांसपेशियों पर काम जारी रखना है',
@@ -61,7 +61,7 @@ export const substitutionHi: typeof substitutionEn = {
   subWhyInstead: '{busy} की जगह {equipment}',
   subWhyEquipment: 'वही उपकरण: {equipment}',
   subLast: 'आपका पिछला: {date} को {value}',
-  subFresh: 'अभी कोई इतिहास नहीं। यह अपना इतिहास शुरू करेगा।',
+  subFresh: 'तुलना के लिए अभी कोई पिछला सेट नहीं।',
   subUse: '{name} चुनें',
   subMore: 'और सुझाव दिखाएँ',
   subNoneTitle: 'कोई सुझाव मेल नहीं खाता',

@@ -155,20 +155,19 @@ export const liveSetsOf = (workout: WorkoutSession, instanceId: string) =>
         (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
     );
 
-/** Sets done against sets planned: each instance counts its plan or, beyond it, what was logged. */
+/**
+ * Sets done against sets planned: each instance counts its plan or, beyond it, what was logged. A skipped exercise (also
+ * one swapped out) plans nothing more, but what was performed on it stays counted.
+ */
 export function setProgress(workout: WorkoutSession): { done: number; total: number } {
-  return workout.instances
-    .filter((i) => !i.skipped)
-    .reduce(
-      (sum, i) => {
-        const done = liveSetsOf(workout, i.id).length;
-        return {
-          done: sum.done + done,
-          total: sum.total + Math.max(done, i.prescription?.sets ?? 0),
-        };
-      },
-      { done: 0, total: 0 },
-    );
+  return workout.instances.reduce(
+    (sum, i) => {
+      const done = liveSetsOf(workout, i.id).length;
+      const planned = i.skipped ? 0 : (i.prescription?.sets ?? 0);
+      return { done: sum.done + done, total: sum.total + Math.max(done, planned) };
+    },
+    { done: 0, total: 0 },
+  );
 }
 
 /** The next exercise after `index` that is not skipped. */

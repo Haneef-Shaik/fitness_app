@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState, type PropsWithChildren } from 'react';
+import { useCallback, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import type { SetupStep } from '@fitlog/domain';
 import { resumeStep } from '@/data/onboarding';
+import { confirmedErased } from '@/data/erasure-signal';
 import { discardProfile } from '@/data/profile-prefetch';
 import { discardShellAccess } from '@/shell/access-prefetch';
 import { t } from '@/lib/i18n';
@@ -42,12 +43,25 @@ type Load =
  * unfinished form is a device-local draft (EligibilityScreen). The app never mounts until this says `home`, except for gym
  * staff with no register link (D19): they skip the personal setup steps, never the notices or the date of birth.
  */
-export function OnboardingGate({ session, children }: PropsWithChildren<{ session: Session }>) {
+export function OnboardingGate({
+  session,
+  onErased,
+  children,
+}: PropsWithChildren<{
+  session: Session;
+  /** The server confirmed this account was erased (PL-11): the caller says so and forgets it. */
+  onErased?: () => void;
+}>) {
   const { userId, emailVerified } = identityOf(session);
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   /** G18.app: the member is entering a gym invite code at a setup step (A-13). */
   const [joining, setJoining] = useState(false);
+  // Held in a ref: a new callback each render must not start the account check again.
+  const erasedRef = useRef(onErased);
+  useEffect(() => {
+    erasedRef.current = onErased;
+  });
   const refresh = useCallback(() => {
     setLoad({ status: 'loading' });
     setAttempt((n) => n + 1);
@@ -73,7 +87,12 @@ export function OnboardingGate({ session, children }: PropsWithChildren<{ sessio
         // A taken-back account (disabled, deletion pending, or no readable profile on an active one) outranks the cache (D17).
         if (step === 'unavailable') {
           dropEarlyReads();
-          return keep(forgetAccount(userId));
+          const asked = confirmedErased(userId);
+          return keep(
+            forgetAccount(userId).finally(async () => {
+              if (await asked) erasedRef.current?.();
+            }),
+          );
         }
         // Roles that could not be read (`null`) show the member setup, but change nothing the device remembers.
         if (skip === null) return;
@@ -91,7 +110,11 @@ export function OnboardingGate({ session, children }: PropsWithChildren<{ sessio
         // A session the server refused (revoked, banned, deleted) takes the account's cache with it; the error panel stays.
         if (isServerRefusal(failure)) {
           dropEarlyReads();
-          await forgetAccount(userId, { erased: isErasure(failure) }).catch(() => undefined);
+          const erased = isErasure(failure);
+          const asked = erased ? Promise.resolve(true) : confirmedErased(userId);
+          await forgetAccount(userId, { erased }).catch(() => undefined);
+          // An erased account is told so instead of seeing the error panel (PL-11).
+          if ((await asked) && erasedRef.current) return erasedRef.current();
         }
         const admitted = isNetworkFailure(failure) && (await deviceAdmits(userId));
         const staffStart = admitted && (await firstRun.wasStaffSkip(userId).catch(() => false));

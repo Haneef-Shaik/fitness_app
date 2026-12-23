@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { signOutIsDeliberate } from '@/lib/sign-out-intent';
 import { takeRefusalDetail } from '@/lib/refusal-evidence';
 import { loadAccountSnapshot } from '@/features/auth/onboarding-api';
-import { forgetAccount } from '@/features/auth/session-actions';
+import { forgetRefused } from '@/features/auth/forget-refused';
 import { discardAccountSnapshot } from '@/features/auth/snapshot-prefetch';
 import { discardShellAccess } from '@/shell/access-prefetch';
 import { startColdStart, takeColdStart, warmOnline } from './cold-start-session';
@@ -162,15 +162,22 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
   // The cache of a refused account goes once the screen that held it has closed its store (forgetAccount waits for that).
   const refusedUser = state.phase === 'refused' ? state.userId : null;
   const refusedErased = state.phase === 'refused' && state.erased === true;
+  /** The account the server has since confirmed erased (PL-11): the notice on screen then says so. */
+  const [confirmed, setConfirmed] = useState<string | null>(null);
   useEffect(() => {
     // Fails soft on purpose: the refusal is written first (forgetAccount), so nothing opens from this account's cache even if
-    // clearing failed; the next start tries again.
+    // clearing failed; the next start tries again. Not cancelled when the notice is left: an erased account's data still goes.
     if (refusedUser)
-      void forgetAccount(refusedUser, { erased: refusedErased }).catch(() => undefined);
+      void forgetRefused(refusedUser, refusedErased).then((erased) => {
+        if (erased) setConfirmed(refusedUser);
+      });
   }, [refusedUser, refusedErased]);
 
   return {
-    state,
+    state:
+      state.phase === 'refused' && state.userId !== null && state.userId === confirmed
+        ? { ...state, erased: true }
+        : state,
     dismissRefusal: useCallback(() => setState({ phase: 'signed_out' }), []),
     retry: useCallback(() => {
       setState({ phase: 'starting' });

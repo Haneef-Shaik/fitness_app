@@ -3257,5 +3257,17 @@
     "by": "session:integrator",
     "at": "2026-12-23T05:27:29.247Z",
     "id": "a-1798003649247-osa4qz"
+  },
+  {
+    "kind": "update",
+    "goal": "G21.app",
+    "from": "claimed",
+    "to": "in review",
+    "who": "implementer",
+    "ref": "plan/g21-app@13056fe1",
+    "note": "attempt 1 handed back, 3/3 boxes (box 3 with agent-drawn frames, OD23-FR), ready for verification",
+    "by": "session:implementer",
+    "at": "2026-12-23T05:57:34.492Z",
+    "id": "a-1798005454492-jzgvcg"
   }
 ]

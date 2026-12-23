@@ -1,8 +1,10 @@
-# Handoff — G22.api · Optional challenges, independent streaks and referrals        attempt 1 · plan/g22-api · code at `3c577865` (later commits are evidence and this file)
+# Handoff — G22.api · Optional challenges, independent streaks and referrals        attempt 1 · plan/g22-api · rebased onto main `b607f27a`, code at `617882e0`
 
 **Outcome claimed.** Gym challenges are opt-in, the private weekly streak works without any challenge, referrals are attributed once and judged at the time they were made, and contract 0.19.0 publishes the routes.
 
-**Order of work.** `337a3550` holds the four server suites, the domain test, three fixture files and the replay runner before any migration; on a replay of main all 42 server checks fail and the domain test fails (`docs/evidence/G22.api/red.txt`, `red-domain.txt`). Then the migrations (`1250cfeb`) and the domain module (`76224ed6`). Later assertions came after or with the code: the SQL name-rule check (`76224ed6`), `f9d7c215` (six untested refusals) and the review fixes (`a3726f5e`, `3c577865`). Their red run is `red-review-fixes.txt`: the current suites against the pre-review migrations of `f270a66e`.
+**Order of work.** `ee3069b3` holds the four server suites, the domain test, three fixture files and the replay runner before any migration; on a replay of main all 42 server checks fail and the domain test fails (`docs/evidence/G22.api/red.txt`, `red-domain.txt`). Then the migrations (`471833d7`) and the domain module (`9cd090bd`). Later assertions came after or with the code: the SQL name-rule check (`9cd090bd`), `8cc3f2ce` (six untested refusals) and the review fixes (`b00b3468`, `a3c99bbe`). Their red run is `red-review-fixes.txt`: the current suites against the pre-review migrations of `bb194606`.
+
+**Rebase (after the PASS verdict).** Hashes above are the rebased ones. The migrations are now `20261227100000` and `20261227100100` (the red-run and mutation files predate the rename; no SQL logic changed, only the registry reason text for `gym_member_commands`, so the mutation pass was not run again). `verify-account.mjs` expects 51 actor references. The 0.19.0 snapshot and `database.types.ts` were regenerated on top of 0.18.0.
 
 **One assertion of the first red run was reversed.** It read "a day whose counting visit came before the opt-in earns nothing even with a later scan" (count 1). It now reads "a date counts once however many visits it has" (count 2), so `red.txt` names a title that no longer exists. PRD §17 defines a challenge-counted visit as participation-eligible, inside the period and after the opt-in, one per date; the later scan is such a visit. The old rule also let a later staff mark remove credit that had been earned.
 
@@ -24,11 +26,11 @@
 
 | Gate | Command | Result |
 |---|---|---|
-| Full check | `pnpm check` | exit 0: domain 334 tests, mobile 301 suites / 5353 tests, coverage floors met, plan board current (`docs/evidence/G22.api/gates.txt`) |
+| Full check | `pnpm check` | exit 0: domain 342 tests, mobile 309 suites / 5543 tests (`docs/evidence/G22.api/gates.txt`) |
 | Fresh replay, every G20 suite and the four G22 suites, lint and contract | `pnpm backend:test:replay-g22` | "all 35 suites passed on a fresh fitlog_g22_replay"; db lint clean; `private.contracts` matches 0.19.0; the replay was stopped (`fresh-replay-run.txt`) |
-| Script tests | `node --test scripts/backend/*.test.mjs` | 281 pass, 0 fail (`gates.txt`) |
+| Script tests | `node --test scripts/backend/*.test.mjs` | 311 pass, 0 fail (`gates.txt`) |
 | `pnpm backend:test` | not run: it targets the shared 55321 stack, which this goal must not touch | integrator |
-| Native export | not run: the only `apps/mobile` change is eight generated function types (mobile typecheck passes) | integrator |
+| Native export | `expo export` for iOS and Android | exit 0 |
 
 ## Inherited and used
 
@@ -57,7 +59,7 @@
 
 Privacy checks P1, P2, P3, P3b, P4, P5 gave the corrected result (1 with no output, 0, 1 with no output, 0, Done, 0), so no override text was added. Reviewers: code-reviewer, security-reviewer, tdd-guide (sonnet).
 
-Fixed after review (commit `a3726f5e`): a later same-day staff mark could remove challenge credit; a join or referral code could be written after an unlink (a waiting request); one account's unreadable time zone broke standings for the whole gym; the alias stayed in the member replay store; another gym's referral id answered `referral_exists`; an old member entered later counted as a referral; a non-ASCII space or other-script digits could show on a board; a close and an opt-in could be ordered against their times. Tests and mutations were added for replay and actor binding, cross-gym ids, totals after an opt-out and the referral row guards. The contract snapshot was missing and the alias refinement had no vector.
+Fixed after review (commit `b00b3468`): a later same-day staff mark could remove challenge credit; a join or referral code could be written after an unlink (a waiting request); one account's unreadable time zone broke standings for the whole gym; the alias stayed in the member replay store; another gym's referral id answered `referral_exists`; an old member entered later counted as a referral; a non-ASCII space or other-script digits could show on a board; a close and an opt-in could be ordered against their times. Tests and mutations were added for replay and actor binding, cross-gym ids, totals after an opt-out and the referral row guards. The contract snapshot was missing and the alias refinement had no vector.
 
 Not changed:
 
@@ -84,7 +86,7 @@ Not applicable: the tdd-guide asked for a test of a register row marked `minor`.
 
 ## Found for other goals
 
-- `verify-account.mjs` expects 27 actor references; G18 to G22 added more. It is in none of the G18 to G22 suite lists.
+- `verify-account.mjs` is in none of the G18 to G22 replay suite lists, so its actor-reference count drifts unseen.
 - G20's praise streak (`gym_streak_weeks`) counts counting visits only and ignores the G22 freeze token.
 - `profiles.timezone` can be written directly with any text (own-row update grant). G22 no longer reads it; other readers should be checked, or the column validated.
 - A member's opt-ins and alias are not in their own account export (registry `exclude`, as for G19 and G20 gym records).
@@ -102,7 +104,7 @@ None.
 - `apps/mobile/src/data/database.types.ts` (eight generated functions)
 - `package.json` (`backend:test:replay-g22`)
 
-**For the integrator.** G21.api merges first with contract 0.18.0 and migrations `20261225...`. After rebasing, delete this branch's `0.19.0.json` and manifest entry, then run `FITLOG_CONTRACT_BASELINE=$(git merge-base HEAD main) pnpm --filter @fitlog/domain contract:snapshot`; regenerate `database.types.ts` rather than merging by hand.
+**For the integrator.** Already rebased past G21.api and PL-6; the contract snapshot and database types are regenerated. `verify-account.mjs` is also edited (the count and its message).
 
 ## Decisions forced (for the tracker decision log)
 

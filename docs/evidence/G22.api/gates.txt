@@ -1,19 +1,26 @@
-# Gates of G22.api, run in the worktree (branch plan/g22-api).
+# Gates of G22.api after the rebase onto main (branch plan/g22-api).
 $ node --test scripts/backend/*.test.mjs
-# tests 281
-# pass 281
+# tests 311
+# pass 311
 # fail 0
-$ pnpm check   (exit 0)
+$ pnpm check
 Coverage ratchet verified. Mobile (apps/mobile/coverage-thresholds.json): statements 88, branches 84, functions 82, lines 89. Domain (packages/domain/package.json test): lines 95, branches 92, functio
-Formatting verified: the 16 touched JavaScript and TypeScript files match Prettier 3.6.2 with .prettierrc.json. Base: main@ae7fc9c7507e. Not checked: 12 not JavaScript or TypeScript, 1 generated. Unto
+Formatting verified: the 17 touched JavaScript and TypeScript files match Prettier 3.6.2 with .prettierrc.json. Base: main@c097ff6a5938. Not checked: 16 not JavaScript or TypeScript, 1 generated. Unto
 Coverage ratchet verified. Mobile (apps/mobile/coverage-thresholds.json): statements 88, branches 84, functions 82, lines 89. Domain (packages/domain/package.json test): lines 95, branches 92, functio
-ℹ tests 334
-ℹ pass 334
+ℹ tests 342
+ℹ pass 342
 ℹ fail 0
-Exact lines coverage 5960/6077 (98.0747%) meets the threshold of 95%
-Exact branches coverage 1302/1375 (94.6909%) meets the threshold of 92%
-Exact functions coverage 416/425 (97.8824%) meets the threshold of 95%
+Exact lines coverage 6309/6428 (98.1487%) meets the threshold of 95%
+Exact branches coverage 1332/1405 (94.8043%) meets the threshold of 92%
+Exact functions coverage 424/433 (97.9215%) meets the threshold of 95%
 Coverage ratchet verified. Mobile (apps/mobile/coverage-thresholds.json): statements 88, branches 84, functions 82, lines 89. Domain (packages/domain/package.json test): lines 95, branches 92, functio
-Test Suites: 301 passed, 301 total
-Tests:       5353 passed, 5353 total
+Test Suites: 309 passed, 309 total
+Tests:       5543 passed, 5543 total
 plan.json and board.html match GOALS.md
+check 0
+$ pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android   (exit 0, Exported: .expo/export-native)
+$ suites outside replay-g22, run on the same disposable project
+ok - actor references on gym and job records point at private.actors with RESTRICT; only the gym link and the offboarding marker still reference profiles
+(the rest of verify-account needs Storage, which this replay excludes: it stopped at its upload with 503)
+gym offers passed, 25 checks on http://127.0.0.1:65511
+gym offer privacy passed, 18 checks on http://127.0.0.1:65511

@@ -1,4 +1,4 @@
-# pnpm backend:test:replay-g22 (suite result lines, lint and contract of the full run)
+# pnpm backend:test:replay-g22 after the rebase onto main (suite result lines, lint and contract)
 Local identity integration passed, 37 checks: profile ownership; no direct or private onboarding path; disabled, deletion-pending and banned accounts and revoked sessions refused on GoTrue and PostgRE
 onboarding passed, 29 checks on http://127.0.0.1:65511
 auth email passed, 10 checks on http://127.0.0.1:65511
@@ -38,7 +38,7 @@ Linting schema: public
 Linting schema: private
 {"results":[],"message":"db lint"}
 supabase db lint found no warning or error in public, private, in supabase_db_fitlog_g22_replay at http://127.0.0.1:65511
-private.contracts matches the persisted section of contract 0.19.0 (packages/domain/contracts/0.19.0.json, sha256 198b0ade869eec0d69df63732da340f2ab254ddd726985bb9b05fde349e1a98f, as manifest.json rec
+private.contracts matches the persisted section of contract 0.19.0 (packages/domain/contracts/0.19.0.json, sha256 bb4ebf44269b18fc7bf4224c8942d04634969b030b7215b1b5844b2602e64712, as manifest.json rec
 G22.api replay: all 35 suites passed on a fresh fitlog_g22_replay (http://127.0.0.1:65511); the replay was stopped
 
 # The G22.api checks of that run

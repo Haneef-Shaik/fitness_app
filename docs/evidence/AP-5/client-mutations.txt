@@ -1,0 +1,11 @@
+CAUGHT a changed record is ticked by default :: ● shows duplicates: already imported cannot be ticked, a change is off until chosen and carries its revision
+CAUGHT a saved record can be ticked again :: ● shows duplicates: already imported cannot be ticked, a change is off until chosen and carries its revision
+CAUGHT the check applies instead of previewing :: ● fitnotes.csv › shows units, time zone and the preview before anything is saved, then saves what is ticked
+CAUGHT a failed save keeps the stale check :: ● after a failed save ({ code: '40001', message: 'changed' }) asks for a fresh check
+CAUGHT a choice does not drop the check :: ● drops the check when the member goes back to the choices, and checks what they chose next
+CAUGHT a same item is sent :: not ok 9 - only chosen items are sent, and a changed one carries the revision the member saw
+CAUGHT a replace goes without the revision seen :: not ok 9 - only chosen items are sent, and a changed one carries the revision the member saw
+CAUGHT a future workout is sent :: not ok 10 - a workout or a meal dated ahead of now is named by row, not sent: the server would refuse the whole file
+CAUGHT the row limit is not enforced :: not ok 20 - a file over the row limit is refused whole
+
+9 of 9 mutations caught; every file was restored

@@ -242,10 +242,12 @@ it('shows duplicates: already imported cannot be ticked, a change is off until c
     screen.getByText('New: 1 · Same time: 1 · Changed: 1 · Already in: 1 · Deleted: 1'),
   ).toBeOnTheScreen();
   expect(screen.getByText(/^Saved now: Bench: 55 kg × 3/)).toBeOnTheScreen();
-  const boxes = screen.getAllByRole('checkbox');
-  expect(
-    boxes.filter((b) => /Already imported|You deleted/.test(b.props.accessibilityLabel)),
-  ).toEqual([]);
+  // Labels, not nodes: a failing comparison of rendered nodes is too large for Jest to print.
+  const labels: string[] = screen
+    .getAllByRole('checkbox')
+    .map((box) => box.props.accessibilityLabel);
+  expect(labels).toHaveLength(3);
+  expect(labels.filter((label) => /Already imported|You deleted/.test(label))).toEqual([]);
   const changed = screen.getByRole('checkbox', { name: /Changed since you imported it/ });
   expect(changed).not.toBeChecked();
   expect(
@@ -259,6 +261,20 @@ it('shows duplicates: already imported cannot be ticked, a change is off until c
   ]);
   // The one the member ticked and the new one; not the overlap, the imported one or the deleted one.
   expect(meals.map((m) => m.label)).toEqual(['Sambar', 'Upma']);
+});
+
+it('drops the check when the member goes back to the choices, and checks what they chose next', async () => {
+  await pick('strong-ios.csv');
+  await check();
+  await press('Change the choices');
+  expect(screen.queryByRole('button', { name: /^Import \d+$/ })).toBeNull();
+  await press('lb', 'radio');
+  await check();
+  expect(mockImport).toHaveBeenCalledTimes(2);
+  expect(sent(1).workouts[0]!.exercises[0]!.sets[0]!.loadKg).not.toBe(
+    sent(0).workouts[0]!.exercises[0]!.sets[0]!.loadKg,
+  );
+  expect(mockImport.mock.calls.every(([, apply]) => apply === false)).toBe(true);
 });
 
 it('lists the rows it will not import, by row number', async () => {

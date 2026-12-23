@@ -117,7 +117,7 @@ export const MUTATIONS = [
     'another-model-is-asked',
     'asked for the pinned model',
     'gateway.ts',
-    'model: AI_MODEL.id,\n          maxOutputTokens',
+    'model: pinned.id,\n          maxOutputTokens',
     "model: 'other-model',\n          maxOutputTokens",
   ),
   source(

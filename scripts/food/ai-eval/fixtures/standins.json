@@ -1,0 +1,26 @@
+{
+  "note": "Invented answers. Each item is [name, quantity, unit, kcal, protein, carbs, fat, fibre]; [] means no food was seen. stand-in-a is 10% high on every text meal and 20% high on the photo.",
+  "answers": {
+    "stand-in-a": {
+      "fx-roti@text": [["Roti", 2, "piece", 330, 11, 66, 2.2, 11]],
+      "fx-dal@text": [["Dal", 220, "g", 236.5, 13.2, 33, 6.05, 5.5]],
+      "fx-rice@text": [["Rice", 165, "g", 198, 3.85, 44, 0.55, 0.55]],
+      "fx-rice@photo": [["Rice", 1, "katori", 216, 4.2, 48, 0.6, 0.6]],
+      "fx-sabzi@text": [["Aloo sabzi", 110, "g", 137.5, 2.2, 19.8, 5.5, 2.2]],
+      "fx-snack@text": [["Namkeen", 55, "g", 275, 4.4, 27.5, 16.5, 3]],
+      "fx-thali@text": [
+        ["Roti", 2, "piece", 330, 11, 66, 2.2, 11],
+        ["Dal", 1, "katori", 236.5, 13.2, 33, 6.05, 5.5]
+      ]
+    },
+    "stand-in-b": {
+      "fx-roti@text": [["Roti", 2, "piece", 300, 10, 60, 2, 10]],
+      "fx-dal@text": [["Dal", 1, "katori", 172, 9.6, 24, 4.4, null]],
+      "fx-rice@text": [],
+      "fx-rice@photo": [["Rice", 120, "g", 144, 2.8, 32, 0.4, 0.4]],
+      "fx-sabzi@text": "truncated",
+      "fx-snack@text": [["Mixture", 1, "handful", 200, 3.2, 20, 12, null]],
+      "fx-thali@text": [["Dal roti", 1, "plate", 412, 17.6, 72, 6, 12]]
+    }
+  }
+}

@@ -90,6 +90,16 @@ test('a meal file that would give a wrong truth is refused', () => {
   for (const [set, expected] of refused) assert.throws(() => parseMealSet(set), expected);
 });
 
+test('the example meal file in the protocol is accepted, and the protocol names the real command', () => {
+  const protocol = readFileSync(join(EVIDENCE, 'weighed-meal-protocol.md'), 'utf8');
+  const set = parseMealSet(JSON.parse(/```json\n([\s\S]*?)```/.exec(protocol)[1]));
+  assert.equal(set.fixture, false);
+  assert.equal(set.meals.length, 2);
+  // 80 g of dal, 5 g of ghee, 500 g cooked, 150 g eaten: what the protocol tells the owner to expect.
+  assert.match(protocol, new RegExp(`${set.meals[0].truth.kcal} kcal`));
+  assert.match(protocol, /node scripts\/food\/ai-eval\.mjs --real --meals \S+ --cap-usd \d/);
+});
+
 // ---- photos ----
 
 const segment = (marker, body) => {
@@ -211,14 +221,29 @@ test('with no key and no flag, two stand-in models are scored from the fixture s
   assert.match(report, /FIXTURE/);
   assert.match(report, /not a measurement of any model/);
   assert.doesNotMatch(report, /claude-/);
-  for (const word of ['stand-in-a', 'stand-in-b', 'bread', 'dal', 'rice', 'sabzi', 'thali', 'photo'])
+  for (const word of [
+    'stand-in-a',
+    'stand-in-b',
+    'bread',
+    'dal',
+    'rice',
+    'sabzi',
+    'thali',
+    'photo',
+  ])
     assert.ok(report.includes(word), `the report names ${word}`);
   for (const nutrient of ['kcal', 'protein', 'carbs', 'fat', 'fibre'])
     assert.ok(report.includes(nutrient), `the report has ${nutrient}`);
   // Stand-in A answers every text meal 10% high: 1585 kcal weighed over six meals.
-  assert.match(report, /\| stand-in-a \| text \| all \| kcal \| 6\/6 \| 26\.4 \| \+26\.4 \| 10\.0% \|/);
+  assert.match(
+    report,
+    /\| stand-in-a \| text \| all \| kcal \| 6\/6 \| 26\.4 \| \+26\.4 \| 10\.0% \|/,
+  );
   // Stand-in B fails two text meals, and the failures stand beside its error.
-  assert.match(report, /\| stand-in-b \| text \| all \| 4\/6 \| 2 \(NOT_FOOD 1, OUTPUT_TRUNCATED 1\)/);
+  assert.match(
+    report,
+    /\| stand-in-b \| text \| all \| 4\/6 \| 2 \(NOT_FOOD 1, OUTPUT_TRUNCATED 1\)/,
+  );
 });
 
 test('the committed fixture report is what the script produces now', async () => {
@@ -242,7 +267,7 @@ test('a run stopped by the spend cap says so, keeps what it measured and fails',
   assert.match(report, /\| stand-in-a \| text \| all \| kcal \| \d/);
 });
 
-test('a stand-in run never takes the owner\'s meals, and a real run never takes the fixtures', async () => {
+test("a stand-in run never takes the owner's meals, and a real run never takes the fixtures", async () => {
   const dir = folder();
   const meals = join(dir, 'meals.json');
   writeFileSync(meals, JSON.stringify(mealSet()));
@@ -284,10 +309,9 @@ test('a real run without a key stops before any request and writes no report', a
   const meals = join(dir, 'meals.json');
   writeFileSync(meals, JSON.stringify(mealSet()));
   const out = join(dir, 'out');
-  const { code, output } = await run(
-    ['--real', '--meals', meals, '--cap-usd', '1', '--out', out],
-    { fetchImpl: noFetch },
-  );
+  const { code, output } = await run(['--real', '--meals', meals, '--cap-usd', '1', '--out', out], {
+    fetchImpl: noFetch,
+  });
   assert.equal(code, 2);
   assert.match(output, /AI_PROVIDER_API_KEY/);
   assert.equal(existsSync(out), false);
@@ -312,7 +336,7 @@ function fakeApi(reply, { listed = () => true } = {}) {
         : json(404, { type: 'error', error: { type: 'not_found_error', message: 'no' } });
     }
     const body = JSON.parse(init.body);
-    requests.push({ body, key: new Headers(init.headers).get('x-api-key'), url: String(url) });
+    requests.push({ body, key: new Headers(init.headers).get('authorization'), url: String(url) });
     const answer = reply(body);
     if (answer.status)
       return json(answer.status, { type: 'error', error: { type: 'api_error', message: KEY } });
@@ -342,7 +366,7 @@ function weighed() {
   return { dir, out, args, env: { AI_PROVIDER_API_KEY: KEY } };
 }
 
-test('a real run asks every candidate model through the gateway\'s provider and prices it, and never prints or stores the key', async () => {
+test("a real run asks every candidate model through the gateway's provider and prices it, and never prints or stores the key", async () => {
   const { dir, out, args, env } = weighed();
   const api = fakeApi(() => ({ proposal }));
   const { code, output } = await run(args, { env, fetchImpl: api.fetchImpl });
@@ -357,7 +381,7 @@ test('a real run asks every candidate model through the gateway\'s provider and 
     const sent = api.requests.filter((r) => r.body.model === model.id);
     assert.equal(sent.length, 2, `${model.id} is asked for the text and the photo`);
   }
-  assert.ok(api.requests.every((r) => r.key === KEY));
+  assert.deepEqual([...new Set(api.requests.map((r) => r.key))], [`Bearer ${KEY}`]);
   assert.ok(api.requests.every((r) => r.url.startsWith('https://api.anthropic.com/')));
   const picture = api.requests.flatMap((r) => r.body.messages[0].content).find((c) => c.source);
   assert.equal(Buffer.from(picture.source.data, 'base64').includes('GPS'), false);

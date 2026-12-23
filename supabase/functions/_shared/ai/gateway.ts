@@ -6,7 +6,14 @@
 import { anthropicProvider, createAnthropicClient, type AnthropicSdk } from './anthropic.ts';
 import { loadAiConfig, type Env } from './config.ts';
 import type { SpendLedger } from './ledger.ts';
-import { AI_LIMITS, AI_MODEL, costMicros, maxCostMicros, type TokenUsage } from './models.ts';
+import {
+  AI_LIMITS,
+  AI_MODEL,
+  costMicros,
+  maxCostMicros,
+  type PinnedModel,
+  type TokenUsage,
+} from './models.ts';
 import { ProviderError, type AiImage, type AiProvider, type ProviderAnswer } from './provider.ts';
 import { testProvider } from './test-provider.ts';
 
@@ -93,16 +100,19 @@ export function createAiGateway({
   provider,
   ledger,
   report = async () => undefined,
+  model: pinned = AI_MODEL,
 }: {
   provider: AiProvider;
   ledger: SpendLedger;
   report?: (error: unknown) => Promise<unknown>;
+  /** Only the AI-2 accuracy harness names another priced model; a deployed function never passes one. */
+  model?: PinnedModel;
 }): AiGateway {
   let listed = false;
   const checkModel = async (): Promise<AiFailureCode | undefined> => {
     if (listed) return undefined;
     try {
-      listed = (await provider.checkModel(AI_MODEL.id)) === 'listed';
+      listed = (await provider.checkModel(pinned.id)) === 'listed';
       return listed ? undefined : 'MODEL_NOT_LISTED';
     } catch (error) {
       return error instanceof ProviderError ? error.code : 'PROVIDER_UNAVAILABLE';
@@ -125,10 +135,10 @@ export function createAiGateway({
       if (unusable) return fail(unusable);
 
       const { dispatchId, kind, text, image, instructions, schema } = request;
-      const reserved = maxCostMicros(AI_MODEL);
+      const reserved = maxCostMicros(pinned);
       let status: string;
       try {
-        status = await ledger.reserve({ dispatchId, model: AI_MODEL.id, kind, micros: reserved });
+        status = await ledger.reserve({ dispatchId, model: pinned.id, kind, micros: reserved });
       } catch {
         return fail('LEDGER_UNAVAILABLE');
       }
@@ -137,7 +147,7 @@ export function createAiGateway({
       let answer: ProviderAnswer;
       try {
         answer = await provider.complete({
-          model: AI_MODEL.id,
+          model: pinned.id,
           maxOutputTokens: AI_LIMITS.maxOutputTokens,
           instructions,
           schema,
@@ -152,7 +162,7 @@ export function createAiGateway({
 
       const { inputTokens, outputTokens } = answer.usage;
       const known = counted(inputTokens) && counted(outputTokens);
-      const cost = known ? costMicros(AI_MODEL, answer.usage) : reserved;
+      const cost = known ? costMicros(pinned, answer.usage) : reserved;
       if (known)
         await close(() =>
           ledger.settle({
@@ -170,7 +180,7 @@ export function createAiGateway({
         ok: true,
         output: result.output!,
         provider: provider.name,
-        model: AI_MODEL.id,
+        model: pinned.id,
         usage: answer.usage,
         costMicros: cost,
       };

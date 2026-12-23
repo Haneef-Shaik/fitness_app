@@ -1,0 +1,115 @@
+{
+  "fixture": true,
+  "recipes": {
+    "fx-roti": {
+      "cookedGrams": 100,
+      "ingredients": [
+        {
+          "name": "atta",
+          "grams": 100,
+          "source": "invented",
+          "per100g": { "kcal": 300, "protein": 10, "carbs": 60, "fat": 2, "fibre": 10 }
+        }
+      ]
+    },
+    "fx-dal": {
+      "cookedGrams": 400,
+      "ingredients": [
+        {
+          "name": "dal",
+          "grams": 100,
+          "source": "invented",
+          "per100g": { "kcal": 340, "protein": 24, "carbs": 60, "fat": 1, "fibre": 10 }
+        },
+        {
+          "name": "ghee",
+          "grams": 10,
+          "source": "invented",
+          "per100g": { "kcal": 900, "protein": 0, "carbs": 0, "fat": 100, "fibre": 0 }
+        }
+      ]
+    },
+    "fx-rice": {
+      "cookedGrams": 300,
+      "ingredients": [
+        {
+          "name": "rice",
+          "grams": 100,
+          "source": "invented",
+          "per100g": { "kcal": 360, "protein": 7, "carbs": 80, "fat": 1, "fibre": 1 }
+        }
+      ]
+    },
+    "fx-sabzi": {
+      "cookedGrams": 200,
+      "ingredients": [
+        {
+          "name": "potato",
+          "grams": 200,
+          "source": "invented",
+          "per100g": { "kcal": 80, "protein": 2, "carbs": 18, "fat": 0, "fibre": 2 }
+        },
+        {
+          "name": "oil",
+          "grams": 10,
+          "source": "invented",
+          "per100g": { "kcal": 900, "protein": 0, "carbs": 0, "fat": 100, "fibre": 0 }
+        }
+      ]
+    },
+    "fx-snack": {
+      "cookedGrams": 50,
+      "ingredients": [
+        {
+          "name": "namkeen",
+          "grams": 50,
+          "source": "invented",
+          "per100g": { "kcal": 500, "protein": 8, "carbs": 50, "fat": 30, "fibre": null }
+        }
+      ]
+    }
+  },
+  "meals": [
+    {
+      "id": "fx-roti",
+      "class": "bread",
+      "text": "2 roti",
+      "count": { "unit": "piece", "quantity": 2 },
+      "portions": [{ "recipe": "fx-roti", "servedGrams": 100 }]
+    },
+    {
+      "id": "fx-dal",
+      "class": "dal",
+      "text": "1 katori dal",
+      "portions": [{ "recipe": "fx-dal", "servedGrams": 200 }]
+    },
+    {
+      "id": "fx-rice",
+      "class": "rice",
+      "text": "1 katori chawal",
+      "photo": "plate.jpg",
+      "portions": [{ "recipe": "fx-rice", "servedGrams": 150 }]
+    },
+    {
+      "id": "fx-sabzi",
+      "class": "sabzi",
+      "text": "aloo sabzi",
+      "portions": [{ "recipe": "fx-sabzi", "servedGrams": 100 }]
+    },
+    {
+      "id": "fx-snack",
+      "class": "snack",
+      "text": "ek mutthi namkeen",
+      "portions": [{ "recipe": "fx-snack", "servedGrams": 50 }]
+    },
+    {
+      "id": "fx-thali",
+      "class": "thali",
+      "text": "2 roti aur dal",
+      "portions": [
+        { "recipe": "fx-roti", "servedGrams": 100 },
+        { "recipe": "fx-dal", "servedGrams": 200 }
+      ]
+    }
+  ]
+}

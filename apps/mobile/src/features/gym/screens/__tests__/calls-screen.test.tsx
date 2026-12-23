@@ -958,7 +958,9 @@ describe('what a refusal or a new capture gap takes away (G20.app follow-ups)', 
       expect(checked(t('gymCallsEvidence_absence_capture'))).toBe(true);
       mockCalls = fixture({ absenceHigh: [alert({ coverageGaps: ['2026-12-22'] })] });
       await app.wake();
-      expect(screen.queryByRole('radio', { name: t('gymCallsEvidence_absence_capture') })).toBeNull();
+      expect(
+        screen.queryByRole('radio', { name: t('gymCallsEvidence_absence_capture') }),
+      ).toBeNull();
       expect(checked(t('gymCallsEvidence_unknown'))).toBe(true);
       mockCalls = fixture();
       await app.wake();

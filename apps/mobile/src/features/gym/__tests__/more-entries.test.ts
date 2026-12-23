@@ -7,6 +7,7 @@ describe('More offers exactly the screens the permission matrix gives each role'
   test('owner: every owner, manager and front-desk screen', () => {
     expect(ids('owner')).toEqual([
       'plans',
+      'programmes',
       'staff',
       'coverage',
       'export',
@@ -23,6 +24,7 @@ describe('More offers exactly the screens the permission matrix gives each role'
   test('manager: no staff, coverage or export (owner only)', () => {
     expect(ids('manager')).toEqual([
       'plans',
+      'programmes',
       'import',
       'reports',
       'dues',

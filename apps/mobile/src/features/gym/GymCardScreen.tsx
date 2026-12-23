@@ -267,6 +267,12 @@ function CardBody(props: {
       </View>
 
       <ListRow
+        title={t('moCardTitle')}
+        supporting={tf('moCardHint', { gym: card.gym.name })}
+        onPress={() => open('/gym/[gymId]/offer', { gymId })}
+      />
+
+      <ListRow
         title={t('cardPermissions')}
         supporting={tf('cardPermissionsHint', { gym: card.gym.name })}
         onPress={() => open('/gym/[gymId]/permissions', { gymId })}

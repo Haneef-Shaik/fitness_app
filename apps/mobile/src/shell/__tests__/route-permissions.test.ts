@@ -171,6 +171,11 @@ describe('route table: every staff route is pinned to its action', () => {
     // G22.app (pinned in route-permissions-g22.test.ts).
     '/gym/[gymId]/challenges': 'challenge.setup',
     '/gym/[gymId]/referrals': 'member.edit',
+    // G21.app (pinned in route-permissions-g21.test.ts).
+    '/gym/[gymId]/programmes': 'programme.offer',
+    '/gym/[gymId]/programme-template': 'programme.offer',
+    '/gym/[gymId]/programme-offers': 'programme.offer',
+    '/gym/[gymId]/programme-offer': 'programme.offer',
   };
 
   it('lists exactly the gym-staff routes, each with the action the author chose', () => {

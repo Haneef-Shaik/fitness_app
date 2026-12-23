@@ -1,12 +1,20 @@
-import { offerCanRun, OFFER_BLOCKERS, OFFER_COMMAND_KINDS, OFFER_HINTS, templateSavePayloadSchema } from '@fitlog/domain';
+import {
+  offerCanRun,
+  OFFER_BLOCKERS,
+  OFFER_COMMAND_KINDS,
+  OFFER_HINTS,
+  templateSavePayloadSchema,
+} from '@fitlog/domain';
 import { en } from '@/lib/i18n/en';
 import { canDo } from '@/shell/staff-actions';
 import { draftFromDetail, draftProblem, emptyDraft, savePayload } from '../template-draft';
 import { BLOCKER_KEYS, HINT_KEYS, offerErrorKey } from '../offer-copy';
 
-const samples = (require('../../../../../../../packages/domain/fixtures/gym-offer-samples.v1.json') as {
-  samples: { rpc: string; data: any }[];
-}).samples;
+const samples = (
+  require('../../../../../../../packages/domain/fixtures/gym-offer-samples.v1.json') as {
+    samples: { rpc: string; data: any }[];
+  }
+).samples;
 const detail = samples.find((s) => s.rpc === 'gym_programme_template_v1')!.data;
 let n = 0;
 const uuid = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
@@ -34,7 +42,9 @@ describe('the template draft', () => {
   it('names the first thing that stops a save', () => {
     const base = draftFromDetail(detail);
     expect(draftProblem(base)).toBeNull();
-    expect(draftProblem({ ...base, plan: { ...base.plan, name: '  ' } })).toBe('trainEditNameNeeded');
+    expect(draftProblem({ ...base, plan: { ...base.plan, name: '  ' } })).toBe(
+      'trainEditNameNeeded',
+    );
     expect(
       draftProblem({
         ...base,

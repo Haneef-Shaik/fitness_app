@@ -13,7 +13,8 @@ export type MorePath =
   | '/gym/[gymId]/reports'
   | '/gym/[gymId]/dues'
   | '/gym/[gymId]/reconcile'
-  | '/gym/[gymId]/join-requests';
+  | '/gym/[gymId]/join-requests'
+  | '/gym/[gymId]/programmes';
 
 export interface MoreEntry {
   readonly id:
@@ -27,7 +28,8 @@ export interface MoreEntry {
     | 'reports'
     | 'dues'
     | 'reconcile'
-    | 'joinRequests';
+    | 'joinRequests'
+    | 'programmes';
   readonly labelKey: CopyKey;
   readonly pathname: MorePath;
   readonly action: StaffAction;
@@ -35,6 +37,12 @@ export interface MoreEntry {
 
 const ENTRIES: readonly MoreEntry[] = [
   { id: 'plans', labelKey: 'plans', pathname: '/gym/[gymId]/plans', action: 'plan.manage' },
+  {
+    id: 'programmes',
+    labelKey: 'gpEntry',
+    pathname: '/gym/[gymId]/programmes',
+    action: 'programme.offer',
+  },
   { id: 'staff', labelKey: 'ownMoreStaff', pathname: '/gym/[gymId]/staff', action: 'staff.manage' },
   {
     id: 'coverage',

@@ -12,9 +12,11 @@ import {
 } from '../gym-offers-api';
 
 /** Every answer below is one the G21.api server really gave (packages/domain/fixtures/gym-offer-samples.v1.json). */
-const samples = (require('../../../../../packages/domain/fixtures/gym-offer-samples.v1.json') as {
-  samples: { rpc: string; data: unknown }[];
-}).samples;
+const samples = (
+  require('../../../../../packages/domain/fixtures/gym-offer-samples.v1.json') as {
+    samples: { rpc: string; data: unknown }[];
+  }
+).samples;
 const sample = (rpc: string, pick: (data: any) => boolean = () => true) =>
   samples.find((s) => s.rpc === rpc && pick(s.data))!.data as any;
 

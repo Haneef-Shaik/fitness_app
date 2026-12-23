@@ -149,6 +149,18 @@ beforeEach(() => {
 });
 
 describe('the member’s gym card', () => {
+  it('opens the member’s programme offers without reading them on the card', async () => {
+    await show();
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: new RegExp(t('moCardTitle')) }));
+    });
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/gym/[gymId]/offer',
+      params: { gymId: GYM },
+    });
+    expect(mockRpc).toHaveBeenCalledTimes(1);
+  });
+
   it('reads only my_gym_card_v1, for the gym in the route', async () => {
     await show();
     expect(mockRpc).toHaveBeenCalledTimes(1);

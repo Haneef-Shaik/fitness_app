@@ -11,7 +11,7 @@ import {
   templateListSchema,
   type OfferCommand,
 } from '@fitlog/domain';
-import type { z } from 'zod';
+import { z } from 'zod';
 import { requireBackend } from '@/lib/supabase';
 
 /**
@@ -19,6 +19,8 @@ import { requireBackend } from '@/lib/supabase';
  * managers; the member routes answer only for the offers addressed to the signed-in account. Nothing here reads anything a member
  * does with a copied programme: there is no route for it. Commands are online only and are never queued.
  */
+
+const memberNamesSchema = z.array(z.object({ id: z.string(), name: z.string() }));
 
 type Answer = { readonly data: unknown; readonly error: unknown };
 
@@ -48,7 +50,12 @@ export const getTemplate = (gymId: string, templateId: string, version?: number)
 export const listOffers = (gymId: string) =>
   ask(offerListSchema, 'gym_offers_v1', { p_gym: gymId });
 
-export const previewOffer = (gymId: string, memberId: string, templateId: string, version: number) =>
+export const previewOffer = (
+  gymId: string,
+  memberId: string,
+  templateId: string,
+  version: number,
+) =>
   ask(offerPreviewSchema, 'gym_offer_preview_staff_v1', {
     p_gym: gymId,
     p_member: memberId,
@@ -57,12 +64,32 @@ export const previewOffer = (gymId: string, memberId: string, templateId: string
   });
 
 /** One staff command; the envelope is checked first, so a wrong payload never leaves the phone. */
-export async function sendOfferCommand(command: OfferCommand): Promise<void> {
+export async function sendOfferCommand(command: OfferCommand): Promise<unknown> {
   const checked = offerCommandSchema.parse(command);
-  const { error } = (await (
+  const { data, error } = (await (
     requireBackend().rpc as unknown as (n: string, a: object) => PromiseLike<Answer>
   )('gym_programme_command_v1', { p_command: checked })) as Answer;
   if (error) throw error;
+  return data;
+}
+
+/** Ids per register read, so a long offer list never makes a request the server refuses. */
+const MEMBERS_PER_READ = 100;
+
+/** The names of the members on an offer list: a name and nothing else from the register. */
+export async function listMemberNames(gymId: string, ids: readonly string[]) {
+  const names = new Map<string, string>();
+  const unique = [...new Set(ids)];
+  for (let start = 0; start < unique.length; start += MEMBERS_PER_READ) {
+    const { data, error } = await requireBackend()
+      .from('gym_members')
+      .select('id,name')
+      .eq('gym_id', gymId)
+      .in('id', unique.slice(start, start + MEMBERS_PER_READ));
+    if (error) throw error;
+    for (const row of memberNamesSchema.parse(data)) names.set(row.id, row.name);
+  }
+  return names;
 }
 
 // ---------------------------------------------------------------- the linked member
@@ -78,5 +105,4 @@ export const acceptOffer = (offerId: string) =>
 export const declineOffer = (offerId: string) =>
   ask(offerDeclineResultSchema, 'gym_offer_decline_v1', { p_offer: offerId });
 
-export const listProgrammeSources = () =>
-  ask(programmeSourcesSchema, 'my_programme_sources_v1');
+export const listProgrammeSources = () => ask(programmeSourcesSchema, 'my_programme_sources_v1');

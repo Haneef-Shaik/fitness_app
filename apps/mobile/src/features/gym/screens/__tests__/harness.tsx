@@ -59,7 +59,7 @@ jest.mock('expo-router', () => {
   };
 });
 /** The member store the mocked provider hands screens. A test replaces `store` with a real one when it needs the outbox or roster. */
-export const memberState: { store: unknown } = {
+export const memberState: { store: unknown; data?: unknown } = {
   store: {
     getSnapshot: () => ({ drafts: {} }),
     saveDraft: async () => {},
@@ -70,6 +70,7 @@ export const TEST_USER = '00000000-0000-4000-8000-0000000000aa';
 jest.mock('@/data/MemberProvider', () => ({
   useMember: () => ({
     store: mockMemberState().store,
+    data: mockMemberState().data,
     profile: { id: '00000000-0000-4000-8000-0000000000aa', locale: 'en', timezone: 'Asia/Kolkata' },
   }),
 }));

@@ -1,0 +1,187 @@
+{
+  "version": 1,
+  "samples": [
+    {
+      "rpc": "gym_join_command_v1",
+      "data": {
+        "status": "code_mismatch",
+        "attemptsLeft": 4
+      }
+    },
+    {
+      "rpc": "gym_join_command_v1",
+      "data": {
+        "status": "declined",
+        "requestId": "c869c6c8-1079-4eba-a136-84ddeadeda88"
+      }
+    },
+    {
+      "rpc": "gym_join_command_v1",
+      "data": {
+        "status": "linked",
+        "memberId": "99ce2ac1-4968-4153-8eb2-4ddee0b144d5",
+        "requestId": "4d16e8bd-4b55-440d-8ea6-7fcf7dca21e0"
+      }
+    },
+    {
+      "rpc": "gym_join_command_v1",
+      "data": {
+        "status": "unlinked",
+        "memberId": "99ce2ac1-4968-4153-8eb2-4ddee0b144d5"
+      }
+    },
+    {
+      "rpc": "gym_join_request_v1",
+      "data": {
+        "gymId": "6564cab1-023f-48b2-8cda-c888104dbdab",
+        "status": "already_linked",
+        "gymName": "Disposable tenancy fixture",
+        "memberId": "c0149a7a-84b6-4c99-8fc7-833d4ffbbff9"
+      }
+    },
+    {
+      "rpc": "gym_join_request_v1",
+      "data": {
+        "status": "pending",
+        "gymName": "Disposable tenancy fixture",
+        "expiresAt": "2026-12-30T04:16:19.094484+00:00",
+        "matchCode": "000000",
+        "requestId": "4596a547-2f6b-40b3-bf67-776e85be6b2d"
+      }
+    },
+    {
+      "rpc": "gym_join_request_v1",
+      "data": {
+        "reason": "contact_gym",
+        "status": "rejected"
+      }
+    },
+    {
+      "rpc": "gym_join_request_v1",
+      "data": {
+        "reason": "duplicate_identity",
+        "status": "rejected"
+      }
+    },
+    {
+      "rpc": "gym_join_request_v1",
+      "data": {
+        "reason": "expired",
+        "status": "rejected"
+      }
+    },
+    {
+      "rpc": "gym_join_request_v1",
+      "data": {
+        "reason": "invalid",
+        "status": "rejected"
+      }
+    },
+    {
+      "rpc": "gym_join_request_v1",
+      "data": {
+        "reason": "not_adult",
+        "status": "rejected"
+      }
+    },
+    {
+      "rpc": "gym_join_request_v1",
+      "data": {
+        "reason": "use_verified_phone",
+        "status": "rejected"
+      }
+    },
+    {
+      "rpc": "gym_join_request_v1",
+      "data": {
+        "status": "requested",
+        "gymName": "Disposable tenancy fixture",
+        "expiresAt": "2026-12-30T04:16:19.094484+00:00",
+        "matchCode": "000000",
+        "requestId": "4596a547-2f6b-40b3-bf67-776e85be6b2d"
+      }
+    },
+    {
+      "rpc": "gym_join_requests_v1",
+      "data": [
+        {
+          "email": null,
+          "joinedOn": "2026-11-23",
+          "memberId": "8e101ee9-87a6-4ea1-ab1e-8c1abb9ee06e",
+          "expiresAt": "2026-12-30T04:16:19.094484+00:00",
+          "phoneHint": "+91******7433",
+          "requestId": "4596a547-2f6b-40b3-bf67-776e85be6b2d",
+          "memberName": "Register Name Secret",
+          "requestedAt": "2026-12-23T04:16:19.285224+00:00",
+          "attemptsLeft": 5,
+          "memberNumber": 1
+        },
+        {
+          "email": null,
+          "joinedOn": "2026-11-23",
+          "memberId": "2e02f606-90c2-40b3-b4b8-13d9ae7b8762",
+          "expiresAt": "2026-12-30T04:16:22.240127+00:00",
+          "phoneHint": "+91******7443",
+          "requestId": "639f98b7-229c-4025-bfde-684a5aa33593",
+          "memberName": "Join fixture member",
+          "requestedAt": "2026-12-23T04:16:22.462701+00:00",
+          "attemptsLeft": 5,
+          "memberNumber": 10
+        }
+      ]
+    },
+    {
+      "rpc": "gym_join_status_v1",
+      "data": []
+    },
+    {
+      "rpc": "gym_join_status_v1",
+      "data": [
+        {
+          "gymId": "6564cab1-023f-48b2-8cda-c888104dbdab",
+          "status": "declined",
+          "gymName": "Disposable tenancy fixture",
+          "expiresAt": "2026-12-30T04:16:30.453854+00:00",
+          "matchCode": null,
+          "requestId": "c869c6c8-1079-4eba-a136-84ddeadeda88",
+          "requestedAt": "2026-12-23T04:16:30.65398+00:00"
+        }
+      ]
+    },
+    {
+      "rpc": "gym_join_status_v1",
+      "data": [
+        {
+          "gymId": "6564cab1-023f-48b2-8cda-c888104dbdab",
+          "status": "expired",
+          "gymName": "Disposable tenancy fixture",
+          "expiresAt": "2026-12-23T04:16:31.421366+00:00",
+          "matchCode": null,
+          "requestId": "e5831321-338b-4c6d-aaaa-3f8b498eb974",
+          "requestedAt": "2026-12-23T04:16:32.372532+00:00"
+        }
+      ]
+    },
+    {
+      "rpc": "gym_join_status_v1",
+      "data": [
+        {
+          "gymId": "6564cab1-023f-48b2-8cda-c888104dbdab",
+          "status": "pending",
+          "gymName": "Disposable tenancy fixture",
+          "expiresAt": "2026-12-30T04:16:32.176363+00:00",
+          "matchCode": "000000",
+          "requestId": "e5831321-338b-4c6d-aaaa-3f8b498eb974",
+          "requestedAt": "2026-12-23T04:16:32.372532+00:00"
+        }
+      ]
+    },
+    {
+      "rpc": "gym_join_withdraw_v1",
+      "data": {
+        "status": "withdrawn",
+        "requestId": "312f0164-96e7-4a81-b563-1f406917552b"
+      }
+    }
+  ]
+}

@@ -352,13 +352,7 @@ export async function suite({ h, check, options }) {
           ['requester', p.user, 404],
         ]) {
           assert.equal((await joinList(h, user, gym)).status, status, `${who} list`);
-          const out = await confirmJoin(
-            h,
-            user,
-            gym,
-            p.request.requestId,
-            p.request.matchCode,
-          );
+          const out = await confirmJoin(h, user, gym, p.request.requestId, p.request.matchCode);
           assert.equal(out.status, status, `${who} confirm: ${brief(out)}`);
           assert.equal(
             (await declineJoin(h, user, gym, p.request.requestId)).status,
@@ -370,13 +364,7 @@ export async function suite({ h, check, options }) {
         sql(
           `insert into public.gym_roles(gym_id,user_id,role) values('${gym}','${p.user.id}','manager')`,
         );
-        const self = await confirmJoin(
-          h,
-          p.user,
-          gym,
-          p.request.requestId,
-          p.request.matchCode,
-        );
+        const self = await confirmJoin(h, p.user, gym, p.request.requestId, p.request.matchCode);
         assert.equal(self.status, 403, brief(self));
         assert.equal(self.data.hint, 'self_confirmation');
         stays(p.invite.member.id);
@@ -540,8 +528,7 @@ export async function suite({ h, check, options }) {
       'confirm: a requester who is banned, deleting their account or no longer adult is refused without saying why',
       async () => {
         const cases = [
-          (id) =>
-            sql(`update auth.users set banned_until=now()+interval '1 day' where id='${id}'`),
+          (id) => sql(`update auth.users set banned_until=now()+interval '1 day' where id='${id}'`),
           (id) => sql(`update public.profiles set status='disabled' where id='${id}'`),
           (id) => sql(`update public.profiles set status='deletion_pending' where id='${id}'`),
           (id) =>
@@ -565,13 +552,7 @@ export async function suite({ h, check, options }) {
         const closing = await createGym(h, owner3, gyms);
         const p = await pendingFor(false, { gymId: closing, by: owner3 });
         sql(`update public.gyms set offboarded_at=now() where id='${closing}'`);
-        const out = await confirmJoin(
-          h,
-          owner3,
-          closing,
-          p.request.requestId,
-          p.request.matchCode,
-        );
+        const out = await confirmJoin(h, owner3, closing, p.request.requestId, p.request.matchCode);
         assert.equal(out.status, 423, brief(out));
         stays(p.invite.member.id);
         assert.match(requestRow(p.request.requestId), /^cancelled\|/);
@@ -657,10 +638,10 @@ export async function suite({ h, check, options }) {
         const no = await joinWithdraw(h, other, p.request.requestId);
         assert.equal(no.status, 404, brief(no));
         assert.match(requestRow(p.request.requestId), /^pending\|/);
-        assert.deepEqual(
-          ok(await joinWithdraw(h, p.user, p.request.requestId), 'withdraw'),
-          { requestId: p.request.requestId, status: 'withdrawn' },
-        );
+        assert.deepEqual(ok(await joinWithdraw(h, p.user, p.request.requestId), 'withdraw'), {
+          requestId: p.request.requestId,
+          status: 'withdrawn',
+        });
         assert.equal(requestRow(p.request.requestId), 'withdrawn|||0');
         assert.equal((await asked(other, p.invite)).status, 'requested');
       },
@@ -718,7 +699,7 @@ export async function suite({ h, check, options }) {
           joinCmd(h, user, gym, 'member.unlink', { memberId, expectedRevision: rev });
         assert.equal((await out(desk, stale)).status, 403);
         assert.equal((await out(stranger, stale)).status, 404);
-        assert.equal((await out(done.user, stale)).status, 403, "the linked member is not staff");
+        assert.equal((await out(done.user, stale)).status, 403, 'the linked member is not staff');
         conflict(await out(owner, stale - 1), 'register_changed');
         assert.equal(linked(memberId), done.user.id);
         assert.deepEqual(ok(await out(manager, stale), 'unlink'), {

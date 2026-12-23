@@ -5,6 +5,7 @@ export * from './finance.ts';
 export * from './food.ts';
 export * from './gym.ts';
 export * from './gymLink.ts';
+export * from './gymJoin.ts';
 export * from './gymOffers.ts';
 export * from './gymVisits.ts';
 export * from './gymChallenges.ts';

@@ -658,12 +658,12 @@
       "at": "2026-12-23T07:55:53.854Z"
     },
     "AP-4": {
-      "status": "claimed",
-      "who": "implementer",
-      "ref": "plan/ap-4",
+      "status": "done",
+      "who": "integrator",
+      "ref": "c9c00145",
       "note": "claimed 23 Dec, attempt 1",
-      "by": "session:implementer",
-      "at": "2026-12-23T08:46:53.611Z"
+      "by": "session:integrator",
+      "at": "2026-12-23T11:50:35.128Z"
     },
     "AI-3": {
       "status": "claimed",
@@ -680,6 +680,14 @@
       "note": "claimed 23 Dec, attempt 1",
       "by": "session:implementer",
       "at": "2026-12-23T11:45:16.515Z"
+    },
+    "AP-6": {
+      "status": "claimed",
+      "who": "implementer",
+      "ref": "plan/ap-6",
+      "note": "claimed 23 Dec, attempt 1",
+      "by": "session:implementer",
+      "at": "2026-12-23T11:50:35.173Z"
     }
   }
 }

@@ -3545,5 +3545,41 @@
     "by": "session:implementer",
     "at": "2026-12-23T11:45:16.515Z",
     "id": "a-1798026316515-wyacwc"
+  },
+  {
+    "kind": "update",
+    "goal": "AP-4",
+    "from": "claimed",
+    "to": "in review",
+    "who": "integrator",
+    "ref": "c9c00145",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-23T11:50:35.078Z",
+    "id": "a-1798026635078-gx5zis"
+  },
+  {
+    "kind": "update",
+    "goal": "AP-4",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "c9c00145",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-23T11:50:35.128Z",
+    "id": "a-1798026635128-h73q5m"
+  },
+  {
+    "kind": "update",
+    "goal": "AP-6",
+    "from": "not started",
+    "to": "claimed",
+    "who": "implementer",
+    "ref": "plan/ap-6",
+    "note": "claimed 23 Dec, attempt 1",
+    "by": "session:implementer",
+    "at": "2026-12-23T11:50:35.173Z",
+    "id": "a-1798026635173-tf609z"
   }
 ]

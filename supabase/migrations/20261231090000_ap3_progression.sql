@@ -36,7 +36,7 @@ begin
     exit when (r ->> 'overridden')::boolean;
     -- An attempt with a set left out neither counts towards a stall nor ends one.
     if (r ->> 'complete')::boolean then
-      exit when not (r ->> 'failed')::boolean or (r ->> 'key') is null or abs((r ->> 'key')::numeric - last_key) > p_tolerance;
+      exit when not (r ->> 'failed')::boolean or (r ->> 'key') is null or round(abs((r ->> 'key')::numeric - last_key), 6) > p_tolerance;
       run := jsonb_build_array(r) || run;
       exit when jsonb_array_length(run) = 3;
     end if;
@@ -97,7 +97,7 @@ begin
         into key from jsonb_array_elements(sets);
       -- A set below the accepted load has not met the target, so the attempt counts at that load.
       asked := (a #>> '{accepted,loadKg}')::numeric;
-      light := coalesce(asked - key > 0.005, false);
+      light := coalesce(round(asked - key, 6) > 0.005, false);
       failed := failed or (complete and light);
       key := case when light then asked else key end;
     else
@@ -153,16 +153,16 @@ begin
     into reps, loads_missing, lowest, highest from jsonb_array_elements(last -> 'sets');
   asked := (last #>> '{accepted,loadKg}')::numeric;
   -- A load within rounding of the target is the target, so the next step is taken from the target's own figure.
-  if asked is not null and abs(lowest - asked) <= 0.005 then lowest := asked; end if;
+  if asked is not null and round(abs(lowest - asked), 6) <= 0.005 then lowest := asked; end if;
   if loads_missing then
     return private.progression_out('hold', 'no_load', private.progression_target(null, reps_min, null),
       private.progression_target(null, greatest(reps, 1), null), used);
   end if;
   -- The load the attempt was at: the accepted one when a set fell below it.
-  light := coalesce(lowest < asked - 0.005, false);
+  light := coalesce(round(asked - lowest, 6) > 0.005, false);
   if light then lowest := asked; end if;
   nothing := private.progression_target(lowest, greatest(reps, 1), null);
-  if asked is null and highest - lowest > 0.005 then
+  if asked is null and round(highest - lowest, 6) > 0.005 then
     return private.progression_out('hold', 'mixed_loads', private.progression_target(null, reps_min, null), nothing, used);
   end if;
   if not (last ->> 'complete')::boolean then
@@ -204,7 +204,7 @@ begin
       return private.progression_out('hold', 'below_minimum', private.progression_target(lowest, reps_min, null), nothing, used);
     end if;
     -- An extra all-out set is outside the prescribed ones, so its load is checked here.
-    if (top ->> 'loadKg') is null or lowest - (top ->> 'loadKg')::numeric > 0.005 then
+    if (top ->> 'loadKg') is null or round(lowest - (top ->> 'loadKg')::numeric, 6) > 0.005 then
       return private.progression_out('hold', 'top_short', private.progression_target(lowest, reps_min, null), nothing, used);
     end if;
     if coalesce((top ->> 'reps')::integer, 0) < coalesce((rule ->> 'threshold')::integer, reps_max) then

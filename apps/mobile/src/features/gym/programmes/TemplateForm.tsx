@@ -124,6 +124,7 @@ export function TemplateForm({
         />
         <PrescriptionSheet
           prescription={sheetRx}
+          unit={null}
           onDismiss={() => setRx(null)}
           onSave={(next) => {
             change(updatePrescription(plan, day.id, next.id, next));

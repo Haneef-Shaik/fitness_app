@@ -8161,6 +8161,303 @@
      "s1-2"
     ]
    }
+  },
+  {
+   "name": "linear: a target load a hair over the tolerance is judged to six decimals",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 2,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": {
+       "loadKg": 60.0000004,
+       "reps": 5,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 59.995,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "increase",
+    "reason": "met_all",
+    "target": {
+     "loadKg": 62.5,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60.0000004,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2"
+    ]
+   }
+  },
+  {
+   "name": "linear: loads a hair over the tolerance apart are judged to six decimals",
+   "input": {
+    "rule": {
+     "kind": "linear",
+     "version": 1,
+     "increment": 2.5,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 2,
+     "repsMin": 5,
+     "repsMax": 5,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": null,
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 5,
+        "loadKg": 60.0050004,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "increase",
+    "reason": "met_all",
+    "target": {
+     "loadKg": 62.5,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 60,
+     "reps": 5,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s1"
+    ],
+    "evidenceSetIds": [
+     "s1-1",
+     "s1-2"
+    ]
+   }
+  },
+  {
+   "name": "double: nine reps three times against an accepted ten holds and is not a miss",
+   "input": {
+    "rule": {
+     "kind": "double",
+     "version": 1,
+     "increment": null,
+     "step": 2.5,
+     "incrementUnit": "kg",
+     "threshold": null,
+     "maxSeconds": null
+    },
+    "exercise": {
+     "type": "resistance",
+     "loadBasis": "total"
+    },
+    "prescription": {
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 12,
+     "loadKg": null,
+     "durationSeconds": null
+    },
+    "attempts": [
+     {
+      "sessionId": "s1",
+      "accepted": {
+       "loadKg": 40,
+       "reps": 10,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s1-1",
+        "type": "working",
+        "reps": 9,
+        "loadKg": 40,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-2",
+        "type": "working",
+        "reps": 9,
+        "loadKg": 40,
+        "durationSeconds": null
+       },
+       {
+        "id": "s1-3",
+        "type": "working",
+        "reps": 9,
+        "loadKg": 40,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s2",
+      "accepted": {
+       "loadKg": 40,
+       "reps": 10,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s2-1",
+        "type": "working",
+        "reps": 9,
+        "loadKg": 40,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-2",
+        "type": "working",
+        "reps": 9,
+        "loadKg": 40,
+        "durationSeconds": null
+       },
+       {
+        "id": "s2-3",
+        "type": "working",
+        "reps": 9,
+        "loadKg": 40,
+        "durationSeconds": null
+       }
+      ]
+     },
+     {
+      "sessionId": "s3",
+      "accepted": {
+       "loadKg": 40,
+       "reps": 10,
+       "durationSeconds": null
+      },
+      "overridden": false,
+      "deload": false,
+      "amrapSetId": null,
+      "sets": [
+       {
+        "id": "s3-1",
+        "type": "working",
+        "reps": 9,
+        "loadKg": 40,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-2",
+        "type": "working",
+        "reps": 9,
+        "loadKg": 40,
+        "durationSeconds": null
+       },
+       {
+        "id": "s3-3",
+        "type": "working",
+        "reps": 9,
+        "loadKg": 40,
+        "durationSeconds": null
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "action": "hold",
+    "reason": "add_reps",
+    "target": {
+     "loadKg": 40,
+     "reps": 10,
+     "durationSeconds": null
+    },
+    "base": {
+     "loadKg": 40,
+     "reps": 9,
+     "durationSeconds": null
+    },
+    "evidenceSessionIds": [
+     "s3"
+    ],
+    "evidenceSetIds": [
+     "s3-1",
+     "s3-2",
+     "s3-3"
+    ]
+   }
   }
  ]
 }

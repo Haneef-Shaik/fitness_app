@@ -224,6 +224,23 @@ describe('O-23 editor', () => {
     expect(screen.getByText(tf('gpSaved', { version: 1 }))).toBeTruthy();
   });
 
+  it('offers staff no progression rule, and saves no progression (AP-3: templates carry none)', async () => {
+    await show(<TemplateEditScreen />);
+    await type(t('programmeName'), 'New block');
+    await press(t('trainEditUntitledDay'));
+    await type(t('dayName'), 'Push');
+    await press(t('addExercise'));
+    await press(EXERCISE.name);
+    await press(EXERCISE.name);
+    expect(screen.getByLabelText(t('setCount'))).toBeTruthy();
+    expect(screen.queryByText(t('progressionRuleTitle'))).toBeNull();
+    expect(screen.queryByText(t('progressionRuleLinear'))).toBeNull();
+    await press(t('save'));
+    await press(t('trainEditDone'));
+    await press(t('gpSaveNew'));
+    expect(fake.state.commands[0]!.payload.days[0].exercises[0]).not.toHaveProperty('progression');
+  });
+
   it('an archived template can only be restored', async () => {
     fake.state.templates[0]!.archived = true;
     await edit();

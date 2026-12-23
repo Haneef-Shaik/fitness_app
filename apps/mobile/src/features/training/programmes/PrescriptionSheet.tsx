@@ -23,8 +23,8 @@ export function PrescriptionSheet({
   onDismiss,
 }: {
   prescription: Prescription | null;
-  /** The member's weight unit: the one a new rule's step is entered in. */
-  unit: WeightUnit;
+  /** The member's weight unit: the one a new rule's step is entered in. Null: this plan carries no rules (gym templates). */
+  unit: WeightUnit | null;
   onSave: (next: Prescription) => void;
   onDismiss: () => void;
 }) {
@@ -38,7 +38,8 @@ export function PrescriptionSheet({
     duration: '',
     distance: '',
   });
-  const [rule, setRule] = useState<RuleForm>(() => ruleForm(null, unit));
+  const ruleUnit = unit ?? 'kg';
+  const [rule, setRule] = useState<RuleForm>(() => ruleForm(null, ruleUnit));
   const [shown, setShown] = useState<string | null>(null);
   if (prescription && shown !== prescription.id) {
     setShown(prescription.id);
@@ -51,7 +52,7 @@ export function PrescriptionSheet({
       duration: text(prescription.durationSeconds),
       distance: text(prescription.distanceMetres),
     });
-    setRule(ruleForm(prescription, unit));
+    setRule(ruleForm(prescription, ruleUnit));
   }
   const edited = prescription
     ? {
@@ -65,7 +66,7 @@ export function PrescriptionSheet({
         distanceMetres: num(form.distance),
       }
     : null;
-  const next = edited ? withRule(edited, rule) : null;
+  const next = edited && unit !== null ? withRule(edited, rule) : edited;
   const [tried, setTried] = useState(false);
   const problem = next ? prescriptionProblem(next) : null;
   const timed =
@@ -129,7 +130,7 @@ export function PrescriptionSheet({
             inputMode="decimal"
           />
         )}
-        {prescription && (
+        {prescription && unit !== null && (
           <RuleFields exercise={prescription.exercise} form={rule} onChange={setRule} />
         )}
         {tried && problem && (

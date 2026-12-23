@@ -199,8 +199,17 @@ export const MUTATIONS = [
     ZONE,
     'from private.time_zone_names where name = p_name',
     'from private.time_zone_names where false',
-    'a food file of 2,000 rows',
+    'do not each read the zone files',
   ),
+  {
+    name: 'members can add a zone name',
+    kind: 'ddl',
+    suite: 'parity',
+    apply: 'grant insert on private.time_zone_names to authenticated',
+    restore: 'revoke insert on private.time_zone_names from authenticated',
+    expect: 'the lookup table is closed',
+    why: 'members can add a zone name',
+  },
   {
     name: 'a long diary is read for every new meal',
     kind: 'ddl',

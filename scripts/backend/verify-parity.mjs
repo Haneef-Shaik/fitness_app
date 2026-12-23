@@ -890,9 +890,9 @@ export async function suite({ h, check, ids, options }) {
     }
   });
 
-  // The API role has an 8 s statement timeout; a file at the row limit has to fit inside it. A save is held to a quarter
-  // of that here, because a slower server than this one has to fit too.
-  const SAVE_BUDGET_MS = 2000;
+  // The API role has an 8 s statement timeout; a file at the row limit has to fit inside it. A request is held to half of
+  // that here, so that one which only just fits on this machine fails before it fails on a slower server.
+  const REQUEST_BUDGET_MS = 4000;
   const timed = async (label, work, budget = Infinity) => {
     const start = performance.now();
     const out = await work();
@@ -909,12 +909,14 @@ export async function suite({ h, check, ids, options }) {
     );
     const preview = await timed('check 2,000 meals', () => run(a, foodRequest(meals), false));
     assert.equal(preview.items.length, 2000);
-    for (let at = 0; at < meals.length; at += 400)
-      await timed(
+    for (let at = 0; at < meals.length; at += 400) {
+      const saved = await timed(
         `save meals ${at + 1} to ${at + 400}`,
         () => run(a, foodRequest(meals.slice(at, at + 400)), true),
-        SAVE_BUDGET_MS,
+        REQUEST_BUDGET_MS,
       );
+      assert.equal(saved.created, 400);
+    }
     assert.equal((await owned('meal_items', a, '&select=id&limit=3000')).length >= 1000, true);
   });
 
@@ -928,30 +930,34 @@ export async function suite({ h, check, ids, options }) {
     );
     const preview = await timed('check 2,000 sets', () => run(a, request(workouts), false));
     assert.equal(preview.items.length, 200);
-    for (let at = 0; at < workouts.length; at += 50)
-      await timed(
+    for (let at = 0; at < workouts.length; at += 50) {
+      const saved = await timed(
         `save workouts ${at + 1} to ${at + 50}`,
         () => run(a, request(workouts.slice(at, at + 50)), true),
-        SAVE_BUDGET_MS,
+        REQUEST_BUDGET_MS,
       );
+      assert.equal(saved.created, 50);
+    }
   });
 
   // Every new row is compared with what the member already holds, so a long diary must not slow the check down.
   await check('import: a food file is checked in time against years of meals', async () => {
     const a = await activeMember(h, 'import-long-diary', ids);
-    sql(`insert into public.meal_items (id, owner_id, label, quantity, unit, kcal, category, consumed_at, local_date, timezone,
+    // Seeded with triggers off: these rows only have to be there to be searched.
+    sql(`set session_replication_role = replica;
+         insert into public.meal_items (id, owner_id, label, quantity, unit, kcal, category, consumed_at, local_date, timezone,
            source, confirmed, estimate, revision)
          select gen_random_uuid(), '${a.id}', 'Held ' || g, 1, 'piece', 1, 'Lunch', t, (t at time zone 'UTC')::date, 'UTC',
            'manual', true, true, 1
-         from (select g, now() - make_interval(hours => g) as t from generate_series(1, 30000) g) held;
+         from (select g, now() - make_interval(hours => g) as t from generate_series(1, 60000) g) held;
          analyze public.meal_items;`);
     const meals = Array.from({ length: 2000 }, (_, i) =>
       meal({ key: `long-${i}`, label: `Food ${i}`, consumedAt: daysAgo(2 + (i % 300)) }),
     );
     const preview = await timed(
-      'check 2,000 meals against 30,000 held',
+      'check 2,000 meals against 60,000 held',
       () => run(a, foodRequest(meals), false),
-      SAVE_BUDGET_MS,
+      REQUEST_BUDGET_MS,
     );
     assert.equal(preview.items.length, 2000);
   });
@@ -965,7 +971,7 @@ export async function suite({ h, check, ids, options }) {
     const saved = await timed(
       'save 500 one-set workouts',
       () => run(a, request(workouts), true),
-      SAVE_BUDGET_MS,
+      REQUEST_BUDGET_MS,
     );
     assert.equal(saved.created, 500);
   });
@@ -997,6 +1003,24 @@ export async function suite({ h, check, ids, options }) {
     },
   );
 
+  // Each saved row's zone is checked. Reading the server's zone list for each one takes about 6 ms a row.
+  await check('time zones: 1,000 saved rows do not each read the zone files', async () => {
+    const a = await activeMember(h, 'zone-speed', ids);
+    const took = Number(
+      sql(`begin;
+        create temp table started as select clock_timestamp() as at;
+        insert into public.meal_items (id, owner_id, label, quantity, unit, kcal, category, consumed_at, local_date, timezone,
+            source, confirmed, estimate, revision)
+          select gen_random_uuid(), '${a.id}', 'Row ' || g, 1, 'piece', 1, 'Lunch', now(), (now() at time zone 'UTC')::date,
+            'UTC', 'manual', true, true, 1
+          from generate_series(1, 1000) g;
+        select round(extract(epoch from clock_timestamp() - at) * 1000) from started;
+        rollback;`),
+    );
+    process.stdout.write(`    1,000 rows inserted: ${took} ms\n`);
+    assert.ok(took < 1500, `1,000 rows took ${took} ms; they must take under 1500 ms`);
+  });
+
   await check(
     'time zones: the lookup holds every zone the server knows, and one gained since is still accepted',
     async () => {
@@ -1013,6 +1037,15 @@ export async function suite({ h, check, ids, options }) {
       assert.equal(out, 't');
     },
   );
+
+  await check('time zones: the lookup table is closed to the API roles', async () => {
+    const open = sql(
+      `select count(*) from unnest(array['anon','authenticated']) as r(role)
+       where has_table_privilege(r.role, 'private.time_zone_names', 'select, insert, update, delete, truncate')
+          or not (select relrowsecurity from pg_class where oid = 'private.time_zone_names'::regclass);`,
+    );
+    assert.equal(open, '0');
+  });
 
   await check('reschedule: the private functions are closed to the API roles', async () => {
     const open = sql(

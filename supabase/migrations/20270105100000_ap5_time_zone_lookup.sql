@@ -2,8 +2,9 @@
 -- private.validate_member_record looked every row's zone up in pg_timezone_names, a view that reads the server's zone files
 -- on each query (about 6 ms here), so that lookup was 2.4 s of a 2.4 s insert. The names are now held in a table.
 --
--- The accepted set is unchanged: exactly the names PostgreSQL lists. A name the table lacks is still looked up in the view,
--- so a zone the server gains later is accepted without another migration; only a refused or new name pays for that read.
+-- The table starts as exactly the names PostgreSQL lists. A name it lacks is still looked up in the view, so a zone the
+-- server gains later is accepted without another migration; only a refused or new name pays for that read. A name a later
+-- tzdata update removed would stay in the table; `at time zone` still refuses one it cannot read.
 
 create table private.time_zone_names (name text primary key);
 alter table private.time_zone_names enable row level security;

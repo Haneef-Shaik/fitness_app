@@ -2,6 +2,7 @@
  * AP-4: the front and back body with the worked muscles lit. The diagram is one accessible image whose label says the
  * same thing in words, so colour is never the only carrier.
  */
+import { Fragment } from 'react';
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { t } from '@/lib/i18n';
@@ -36,26 +37,34 @@ function Figure({ view, levels }: { view: BodyView; levels: BodyMapData['levels'
   const [, , width, height] = outline.viewBox.split(' ').map(Number);
   return (
     <View style={{ flex: 1, maxWidth: theme.dimensions.previewMinHeight, gap: theme.spacing.xs }}>
-      <Svg
-        width="100%"
-        viewBox={outline.viewBox}
-        style={{ aspectRatio: width! / height! }}
-        preserveAspectRatio="xMidYMid meet"
-      >
-        {[...base, ...overlays].map(([slug, d]) => {
-          const region: RegionId = `${view}:${slug}`;
-          const level = levels[region] ?? 0;
-          return (
-            <Path
-              key={slug}
-              testID={`body-map-${region}${level ? `-lit-${level}` : ''}`}
-              d={d}
-              strokeWidth={STROKE_WIDTH}
-              {...regionPaint(level, theme.colors)}
-            />
-          );
-        })}
-      </Svg>
+      {/* The box takes its height from the view box; the drawing fills the box. */}
+      <View style={{ width: '100%', aspectRatio: width! / height! }}>
+        <Svg
+          width="100%"
+          height="100%"
+          viewBox={outline.viewBox}
+          preserveAspectRatio="xMidYMid meet"
+        >
+          {[...base, ...overlays].map(([slug, d]) => {
+            const region: RegionId = `${view}:${slug}`;
+            const level = levels[region] ?? 0;
+            return (
+              <Fragment key={slug}>
+                {level > 0 && (
+                  // Opaque backing: a faint fill must not let a stronger region underneath show through.
+                  <Path d={d} fill={theme.colors.surfaceHighest} fillOpacity={1} />
+                )}
+                <Path
+                  testID={`body-map-${region}${level ? `-lit-${level}` : ''}`}
+                  d={d}
+                  strokeWidth={STROKE_WIDTH}
+                  {...regionPaint(level, theme.colors)}
+                />
+              </Fragment>
+            );
+          })}
+        </Svg>
+      </View>
       <AppText variant="labelLarge" tone="muted" style={{ textAlign: 'center' }}>
         {t(view === 'front' ? 'bodyMapFront' : 'bodyMapBack')}
       </AppText>
@@ -75,6 +84,7 @@ function Swatch({ level, text }: { level: MapLevel; text: string }) {
           borderRadius: theme.radius.xs,
           borderWidth: theme.dimensions.focusRing,
           borderColor: paint.stroke,
+          backgroundColor: theme.colors.surfaceHighest,
           overflow: 'hidden',
         }}
       >

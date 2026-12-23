@@ -110,6 +110,22 @@ describe('G-05 body map', () => {
     expect(screen.getByText('Fewest')).toBeTruthy();
   });
 
+  it('says an unknown muscle in words, and shows no shading note without a diagram', async () => {
+    const grip = exercise({ id: 'grip', primaryMuscles: ['Grip'] });
+    mockMember = trainMember({
+      data: { sessions: [day('2026-12-01', bench, 3), day('2026-12-02', grip, 2)] },
+    });
+    mockParams = { view: 'balance' };
+    const view = await renderKit(<AnalyticsViewScreen />);
+    expect(imageLabel()).toContain('Not drawn on the diagram: Grip.');
+    view.unmount();
+    mockMember = trainMember({ data: { sessions: [day('2026-12-02', grip, 2)] } });
+    await renderKit(<AnalyticsViewScreen />);
+    expect(screen.queryByRole('image')).toBeNull();
+    expect(screen.getByText('Not drawn on the diagram: Grip.')).toBeTruthy();
+    expect(screen.queryByText(/Shaded by working sets/)).toBeNull();
+  });
+
   it('leaves out work outside the range', async () => {
     mockMember = trainMember({
       data: { sessions: [day('2026-12-01', bench, 3), day('2026-09-01', curl, 3)] },

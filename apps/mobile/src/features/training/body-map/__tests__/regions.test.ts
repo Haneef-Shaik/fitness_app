@@ -1,7 +1,7 @@
 /** AP-4: every muscle name the app can store has a region on the diagram, derived from the sources that write them. */
 import { appRoot, fs, path } from '@/theme/__tests__/node';
 import { bodyOutlines } from '../outlines.generated';
-import { overlayHost, regionsFor } from '../regions';
+import { regionsFor } from '../regions';
 
 const read = (file: string) => fs.readFileSync(path.join(appRoot, file), 'utf8');
 
@@ -59,21 +59,68 @@ describe('muscle names on the diagram', () => {
     expect(regionsFor('')).toEqual([]);
   });
 
-  it('lights different places for muscles a member would tell apart', () => {
-    expect(regionsFor('Chest')).toEqual(['front:chest']);
-    expect(regionsFor('Lats')).toEqual(['back:upperBack']);
-    expect(regionsFor('Front delts')).toEqual(['front:frontDeltoid']);
-    expect(regionsFor('Rear delts')).toEqual(['back:rearDeltoid']);
-    expect(regionsFor('Glutes')).toEqual(['back:gluteal']);
-    expect(regionsFor('Outer hips')).toEqual(['back:gluteusMedius']);
+  const delts = ['front:deltoids', 'back:deltoids'];
+  const arms = ['front:biceps', 'front:triceps', 'back:triceps', 'front:forearm', 'back:forearm'];
+  const calves = ['front:calves', 'back:calves'];
+  const adductors = ['front:adductors', 'back:adductors'];
+  it.each<[string, string[]]>([
+    ['Chest', ['front:chest']],
+    ['Lats', ['back:upperBack']],
+    ['Upper back', ['back:rhomboids']],
+    ['Traps', ['front:trapezius', 'back:upperTrapezius']],
+    ['Lower back', ['back:lowerBack']],
+    ['Front delts', ['front:frontDeltoid']],
+    ['Side delts', delts],
+    ['Rear delts', ['back:rearDeltoid']],
+    ['Rotator cuff', ['back:rotatorCuff']],
+    ['Biceps', ['front:biceps']],
+    ['Triceps', ['front:triceps', 'back:triceps']],
+    ['Forearms', ['front:forearm', 'back:forearm']],
+    ['Abs', ['front:abs']],
+    ['Obliques', ['front:obliques']],
+    ['Glutes', ['back:gluteal']],
+    ['Outer hips', ['back:gluteusMedius']],
+    ['Inner thighs', adductors],
+    ['Hip flexors', ['front:hipFlexors']],
+    ['Quadriceps', ['front:quadriceps']],
+    ['Quads', ['front:quadriceps']],
+    ['Hamstrings', ['back:hamstring']],
+    ['Calves', calves],
+    ['Shoulders', [...delts, 'front:frontDeltoid', 'back:rearDeltoid', 'back:rotatorCuff']],
+    [
+      'Back',
+      [
+        'front:trapezius',
+        'back:trapezius',
+        'back:upperTrapezius',
+        'back:rhomboids',
+        'back:upperBack',
+        'back:lowerBack',
+      ],
+    ],
+    ['Arms', arms],
+    ['Core', ['front:abs', 'front:obliques']],
+    ['Hips', ['back:gluteal', 'back:gluteusMedius', ...adductors, 'front:hipFlexors']],
+    ['Legs', ['front:quadriceps', 'back:hamstring', ...calves]],
+    ['Posterior chain', ['back:hamstring', 'back:gluteal', 'back:lowerBack']],
+  ])('%s lights exactly its outlines', (name, expected) => {
+    expect([...regionsFor(name)].sort()).toEqual([...expected].sort());
   });
 
-  it('every overlay outline has a host that is a base outline on the same view', () => {
-    for (const view of ['front', 'back'] as const)
-      for (const slug of Object.keys(bodyOutlines[view].overlays)) {
-        const host = overlayHost[`${view}:${slug}`];
-        expect(host?.startsWith(`${view}:`)).toBe(true);
-        expect(Object.keys(bodyOutlines[view].base)).toContain(host!.split(':')[1]);
-      }
+  it('a region of the catalogue covers every muscle it holds', () => {
+    const { regions, muscles } = taxonomy as unknown as {
+      regions: { id: string; name: string }[];
+      muscles: { name: string; region: string }[];
+    };
+    for (const region of regions)
+      for (const muscle of muscles.filter((m) => m.region === region.id))
+        expect(regionsFor(region.name)).toEqual(
+          expect.arrayContaining([...regionsFor(muscle.name)]),
+        );
+  });
+
+  it('Full body lights every outline any muscle has', () => {
+    const all = new Set(taxonomy.muscles.flatMap((m) => regionsFor(m.name)));
+    expect(regionsFor('Full body')).toEqual(expect.arrayContaining([...all]));
   });
 });

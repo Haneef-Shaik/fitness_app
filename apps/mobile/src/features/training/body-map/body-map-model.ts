@@ -1,6 +1,6 @@
 /** AP-4: how strongly each outline lights for one exercise (D-02), a period (G-05) and a finished workout (E-08). */
 import type { WorkoutSession } from '@fitlog/domain';
-import { overlayHost, regionsFor, type RegionId } from './regions';
+import { regionsFor, type RegionId } from './regions';
 
 /** 3 is strongest. Roles use 3 (main) and 1 (also worked); a period's working sets use all three. */
 export type MapLevel = 1 | 2 | 3;
@@ -12,20 +12,13 @@ export interface BodyMapData {
 
 /** The strongest level wins on a region: two names on one outline are never added together. */
 function build(entries: readonly { muscle: string; level: MapLevel }[]): BodyMapData {
-  const own: Partial<Record<RegionId, MapLevel>> = {};
+  const levels: BodyMapData['levels'] = {};
   const undrawn = new Set<string>();
   for (const { muscle, level } of entries) {
     const regions = regionsFor(muscle);
     if (!regions.length) undrawn.add(muscle);
-    for (const region of regions) if ((own[region] ?? 0) < level) own[region] = level;
+    for (const region of regions) if ((levels[region] ?? 0) < level) levels[region] = level;
   }
-  // An overlay is painted over its host, so it must never be fainter than what it covers.
-  const levels = Object.fromEntries(
-    (Object.entries(own) as [RegionId, MapLevel][]).map(([region, level]) => {
-      const host = overlayHost[region];
-      return [region, Math.max(level, host ? (own[host] ?? 0) : 0)];
-    }),
-  ) as BodyMapData['levels'];
   return { levels, undrawn: [...undrawn] };
 }
 
@@ -47,15 +40,19 @@ export function volumeMap(muscles: readonly { muscle: string; workingSets: numbe
   return build(worked.map((m) => ({ muscle: m.muscle, level: bandOf(m.workingSets, busiest) })));
 }
 
+/** Each name once, whatever its case, as first written. */
+const unique = (names: readonly string[]) =>
+  [...new Map([...names].reverse().map((name) => [name.toLowerCase(), name])).values()].reverse();
+
 /** The muscles of the exercises that have a working set, so a skipped or warm-up-only one stays unlit. */
 export function workoutMuscles(workout: WorkoutSession) {
   const worked = new Set(
     workout.sets.filter((s) => !s.deletedAt && s.type !== 'warmup').map((s) => s.instanceId),
   );
   const exercises = workout.instances.filter((i) => worked.has(i.id)).map((i) => i.exercise);
-  const primary = [...new Set(exercises.flatMap((e) => e.primaryMuscles))];
+  const primary = unique(exercises.flatMap((e) => e.primaryMuscles));
   const main = new Set(primary.map((m) => m.toLowerCase()));
-  const secondary = [...new Set(exercises.flatMap((e) => e.secondaryMuscles))].filter(
+  const secondary = unique(exercises.flatMap((e) => e.secondaryMuscles)).filter(
     (m) => !main.has(m.toLowerCase()),
   );
   return { primary, secondary };

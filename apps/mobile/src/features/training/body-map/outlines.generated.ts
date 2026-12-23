@@ -7,6 +7,7 @@
  *
  * sha256 Sources/MuscleMap/Data/MaleFrontPaths.swift 39029bad327642b5ee8eb9991674dc42790549f49adb98bfb713153eaa7763a0
  * sha256 Sources/MuscleMap/Data/MaleBackPaths.swift be440e303e3f230f9270d13751a880baf7aeb5cb8d4d9a8753618db188c71f13
+ * sha256 outlines 0bf337ea9e64b9d5ec1782102621a04e6106c862f50453575f6f75e3b886ebfa
  */
 export const bodyOutlines = {
   front: {

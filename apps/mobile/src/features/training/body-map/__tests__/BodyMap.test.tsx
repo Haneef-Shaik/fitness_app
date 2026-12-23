@@ -1,5 +1,6 @@
 /** AP-4: the diagram, its text equivalent, and colours that can be told apart in both schemes. */
 import { screen } from '@testing-library/react-native';
+import { Path } from 'react-native-svg';
 import { setCurrentLocale } from '@/lib/i18n';
 import { contrastRatio } from '@/theme/contrast';
 import momentum from '@/theme/themes/momentum.json';
@@ -63,6 +64,26 @@ describe('BodyMap', () => {
     expect(screen.getByTestId('body-map-front:frontDeltoid-lit-3')).toBeTruthy();
   });
 
+  it('paints each outline by its strength, an overlay above its host on an opaque backing', async () => {
+    await renderKit(map(['Side delts'], ['Front delts']));
+    const paths = screen.UNSAFE_getAllByType(Path).map((node) => node.props);
+    const at = (testID: string) => paths.findIndex((p) => p.testID === testID);
+    const host = at('body-map-front:deltoids-lit-3');
+    const overlay = at('body-map-front:frontDeltoid-lit-1');
+    const rest = paths[at('body-map-front:chest')]!;
+    expect(paths[host]!.fillOpacity).toBe(1);
+    expect(paths[overlay]!.fillOpacity).toBe(0.4);
+    expect(paths[host]!.fill).toBe(paths[overlay]!.fill);
+    expect(paths[host]!.fill).not.toBe(rest.fill);
+    expect(overlay).toBeGreaterThan(host);
+    // Directly under the faint overlay: the body's own colour, so the strong host does not show through.
+    expect(paths[overlay - 1]).toMatchObject({
+      d: paths[overlay]!.d,
+      fill: rest.fill,
+      fillOpacity: 1,
+    });
+  });
+
   it('shows the key for the colours', async () => {
     await renderKit(map(['Chest'], ['Triceps']));
     expect(screen.getByText('Main')).toBeTruthy();
@@ -122,9 +143,10 @@ function blend(over: string, under: string, opacity: number): string {
 
 describe.each(['light', 'dark'] as const)('body map colours, %s', (scheme) => {
   const colors = momentum.colors[scheme];
+  // A lit region is painted over an opaque backing of the unlit body colour.
   const shown = (level: 0 | 1 | 2 | 3) => {
     const paint = regionPaint(level, colors);
-    return blend(paint.fill, colors.surfaceContainer, paint.fillOpacity);
+    return blend(paint.fill, colors.surfaceHighest, paint.fillOpacity);
   };
 
   it('outlines the unlit body and every lit region at 3:1 or more against what is around it', () => {

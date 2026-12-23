@@ -20,17 +20,17 @@ describe('roleMap (D-02, E-08)', () => {
     expect(roleMap(['Grip', 'Chest'], ['Grip', 'Jaw']).undrawn).toEqual(['Grip', 'Jaw']);
   });
 
-  it('an overlay takes its host’s strength, so a faint part never hides a strong muscle', () => {
+  it('a broad name covers its parts, so a faint part never hides a strong muscle', () => {
     const { levels } = roleMap(['Shoulders'], ['Front delts']);
     expect(levels['front:deltoids']).toBe(3);
     expect(levels['front:frontDeltoid']).toBe(3);
   });
 
-  it('an overlay with an unlit or weaker host keeps its own strength', () => {
-    expect(roleMap(['Front delts'], []).levels).toEqual({ 'front:frontDeltoid': 3 });
-    const { levels } = roleMap(['Front delts'], ['Side delts']);
-    expect(levels['front:frontDeltoid']).toBe(3);
-    expect(levels['front:deltoids']).toBe(1);
+  it('a part named for itself keeps its own strength inside a stronger neighbour', () => {
+    // Bench press with lateral raises: the front delts were only "also worked" and must look it.
+    const { levels } = roleMap(['Side delts'], ['Front delts']);
+    expect(levels['front:deltoids']).toBe(3);
+    expect(levels['front:frontDeltoid']).toBe(1);
   });
 });
 
@@ -42,6 +42,12 @@ describe('volumeMap (G-05)', () => {
     expect(levels['front:chest']).toBe(3);
     expect(levels['front:biceps']).toBe(2);
     expect(levels['front:triceps']).toBe(1);
+  });
+
+  it('puts the thirds on the lower step and just above them on the higher', () => {
+    const { levels } = volumeMap([row('Chest', 9), row('Biceps', 7), row('Triceps', 4)]);
+    expect(levels['front:biceps']).toBe(3);
+    expect(levels['front:triceps']).toBe(2);
   });
 
   it('two names on one outline take the larger count, never the sum', () => {
@@ -94,6 +100,30 @@ describe('workoutMuscles (E-08)', () => {
         set('i2', { type: 'warmup' }),
         set('i3', { deletedAt: '2026-12-01T06:00:00.000Z' }),
       ],
+    };
+    expect(workoutMuscles(w)).toEqual({ primary: ['Chest'], secondary: ['Triceps'] });
+  });
+
+  it('counts drop and failure sets as worked, as the period totals do', () => {
+    const w = {
+      ...workout([]),
+      sets: [set('i1', { type: 'drop' }), set('i2', { type: 'failure' })],
+    };
+    expect(workoutMuscles(w).primary).toEqual(['Chest', 'Biceps']);
+  });
+
+  it('reads a name once whatever its case', () => {
+    const base = workout([]);
+    const w = {
+      ...base,
+      instances: [
+        base.instances[0]!,
+        {
+          ...base.instances[1]!,
+          exercise: exercise({ id: 'x', primaryMuscles: ['chest'], secondaryMuscles: ['triceps'] }),
+        },
+      ],
+      sets: [set('i1'), set('i2')],
     };
     expect(workoutMuscles(w)).toEqual({ primary: ['Chest'], secondary: ['Triceps'] });
   });

@@ -1,5 +1,6 @@
 /** AP-4 evidence only (not committed): writes SVG captures from the props the real BodyMap component passes. */
 import { render } from '@testing-library/react-native';
+import Svg, { Path } from 'react-native-svg';
 import { appRoot, fs, path } from '@/theme/__tests__/node';
 import momentum from '@/theme/themes/momentum.json';
 import { BodyMap } from '../BodyMap';
@@ -32,18 +33,12 @@ const taxonomy = JSON.parse(
 
 function paths(data: ReturnType<typeof roleMap>, view: 'front' | 'back'): string {
   const tree = render(<BodyMap data={data} label="x" legend={[]} />);
-  const found = tree.UNSAFE_root.findAll(
-    (n) =>
-      typeof n.type !== 'string' &&
-      typeof n.props.testID === 'string' &&
-      n.props.testID.startsWith(`body-map-${view}:`) &&
-      typeof n.props.d === 'string' &&
-      typeof n.props.fill === 'string',
-  );
-  const out = found
+  // One Svg per view, front first; every Path it holds, backings included, in paint order.
+  const out = tree.UNSAFE_getAllByType(Svg)[view === 'front' ? 0 : 1]!
+    .findAllByType(Path)
     .map((n) => {
       const p = n.props;
-      return `<path d="${p.d}" fill="${p.fill}" fill-opacity="${p.fillOpacity}" stroke="${p.stroke}" stroke-width="${p.strokeWidth}"/>`;
+      return `<path d="${p.d}" fill="${p.fill}" fill-opacity="${p.fillOpacity ?? 1}" stroke="${p.stroke ?? 'none'}" stroke-width="${p.strokeWidth ?? 0}"/>`;
     })
     .join('');
   tree.unmount();
@@ -68,7 +63,7 @@ function sheet(cells: [string, ReturnType<typeof roleMap>][], cols: number) {
 }
 
 it('writes the captures', () => {
-  const out = '/private/tmp/claude-502/s/966233228089/scratchpad/ap4';
+  const out = '<an empty output folder>';
   const write = (fsAny: unknown, name: string, text: string) =>
     (fsAny as { writeFileSync(f: string, t: string): void }).writeFileSync(`${out}/${name}`, text);
   for (const scheme of ['dark', 'light'] as const) {

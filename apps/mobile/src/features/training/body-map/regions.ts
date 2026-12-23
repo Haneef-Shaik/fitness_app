@@ -3,71 +3,84 @@ export type BodyView = 'front' | 'back';
 export type RegionId = `${BodyView}:${string}`;
 
 const both = (slug: string): RegionId[] => [`front:${slug}`, `back:${slug}`];
-const chest: RegionId[] = ['front:chest'];
-const biceps: RegionId[] = ['front:biceps'];
-const triceps = both('triceps');
-const forearms = both('forearm');
-const calves = both('calves');
-const quads: RegionId[] = ['front:quadriceps'];
-const hamstrings: RegionId[] = ['back:hamstring'];
-const glutes: RegionId[] = ['back:gluteal'];
-const shoulders = both('deltoids');
-const back: RegionId[] = ['back:trapezius', 'back:upperBack', 'back:lowerBack', 'front:trapezius'];
-const core: RegionId[] = ['front:abs', 'front:obliques'];
-const arms = [...biceps, ...triceps, ...forearms];
-const legs = [...quads, ...hamstrings, ...calves];
-const hips: RegionId[] = [
-  'back:gluteal',
-  'back:gluteusMedius',
-  ...both('adductors'),
-  'front:hipFlexors',
-];
+const union = (...lists: readonly (readonly RegionId[])[]) => [...new Set(lists.flat())];
 
-/** Keys are lower case with single spaces. The catalogue's 21 muscles first, then its regions and older names. */
-const byName: Readonly<Record<string, readonly RegionId[]>> = {
-  chest,
+/** The catalogue's 21 muscles (content/exercises/muscles.json). */
+const muscle = {
+  chest: ['front:chest'],
   lats: ['back:upperBack'],
-  'upper back': ['back:rhomboids'],
+  upperBack: ['back:rhomboids'],
   traps: ['front:trapezius', 'back:upperTrapezius'],
-  'lower back': ['back:lowerBack'],
-  'front delts': ['front:frontDeltoid'],
-  'side delts': shoulders,
-  'rear delts': ['back:rearDeltoid'],
-  'rotator cuff': ['back:rotatorCuff'],
-  biceps,
-  triceps,
-  forearms,
+  lowerBack: ['back:lowerBack'],
+  frontDelts: ['front:frontDeltoid'],
+  // The artwork has no lateral head of its own, so side delts light the whole shoulder cap.
+  sideDelts: both('deltoids'),
+  rearDelts: ['back:rearDeltoid'],
+  rotatorCuff: ['back:rotatorCuff'],
+  biceps: ['front:biceps'],
+  triceps: both('triceps'),
+  forearms: both('forearm'),
   abs: ['front:abs'],
   obliques: ['front:obliques'],
-  glutes,
-  'outer hips': ['back:gluteusMedius'],
-  'inner thighs': both('adductors'),
-  'hip flexors': ['front:hipFlexors'],
-  quadriceps: quads,
-  hamstrings,
-  calves,
+  glutes: ['back:gluteal'],
+  outerHips: ['back:gluteusMedius'],
+  innerThighs: both('adductors'),
+  hipFlexors: ['front:hipFlexors'],
+  quadriceps: ['front:quadriceps'],
+  hamstrings: ['back:hamstring'],
+  calves: both('calves'),
+} as const satisfies Record<string, readonly RegionId[]>;
+
+/** A broad name lights every part it holds, overlays included, so the strongest level wins on each. */
+const shoulders = union(muscle.sideDelts, muscle.frontDelts, muscle.rearDelts, muscle.rotatorCuff);
+const back = union(
+  ['back:trapezius'],
+  muscle.traps,
+  muscle.lats,
+  muscle.upperBack,
+  muscle.lowerBack,
+);
+const arms = union(muscle.biceps, muscle.triceps, muscle.forearms);
+const core = union(muscle.abs, muscle.obliques);
+const hips = union(muscle.glutes, muscle.outerHips, muscle.innerThighs, muscle.hipFlexors);
+const legs = union(muscle.quadriceps, muscle.hamstrings, muscle.calves);
+
+/** Keys are lower case with single spaces: the catalogue's muscles, then its regions and older names. */
+const byName: Readonly<Record<string, readonly RegionId[]>> = {
+  chest: muscle.chest,
+  lats: muscle.lats,
+  'upper back': muscle.upperBack,
+  traps: muscle.traps,
+  'lower back': muscle.lowerBack,
+  'front delts': muscle.frontDelts,
+  'side delts': muscle.sideDelts,
+  'rear delts': muscle.rearDelts,
+  'rotator cuff': muscle.rotatorCuff,
+  biceps: muscle.biceps,
+  triceps: muscle.triceps,
+  forearms: muscle.forearms,
+  abs: muscle.abs,
+  obliques: muscle.obliques,
+  glutes: muscle.glutes,
+  'outer hips': muscle.outerHips,
+  'inner thighs': muscle.innerThighs,
+  'hip flexors': muscle.hipFlexors,
+  quadriceps: muscle.quadriceps,
+  hamstrings: muscle.hamstrings,
+  calves: muscle.calves,
   back,
   shoulders,
   arms,
   core,
   hips,
   legs,
-  quads,
-  'posterior chain': [...hamstrings, ...glutes, 'back:lowerBack'],
+  quads: muscle.quadriceps,
+  'posterior chain': union(muscle.hamstrings, muscle.glutes, muscle.lowerBack),
 };
-const everything = [...new Set(Object.values(byName).flat())];
+const everything = union(...Object.values(byName));
 
 export function regionsFor(name: string): readonly RegionId[] {
   const key = name.trim().replace(/\s+/g, ' ').toLowerCase();
   if (key === 'full body') return everything;
   return Object.prototype.hasOwnProperty.call(byName, key) ? byName[key]! : [];
 }
-
-/** The base region each overlay lies on. */
-export const overlayHost: Readonly<Record<string, RegionId>> = {
-  'front:frontDeltoid': 'front:deltoids',
-  'front:hipFlexors': 'front:quadriceps',
-  'back:rhomboids': 'back:trapezius',
-  'back:upperTrapezius': 'back:trapezius',
-  'back:rearDeltoid': 'back:deltoids',
-};

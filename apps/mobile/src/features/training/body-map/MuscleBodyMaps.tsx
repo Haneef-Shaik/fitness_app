@@ -42,9 +42,11 @@ export function VolumeBodyMap({
           { level: 1, text: t('bodyMapFewest') },
         ]}
       />
-      <AppText variant="bodySmall" tone="muted">
-        {t('bodyMapVolumeNote')}
-      </AppText>
+      {Object.keys(data.levels).length > 0 && (
+        <AppText variant="bodySmall" tone="muted">
+          {t('bodyMapVolumeNote')}
+        </AppText>
+      )}
     </>
   );
 }

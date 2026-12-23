@@ -162,6 +162,8 @@ jest.mock('@/shell/ShellProvider', () => ({
 jest.mock('@/shell/ShellGate', () => ({
   shellScreenLayout: ({ children }: { children: React.ReactNode }) => children,
 }));
+// AP-6's sweep of the gym copies reads the shell too; `roster-sweeper-shell.test.tsx` covers it.
+jest.mock('@/features/gym/roster/RosterSweeper', () => ({ RosterSweeper: () => null }));
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 jest.mock('expo-splash-screen', () => ({
   preventAutoHideAsync: async () => {},

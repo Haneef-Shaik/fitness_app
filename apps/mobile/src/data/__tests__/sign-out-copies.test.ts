@@ -116,6 +116,23 @@ describe('what stays after a sign-out', () => {
     expect(Object.keys(kept.drafts).sort()).toEqual(['body-entry', 'programme:programmes-1']);
   });
 
+  // AI-3: the review rows are the server's analysis with edits on it; the words not yet accepted are nowhere else.
+  it('drops the review of an AI analysis and keeps the meal words not yet sent, with their resend ids', () => {
+    const words = { id: 'request-1', operation: 'operation-1', text: 'two eggs' };
+    const kept = keptAfterSignOut(
+      saved({
+        drafts: {
+          'ai-review:30000000-0000-4000-8000-000000000001': {
+            operationId: 'o',
+            rows: [{ name: 'Egg', nutrients: { kcal: 156 } }],
+          },
+          'ai-describe:2026-12-23:lunch': words,
+        },
+      }),
+    );
+    expect(kept.drafts).toEqual({ 'ai-describe:2026-12-23:lunch': words });
+  });
+
   it('never changes what it was given', () => {
     const input = saved({ drafts: { 'gym-roster:v1:abc': {} } });
     const before = JSON.stringify(input);

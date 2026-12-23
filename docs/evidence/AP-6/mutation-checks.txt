@@ -264,3 +264,12 @@ CAUGHT: a held gym loses its roster (apps/mobile/src/features/gym/roster/roster-
     failed: a role gone while the app was in the background takes them when it returns
     failed: a role still held keeps everything
     failed: nothing is taken when a later read fails, during the grace or after it
+CAUGHT: a sign-out keeps the AI review draft (apps/mobile/src/data/sign-out-copies.ts)
+    failed: what stays after a sign-out › drops the review of an AI analysis and keeps the meal words not yet sent, with their resend ids
+CAUGHT: a sign-out drops the meal words not yet sent (apps/mobile/src/data/sign-out-copies.ts)
+    failed: what stays after a sign-out › drops the review of an AI analysis and keeps the meal words not yet sent, with their resend ids
+CAUGHT: a late meal photo is never deleted (apps/mobile/src/features/food/ai/FoodAiPhotoScreen.tsx)
+    failed: Photo (H-09), when the screen goes while a picture is being prepared › deletes the prepared copy as soon as it arrives
+CAUGHT: an unopenable output is left in the cache (apps/mobile/src/features/food/ai/photo-prepare.ts)
+    failed: preparePhoto › refuses an output it cannot read, leaving no file behind
+    failed: preparePhoto › leaves no file behind when its output cannot be opened either

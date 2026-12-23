@@ -38,12 +38,14 @@ export async function preparePhoto(uri: string): Promise<PreparedPhoto> {
     }
     try {
       const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: QUALITY });
-      const bytes = stripImageMetadata(await new File(saved.uri).bytes(), 'image/jpeg');
-      if (!bytes) {
+      try {
+        const bytes = stripImageMetadata(await new File(saved.uri).bytes(), 'image/jpeg');
+        if (!bytes) throw new Error('unreadable photo');
+        return { bytes, previewUri: saved.uri, dispose: () => removeQuietly(saved.uri) };
+      } catch (error) {
         removeQuietly(saved.uri);
-        throw new Error('unreadable photo');
+        throw error;
       }
-      return { bytes, previewUri: saved.uri, dispose: () => removeQuietly(saved.uri) };
     } finally {
       image.release();
     }

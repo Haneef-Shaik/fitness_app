@@ -9,6 +9,7 @@ import { FoodAiAnalysisScreen } from '../FoodAiAnalysisScreen';
 import { FoodAiDescribeScreen } from '../FoodAiDescribeScreen';
 import { FoodAiHistoryScreen } from '../FoodAiHistoryScreen';
 import { FoodAiPhotoScreen } from '../FoodAiPhotoScreen';
+import { preparePhoto } from '../photo-prepare';
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -268,6 +269,25 @@ describe('Photo (H-09)', () => {
     // New ids, same picture: its file is still on screen and must not have been deleted.
     expect(mockDispose).not.toHaveBeenCalled();
     await press('Use another photo');
+    expect(mockDispose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Photo (H-09), when the screen goes while a picture is being prepared', () => {
+  // Signing out unmounts the screen: nothing would ever show or delete the prepared copy of the meal photo.
+  it('deletes the prepared copy as soon as it arrives', async () => {
+    let arrive!: (photo: Awaited<ReturnType<typeof preparePhoto>>) => void;
+    jest
+      .mocked(preparePhoto)
+      .mockImplementationOnce(() => new Promise((resolve) => (arrive = resolve)));
+    const view = await renderKit(<FoodAiPhotoScreen />);
+    await flush();
+    await press('Choose a photo');
+    view.unmount();
+    expect(mockDispose).not.toHaveBeenCalled();
+    await act(async () => {
+      arrive({ bytes: new Uint8Array([1]), previewUri: 'file://late.jpg', dispose: mockDispose });
+    });
     expect(mockDispose).toHaveBeenCalledTimes(1);
   });
 });

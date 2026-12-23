@@ -1,0 +1,7 @@
+$ pnpm exec jest sign-out-copies food-ai-screens photo-prepare offline-cache-inventory   (before the rules for the AI-3 files)
+  ● writes to the device only from files whose content was decided
+  ● preparePhoto › leaves no file behind when its output cannot be opened either
+  ● what stays after a sign-out › drops the review of an AI analysis and keeps the meal words not yet sent, with their resend ids
+  ● Photo (H-09), when the screen goes while a picture is being prepared › deletes the prepared copy as soon as it arrives
+Test Suites: 4 failed, 4 total
+Tests:       4 failed, 51 passed, 55 total

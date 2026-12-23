@@ -53,6 +53,15 @@ const KEEPS: Record<string, string> = {
   'features/auth/erasure-pending.ts': 'account ids still to be erased here',
   'features/auth/first-run.ts': 'per account admission flags',
   'features/food/CategoriesScreen.tsx': 'meal category names',
+  // AI-3. A draft is in the account's own encrypted file; a photo file is in the app's cache folder.
+  'features/food/ai/FoodAiDescribeScreen.tsx':
+    'meal words typed and not yet accepted, with their resend ids: unsent input, kept at sign-out',
+  'features/food/ai/FoodAiHistoryScreen.tsx':
+    'nothing: it only removes the review draft of a deleted analysis',
+  'features/food/ai/ReviewPanel.tsx':
+    'the server’s analysis with the member’s edits: a record copy, dropped at sign-out',
+  'features/food/ai/photo-prepare.ts':
+    'a meal photo while its screen is open: the original deleted once prepared, the copy when the screen goes',
   'features/food/PortionSheet.tsx': 'typed portion',
   'features/food/QuickAddScreen.tsx': 'typed meal',
   'features/food/TargetsScreen.tsx': 'typed targets',
@@ -138,4 +147,11 @@ it('leaves what a gym form filled from a record out of its draft, wherever that 
     .filter((f) => !/\{\s*fromServer:/.test(f.text))
     .map((f) => f.name);
   expect(offenders).toEqual([]);
+});
+
+it('keeps no AI meal draft beyond the ones decided', () => {
+  const keys = FILES.filter((f) => f.name.startsWith('features/food/ai/')).flatMap((f) =>
+    [...f.text.matchAll(/\buseDraft(?:<[^()]*>)?\(\s*([`'])(.*?)\1/g)].map((m) => m[2]!),
+  );
+  expect(keys.sort()).toEqual(['ai-describe:${date}:${category}', 'ai-review:${analysis.id}']);
 });

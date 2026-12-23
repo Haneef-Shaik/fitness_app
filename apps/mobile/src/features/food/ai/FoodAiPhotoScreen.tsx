@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Image } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
@@ -43,13 +43,25 @@ export function FoodAiPhotoScreen() {
   const previewUri = photo?.previewUri;
   const dispose = photo?.dispose;
   useEffect(() => () => dispose?.(), [previewUri]); // eslint-disable-line react-hooks/exhaustive-deps -- dispose belongs to the file: only a new previewUri may delete it
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const manual = () => router.replace({ pathname: '/food-quick', params: { category, date } });
 
   async function use(source: () => Promise<string | null>) {
     setError('');
     try {
       const uri = await source();
-      if (uri) setPhoto({ ...(await preparePhoto(uri)), ...newIds() });
+      if (!uri) return;
+      // Prepared even if the screen has gone meanwhile: that is also what deletes the original, with its metadata.
+      const prepared = await preparePhoto(uri);
+      // Gone (back, or signed out): no effect will ever see this copy of the meal photo, so it goes now.
+      if (!mounted.current) return prepared.dispose();
+      setPhoto({ ...prepared, ...newIds() });
     } catch {
       setError(t('foodAiPhotoUnreadable'));
     }

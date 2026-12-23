@@ -5,6 +5,7 @@ const mockResize = jest.fn();
 const mockDeleted: string[] = [];
 let mockSize = { width: 4000, height: 3000 };
 let mockBytes = new Uint8Array();
+let mockReadFails = false;
 jest.mock('expo-image-manipulator', () => ({
   SaveFormat: { JPEG: 'jpeg' },
   ImageManipulator: {
@@ -25,7 +26,10 @@ jest.mock('expo-file-system', () => ({
     constructor(value: string) {
       this.uri = value;
     }
-    bytes = async () => mockBytes;
+    bytes = async () => {
+      if (mockReadFails) throw new Error('read failed');
+      return mockBytes;
+    };
     delete() {
       mockDeleted.push(this.uri);
     }
@@ -51,6 +55,7 @@ beforeEach(() => {
   mockDeleted.length = 0;
   mockSize = { width: 4000, height: 3000 };
   mockBytes = jpegWithExif();
+  mockReadFails = false;
 });
 
 describe('preparePhoto', () => {
@@ -78,6 +83,14 @@ describe('preparePhoto', () => {
   it('refuses an output it cannot read, leaving no file behind', async () => {
     mockBytes = new Uint8Array([1, 2, 3]);
     await expect(preparePhoto('file://cache/in.jpg')).rejects.toThrow();
+    expect(mockDeleted).toEqual(
+      expect.arrayContaining(['file://cache/in.jpg', 'file://cache/out.jpg']),
+    );
+  });
+
+  it('leaves no file behind when its output cannot be opened either', async () => {
+    mockReadFails = true;
+    await expect(preparePhoto('file://cache/in.jpg')).rejects.toThrow('read failed');
     expect(mockDeleted).toEqual(
       expect.arrayContaining(['file://cache/in.jpg', 'file://cache/out.jpg']),
     );

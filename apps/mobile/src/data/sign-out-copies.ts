@@ -16,9 +16,15 @@ const isDownload = (key: string) => key === LAST_LOADED_KEY || key.startsWith(RO
 /** The edit form of a gym member, which holds that person's record; a member typed here and not yet added stays. */
 const isMemberEdit = (key: string) => memberEditGym(key) !== null;
 
-/** Forms that are filled from a record, so their draft is a copy of it: the edit of a gym member, the targets, a picked exercise. */
+/**
+ * Forms that are filled from a record, so their draft is a copy of it: the edit of a gym member, the targets, a picked exercise,
+ * and the review of an AI meal analysis (the server's candidates, which it gives again; a candidate is logged only once).
+ */
 const isFormCopy = (key: string) =>
-  isMemberEdit(key) || key === 'nutrition-targets' || key === 'exercise-detail';
+  isMemberEdit(key) ||
+  key.startsWith('ai-review:') ||
+  key === 'nutrition-targets' ||
+  key === 'exercise-detail';
 
 /** What the phone holds of other people from the server: a downloaded roster and the edit forms of its members. */
 const isGymCopy = (key: string) => key.startsWith(ROSTER_PREFIX) || isMemberEdit(key);

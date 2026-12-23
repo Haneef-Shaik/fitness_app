@@ -572,6 +572,20 @@ describe('review fixes: what a lost answer, a conflict or a back press must not 
     expect(fake.state.templates[0]!.archived).toBe(true);
   });
 
+  it('a second archive after a restore is a new command, not a replay of the first', async () => {
+    await show(<TemplatesScreen />);
+    for (const step of ['archive', 'restore', 'archive'] as const) {
+      if (step === 'restore') {
+        await press(tf('gpRestoreNamed', { name: 'Strength block' }));
+        continue;
+      }
+      await openTemplate('Strength block');
+      await press(tf('gpArchiveNamed', { name: 'Strength block' }));
+      await press(t('gpArchiveConfirm'));
+    }
+    expect(fake.state.templates[0]!.archived).toBe(true);
+  });
+
   it('drops a list already on screen when the next read is refused', async () => {
     seedOffers();
     await show(<OffersScreen />);

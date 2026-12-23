@@ -44,7 +44,8 @@ export interface HealthStore {
   write(records: readonly HealthWrite[]): Promise<void>;
   /** Removes records this app wrote, by their marker. It cannot touch another app's records. */
   remove(markers: readonly string[]): Promise<void>;
-  openSettings(): Promise<void>;
+  /** Only where the system gives a way in that is not a link: Health Connect. */
+  openSettings?(): Promise<void>;
 }
 
 /** Every record FitLog writes is marked with this and the body entry's id, and is never read back in: no loop. */

@@ -202,11 +202,13 @@ function HealthSyncSettings({ health, probe }: { health: HealthStore; probe: Hea
           <AppButton label={t('healthSyncNow')} loading={busy} onPress={() => void syncNow()} />
         </>
       )}
-      <AppButton
-        variant="outline"
-        label={tf('healthOpenApp', { app })}
-        onPress={() => void act(() => health.openSettings(), 'healthError')}
-      />
+      {health.openSettings && (
+        <AppButton
+          variant="outline"
+          label={tf('healthOpenApp', { app })}
+          onPress={() => void act(async () => health.openSettings?.(), 'healthError')}
+        />
+      )}
       {on && <AppButton variant="outline" label={t('healthStop')} onPress={() => void stop()} />}
       {probe && (
         <ProbeActions

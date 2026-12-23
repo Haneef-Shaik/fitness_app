@@ -1,4 +1,3 @@
-import { Linking } from 'react-native';
 import type { HealthProbe } from './probe';
 import type { HealthAccess, HealthStore } from './types';
 
@@ -89,9 +88,6 @@ export const healthStore: HealthStore | null = {
         },
       });
     }
-  },
-  async openSettings() {
-    await Linking.openURL('x-apple-health://');
   },
 };
 

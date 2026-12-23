@@ -1,4 +1,3 @@
-import { Linking } from 'react-native';
 import * as hk from '@kingstinct/react-native-healthkit';
 import { healthProbe, healthStore } from '../platform.ios';
 
@@ -112,14 +111,16 @@ describe('the Apple Health store', () => {
     ).rejects.toThrow();
   });
 
-  it('removes by the sync identifier it wrote, and opens the Health app', async () => {
-    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined as never);
+  it('removes by the sync identifier it wrote', async () => {
     await store.remove(['fitlog:body:1']);
     expect(mocked.deleteObjects).toHaveBeenCalledWith(BODY_MASS, {
       metadata: { withMetadataKey: 'HKSyncIdentifier', operatorType: 4, value: 'fitlog:body:1' },
     });
-    await store.openSettings();
-    expect(open).toHaveBeenCalledWith('x-apple-health://');
+  });
+
+  // Links to other apps go through features/gym/calls/contact.ts alone, so this adapter opens nothing.
+  it('offers no way to open another app', () => {
+    expect(store.openSettings).toBeUndefined();
   });
 
   it('has no test probe', () => {

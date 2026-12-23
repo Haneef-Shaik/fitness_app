@@ -145,6 +145,16 @@ describe('ConnectedAppsScreen (K-09)', () => {
     expect(Date.now() - Date.parse(since!)).toBeLessThan(31 * 86_400_000);
   });
 
+  it('offers to open the health app only where the store can', async () => {
+    const { openSettings: _none, ...health } = fakeHealthStore({
+      access: { read: false, write: false },
+    });
+    await open(health as never);
+    await press(write());
+    expect(screen.getByText(tf('healthRefused', APP))).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: tf('healthOpenApp', APP) })).toBeNull();
+  });
+
   it('says when the choice could not be saved', async () => {
     await open(fakeHealthStore());
     jest.spyOn(AsyncStorage, 'setItem').mockRejectedValueOnce(new Error('disk full'));

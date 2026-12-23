@@ -142,7 +142,7 @@ describe('the Health Connect store', () => {
   it('removes its own records by marker, and opens Health Connect settings', async () => {
     await store.remove(['fitlog:body:1']);
     expect(mocked.deleteRecordsByUuids).toHaveBeenCalledWith('Weight', [], ['fitlog:body:1']);
-    await store.openSettings();
+    await store.openSettings?.();
     expect(mocked.openHealthConnectSettings).toHaveBeenCalled();
   });
 

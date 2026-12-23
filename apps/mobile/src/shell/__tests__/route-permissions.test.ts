@@ -166,6 +166,9 @@ describe('route table: every staff route is pinned to its action', () => {
     '/gym/[gymId]/reconcile': 'payment.record',
     // G20.app (pinned in route-permissions-g20.test.ts).
     '/gym/[gymId]/calls': 'retention.follow_up',
+    // G22.app (pinned in route-permissions-g22.test.ts).
+    '/gym/[gymId]/challenges': 'challenge.setup',
+    '/gym/[gymId]/referrals': 'member.edit',
   };
 
   it('lists exactly the gym-staff routes, each with the action the author chose', () => {

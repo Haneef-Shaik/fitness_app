@@ -1,0 +1,21 @@
+  ● route table: every staff route is pinned to its action › lists exactly the gym-staff routes, each with the action the author chose
+  ● More offers exactly the screens the permission matrix gives each role › owner: every owner, manager and front-desk screen
+  ● More offers exactly the screens the permission matrix gives each role › manager: no staff, coverage or export (owner only)
+  ● More offers exactly the screens the permission matrix gives each role › front desk: import, reconcile and referrals; no plans, staff, money reports, export or challenge set-up
+  ● G22 routes › /challenge is a linked member’s own screen only
+  ● G22 routes › /refer is a linked member’s own screen only
+  ● G22 routes › /challenges opens for the roles the matrix names
+  ● G22 routes › /referrals opens for the roles the matrix names
+  ● G22 routes › each route has its screen file
+  ● Test suite failed to run
+    Cannot find module '../StaffChallengesScreen' from 'src/features/gym/challenges/__tests__/staff-challenges.test.tsx'
+  ● Test suite failed to run
+    Cannot find module '../MemberChallengeScreen' from 'src/features/gym/challenges/__tests__/share-card.test.tsx'
+  ● Test suite failed to run
+    Cannot find module '../MemberChallengeScreen' from 'src/features/gym/challenges/__tests__/member-challenge.test.tsx'
+  ● Test suite failed to run
+    Cannot find module '../../referrals/ReferScreen' from 'src/features/gym/challenges/__tests__/referrals.test.tsx'
+  ● the card’s way to challenges and referrals (G22.app) › opens chlCardRow without reading anything more
+  ● the card’s way to challenges and referrals (G22.app) › opens chlReferRow without reading anything more
+Test Suites: 8 failed, 3 passed, 11 total
+Tests:       11 failed, 123 passed, 134 total

@@ -271,3 +271,15 @@ describe('the member’s gym card', () => {
     expect(screen.getByText(t('cardPermissions'))).toBeOnTheScreen();
   });
 });
+
+describe('the card’s way to challenges and referrals (G22.app)', () => {
+  it.each([
+    ['chlCardRow', '/gym/[gymId]/challenge'],
+    ['chlReferRow', '/gym/[gymId]/refer'],
+  ] as const)('opens %s without reading anything more', async (key, pathname) => {
+    await show();
+    fireEvent.press(screen.getByText(t(key)));
+    expect(mockPush).toHaveBeenCalledWith({ pathname, params: { gymId: GYM } });
+    expect(mockRpc.mock.calls.map(([name]) => name)).toEqual(['my_gym_card_v1']);
+  });
+});

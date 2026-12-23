@@ -1,0 +1,82 @@
+# Handoff — G21.app · Programme template and offer screens        attempt 1 · plan/g21-app · code at 2b617989 (later commits are evidence and this handoff)
+
+**Outcome claimed.** Owners and managers manage programme templates and offers under More → Programmes, members preview, accept or decline a gym offer, and the two G20.app follow-ups on Today's calls are fixed.
+
+## Done when
+| Box | Met | Evidence |
+|-----|-----|----------|
+| AC26 passes through the UI in English and Hindi and both themes, covering accept, decline, withdrawn and error states | yes | `apps/mobile/src/features/gym/offers/__tests__/ac26.test.tsx` (the four theme x language axes for accept, decline, withdrawn and error, and the v1/v2 flow). Screen tests on a stateful fake of the G21.api routes, not a live backend. `cd apps/mobile && npx jest src/features/gym/offers` |
+| No T-route, trainer roster, coaching dashboard or measurement editor exists (route test) | yes | `apps/mobile/src/shell/__tests__/route-permissions-g21.test.ts`, with the pin table in `route-permissions.test.ts`. The member's own body screens and schedule are the named exceptions |
+| O-23 and O-24 are built from frames the designer delivered and captured beside them in `docs/evidence/G21.app/` | yes, under the OD23-FR ruling | Frames in `docs/evidence/G21.app/figma/`, app captures in `docs/evidence/G21.app/captures/`. **All frames were drawn by an agent, not a human designer** (see below) |
+
+### Box 3: what to know before accepting it
+- O-23, O-23a to c, O-24, O-24a and N-06 frames already existed in the Momentum file (`wukPwvkAsdpqByti0HNdDs`), drawn by an agent. For this goal an agent added six state frames on page "13 Owner workspace": O-23 empty `112:1233`, O-23 error `112:1250`, O-24 choose member `112:1267`, O-24 withdraw confirm `112:1284`, O-24 send failed `112:1301`, O-24 empty `112:1318`.
+- Only the two O-23 state frames are exported to `figma/`. The four O-24 state frames were not exported or looked at (the Figma tool-call limit was reached).
+- The frames were not matched pixel for pixel. Known differences: a template's edit, offer, move and archive actions open in a sheet from its row (no frame draws them, or restore); an archived template is a card with a restore button; the editor's title reads "Programme templates" where `74:611` shows the template name; the new-offer screen's title reads "Offer a programme" with "Offer {name}" under it where `74:646` titles it "Offer {name}"; the version picker is a radio list, not a drop-down; the editor lists the days with a description and staff note instead of one day drop-down; the choose-member frame shows eligibility under each name (the app shows it after selection); the captures show no bottom tab bar; the withdraw and error frames place their buttons differently. Sample data differs.
+
+### How the captures were made
+The owner's attached phone (OnePlus CPH2381, `f24d6dbc`, 1080 x 2412), under `/private/tmp/fitlog-phone.lock`, app id `com.fitlog.app.journeys` only. No phone setting was changed: dark and light were chosen in the app's Appearance screen, Hindi in the test account's profile, and 200% text is a separate build (`--font-scale 2`, sha256 `d552c95415513971d777316a6d3718f2d6678efa59dc1a9f8865c09723f0e554`; hub, offers and the action sheet, in Hindi). 42 captures, named by frame, theme and language. APK: `node scripts/journeys/build-apk.mjs` at `2b617989` (release, sha256 `e576ce2081cc6c183d47a566732e3c6c7c75ad7ef4880f7e1ab969c82bd5904d`), pointed by `adb reverse` at my own disposable replay on 644xx, seeded by `seed.mjs` with made-up people, driven by `drive.sh` and `ui.mjs`. The status bar is cropped from every capture. The error state was produced by revoking the offer read on that replay only, then granting it back.
+
+**An emulator was used at first and is not counted.** I captured on a read-only `fitlog-test` emulator while the phone was locked by G19.app; the owner's standing rule is the attached phone only, so the emulator was stopped and every capture from it was deleted. Two defects seen there were fixed and are pinned by tests: stacked 96 dp buttons that pushed "Create template" off the hub (`7bcd06d3`), and white text on lime on the offer screens in dark (`d31fef98`, pinned by AC26). `2b617989` removes "keep current programme" wording when there is no current programme.
+
+## Acceptance evidence
+| Ledger row | Run (build or environment, date) | Result | Evidence | Row written here? |
+|------------|----------------------------------|--------|----------|-------------------|
+| AC26 | jest screen tests; release build on the phone, 23 Dec 2026 | pass for the UI slice | `ac26.test.tsx`, `captures/n06*` | no: the row's last prover is G23 |
+| AC13 | jest and phone, 23 Dec 2026 | programme flows only | `programme-screens.test.tsx`, captures | no: the row's last prover is a later goal |
+
+## Gates
+| Gate | Command | Result |
+|------|---------|--------|
+| Full check | `pnpm check` at CHECK_HEAD | exit 0: mobile 316 suites, 5641 tests passed (statements 90.01, branches 86.44, functions 84.5, lines 91.47); domain 312 passed; coverage ratchet verified; typecheck, lint, plan build check passed |
+| Native export | `expo export --platform ios --platform android` at `9f9dde6a` | exit 0 |
+| Backend tests | `pnpm backend:test` | not run: it targets the shared 55321 stack, which this run may not touch; no SQL or function changed |
+| Security pre-checks | P1, P2, P3, P3b, P4, P5 | as the corrected procedure expects (P1 and P3 find nothing) |
+
+**Order of work.** Red output was recorded for the calls follow-ups (`red-01-followups.txt`), the review fixes (`red-02-review.txt`, 25 failing) and the card ink (4 of 4 AC26 accept axes failing before `d31fef98`). The API, draft, route and list tests were run red while working but their output was not kept. The main screen tests and screens landed in one commit (`9af79096`), so git history does not show test-first order for them.
+
+## Inherited and used
+| From | Claim | Held? |
+|------|-------|-------|
+| G21.api | staff command envelope with command-id replay; staff read status and times only; member accept gives one owned copy and never replaces the current programme | used as documented; not re-proved against a live database here beyond the seed and the emulator walk |
+| G18.app | member gym card reads only `my_gym_card_v1` | yes; the new "Programme offers" row is static and its one-call test still passes |
+
+Existing tests changed, all additive: screen harness (`dismissTo`, navigation, member data), `more-entries.test.ts` (the new More entry), `route-permissions.test.ts` (four pin rows), `calls-screen.test.tsx` and `my-gym-card.test.tsx` (new cases).
+
+## Mutation checks
+24 of 24 guard mutations caught at `9f9dde6a`; each line names the guard broken and the test that failed: `docs/evidence/G21.app/mutation-checks.txt`. The first run of the extended list missed one (stale command ids after a success), which had no test that could fail; `9f9dde6a` adds it. The later `2b617989` wording guard was seen failing before its fix (`ac26.test.tsx`, "no current programme").
+
+## Review findings left open
+security-reviewer, code-reviewer and tdd-guide (sonnet) ran at `cdf821a4`. A second code-reviewer pass over `cdf821a4..9f9dde6a` (apps only) found nothing critical, high or medium; security-reviewer and tdd-guide did not see the later commits (ink colour, hub layout, wording, tests), and `2b617989` had no review. All three found the same critical defect (the template list asked for `p_archived: 'all'`, which the server refuses), fixed in `10f55cb7` with their other high and medium findings. 
+- low · `features/gym/offers/OfferPreview.tsx` · the `not_linked` and `gym_offboarded` refusals and a decline that loses to an accept have no screen test of their own · same reload branch as the tested `offer_withdrawn`.
+
+## Left undone, and why
+- TalkBack: not run (owner decision). Reduce Motion was not switched on the phone (no setting changes); the screens use the kit's sheets and buttons, which honour it.
+- Hindi strings for these screens are written by an agent and unreviewed.
+
+## Found for other goals
+- G18.app screens (`GymCardScreen.tsx`, `GymPermissionsScreen.tsx`, `join/JoinGymFlow.tsx`) put default-ink text on `Card tone="accent"`, the same pattern that was unreadable in dark on the offer screens.
+- G21.api: `gym_programme_command_v1` has no owner binding; only the client's `assertSignedIn` stops a command sent after an account switch.
+- G21.api: no cooldown on re-sending an offer after a decline, and no cap on pending offers.
+- The member's programme detail screen (lane S4) does not show that a programme came from a gym offer.
+- Figma: the team answered with a "Starter plan" tool-call limit, though it is noted as Professional.
+
+## Requests for other lanes' files
+These are in the diff because the screens cannot work without them; the lanes should know:
+- `apps/mobile/src/lib/i18n/gym-programme-copy.ts` (new) and one import in `gym-owner-copy.ts` (S4).
+- `apps/mobile/src/shell/routes.ts` (four staff routes, one member route) and the shell route tests.
+- `DayEditor`, `PrescriptionSheet`, `programme-model`, `prescription-line` and `use-leave-guard` from S4 are imported, not changed.
+
+## Decisions forced (for the tracker decision log)
+- Offer dates are shown in the viewer's zone for members (`profile.timezone`) and the gym's zone for staff.
+- Reordering aims at the shown neighbour's server position, since the server counts archived templates.
+- A member reaches offers from their gym card ("Programme offers").
+
+## Traps hit
+- OnePlus refuses `pm clear` over adb: switch accounts by uninstalling the journeys app.
+- `sips` did not crop on this Mac; `drive.sh` crops with Pillow.
+- Stopping the replay's REST container leaves the screen loading; revoking one function gives a real error state.
+- `GID` is a special zsh variable: assigning a UUID to it fails with "bad math expression".
+- The release build tries to upload Sentry source maps; `SENTRY_DISABLE_AUTO_UPLOAD=true` stops it.
+- `expo prebuild` rewrites `apps/mobile/package.json`; restore it after a local build.
+- A fake that ignores an argument hid a route the server refuses; the fake now validates `p_archived`.

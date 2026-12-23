@@ -6,11 +6,11 @@ import { useShell } from '@/shell/ShellProvider';
 import { sweepAllRosters } from './roster-store';
 
 /**
- * Renders nothing. While any staff workspace is open it removes downloaded rosters that are past their limits: on
- * open, whenever the account's roles change, and each time the app returns to the foreground. A roster 72 hours old,
- * one that belongs to another account, and one for a gym where the account's staff role is gone are deleted here,
- * whichever screen is showing (PRD 20.1.1). It never purges on a guess: while the roles are still loading it only
- * applies the age and account rules.
+ * Renders nothing. Mounted at the shell, so it runs whichever screen is showing: it removes downloaded gym copies that
+ * are past their limits when the app opens, whenever the account's roles are read again, and each time the app returns
+ * to the foreground. A roster 72 hours old, one that belongs to another account, and everything held of a gym where the
+ * account's staff role is gone are deleted here (PRD 20.1.1). It never purges on a guess: while the roles are loading or
+ * cannot be read it only applies the age and account rules.
  */
 export function RosterSweeper() {
   const { store, profile } = useMember();

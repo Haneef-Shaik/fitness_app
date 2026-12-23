@@ -224,3 +224,35 @@ CAUGHT: web accounts share one database (apps/mobile/src/data/cache.web.ts)
 CAUGHT: native erasure keeps the parked queues (apps/mobile/src/data/cache.native.ts)
     failed: parked operations (a refused account keeps its unsent work) › clear() is the erasure: it removes the parked operations too
     failed: parked gym work (a refused account keeps what it had not sent) › clear() is the erasure: it removes the parked gym work too
+CAUGHT: the sweep is not mounted at the shell (apps/mobile/src/app/_layout.tsx)
+    failed: root layout specimen gate › renders the app, not the type specimen, in a normal build
+CAUGHT: unread roles count as no roles (apps/mobile/src/features/gym/roster/RosterSweeper.tsx)
+    failed: a role gone at a cold start takes that gym’s register, member forms and sent commands, with no gym screen open
+    failed: a role gone while the app was in the background takes them when it returns
+    failed: a role still held keeps everything
+    failed: nothing is taken while the roles are still loading
+    failed: nothing is taken when the role read fails: the network is down
+    failed: nothing is taken when the role read fails: the session is refused
+    failed: nothing is taken when a later read fails, during the grace or after it
+CAUGHT: a lost gym keeps its member forms (apps/mobile/src/features/gym/roster/roster-store.ts)
+    failed: a role gone at a cold start takes that gym’s register, member forms and sent commands, with no gym screen open
+    failed: a role gone while the app was in the background takes them when it returns
+CAUGHT: a held gym loses its member forms (apps/mobile/src/features/gym/roster/roster-store.ts)
+    failed: a role gone at a cold start takes that gym’s register, member forms and sent commands, with no gym screen open
+    failed: a role gone while the app was in the background takes them when it returns
+    failed: a role still held keeps everything
+    failed: nothing is taken when a later read fails, during the grace or after it
+CAUGHT: a lost gym drops the typed new member (apps/mobile/src/features/gym/roster/roster-store.ts)
+    failed: a role gone at a cold start takes that gym’s register, member forms and sent commands, with no gym screen open
+    failed: a role gone while the app was in the background takes them when it returns
+CAUGHT: a lost gym keeps its sent commands (apps/mobile/src/features/gym/roster/roster-store.ts)
+    failed: a role gone at a cold start takes that gym’s register, member forms and sent commands, with no gym screen open
+    failed: a role gone while the app was in the background takes them when it returns
+CAUGHT: a lost gym drops its unsent commands (apps/mobile/src/features/gym/roster/roster-store.ts)
+    failed: a role gone at a cold start takes that gym’s register, member forms and sent commands, with no gym screen open
+    failed: a role gone while the app was in the background takes them when it returns
+CAUGHT: a held gym loses its sent commands (apps/mobile/src/features/gym/roster/roster-store.ts)
+    failed: a role gone at a cold start takes that gym’s register, member forms and sent commands, with no gym screen open
+    failed: a role gone while the app was in the background takes them when it returns
+    failed: a role still held keeps everything
+    failed: nothing is taken when a later read fails, during the grace or after it

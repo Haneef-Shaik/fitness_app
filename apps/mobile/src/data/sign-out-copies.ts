@@ -4,7 +4,7 @@ import { COLLECTIONS, type Persisted } from './cache-rows';
 import { GYM_OUTBOX_KEY, QUEUE_KEYS, unsentEntries } from './queued-work';
 import { LAST_LOADED_KEY, isUnsynced } from './member-store-support';
 import { afterStoreClosed, rewriteInTurn } from './store-closing';
-import { ROSTER_PREFIX } from '@/features/gym/roster/roster-store';
+import { ROSTER_PREFIX, memberEditGym } from '@/features/gym/roster/roster-store';
 
 // AP-6: what was downloaded to be read offline leaves the phone at sign-out and when another account takes the session
 // (PRD 20.1.1 names the gym roster; the member's own records go the same way). What has not reached the server stays in the
@@ -13,12 +13,8 @@ import { ROSTER_PREFIX } from '@/features/gym/roster/roster-store';
 
 const isDownload = (key: string) => key === LAST_LOADED_KEY || key.startsWith(ROSTER_PREFIX);
 
-/**
- * The edit form of a gym member was filled from that person's record. The form of a member not yet added was typed here and is
- * nowhere else, so it stays like any other unsent work.
- */
-const isMemberEdit = (key: string) =>
-  /^gym:[^:]+:member:/.test(key) && !key.endsWith(':member:new');
+/** The edit form of a gym member, which holds that person's record; a member typed here and not yet added stays. */
+const isMemberEdit = (key: string) => memberEditGym(key) !== null;
 
 /** Forms that are filled from a record, so their draft is a copy of it: the edit of a gym member, the targets, a picked exercise. */
 const isFormCopy = (key: string) =>

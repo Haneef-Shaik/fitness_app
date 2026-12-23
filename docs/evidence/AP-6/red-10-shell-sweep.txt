@@ -1,0 +1,6 @@
+$ pnpm exec jest roster-sweeper-shell root-layout-gate   (before the change: the sweeper only mounted under /gym/[gymId], the sweep removed rosters only)
+  ● a role gone at a cold start takes that gym’s register, member forms and sent commands, with no gym screen open
+  ● a role gone while the app was in the background takes them when it returns
+  ● root layout specimen gate › renders the app, not the type specimen, in a normal build
+Test Suites: 2 failed, 2 total
+Tests:       3 failed, 18 passed, 21 total

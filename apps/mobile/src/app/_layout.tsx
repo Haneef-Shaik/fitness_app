@@ -12,6 +12,7 @@ import { MemberProvider } from '@/data/MemberProvider';
 import { shellScreenLayout } from '@/shell/ShellGate';
 import { rootScreenOptions } from '@/shell/root-screen-options';
 import { ShellProvider } from '@/shell/ShellProvider';
+import { RosterSweeper } from '@/features/gym/roster/RosterSweeper';
 import { PushUpkeep } from '@/features/settings/PushUpkeep';
 import { ReminderUpkeep } from '@/features/settings/ReminderUpkeep';
 import { WorkspaceReady } from '@/shell/WorkspaceReady';
@@ -137,6 +138,8 @@ function AppLayout() {
               <ReminderUpkeep />
               {/* Keeps this phone's push registration in step with its permission (PL-6); off unless the build enables push. */}
               <PushUpkeep />
+              {/* Takes the copies of a gym where the staff role is gone, whichever screen is open (PRD 20.1.1). */}
+              <RosterSweeper />
               {/* The roles load before the navigator mounts, so a cold-start link keeps its nested route (G16.app). */}
               <WorkspaceReady>
                 <Stack

@@ -1,5 +1,6 @@
 import type { GymRegisterPage, GymRegisterQuery } from '@fitlog/domain';
 import type { MemberStore } from '@/data/member-store';
+import { GYM_OUTBOX_KEY } from '@/data/queued-work';
 import type { StaffRole } from '@/shell/workspace';
 import {
   buildRoster,
@@ -19,6 +20,15 @@ const PAGE = 100;
 const MAX_PAGES = 60;
 export const ROSTER_PREFIX = 'gym-roster:v1:';
 const keyFor = (gymId: string) => `${ROSTER_PREFIX}${gymId.toLowerCase()}`;
+
+/**
+ * The gym whose member a form draft was filled from, or null for any other draft. The edit form of a member holds that
+ * person's record; the form of a member not yet added was typed here and is nowhere else.
+ */
+export function memberEditGym(key: string): string | null {
+  const match = /^gym:([^:]+):member:/.exec(key);
+  return match && !key.endsWith(':member:new') ? match[1]!.toLowerCase() : null;
+}
 
 export interface RosterWho {
   readonly userId: string;
@@ -94,10 +104,35 @@ export async function sweepRoster(
   return result;
 }
 
+const sentFor = (value: unknown, staff: ReadonlySet<string>): boolean => {
+  const command = value as { status?: unknown; gymId?: unknown } | null;
+  return command?.status === 'confirmed' && !staff.has(String(command.gymId).toLowerCase());
+};
+
+/**
+ * What else the phone holds of a gym where the staff role is gone, as a session end takes it: the forms filled from its
+ * members and the commands the server already has. Unsent commands stay, and so does what was typed here.
+ */
+async function dropLostGymCopies(store: MemberStore, staff: ReadonlySet<string>): Promise<void> {
+  const lostForm = (key: string) => {
+    const gymId = memberEditGym(key);
+    return gymId !== null && !staff.has(gymId);
+  };
+  const { drafts } = store.getSnapshot();
+  // Each write rewrites the file, so none is made when there is nothing to take.
+  if (Object.keys(drafts).some(lostForm)) await store.dropDrafts(lostForm);
+  const commands = drafts[GYM_OUTBOX_KEY];
+  if (Array.isArray(commands) && commands.some((command) => sentFor(command, staff)))
+    await store.mutateDraft(GYM_OUTBOX_KEY, (current) =>
+      Array.isArray(current) ? current.filter((command) => !sentFor(command, staff)) : current,
+    );
+}
+
 /**
  * Sweeps every roster in the account's store, whichever screen is open: a roster 72 hours old, one that belongs to
- * another account, and (when the account's staff gyms are known) one for a gym where it no longer holds a staff role.
- * `staffGyms` is left out while the roles are still loading, so nothing is purged on a guess.
+ * another account, and (when the account's staff gyms are known) one for a gym where it no longer holds a staff role,
+ * with the other copies of that gym. `staffGyms` is left out while the roles are still loading, so nothing is purged on
+ * a guess.
  */
 export async function sweepAllRosters(
   store: MemberStore,
@@ -116,6 +151,7 @@ export async function sweepAllRosters(
     if (staff && !staff.has(gymId)) await purgeRoster(store, gymId);
     else await sweepRoster(store, { userId: input.userId, gymId }, input.now);
   }
+  if (staff) await dropLostGymCopies(store, staff);
 }
 
 /** Throws unless a roster from the last 24 hours exists for this account and gym. */

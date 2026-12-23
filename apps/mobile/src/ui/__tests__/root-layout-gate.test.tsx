@@ -43,6 +43,11 @@ jest.mock('@/features/settings/ReminderUpkeep', () => ({ ReminderUpkeep: () => n
 // PL-6's push upkeep is mounted beside it; a stub shows it is there.
 const mockPushUpkeep = jest.fn(() => null);
 jest.mock('@/features/settings/PushUpkeep', () => ({ PushUpkeep: () => mockPushUpkeep() }));
+// AP-6: the sweep of the gym copies is mounted at the shell, so it runs whichever screen is open; a stub shows it is there.
+const mockRosterSweeper = jest.fn(() => null);
+jest.mock('@/features/gym/roster/RosterSweeper', () => ({
+  RosterSweeper: () => mockRosterSweeper(),
+}));
 jest.mock('@/data/MemberProvider', () => ({
   MemberProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
@@ -77,6 +82,7 @@ describe('root layout specimen gate', () => {
     expect(await screen.findByTestId('app-stack')).toBeOnTheScreen();
     expect(screen.queryByTestId('specimen-font-scale')).toBeNull();
     expect(mockPushUpkeep).toHaveBeenCalled();
+    expect(mockRosterSweeper).toHaveBeenCalled();
   });
 
   it('gives the root stack its per-screen options: the start route and the member tabs open without an animation (QA-3.cold)', async () => {

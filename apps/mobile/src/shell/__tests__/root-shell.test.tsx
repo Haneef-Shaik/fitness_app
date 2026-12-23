@@ -44,6 +44,8 @@ jest.mock('expo-router', () => {
 });
 // SC-6's reminder upkeep reads the member workspace, which this test replaces; it is tested on its own.
 jest.mock('@/features/settings/ReminderUpkeep', () => ({ ReminderUpkeep: () => null }));
+// AP-6's sweep of the gym copies reads it too; `roster-sweeper-shell.test.tsx` covers it.
+jest.mock('@/features/gym/roster/RosterSweeper', () => ({ RosterSweeper: () => null }));
 jest.mock('@/data/MemberProvider', () => ({
   MemberProvider: ({ children }: { children: ReactNode }) => (
     <MockView testID="member">{children}</MockView>

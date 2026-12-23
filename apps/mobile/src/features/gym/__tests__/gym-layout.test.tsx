@@ -23,7 +23,6 @@ jest.mock(
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'fixed-reference-id' }));
-jest.mock('@/features/gym/roster/RosterSweeper', () => ({ RosterSweeper: () => null }));
 
 const GYM = '11111111-1111-4111-8111-111111111111';
 let mockRoute = 'card';

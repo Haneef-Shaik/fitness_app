@@ -99,12 +99,14 @@ describe('no member screen renders sample or invented data', () => {
     ).toEqual([]);
   });
 
-  it('DEC-13 scope: no member route is a trainer, coaching, connected-health or import screen', () => {
+  it('DEC-13 scope: no member route is a trainer, coaching, connected-health or import screen, but the P2 history import', () => {
     // `gym/[gymId]/import.tsx` is the gym staff register import (a gym scope goal), not a member screen.
-    const STAFF_ONLY = new Set(['app/gym/[gymId]/import.tsx']);
+    // `import-history.tsx` is the P2 import of PRD 24.1, delivered by AP-5: DEC-13 keeps imports as P2, unlike trainer
+    // and coaching scope, which it removes. Any other route of these kinds still fails here.
+    const ALLOWED = new Set(['app/gym/[gymId]/import.tsx', 'app/import-history.tsx']);
     const routes = files
       .map((f) => f.path)
-      .filter((p) => p.startsWith('app/') && !STAFF_ONLY.has(p))
+      .filter((p) => p.startsWith('app/') && !ALLOWED.has(p))
       .filter((p) => /trainer|coach|health|import|connect|share|\bpt\b/i.test(p));
     expect(routes).toEqual([]);
   });

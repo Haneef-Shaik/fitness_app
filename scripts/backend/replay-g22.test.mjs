@@ -134,8 +134,8 @@ test('a mutation with a missing or unknown expected check is refused', () => {
 
 test('every function mutation breaks text that really is in the G22 migrations', () => {
   const source = [
-    '20261226090000_g22_challenge_state.sql',
-    '20261226090100_g22_challenge_commands.sql',
+    '20261227100000_g22_challenge_state.sql',
+    '20261227100100_g22_challenge_commands.sql',
   ]
     .map((file) => readFileSync(`${REPO_ROOT}/supabase/migrations/${file}`, 'utf8'))
     .join('\n');

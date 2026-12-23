@@ -243,7 +243,7 @@ insert into private.personal_entities(entity,relation,owner_column,disposition,e
  ('gym_referral_codes','private.gym_referral_codes',null,'exclude','keep',null,null,'{}','Referral codes: a random code, a register row key and when it ended.'),
  ('gym_referrals','private.gym_referrals',null,'exclude','keep',null,null,'{}','Referral attributions: two register row keys, the code, times and an actor key. No phone or name.'),
  ('gym_referral_corrections','private.gym_referral_corrections',null,'exclude','keep',null,null,'{}','Append-only owner corrections of a referral: keys, a fixed reason code and an actor key.'),
- ('gym_member_commands','private.gym_member_commands',null,'exclude','keep',null,null,'{}','Replay store of member commands: ids, dates, fixed codes and, for an opt-in, the chosen alias and referral code.');
+ ('gym_member_commands','private.gym_member_commands',null,'exclude','keep',null,null,'{}','Replay store of member commands: ids, dates, fixed codes and a referral code. The alias chosen at opt-in is not kept here.');
 
 -- 8. The gym relationship ends things (PRD 17): unlinking (and account erasure, which unlinks) ends every opt-in, removes the aliases and
 -- revokes the code; archiving a register row revokes the code. It never raises and asks for no row lock of its own beyond what its

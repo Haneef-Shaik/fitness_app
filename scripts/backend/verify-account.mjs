@@ -73,8 +73,8 @@ async function graph({ h, check, ids, gyms, db }) {
       );
       assert.equal(
         actorRefs.length,
-        45,
-        "the 40 actor references already on main (MB-7's 27, 11 added by G18.api and G19.api, 2 by G20.api), plus five G21.api offer references (template and version authors, offer recipient and sender, event actor)",
+        51,
+        "the 40 actor references already on main (MB-7's 27, 11 added by G18.api and G19.api, 2 by G20.api), plus five G21.api offer references (template and version authors, offer recipient and sender, event actor) and six G22.api ones (challenge creator and closer, opt-in events, referral recorder and corrections, member command replays)",
       );
       assert.ok(
         actorRefs.every((row) => row.action === 'r'),

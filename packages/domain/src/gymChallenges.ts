@@ -3,7 +3,7 @@ import { id, localDate, timestamp } from './models.ts';
 import { ELIGIBILITY_CAUSES, eligibilityReasonSchema } from './gymVisits.ts';
 
 // The wire shapes and the pure rules of G22.api: optional attendance challenges, the private ordinary streak and referrals (PRD 17;
-// AC25, AC39). The server (supabase/migrations/20261226090000 and 20261226090100) is the authority. The rules here are the TypeScript
+// AC25, AC39). The server (supabase/migrations/20261227100000 and 20261227100100) is the authority. The rules here are the TypeScript
 // reference of the SQL functions and are tested against the same fixture files (packages/domain/fixtures/challenge-ranking,
 // challenge-display-name and streak-weeks). Nothing here carries a phone number, an email, a note or any training, nutrition or body
 // detail; a referral has no name either, and the only text a person types is a letters-only alias about themselves (H1).

@@ -372,11 +372,312 @@ export async function suite({ h, check, ids, options }) {
     },
   );
 
+  // ---------------------------------------------------------------- imports
+  const bench = 'Imported bench';
+  const importedSet = (over = {}) => ({
+    reps: 8,
+    loadKg: 60,
+    durationSeconds: null,
+    distanceMetres: null,
+    rpe: null,
+    type: 'working',
+    notes: '',
+    ...over,
+  });
+  const daysAgo = (n) =>
+    new Date(Math.floor(Date.now() / 1000) * 1000 - n * 86_400_000).toISOString();
+  const importedWorkout = (at, sets, over = {}) => ({
+    key: `${at}|Push`,
+    name: 'Push',
+    startedAt: at,
+    endedAt: new Date(Date.parse(at) + 3_600_000).toISOString(),
+    timezone: zone,
+    notes: '',
+    replaceRevision: null,
+    exercises: [{ ref: bench, sets }],
+    ...over,
+  });
+  const request = (workouts, exercises) => ({
+    source: 'strong',
+    exercises: exercises ?? [
+      {
+        ref: bench,
+        exerciseId: null,
+        create: { type: 'resistance', loadBasis: 'total', primaryMuscles: ['chest'] },
+      },
+    ],
+    workouts,
+    meals: [],
+  });
+  const run = (member, body, apply) =>
+    rpc(member, 'import_history_v1', { p_import: body, p_apply: apply });
+  const owned = (table, member, query = '') =>
+    adminRows(h, table, `owner_id=eq.${member.id}${query}`);
+
+  await check(
+    'import: a preview writes nothing; applying it saves completed workouts once, however often',
+    async () => {
+      const a = await activeMember(h, 'import-once', ids);
+      const body = request([
+        importedWorkout(daysAgo(9), [importedSet(), importedSet({ reps: 6 })]),
+      ]);
+      const preview = await run(a, body, false);
+      assert.deepEqual(
+        preview.items.map((i) => [i.state, i.current]),
+        [['new', null]],
+      );
+      assert.equal(preview.exercisesCreated, 1);
+      assert.equal((await owned('workout_sessions', a)).length, 0);
+      assert.equal((await owned('exercises', a)).length, 0);
+
+      const applied = await run(a, body, true);
+      assert.deepEqual(
+        [applied.created, applied.replaced, applied.skipped, applied.exercisesCreated],
+        [1, 0, 0, 1],
+      );
+      const [session] = await owned('workout_sessions', a);
+      assert.equal(session.status, 'completed');
+      assert.equal(session.occurrence_id, null);
+      assert.equal(session.instances[0].exercise.ownerId, a.id);
+      const sets = await owned('performed_sets', a, '&order=performed_at');
+      assert.deepEqual(
+        sets.map((x) => [x.reps, Number(x.load_kg), x.e1rm_formula]),
+        [
+          [8, 60, 'epley.v2'],
+          [6, 60, 'epley.v2'],
+        ],
+      );
+      assert.match(session.id, /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-/);
+
+      const again = await run(a, body, true);
+      assert.deepEqual(
+        again.items.map((i) => i.state),
+        ['same'],
+      );
+      assert.deepEqual([again.created, again.skipped, again.exercisesCreated], [0, 1, 0]);
+      assert.equal((await owned('workout_sessions', a)).length, 1);
+      assert.equal((await owned('performed_sets', a)).length, 2);
+      assert.equal((await owned('exercises', a)).length, 1);
+    },
+  );
+
+  await check(
+    'import: a changed workout is shown, never overwritten without the revision the member saw',
+    async () => {
+      const a = await activeMember(h, 'import-changed', ids);
+      const at = daysAgo(8);
+      await run(a, request([importedWorkout(at, [importedSet()])]), true);
+      const edited = request([importedWorkout(at, [importedSet({ reps: 10 })])]);
+      const preview = await run(a, edited, false);
+      assert.equal(preview.items[0].state, 'changed');
+      assert.deepEqual(
+        preview.items[0].current.sets.map((x) => [x.name, x.reps]),
+        [[bench, 8]],
+      );
+      const kept = await run(a, edited, true);
+      assert.deepEqual([kept.replaced, kept.skipped], [0, 1]);
+      assert.deepEqual(
+        (await owned('performed_sets', a)).map((x) => x.reps),
+        [8],
+      );
+      const withRevision = (revision) =>
+        request([importedWorkout(at, [importedSet({ reps: 10 })], { replaceRevision: revision })]);
+      await refused(a, 'import_history_v1', { p_import: withRevision(7), p_apply: true }, '40001');
+      const replaced = await run(a, withRevision(preview.items[0].revision), true);
+      assert.equal(replaced.replaced, 1);
+      const sets = await owned('performed_sets', a, '&order=reps');
+      assert.deepEqual(
+        sets.map((x) => [x.reps, x.deleted_at === null]),
+        [
+          [8, false],
+          [10, true],
+        ],
+      );
+      const [session] = await owned('workout_sessions', a);
+      assert.equal(session.revision, 2);
+      assert.equal((await owned('workout_revisions', a)).length, 1);
+    },
+  );
+
+  await check(
+    'import: a workout the member deleted stays deleted, and one at the same time is only offered',
+    async () => {
+      const a = await activeMember(h, 'import-deleted', ids);
+      const body = request([importedWorkout(daysAgo(7), [importedSet()])]);
+      await run(a, body, true);
+      const [session] = await owned('workout_sessions', a);
+      await h.call(`/rest/v1/workout_sessions?id=eq.${session.id}`, {
+        method: 'PATCH',
+        admin: true,
+        body: { deleted_at: new Date().toISOString() },
+      });
+      const preview = await run(a, body, false);
+      assert.equal(preview.items[0].state, 'deleted');
+      const applied = await run(a, body, true);
+      assert.deepEqual([applied.created, applied.skipped], [0, 1]);
+      const logged = await workout(a, 3, [{ reps: 5, loadKg: 50 }]);
+      const [row] = await owned('workout_sessions', a, `&id=eq.${logged.id}`);
+      const overlapping = request([
+        importedWorkout(row.started_at, [importedSet()], { key: 'other' }),
+      ]);
+      assert.equal((await run(a, overlapping, false)).items[0].state, 'overlap');
+    },
+  );
+
+  await check(
+    'import: only the caller’s own or the catalogue’s exercises, and each member gets their own records',
+    async () => {
+      const a = await activeMember(h, 'import-owner', ids);
+      const b = await activeMember(h, 'import-intruder', ids);
+      const body = request([importedWorkout(daysAgo(6), [importedSet()])]);
+      await run(a, body, true);
+      const [mine] = await owned('exercises', a);
+      const stolen = request(
+        [importedWorkout(daysAgo(6), [importedSet()])],
+        [{ ref: bench, exerciseId: mine.id, create: null }],
+      );
+      await refused(b, 'import_history_v1', { p_import: stolen, p_apply: true }, '42501');
+      assert.equal((await run(b, body, true)).created, 1);
+      assert.notEqual(
+        (await owned('workout_sessions', b))[0].id,
+        (await owned('workout_sessions', a))[0].id,
+      );
+      const catalogue = request(
+        [importedWorkout(daysAgo(5), [importedSet()])],
+        [{ ref: bench, exerciseId: GLOBAL_BENCH, create: null }],
+      );
+      assert.equal((await run(b, catalogue, true)).created, 1);
+      const anon = await h.rpc('import_history_v1', { p_import: body, p_apply: false });
+      assert.equal(anon.ok, false);
+    },
+  );
+
+  await check('import: a bad item refuses the whole request and saves nothing', async () => {
+    const a = await activeMember(h, 'import-bad', ids);
+    const good = importedWorkout(daysAgo(4), [importedSet()]);
+    for (const [why, bad] of [
+      [
+        'a future workout',
+        importedWorkout(new Date(Date.now() + 86_400_000).toISOString(), [importedSet()]),
+      ],
+      ['reps out of range', importedWorkout(daysAgo(3), [importedSet({ reps: 5000 })])],
+      ['a missing load', importedWorkout(daysAgo(3), [importedSet({ loadKg: null })])],
+      [
+        'an unknown exercise',
+        importedWorkout(daysAgo(3), [importedSet()], {
+          exercises: [{ ref: 'x', sets: [importedSet()] }],
+        }),
+      ],
+      [
+        'a bad time',
+        importedWorkout(daysAgo(3), [importedSet()], { startedAt: 'yesterday-ish', key: 'k' }),
+      ],
+      [
+        'an end before the start',
+        importedWorkout(daysAgo(3), [importedSet()], { endedAt: daysAgo(4) }),
+      ],
+    ]) {
+      await refused(
+        a,
+        'import_history_v1',
+        { p_import: request([good, bad]), p_apply: true },
+        '22023',
+      );
+      assert.equal((await owned('workout_sessions', a)).length, 0, why);
+      assert.equal((await owned('exercises', a)).length, 0, why);
+    }
+    const many = request([
+      importedWorkout(
+        daysAgo(2),
+        Array.from({ length: 2001 }, () => importedSet()),
+      ),
+    ]);
+    await refused(a, 'import_history_v1', { p_import: many, p_apply: false }, '22023');
+  });
+
+  const meal = (over = {}) => ({
+    key: '2026-11-02t08:30|breakfast|idli',
+    label: 'Idli',
+    category: 'Breakfast',
+    quantity: 3,
+    unit: 'piece',
+    consumedAt: daysAgo(3),
+    timezone: zone,
+    nutrients: { kcal: 210, protein: 6, carbs: null, fat: null, fibre: null },
+    replaceRevision: null,
+    ...over,
+  });
+  const foodRequest = (meals) => ({ source: 'food_csv', exercises: [], workouts: [], meals });
+
+  await check(
+    'import food: once, with unknown values unknown; a change needs the revision; a delete stays',
+    async () => {
+      const a = await activeMember(h, 'import-food', ids);
+      const at = daysAgo(3);
+      const body = foodRequest([meal({ consumedAt: at })]);
+      assert.equal((await run(a, body, false)).items[0].state, 'new');
+      assert.equal((await owned('meal_items', a)).length, 0);
+      assert.equal((await run(a, body, true)).created, 1);
+      const [row] = await owned('meal_items', a);
+      assert.deepEqual(
+        [
+          row.quantity,
+          row.unit,
+          Number(row.kcal),
+          row.carbs,
+          row.fat,
+          row.source,
+          row.estimate,
+          row.category,
+        ],
+        [3, 'piece', 210, null, null, 'import:food_csv:v1', true, 'Breakfast'],
+      );
+      assert.equal(row.local_date, localDate(zone, new Date(at)));
+      assert.equal((await run(a, body, true)).items[0].state, 'same');
+      const edited = (revision) =>
+        foodRequest([meal({ consumedAt: at, quantity: 4, replaceRevision: revision })]);
+      const preview = await run(a, edited(null), false);
+      assert.equal(preview.items[0].state, 'changed');
+      assert.equal(Number(preview.items[0].current.meal.quantity), 3);
+      await run(a, edited(null), true);
+      assert.equal(Number((await owned('meal_items', a))[0].quantity), 3);
+      await refused(a, 'import_history_v1', { p_import: edited(9), p_apply: true }, '40001');
+      assert.equal((await run(a, edited(1), true)).replaced, 1);
+      assert.equal(Number((await owned('meal_items', a))[0].quantity), 4);
+      const other = foodRequest([meal({ consumedAt: at, key: 'same-moment' })]);
+      assert.equal((await run(a, other, false)).items[0].state, 'overlap');
+      await h.call(`/rest/v1/meal_items?id=eq.${row.id}`, {
+        method: 'PATCH',
+        admin: true,
+        body: { deleted_at: new Date().toISOString() },
+      });
+      assert.equal((await run(a, edited(2), true)).items[0].state, 'deleted');
+      assert.equal((await owned('meal_items', a)).length, 1);
+    },
+  );
+
+  await check('import food: a row with no nutrition or an unknown zone is refused', async () => {
+    const a = await activeMember(h, 'import-food-bad', ids);
+    const none = { kcal: null, protein: null, carbs: null, fat: null, fibre: null };
+    for (const bad of [
+      meal({ nutrients: none }),
+      meal({ timezone: 'Mars/Olympus' }),
+      meal({ quantity: 0 }),
+    ])
+      await refused(
+        a,
+        'import_history_v1',
+        { p_import: foodRequest([bad]), p_apply: true },
+        '22023',
+      );
+    assert.equal((await owned('meal_items', a)).length, 0);
+  });
+
   await check('reschedule: the private functions are closed to the API roles', async () => {
     const open = sql(
       `select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
        cross join unnest(array['anon','authenticated']) as r(role)
-       where n.nspname = 'private' and p.proname in ('slot_recurs','epley_e1rm','refresh_schedule','reconcile_schedule')
+       where n.nspname = 'private' and p.proname in ('slot_recurs','epley_e1rm','refresh_schedule','reconcile_schedule','import_exercises','import_workout','import_meal','exercise_snapshot')
          and has_function_privilege(r.role, p.oid, 'execute');`,
     );
     assert.equal(open, '0');

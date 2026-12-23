@@ -2949,6 +2949,7 @@ export type Database = {
       image_access_v1: { Args: { p_asset_id: string; p_purpose: string }; Returns: Json };
       image_content_checked_v1: { Args: { p_asset_id: string; p_ok: boolean }; Returns: Json };
       image_usage_v1: { Args: Record<PropertyKey, never>; Returns: Json };
+      import_history_v1: { Args: { p_apply: boolean; p_import: Json }; Returns: Json };
       job_claim_v1: {
         Args: { p_lease_seconds?: number; p_limit?: number; p_worker: string };
         Returns: Json;

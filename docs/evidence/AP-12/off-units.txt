@@ -1,6 +1,9 @@
 Open Food Facts units, read 23 Dec 2026 from the public API (api/v2/search, breakfast cereals sold in India, 40 entries; no account, generic client name).
-Every *_100g mass seen was in grams. The app reads only *_100g and records unit g. No entry with a typed unit of mg came back, so the
-mg-typed case (iron_unit mg, iron_value 14, iron_100g 0.014) is pinned by a fixture in barcode/__tests__/off.test.ts on the database's documented normalisation.
+The field documentation (https://static.openfoodfacts.org/data/data-fields.txt, read 24 Dec 2026) says: "fields that end with
+_100g correspond to the amount of a nutriment (in g, or kJ for energy) for 100 g or 100 ml of product". In two samples
+(breakfast cereals sold in India, 40 products, and in France, 60 products) the 11 names had 237 *_100g values; every
+*_unit among them was g; modifiers were absent, "~" (15) or "<" (1). No mg-typed entry came back, so that case (iron_unit
+mg, iron_value 14, iron_100g 0.014) is pinned by a fixture in barcode/__tests__/off.test.ts. The app reads only *_100g.
 
 8901063014299
    sodium_100g 0.255

@@ -77,7 +77,8 @@ const nutrientsOf = (nutriments: Record<string, unknown>) =>
     }),
   ) as Nutrients;
 
-// The database gives every `_100g` mass in grams, whatever unit the pack printed: `_unit` and `_value` are what the
+// The database gives every `_100g` mass in grams (https://static.openfoodfacts.org/data/data-fields.txt), whatever unit
+// the pack printed: `_unit` and `_value` are what the
 // contributor typed and are not read. The figure is kept as given, never rounded (a trace would become zero), and never
 // worked out from another one (sodium from salt).
 const OFF_MICRO_KEYS: Record<MicronutrientKey, string> = {
@@ -100,7 +101,8 @@ const micronutrientsOf = (nutriments: Record<string, unknown>): Micronutrients =
     MICRONUTRIENT_KEYS.flatMap((name) => {
       const key = OFF_MICRO_KEYS[name];
       const value = amount(nutriments[`${key}_100g`]);
-      const modifier = nutriments[`${key}_modifier`] ?? '~';
+      // Absent or empty is no mark at all.
+      const modifier = nutriments[`${key}_modifier`] || '~';
       if (value === null || value > 100 || modifier !== '~') return [];
       return [[name, { amount: value, unit: 'g' as const }]];
     }),

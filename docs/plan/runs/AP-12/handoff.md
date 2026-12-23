@@ -112,4 +112,6 @@ row in `private.contracts` updated in this migration to match.
 ## Traps hit
 
 - `guard_food_version` refuses any same-version update, so a test of a `foods` column check must name the next version.
-- Open Food Facts `*_unit` is what the contributor typed; `*_100g` is in grams. Pairing them would be wrong by 1000×.
+- Open Food Facts `*_100g` is in grams (their data-fields document, cited in `docs/evidence/AP-12/off-units.txt`), whatever
+  unit the pack used; pairing it with a milligram `*_unit` would be wrong by 1000×.
+- The shared-stack AI spend cap: the new suite raises it for one check and restores it in a `finally`.

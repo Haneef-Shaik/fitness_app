@@ -48,6 +48,40 @@ describe('A-08 target estimates stay behind the DEC-14 flag', () => {
     },
   );
 
+  // A review covers how setup answers become the formula's inputs, not only the formula: a changed mapping is a new rule
+  // and needs a new TARGET_ESTIMATE_RULE (packages/domain/src/suggestions.ts), which voids older reviews.
+  it('pins the setup-answer mappings to the reviewed rule version', () => {
+    expect(TARGET_ESTIMATE_RULE).toBe('target-estimate-2026-12-23');
+    const mapped = (over: Partial<TargetInputs>) => {
+      const offer = targetOffer({ ...FULL, ...over }, true);
+      return offer.kind === 'estimate' ? offer.estimate : null;
+    };
+    const formula = (activity: string, goal: string) =>
+      estimateTarget({
+        constant: FULL.constant,
+        weightKg: FULL.weightKg,
+        heightCm: FULL.heightCm,
+        ageYears: FULL.ageYears,
+        activity,
+        goal,
+        adjustment: null,
+      });
+    for (const [answer, level] of [
+      ['low', 'sedentary'],
+      ['moderate', 'moderate'],
+      ['high', 'active'],
+    ] as const)
+      expect(mapped({ activity: answer })).toEqual(formula(level, 'gain'));
+    for (const [answer, goal] of [
+      ['fat_loss', 'loss'],
+      ['muscle', 'gain'],
+      ['strength', 'maintenance'],
+      ['fitness', 'maintenance'],
+      ['consistency', 'maintenance'],
+    ] as const)
+      expect(mapped({ goal: answer })).toEqual(formula('moderate', goal));
+  });
+
   it('stays off with the flag set while no qualified review is recorded', () => {
     expect(estimatesAllowed('1')).toBe(false);
     expect(estimatesAllowed('1', [{ ...reviewed[0]!, ruleVersion: 'an-older-rule' }])).toBe(false);

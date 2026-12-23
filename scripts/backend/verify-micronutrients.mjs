@@ -241,35 +241,38 @@ export async function suite(context) {
       const ai = aiJobs(context);
       const found = await ai.service('ai_spend_summary_v1');
       await ai.cap(1_000_000_000_000);
-      const m = await ai.member();
-      const foodId = await saveFood(h, m, {
-        name: 'Roti',
-        aliases: [],
-        referenceQuantity: 40,
-        referenceUnit: 'g',
-        nutrients: nutrients(100, 3, 20, 1, 2),
-        servings: [{ name: 'piece', quantity: 40, unit: 'g' }],
-        micronutrients: { iron: micro(1, 'mg') },
-      });
-      const sent = ai.describe(m);
-      await ai.submit(m, sent);
-      await ai.work();
-      const roti = (await ai.get(m, sent.id)).candidates[1];
-      assert.equal(roti.foodId, foodId);
-      const row = ai.confirmRow(roti);
-      await ai.confirm(m, sent.id, [row]);
-      // The proposal counts in pieces; the logged item in the food's grams, and the value follows the item.
-      const logged = await item(row.mealItemId);
-      assert.deepEqual(
-        [logged.quantity, logged.unit, logged.food_id],
-        [40 * roti.quantity, 'g', foodId],
-      );
-      near(logged.micronutrients.iron.amount, roti.quantity, 'iron of the confirmed roti');
-      // The cap that was in force comes back; a stack that had none is left refusing everything.
-      await ai.service('ai_spend_cap_set_v1', {
-        p_daily_micros: found.dayCapMicros ?? 0,
-        p_monthly_micros: found.monthCapMicros ?? 0,
-      });
+      try {
+        const m = await ai.member();
+        const foodId = await saveFood(h, m, {
+          name: 'Roti',
+          aliases: [],
+          referenceQuantity: 40,
+          referenceUnit: 'g',
+          nutrients: nutrients(100, 3, 20, 1, 2),
+          servings: [{ name: 'piece', quantity: 40, unit: 'g' }],
+          micronutrients: { iron: micro(1, 'mg') },
+        });
+        const sent = ai.describe(m);
+        await ai.submit(m, sent);
+        await ai.work();
+        const roti = (await ai.get(m, sent.id)).candidates[1];
+        assert.equal(roti.foodId, foodId);
+        const row = ai.confirmRow(roti);
+        await ai.confirm(m, sent.id, [row]);
+        // The proposal counts in pieces; the logged item in the food's grams, and the value follows the item.
+        const logged = await item(row.mealItemId);
+        assert.deepEqual(
+          [logged.quantity, logged.unit, logged.food_id],
+          [40 * roti.quantity, 'g', foodId],
+        );
+        near(logged.micronutrients.iron.amount, roti.quantity, 'iron of the confirmed roti');
+      } finally {
+        // The cap that was in force comes back; a stack that had none is left refusing everything.
+        await ai.service('ai_spend_cap_set_v1', {
+          p_daily_micros: found.dayCapMicros ?? 0,
+          p_monthly_micros: found.monthCapMicros ?? 0,
+        });
+      }
     },
   );
 

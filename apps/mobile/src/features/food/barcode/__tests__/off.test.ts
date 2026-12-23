@@ -268,7 +268,12 @@ describe('parseOffProduct: vitamins and minerals', () => {
         'vitamin-c_modifier': '>',
         magnesium_100g: 0.01,
         magnesium_modifier: '~',
+        'vitamin-b12_100g': 0.000001,
+        'vitamin-b12_modifier': '',
       }),
-    ).toEqual({ magnesium: { amount: 0.01, unit: 'g' } });
+    ).toEqual({
+      magnesium: { amount: 0.01, unit: 'g' },
+      vitaminB12: { amount: 0.000001, unit: 'g' },
+    });
   });
 });

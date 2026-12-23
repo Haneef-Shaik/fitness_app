@@ -1,12 +1,23 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import Anthropic from '@anthropic-ai/sdk';
-import { anthropicProvider, createAnthropicClient } from '../../supabase/functions/_shared/ai/anthropic.ts';
+import {
+  anthropicProvider,
+  createAnthropicClient,
+} from '../../supabase/functions/_shared/ai/anthropic.ts';
 import { handleAiCheck } from '../../supabase/functions/_shared/ai/check.ts';
 import { AiConfigError, loadAiConfig } from '../../supabase/functions/_shared/ai/config.ts';
-import { createAiGateway, createAiGatewayFromEnv } from '../../supabase/functions/_shared/ai/gateway.ts';
+import {
+  createAiGateway,
+  createAiGatewayFromEnv,
+} from '../../supabase/functions/_shared/ai/gateway.ts';
 import { rpcSpendLedger } from '../../supabase/functions/_shared/ai/ledger.ts';
-import { AI_LIMITS, AI_MODEL, costMicros, maxCostMicros } from '../../supabase/functions/_shared/ai/models.ts';
+import {
+  AI_LIMITS,
+  AI_MODEL,
+  costMicros,
+  maxCostMicros,
+} from '../../supabase/functions/_shared/ai/models.ts';
 import { ProviderError } from '../../supabase/functions/_shared/ai/provider.ts';
 import { samplePhoto, sampleRequest } from '../../supabase/functions/_shared/ai/sample.ts';
 import { testProvider } from '../../supabase/functions/_shared/ai/test-provider.ts';
@@ -20,7 +31,12 @@ const LOCAL = 'http://kong:8000';
 const KEY = 'sk-test-canary-not-a-key';
 const envOf = (values) => (name) => values[name];
 const DISPATCH = '11111111-2222-4333-8444-555555555555';
-const schema = { type: 'object', additionalProperties: false, required: ['ok'], properties: { ok: { type: 'boolean' } } };
+const schema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['ok'],
+  properties: { ok: { type: 'boolean' } },
+};
 const parse = (value) => {
   if (typeof value?.ok !== 'boolean') throw new Error('bad');
   return value;
@@ -108,23 +124,46 @@ test('anything that is not a local stack address counts as deployed', () => {
       { code: 'TEST_PROVIDER_DEPLOYED' },
       String(url),
     );
-  for (const url of [LOCAL, 'http://127.0.0.1:55321', 'http://localhost:55321', 'http://host.docker.internal:55321'])
-    assert.equal(loadAiConfig(envOf({ AI_PROVIDER: 'test', SUPABASE_URL: url })).provider, 'test', url);
+  for (const url of [
+    LOCAL,
+    'http://127.0.0.1:55321',
+    'http://localhost:55321',
+    'http://host.docker.internal:55321',
+  ])
+    assert.equal(
+      loadAiConfig(envOf({ AI_PROVIDER: 'test', SUPABASE_URL: url })).provider,
+      'test',
+      url,
+    );
 });
 
 test('there is no default and no fallback provider, locally or deployed', () => {
   for (const SUPABASE_URL of [LOCAL, HOSTED]) {
     assert.throws(() => loadAiConfig(envOf({ SUPABASE_URL })), { code: 'PROVIDER_NOT_SET' });
     for (const AI_PROVIDER of ['stub', 'Test', 'TEST', 'fake', ' test'])
-      assert.throws(() => loadAiConfig(envOf({ SUPABASE_URL, AI_PROVIDER })), { code: 'PROVIDER_UNKNOWN' }, AI_PROVIDER);
+      assert.throws(
+        () => loadAiConfig(envOf({ SUPABASE_URL, AI_PROVIDER })),
+        { code: 'PROVIDER_UNKNOWN' },
+        AI_PROVIDER,
+      );
     // A key alone never turns on a provider, and a missing key never falls back to the test provider.
-    assert.throws(() => loadAiConfig(envOf({ SUPABASE_URL, AI_PROVIDER_API_KEY: KEY })), { code: 'PROVIDER_NOT_SET' });
-    assert.throws(() => loadAiConfig(envOf({ SUPABASE_URL, AI_PROVIDER: 'anthropic' })), { code: 'KEY_NOT_SET' });
-    assert.throws(() => loadAiConfig(envOf({ SUPABASE_URL, AI_PROVIDER: 'anthropic', AI_PROVIDER_API_KEY: '  ' })), {
+    assert.throws(() => loadAiConfig(envOf({ SUPABASE_URL, AI_PROVIDER_API_KEY: KEY })), {
+      code: 'PROVIDER_NOT_SET',
+    });
+    assert.throws(() => loadAiConfig(envOf({ SUPABASE_URL, AI_PROVIDER: 'anthropic' })), {
       code: 'KEY_NOT_SET',
     });
+    assert.throws(
+      () =>
+        loadAiConfig(envOf({ SUPABASE_URL, AI_PROVIDER: 'anthropic', AI_PROVIDER_API_KEY: '  ' })),
+      {
+        code: 'KEY_NOT_SET',
+      },
+    );
   }
-  const config = loadAiConfig(envOf({ SUPABASE_URL: HOSTED, AI_PROVIDER: 'anthropic', AI_PROVIDER_API_KEY: KEY }));
+  const config = loadAiConfig(
+    envOf({ SUPABASE_URL: HOSTED, AI_PROVIDER: 'anthropic', AI_PROVIDER_API_KEY: KEY }),
+  );
   assert.equal(config.provider, 'anthropic');
 });
 
@@ -178,22 +217,39 @@ test('the deployed function entry refuses to start with the test provider and se
 
 test('the model is pinned by its full ID with the price of each token kind, and the environment cannot change it', () => {
   assert.equal(AI_MODEL.id, 'claude-opus-5-6');
-  assert.deepEqual([AI_MODEL.inputMicrosPerMTok, AI_MODEL.outputMicrosPerMTok], [4_000_000, 20_000_000]);
+  assert.deepEqual(
+    [AI_MODEL.inputMicrosPerMTok, AI_MODEL.outputMicrosPerMTok],
+    [4_000_000, 20_000_000],
+  );
   assert.match(AI_MODEL.checkedOn, /^\d{4}-\d{2}-\d{2}$/);
   assert.ok(Object.isFrozen(AI_MODEL) && Object.isFrozen(AI_LIMITS));
   const config = loadAiConfig(
-    envOf({ AI_PROVIDER: 'anthropic', AI_PROVIDER_API_KEY: KEY, SUPABASE_URL: HOSTED, AI_MODEL: 'other-model' }),
+    envOf({
+      AI_PROVIDER: 'anthropic',
+      AI_PROVIDER_API_KEY: KEY,
+      SUPABASE_URL: HOSTED,
+      AI_MODEL: 'other-model',
+    }),
   );
   assert.equal(config.model, AI_MODEL);
 });
 
 test('a cost is whole micro-USD rounded up, and the reservation is the dearest call the limits allow', () => {
   assert.equal(costMicros(AI_MODEL, { inputTokens: 1000, outputTokens: 200 }), 8000);
-  assert.equal(costMicros({ inputMicrosPerMTok: 100_000, outputMicrosPerMTok: 500_000 }, { inputTokens: 1, outputTokens: 1 }), 1);
+  assert.equal(
+    costMicros(
+      { inputMicrosPerMTok: 100_000, outputMicrosPerMTok: 500_000 },
+      { inputTokens: 1, outputTokens: 1 },
+    ),
+    1,
+  );
   assert.equal(costMicros(AI_MODEL, { inputTokens: 0, outputTokens: 0 }), 0);
   assert.equal(
     maxCostMicros(AI_MODEL),
-    costMicros(AI_MODEL, { inputTokens: AI_LIMITS.maxInputTokens, outputTokens: AI_LIMITS.maxOutputTokens }),
+    costMicros(AI_MODEL, {
+      inputTokens: AI_LIMITS.maxInputTokens,
+      outputTokens: AI_LIMITS.maxOutputTokens,
+    }),
   );
 });
 
@@ -203,11 +259,16 @@ test('the model is checked against the provider list once, and an unlisted model
   const gateway = createAiGateway({ provider, ledger });
   assert.equal((await gateway.analyse(textRequest())).ok, true);
   assert.equal((await gateway.analyse(textRequest())).ok, true);
-  assert.deepEqual(provider.calls.filter(([name]) => name === 'checkModel'), [['checkModel', AI_MODEL.id]]);
+  assert.deepEqual(
+    provider.calls.filter(([name]) => name === 'checkModel'),
+    [['checkModel', AI_MODEL.id]],
+  );
 
   const unlisted = fakeProvider({}, 'missing');
   const untouched = fakeLedger();
-  const refused = await createAiGateway({ provider: unlisted, ledger: untouched }).analyse(textRequest());
+  const refused = await createAiGateway({ provider: unlisted, ledger: untouched }).analyse(
+    textRequest(),
+  );
   assert.deepEqual(refused, { ok: false, code: 'MODEL_NOT_LISTED' });
   assert.deepEqual([completes(unlisted), untouched.calls.length], [0, 0]);
 });
@@ -216,8 +277,14 @@ test('a model check that could not run refuses the call and is tried again, neve
   const ledger = fakeLedger();
   const provider = fakeProvider({}, new ProviderError('PROVIDER_UNAVAILABLE', 'unknown'));
   const gateway = createAiGateway({ provider, ledger });
-  assert.deepEqual(await gateway.analyse(textRequest()), { ok: false, code: 'PROVIDER_UNAVAILABLE' });
-  assert.deepEqual(await gateway.analyse(textRequest()), { ok: false, code: 'PROVIDER_UNAVAILABLE' });
+  assert.deepEqual(await gateway.analyse(textRequest()), {
+    ok: false,
+    code: 'PROVIDER_UNAVAILABLE',
+  });
+  assert.deepEqual(await gateway.analyse(textRequest()), {
+    ok: false,
+    code: 'PROVIDER_UNAVAILABLE',
+  });
   assert.deepEqual([provider.calls.length, ledger.calls.length], [2, 0]);
 });
 
@@ -232,7 +299,10 @@ test('the worst-case cost is reserved before the call and the real cost settled 
       ...ledger,
       reserve: async (entry) => (order.push('reserve'), ledger.reserve(entry)),
     },
-    provider: { ...provider, complete: async (r) => (order.push('complete'), provider.complete(r)) },
+    provider: {
+      ...provider,
+      complete: async (r) => (order.push('complete'), provider.complete(r)),
+    },
   });
   const out = await gateway.analyse(textRequest());
   assert.deepEqual(order, ['reserve', 'complete']);
@@ -242,7 +312,13 @@ test('the worst-case cost is reserved before the call and the real cost settled 
   ]);
   assert.deepEqual(ledger.calls[1], [
     'settle',
-    { dispatchId: DISPATCH, micros: 8000, inputTokens: 1000, outputTokens: 200, requestId: 'req_1' },
+    {
+      dispatchId: DISPATCH,
+      micros: 8000,
+      inputTokens: 1000,
+      outputTokens: 200,
+      requestId: 'req_1',
+    },
   ]);
   assert.deepEqual(out, {
     ok: true,
@@ -285,7 +361,9 @@ test('a request the provider refused unbilled is released; one that may have bee
     [new Error('socket hang up'), 'PROVIDER_UNAVAILABLE', []],
   ]) {
     const ledger = fakeLedger();
-    const out = await createAiGateway({ provider: fakeProvider(error), ledger }).analyse(textRequest());
+    const out = await createAiGateway({ provider: fakeProvider(error), ledger }).analyse(
+      textRequest(),
+    );
     assert.deepEqual(out, { ok: false, code }, error.message);
     assert.deepEqual(ledgerNames(ledger), ['reserve', ...final], error.message);
   }
@@ -302,9 +380,25 @@ test('an answer that cannot be used is a typed failure that is still charged', a
     [{ text: '' }, 'OUTPUT_INVALID'],
   ]) {
     const ledger = fakeLedger();
-    const out = await createAiGateway({ provider: fakeProvider(answer), ledger }).analyse(textRequest());
+    const out = await createAiGateway({ provider: fakeProvider(answer), ledger }).analyse(
+      textRequest(),
+    );
     assert.deepEqual(out, { ok: false, code, costMicros: 8000 }, JSON.stringify(answer));
     assert.deepEqual(ledgerNames(ledger), ['reserve', 'settle'], code);
+  }
+});
+
+test('a usage the gateway cannot count is not settled, so the whole reservation stays charged', async () => {
+  for (const usage of [
+    { inputTokens: NaN, outputTokens: 1 },
+    { inputTokens: 1, outputTokens: -1 },
+  ]) {
+    const ledger = fakeLedger();
+    const out = await createAiGateway({ provider: fakeProvider({ usage }), ledger }).analyse(
+      textRequest(),
+    );
+    assert.deepEqual([out.ok, out.costMicros], [true, maxCostMicros(AI_MODEL)]);
+    assert.deepEqual(ledgerNames(ledger), ['reserve']);
   }
 });
 
@@ -329,8 +423,16 @@ test('input outside the limits is refused before anything is checked, reserved o
     'a picture with a text request': textRequest({ image }),
     'a photo request with no picture': textRequest({ kind: 'photo', text: undefined }),
     'a photo request with text': textRequest({ kind: 'photo', image }),
-    'an unknown picture type': textRequest({ kind: 'photo', text: undefined, image: { mediaType: 'image/heic', data: 'AAAA' } }),
-    'a picture that is not base64': textRequest({ kind: 'photo', text: undefined, image: { ...image, data: 'http://x' } }),
+    'an unknown picture type': textRequest({
+      kind: 'photo',
+      text: undefined,
+      image: { mediaType: 'image/heic', data: 'AAAA' },
+    }),
+    'a picture that is not base64': textRequest({
+      kind: 'photo',
+      text: undefined,
+      image: { ...image, data: 'http://x' },
+    }),
     'a picture too large': textRequest({
       kind: 'photo',
       text: undefined,
@@ -338,30 +440,52 @@ test('input outside the limits is refused before anything is checked, reserved o
     }),
     'an unknown kind': textRequest({ kind: 'audio' }),
     'no dispatch ID': textRequest({ dispatchId: 'x' }),
-    'long instructions': textRequest({ instructions: 'a'.repeat(AI_LIMITS.maxInstructionChars + 1) }),
-    'a large schema': textRequest({ schema: { type: 'object', description: 'a'.repeat(AI_LIMITS.maxSchemaChars) } }),
+    'long instructions': textRequest({
+      instructions: 'a'.repeat(AI_LIMITS.maxInstructionChars + 1),
+    }),
+    'a large schema': textRequest({
+      schema: { type: 'object', description: 'a'.repeat(AI_LIMITS.maxSchemaChars) },
+    }),
   };
   for (const [what, request] of Object.entries(bad)) {
     const provider = fakeProvider();
     const ledger = fakeLedger();
-    assert.deepEqual(await createAiGateway({ provider, ledger }).analyse(request), { ok: false, code: 'INVALID_REQUEST' }, what);
+    assert.deepEqual(
+      await createAiGateway({ provider, ledger }).analyse(request),
+      { ok: false, code: 'INVALID_REQUEST' },
+      what,
+    );
     assert.deepEqual([provider.calls.length, ledger.calls.length], [0, 0], what);
   }
   const atLimit = textRequest({ text: 'a'.repeat(AI_LIMITS.maxTextChars) });
-  assert.equal((await createAiGateway({ provider: fakeProvider(), ledger: fakeLedger() }).analyse(atLimit)).ok, true);
+  assert.equal(
+    (await createAiGateway({ provider: fakeProvider(), ledger: fakeLedger() }).analyse(atLimit)).ok,
+    true,
+  );
 });
 
 test('the ledger port calls the service RPCs and passes on only the status', async () => {
   const calls = [];
-  const ledger = rpcSpendLedger(async (name, args) => (calls.push([name, args]), { status: 'reserved' }));
-  assert.equal(await ledger.reserve({ dispatchId: DISPATCH, model: AI_MODEL.id, kind: 'photo', micros: 5 }), 'reserved');
+  const ledger = rpcSpendLedger(
+    async (name, args) => (calls.push([name, args]), { status: 'reserved' }),
+  );
+  assert.equal(
+    await ledger.reserve({ dispatchId: DISPATCH, model: AI_MODEL.id, kind: 'photo', micros: 5 }),
+    'reserved',
+  );
   await ledger.release(DISPATCH);
   assert.deepEqual(calls, [
-    ['ai_spend_reserve_v1', { p_dispatch: DISPATCH, p_model: AI_MODEL.id, p_kind: 'photo', p_micros: 5 }],
+    [
+      'ai_spend_reserve_v1',
+      { p_dispatch: DISPATCH, p_model: AI_MODEL.id, p_kind: 'photo', p_micros: 5 },
+    ],
     ['ai_spend_release_v1', { p_dispatch: DISPATCH }],
   ]);
   const failing = rpcSpendLedger(async () => ({ status: 'unknown' }));
-  await assert.rejects(failing.settle({ dispatchId: DISPATCH, micros: 1, inputTokens: 1, outputTokens: 1 }), /not recorded/);
+  await assert.rejects(
+    failing.settle({ dispatchId: DISPATCH, micros: 1, inputTokens: 1, outputTokens: 1 }),
+    /not recorded/,
+  );
 });
 
 // ---- the Anthropic adapter, over the real SDK with a fake fetch ----
@@ -391,12 +515,20 @@ const message = (extra = {}) => ({
     { type: 'text', text: '{"ok":true}' },
   ],
   stop_reason: 'end_turn',
-  usage: { input_tokens: 900, output_tokens: 50, cache_read_input_tokens: 60, cache_creation_input_tokens: 40 },
+  usage: {
+    input_tokens: 900,
+    output_tokens: 50,
+    cache_read_input_tokens: 60,
+    cache_creation_input_tokens: 40,
+  },
   ...extra,
 });
 const adapter = (reply) => {
   const http = fakeFetch(reply);
-  return { ...http, provider: anthropicProvider(createAnthropicClient(Anthropic, KEY, http.fetchImpl)) };
+  return {
+    ...http,
+    provider: anthropicProvider(createAnthropicClient(Anthropic, KEY, http.fetchImpl)),
+  };
 };
 const completeRequest = (extra = {}) => ({
   model: AI_MODEL.id,
@@ -413,11 +545,13 @@ test('the adapter asks for the pinned model with a schema, once, at the fixed ad
   process.env.ANTHROPIC_AUTH_TOKEN = 'other';
   try {
     const { provider, calls } = adapter(() => ({ body: message() }));
-    const out = await provider.complete(completeRequest({ image: { mediaType: 'image/png', data: 'AAAA' } }));
+    const out = await provider.complete(
+      completeRequest({ image: { mediaType: 'image/png', data: 'AAAA' } }),
+    );
     assert.equal(calls.length, 1);
     assert.equal(calls[0].url, 'https://api.anthropic.com/v1/messages');
-    assert.equal(calls[0].headers.get('x-api-key'), KEY);
-    assert.equal(calls[0].headers.get('authorization'), null);
+    // API version 2026-10-21 carries the key as a bearer token; ANTHROPIC_AUTH_TOKEN ('other') is not used.
+    assert.equal(calls[0].headers.get('authorization'), `Bearer ${KEY}`);
     assert.deepEqual(calls[0].body, {
       model: AI_MODEL.id,
       max_tokens: AI_LIMITS.maxOutputTokens,
@@ -474,12 +608,17 @@ test('a provider error is classified as billed or not, is not retried and never 
     assert.equal(calls.length, 1, `${status} retried`);
   }
   const dropped = adapter(() => new Error('socket hang up'));
-  await assert.rejects(dropped.provider.complete(completeRequest()), { code: 'PROVIDER_UNAVAILABLE', billed: 'unknown' });
+  await assert.rejects(dropped.provider.complete(completeRequest()), {
+    code: 'PROVIDER_UNAVAILABLE',
+    billed: 'unknown',
+  });
   assert.equal(dropped.calls.length, 1);
 });
 
 test('the model check reads the provider model list entry, and only a 404 means the model is not listed', async () => {
-  const listed = adapter(() => ({ body: { type: 'model', id: AI_MODEL.id, display_name: 'x', created_at: 'y' } }));
+  const listed = adapter(() => ({
+    body: { type: 'model', id: AI_MODEL.id, display_name: 'x', created_at: 'y' },
+  }));
   assert.equal(await listed.provider.checkModel(AI_MODEL.id), 'listed');
   assert.deepEqual(
     listed.calls.map((c) => [c.method, c.url]),
@@ -487,7 +626,10 @@ test('the model check reads the provider model list entry, and only a 404 means 
   );
   const other = adapter(() => ({ body: { type: 'model', id: 'another-model' } }));
   assert.equal(await other.provider.checkModel(AI_MODEL.id), 'missing');
-  const gone = adapter(() => ({ status: 404, body: { type: 'error', error: { type: 'not_found_error' } } }));
+  const gone = adapter(() => ({
+    status: 404,
+    body: { type: 'error', error: { type: 'not_found_error' } },
+  }));
   assert.equal(await gone.provider.checkModel(AI_MODEL.id), 'missing');
   for (const status of [401, 429, 500]) {
     const failing = adapter(() => ({ status, body: { type: 'error', error: { type: 'x' } } }));
@@ -497,7 +639,9 @@ test('the model check reads the provider model list entry, and only a 404 means 
 
 test('the real provider loads its SDK only when a call needs it, and goes through the same reservation', async () => {
   const http = fakeFetch((url) =>
-    url.includes('/v1/models/') ? { body: { type: 'model', id: AI_MODEL.id } } : { body: message() },
+    url.includes('/v1/models/')
+      ? { body: { type: 'model', id: AI_MODEL.id } }
+      : { body: message() },
   );
   let loads = 0;
   const ledger = fakeLedger();
@@ -519,7 +663,7 @@ test('the real provider loads its SDK only when a call needs it, and goes throug
 test('the test provider answers both samples within their schemas, without a network', async () => {
   for (const kind of ['text', 'photo']) {
     const gateway = createAiGateway({ provider: testProvider(), ledger: fakeLedger() });
-    const out = await gateway.analyse({ dispatchId: DISPATCH, ...sampleRequest(kind, samplePhoto) });
+    const out = await gateway.analyse({ dispatchId: DISPATCH, ...(await sampleRequest(kind)) });
     assert.equal(out.ok, true, kind);
     assert.ok(out.costMicros > 0, kind);
   }
@@ -534,7 +678,8 @@ test('the photo sample is a synthetic PNG at the largest size a member photo is 
   assert.ok(picture.data.length <= AI_LIMITS.maxImageChars);
 });
 
-const bearer = (role) => `Bearer x.${Buffer.from(JSON.stringify({ role })).toString('base64url')}.y`;
+const bearer = (role) =>
+  `Bearer x.${Buffer.from(JSON.stringify({ role })).toString('base64url')}.y`;
 const checkRequest = (body, authorization = bearer('service_role'), method = 'POST') =>
   new Request('http://local/functions/v1/ai-check-v1', {
     method,
@@ -552,12 +697,18 @@ test('the check answers only an operator POST naming a sample, and sends only th
   };
   assert.equal((await call(checkRequest(undefined, bearer('service_role'), 'GET')))[0], 405);
   for (const authorization of [null, bearer('authenticated'), bearer('anon'), 'Bearer nonsense'])
-    assert.equal((await call(checkRequest({ sample: 'text' }, authorization)))[0], 401, String(authorization));
+    assert.equal(
+      (await call(checkRequest({ sample: 'text' }, authorization)))[0],
+      401,
+      String(authorization),
+    );
   for (const body of ['nope', {}, { sample: 'video' }, { sample: ['text'] }, 'null'])
     assert.equal((await call(checkRequest(body)))[0], 400, JSON.stringify(body));
   assert.deepEqual([provider.calls.length, ledger.calls.length], [0, 0]);
 
-  const [status, data] = await call(checkRequest({ sample: 'text', text: 'member words', dispatchId: DISPATCH }));
+  const [status, data] = await call(
+    checkRequest({ sample: 'text', text: 'member words', dispatchId: DISPATCH }),
+  );
   assert.equal(status, 200);
   assert.deepEqual(data, {
     sample: 'text',

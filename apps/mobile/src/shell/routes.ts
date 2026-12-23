@@ -163,6 +163,8 @@ export const ROUTES: readonly RouteRule[] = [
   staff('/gym/[gymId]/export', 'export.all'),
   staff('/gym/[gymId]/coverage', 'gym.settings'),
   staff('/gym/[gymId]/requests', 'membership.approve'),
+  // G18.join: owner and manager confirm accounts that have no verified phone (the same pair that approves requests).
+  staff('/gym/[gymId]/join-requests', 'membership.approve'),
   // Front desk prepares a renewal request here; it never issues one (PRD 9, AC43).
   staff('/gym/[gymId]/request', 'membership.request'),
   staff('/gym/[gymId]/renew', 'membership.renew'),

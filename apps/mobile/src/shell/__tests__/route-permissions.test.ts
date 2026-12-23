@@ -160,6 +160,8 @@ describe('route table: every staff route is pinned to its action', () => {
     '/gym/[gymId]/export': 'export.all',
     '/gym/[gymId]/coverage': 'gym.settings',
     '/gym/[gymId]/requests': 'membership.approve',
+    // G18.join: confirming an account is owner and manager.
+    '/gym/[gymId]/join-requests': 'membership.approve',
     '/gym/[gymId]/request': 'membership.request',
     '/gym/[gymId]/renew': 'membership.renew',
     '/gym/[gymId]/correction': 'charge.reverse',

@@ -12,7 +12,8 @@ export type MorePath =
   | '/gym/[gymId]/import'
   | '/gym/[gymId]/reports'
   | '/gym/[gymId]/dues'
-  | '/gym/[gymId]/reconcile';
+  | '/gym/[gymId]/reconcile'
+  | '/gym/[gymId]/join-requests';
 
 export interface MoreEntry {
   readonly id:
@@ -25,7 +26,8 @@ export interface MoreEntry {
     | 'import'
     | 'reports'
     | 'dues'
-    | 'reconcile';
+    | 'reconcile'
+    | 'joinRequests';
   readonly labelKey: CopyKey;
   readonly pathname: MorePath;
   readonly action: StaffAction;
@@ -59,6 +61,12 @@ const ENTRIES: readonly MoreEntry[] = [
     action: 'report.view',
   },
   { id: 'dues', labelKey: 'ownMoreDues', pathname: '/gym/[gymId]/dues', action: 'report.view' },
+  {
+    id: 'joinRequests',
+    labelKey: 'joinReqTitle',
+    pathname: '/gym/[gymId]/join-requests',
+    action: 'membership.approve',
+  },
   {
     id: 'reconcile',
     labelKey: 'ownMoreReconcile',

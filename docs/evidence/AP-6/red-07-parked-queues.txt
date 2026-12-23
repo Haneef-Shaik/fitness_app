@@ -1,0 +1,12 @@
+AP-6 red run, 2026-12-23: a refused account's queued gym payments, visit marks and check-ins (found during AP-6), tests run
+before the change.
+jest cache-native.test.ts cache-web.test.ts
+  x parked gym work > park hides the queued work and restoreParked brings back what was not sent, and nothing else
+  x parked gym work > survives a relaunch, and a second refusal before the account is back
+  x parked gym work > a later refusal adds what is newly queued to what is parked, each entry once and as it is now
+  x parked gym work > restoring joins a queue that is already there, each entry once
+  x parked gym work > a park or a restore that fails to commit changes nothing
+  x parked gym work > once the same account is admitted again, the queued payment, visit mark and check-in are sent
+  x web cache: parking unsent gym work > parks what was not sent and restores it once, a second refusal in between included
+  x web cache: parking unsent gym work > joins what is already queued, each entry once
+Tests: 8 failed, 67 passed, 75 total

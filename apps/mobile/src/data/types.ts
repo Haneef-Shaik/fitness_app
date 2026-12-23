@@ -55,13 +55,14 @@ export interface LocalCache {
   } | null>;
   write(data: MemberData, operations: Operation[], drafts: Record<string, unknown>): Promise<void>;
   close(): Promise<void>;
-  /** Removes everything this cache holds for the account, the parked operations included: the account is erased. */
+  /** Removes everything this cache holds for the account, the parked work included: the account is erased. */
   clear(): Promise<void>;
   /**
-   * The server refused the account (D17): clears the member data and sets the operations not yet sent aside, still inside
-   * the account's own encrypted store, where `read()` never looks. Returns how many were parked.
+   * The server refused the account (D17): clears the member data and sets the work not yet sent aside (the operations, and
+   * the queued gym payments, visit marks and check-ins), still inside the account's own encrypted store, where `read()` never
+   * looks. Returns how many were parked.
    */
   park(): Promise<number>;
-  /** The same account was admitted again: the parked operations return to the outbox, once. Returns how many came back. */
+  /** The same account was admitted again: the parked work returns to its queues, once. Returns how many came back. */
   restoreParked(): Promise<number>;
 }

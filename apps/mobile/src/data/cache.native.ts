@@ -2,7 +2,15 @@ import * as SQLite from 'expo-sqlite';
 import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
 import type { LocalCache } from './types';
-import { OPERATION_KIND, fromRows, toRows, type Persisted, type Row } from './cache-rows';
+import {
+  DRAFT_KIND,
+  OPERATION_KIND,
+  fromRows,
+  toRows,
+  type Persisted,
+  type Row,
+} from './cache-rows';
+import { QUEUE_KEYS, joinQueue, unsentEntries } from './queued-work';
 import { createRowIndex, type RowIndex } from './row-index';
 import { createRowWriter } from './row-writer';
 
@@ -92,8 +100,35 @@ async function openSerially(ownerId: string): Promise<LocalCache> {
 }
 
 const READ_ROWS = 'SELECT kind,id,seq,value FROM member_rows';
-/** Operations a refused account had not sent (D17). A table of its own, so no read and no row plan ever sees them. */
+/** Work a refused account had not sent (D17). A table of its own, so no read and no row plan ever sees it. */
 const READ_PARKED = 'SELECT id,seq,value FROM member_parked';
+type Parked = Omit<Row, 'kind'>;
+/** A parked row is one operation, under its id, or one whole gym queue, under this and its draft key. */
+const QUEUE = 'queue/';
+
+/** The gym queues that still hold unsent entries, joined to what an earlier refusal parked. */
+function queuesToPark(rows: readonly Row[], parked: readonly Parked[]): Parked[] {
+  return QUEUE_KEYS.flatMap((key) => {
+    const draft = rows.find((row) => row.kind === DRAFT_KIND && row.id === key);
+    const waiting = draft ? unsentEntries(key, JSON.parse(draft.value)) : [];
+    if (waiting.length === 0) return [];
+    const earlier = parked.find((row) => row.id === QUEUE + key);
+    const value = joinQueue(earlier ? JSON.parse(earlier.value) : [], waiting);
+    return [{ id: QUEUE + key, seq: 0, value: JSON.stringify(value) }];
+  });
+}
+
+/** The draft rows that put the parked queues back, joined to whatever is queued by now. */
+function queuesToRestore(parked: readonly Parked[], rows: readonly Row[]): Row[] {
+  return parked
+    .filter((row) => row.id.startsWith(QUEUE))
+    .map((row) => {
+      const id = row.id.slice(QUEUE.length);
+      const here = rows.find((r) => r.kind === DRAFT_KIND && r.id === id);
+      const value = joinQueue(JSON.parse(row.value), here ? JSON.parse(here.value) : []);
+      return { kind: DRAFT_KIND, id, seq: here?.seq ?? 0, value: JSON.stringify(value) };
+    });
+}
 
 /**
  * The cache as rows on the one keyed connection. A write sends only the rows that changed (the row index finds them without
@@ -160,12 +195,12 @@ async function rowCache(db: SQLite.SQLiteDatabase): Promise<LocalCache> {
       }),
     park: () =>
       exclusive(async () => {
-        const unsent = (await db.getAllAsync<Row>(READ_ROWS)).filter(
-          (row) => row.kind === OPERATION_KIND,
-        );
-        // One transaction: the operations are in the parked table before the rows they came from are gone, or nothing moved.
+        const rows = await db.getAllAsync<Row>(READ_ROWS);
+        const operations = rows.filter((row) => row.kind === OPERATION_KIND);
+        const queues = queuesToPark(rows, await db.getAllAsync<Parked>(READ_PARKED));
+        // One transaction: the work is in the parked table before the rows it came from are gone, or nothing moved.
         await writer.transaction(async () => {
-          for (const row of unsent)
+          for (const row of [...operations, ...queues])
             await db.runAsync(
               'INSERT OR REPLACE INTO member_parked(id,seq,value) VALUES (?,?,?)',
               row.id,
@@ -176,25 +211,32 @@ async function rowCache(db: SQLite.SQLiteDatabase): Promise<LocalCache> {
           await db.runAsync('DELETE FROM member_cache');
         });
         index = createRowIndex([]);
-        return unsent.length;
+        return (
+          operations.length +
+          queues.reduce((n, row) => n + (JSON.parse(row.value) as unknown[]).length, 0)
+        );
       }),
     restoreParked: () =>
       exclusive(async () => {
-        const parked = await db.getAllAsync<{ id: string; seq: number; value: string }>(
-          READ_PARKED,
-        );
+        const parked = await db.getAllAsync<Parked>(READ_PARKED);
         if (parked.length === 0) return 0;
-        const rows: Row[] = [...parked]
+        const operations: Row[] = parked
+          .filter((row) => !row.id.startsWith(QUEUE))
           .sort((a, b) => a.seq - b.seq)
           .map((row) => ({ kind: OPERATION_KIND, id: row.id, seq: row.seq, value: row.value }));
-        // The upsert is keyed by operation id, so an operation already in the outbox is never doubled.
+        const queues = queuesToRestore(parked, await db.getAllAsync<Row>(READ_ROWS));
+        // The upsert is keyed by operation id and by draft key, so nothing already there is doubled.
         await writer.transaction(async () => {
-          await writer.upsertRows(rows);
+          await writer.upsertRows([...operations, ...queues]);
           await db.runAsync('DELETE FROM member_parked');
         });
         // The next write compares against what is really on disk.
         index = undefined;
-        return rows.length;
+        return parked.reduce(
+          (n, row) =>
+            n + (row.id.startsWith(QUEUE) ? (JSON.parse(row.value) as unknown[]).length : 1),
+          0,
+        );
       }),
   };
 }

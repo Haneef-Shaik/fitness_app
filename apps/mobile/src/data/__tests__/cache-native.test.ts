@@ -2,6 +2,14 @@ import { openCache } from '../cache.native';
 import type { Operation, WorkoutSession } from '@fitlog/domain';
 import { REALISTIC_HISTORY, seedMemberData } from '../commit-benchmark-seed';
 import { emptyMemberData, type MemberData } from '../types';
+import { openMemberStore } from '../member-session';
+import { gymCommand } from '../gym-api';
+import { gymCheckin } from '../gym-visits-api';
+import { syncGymOutbox } from '../gym-outbox';
+import { syncCheckins } from '../gym-checkin-outbox';
+
+jest.mock('../gym-api', () => ({ gymCommand: jest.fn() }));
+jest.mock('../gym-visits-api', () => ({ gymCheckin: jest.fn() }));
 
 /**
  * The encrypted member cache (SQLCipher, key in SecureStore) on a native build.
@@ -1049,5 +1057,170 @@ describe('parked operations (a refused account keeps its unsent work)', () => {
     await cache.write(emptyMemberData(), [], { __profile: { id: owner } });
     await expect(cache.park()).resolves.toBe(0);
     await expect(cache.read()).resolves.toBeNull();
+  });
+});
+
+/**
+ * AP-6: a staff member's payments and visit marks, and a member's own check-ins, wait in two drafts. They are unsent work like
+ * a set, so a refusal parks them with the operations (D17, PRD 20.1.1) instead of clearing them with the rest of the drafts.
+ */
+describe('parked gym work (a refused account keeps what it had not sent)', () => {
+  const other = '00000000-0000-4000-8000-0000000000bb';
+  const gym = '00000000-0000-4000-8000-00000000a001';
+  const uuid = (n: number) => `00000000-0000-4000-8000-${String(900 + n).padStart(12, '0')}`;
+  const command = (n: number, status: string) => ({
+    id: uuid(n),
+    gymId: gym,
+    ownerId: owner,
+    kind: n % 2 ? 'payment.record' : 'visit.record',
+    payload: { amountPaise: n },
+    createdAt: '2026-12-23T10:00:00.000Z',
+    status,
+    result: null,
+    error: null,
+  });
+  const checkin = (n: number, status: string) => ({
+    id: uuid(n),
+    visitId: uuid(n + 50),
+    gymId: gym,
+    ownerId: owner,
+    occurredAt: '2026-12-23T10:00:00.000Z',
+    locationBand: 'unknown',
+    createdAt: '2026-12-23T10:00:00.000Z',
+    status,
+    result: null,
+  });
+  const commands = [
+    command(1, 'pending'),
+    command(2, 'rejected'),
+    command(3, 'conflict'),
+    command(4, 'confirmed'),
+  ];
+  const checkins = [checkin(11, 'pending'), checkin(12, 'needs_attention'), checkin(13, 'synced')];
+  const drafts = {
+    __profile: { id: owner },
+    'gym-outbox:v1': commands,
+    'gym-checkin:v1': checkins,
+    [`gym-roster:v1:${gym}`]: { rows: ['other people'] },
+    'food:typed': { name: 'typed' },
+  };
+  const waiting = {
+    'gym-outbox:v1': commands.slice(0, 3),
+    'gym-checkin:v1': checkins.slice(0, 2),
+  };
+  const filled = async () => {
+    const cache = await openCache(owner);
+    await cache.write(emptyMemberData(), [], drafts);
+    return cache;
+  };
+  const restored = async (cache: Awaited<ReturnType<typeof openCache>>) =>
+    (await cache.read())?.drafts;
+
+  it('park hides the queued work and restoreParked brings back what was not sent, and nothing else', async () => {
+    const cache = await filled();
+    await expect(cache.park()).resolves.toBe(5);
+    await expect(cache.read()).resolves.toBeNull();
+    await expect(cache.restoreParked()).resolves.toBe(5);
+    expect(await restored(cache)).toEqual(waiting);
+    await expect(cache.restoreParked()).resolves.toBe(0);
+  });
+
+  it('survives a relaunch, and a second refusal before the account is back', async () => {
+    const cache = await filled();
+    await cache.park();
+    await cache.park();
+    await cache.close();
+    const again = await openCache(owner);
+    await again.restoreParked();
+    expect(await restored(again)).toEqual(waiting);
+  });
+
+  it('a later refusal adds what is newly queued to what is parked, each entry once and as it is now', async () => {
+    const cache = await filled();
+    await cache.park();
+    const later = { ...commands[0]!, status: 'rejected', error: 'refused' };
+    await cache.write(emptyMemberData(), [], { 'gym-outbox:v1': [later, command(5, 'pending')] });
+    await cache.park();
+    await cache.restoreParked();
+    expect((await restored(cache))?.['gym-outbox:v1']).toEqual([
+      commands[1],
+      commands[2],
+      later,
+      command(5, 'pending'),
+    ]);
+  });
+
+  it('restoring joins a queue that is already there, each entry once', async () => {
+    const cache = await filled();
+    await cache.park();
+    await cache.write(emptyMemberData(), [], {
+      'gym-outbox:v1': [commands[0], command(5, 'pending')],
+    });
+    await cache.restoreParked();
+    expect((await restored(cache))?.['gym-outbox:v1']).toEqual([
+      commands[1],
+      commands[2],
+      commands[0],
+      command(5, 'pending'),
+    ]);
+  });
+
+  it('clear() is the erasure: it removes the parked gym work too', async () => {
+    const cache = await filled();
+    await cache.park();
+    await cache.clear();
+    await expect(cache.restoreParked()).resolves.toBe(0);
+    await expect(cache.read()).resolves.toBeNull();
+    expect(mockFiles.get(dbName)?.parked?.size ?? 0).toBe(0);
+  });
+
+  it("another account's file never holds or returns the first account's queued work", async () => {
+    await (await filled()).park();
+    const second = await openCache(other);
+    await expect(second.restoreParked()).resolves.toBe(0);
+    await expect(second.read()).resolves.toBeNull();
+  });
+
+  it('a park or a restore that fails to commit changes nothing', async () => {
+    const cache = await filled();
+    mockFailCommit = true;
+    await expect(cache.park()).rejects.toThrow('commit failed');
+    expect((await restored(cache))?.['gym-outbox:v1']).toEqual(commands);
+    await cache.park();
+    mockFailCommit = true;
+    await expect(cache.restoreParked()).rejects.toThrow('commit failed');
+    await expect(cache.read()).resolves.toBeNull();
+    await cache.restoreParked();
+    expect(await restored(cache)).toEqual(waiting);
+  });
+
+  it('once the same account is admitted again, the queued payment, visit mark and check-in are sent', async () => {
+    await (await filled()).park();
+    jest.mocked(gymCommand).mockResolvedValue({ receipt: 'TEST/1' });
+    jest.mocked(gymCheckin).mockRejectedValue(new Error('offline'));
+    const profile = { id: owner, timezone: 'Asia/Kolkata' };
+    const opened = await openMemberStore(
+      owner,
+      await openCache(owner),
+      {
+        loadProfile: async () => profile as never,
+        currentUserId: async () => owner,
+        load: async () => emptyMemberData(),
+        send: async () => ({}),
+        uuid: () => uuid(99),
+      },
+      () => true,
+    );
+    if (opened?.kind !== 'ready') throw new Error('not opened');
+    await syncGymOutbox(opened.store);
+    await syncCheckins(opened.store);
+    // The pending payment; the rejected and conflicting ones wait for a person, as before the refusal.
+    expect(jest.mocked(gymCommand).mock.calls.map((call) => [call[1], call[3], call[4]])).toEqual([
+      ['payment.record', uuid(1), owner],
+    ]);
+    expect(
+      jest.mocked(gymCheckin).mock.calls.map((call) => (call[0] as { id: string }).id),
+    ).toEqual([uuid(11)]);
+    await opened.store.close();
   });
 });

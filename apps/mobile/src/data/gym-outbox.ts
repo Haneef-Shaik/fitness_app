@@ -3,6 +3,7 @@ import * as Crypto from 'expo-crypto';
 import { assertRosterFresh, isRoleGone, purgeRoster } from '@/features/gym/roster/roster-store';
 import { gymCommand } from './gym-api';
 import type { MemberStore } from './member-store';
+import { GYM_OUTBOX_KEY } from './queued-work';
 
 /** The two 409 reasons the server names. Any other 409 carries no hint. */
 export const CONFLICT_HINTS = ['duplicate_reference', 'stale_revision'] as const;
@@ -43,7 +44,6 @@ const schema = z.array(
   }),
 );
 export type GymOperation = z.infer<typeof schema>[number];
-export const GYM_OUTBOX_KEY = 'gym-outbox:v1';
 const key = GYM_OUTBOX_KEY;
 
 export function gymOperations(store: MemberStore): GymOperation[] {

@@ -11,6 +11,7 @@ import { gymCheckin } from './gym-visits-api';
 import { clearCachedCard } from './gym-card-cache';
 import { forgetLinkedGym } from './gym-linked-cache';
 import type { MemberStore } from './member-store';
+import { CHECKIN_OUTBOX_KEY } from './queued-work';
 
 // G19.app: a member's own check-in. It is a durable local record first (PRD 15.1: scan, durable local record, success or sync
 // status) and is sent afterwards, in order, until the server answers. The original time is the time of the scan and never changes;
@@ -30,7 +31,6 @@ export const CHECKIN_HINTS = [
 ] as const;
 export type CheckinHint = (typeof CHECKIN_HINTS)[number];
 
-export const CHECKIN_OUTBOX_KEY = 'gym-checkin:v1';
 const key = CHECKIN_OUTBOX_KEY;
 const MAX_RETRIES = 3;
 const entrySchema = z

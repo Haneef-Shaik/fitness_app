@@ -165,3 +165,46 @@ CAUGHT: an owed clearing drops the copies of an account that is back (apps/mobil
     failed: a clearing that is still owed › leaves an account that is signed in again alone
 
 44 broken, 44 caught.
+
+Refused account keeps its queued gym work (added after the handoff, same day): broken one at a time, tests
+cache-native, cache-web, sign-out-copies.
+
+CAUGHT: native park drops the queued gym work (the bug) (apps/mobile/src/data/cache.native.ts)
+    failed: parked gym work (a refused account keeps what it had not sent) › park hides the queued work and restoreParked brings back what was not sent, and nothing else
+    failed: parked gym work (a refused account keeps what it had not sent) › survives a relaunch, and a second refusal before the account is back
+    failed: parked gym work (a refused account keeps what it had not sent) › a later refusal adds what is newly queued to what is parked, each entry once and as it is now
+
+CAUGHT: native park forgets what an earlier refusal parked (apps/mobile/src/data/cache.native.ts)
+    failed: parked gym work (a refused account keeps what it had not sent) › a later refusal adds what is newly queued to what is parked, each entry once and as it is now
+
+CAUGHT: native restore does not put the queues back (apps/mobile/src/data/cache.native.ts)
+    failed: parked gym work (a refused account keeps what it had not sent) › park hides the queued work and restoreParked brings back what was not sent, and nothing else
+    failed: parked gym work (a refused account keeps what it had not sent) › survives a relaunch, and a second refusal before the account is back
+    failed: parked gym work (a refused account keeps what it had not sent) › a later refusal adds what is newly queued to what is parked, each entry once and as it is now
+
+CAUGHT: native restore overwrites what is queued by now (apps/mobile/src/data/cache.native.ts)
+    failed: parked gym work (a refused account keeps what it had not sent) › restoring joins a queue that is already there, each entry once
+
+CAUGHT: web park drops the queued gym work (apps/mobile/src/data/cache.web.ts)
+    failed: web cache: parking unsent gym work (D17) › parks what was not sent and restores it once, a second refusal in between included
+    failed: web cache: parking unsent gym work (D17) › a later refusal adds what is newly queued to what an earlier one parked, each entry once
+
+CAUGHT: web park forgets what an earlier refusal parked (apps/mobile/src/data/cache.web.ts)
+    failed: web cache: parking unsent gym work (D17) › a later refusal adds what is newly queued to what an earlier one parked, each entry once
+
+CAUGHT: web restore overwrites what is queued by now (apps/mobile/src/data/cache.web.ts)
+    failed: web cache: parking unsent gym work (D17) › restoring joins a queue that is already there, each entry once
+
+CAUGHT: web erasure keeps the parked queues (apps/mobile/src/data/cache.web.ts)
+    failed: web cache: parking unsent gym work (D17) › clear removes the parked gym work too (erasure)
+
+CAUGHT: sent entries are parked and kept as work (apps/mobile/src/data/queued-work.ts)
+    failed: web cache: parking unsent gym work (D17) › parks what was not sent and restores it once, a second refusal in between included
+    failed: web cache: parking unsent gym work (D17) › a later refusal adds what is newly queued to what an earlier one parked, each entry once
+    failed: web cache: parking unsent gym work (D17) › restoring joins a queue that is already there, each entry once
+
+CAUGHT: one entry is held twice after a join (apps/mobile/src/data/queued-work.ts)
+    failed: parked gym work (a refused account keeps what it had not sent) › a later refusal adds what is newly queued to what is parked, each entry once and as it is now
+    failed: parked gym work (a refused account keeps what it had not sent) › restoring joins a queue that is already there, each entry once
+    failed: web cache: parking unsent gym work (D17) › restoring joins a queue that is already there, each entry once
+

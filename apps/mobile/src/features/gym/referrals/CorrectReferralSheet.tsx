@@ -33,7 +33,8 @@ export function CorrectReferralSheet({
   readonly onDismiss: () => void;
 }) {
   const { theme } = useTheme();
-  const command = useCommand();
+  const command = useCommand(onDone);
+  const [voiding, setVoiding] = useState(false);
   const [replacementId] = useState(() => Crypto.randomUUID());
   const [reason, setReason] = useState<Reason>('wrong_code');
   const [code, setCode] = useState('');
@@ -70,11 +71,19 @@ export function CorrectReferralSheet({
         ))}
       </View>
       <ErrorLine copyKey={refusal ?? command.error} />
-      <AppButton
-        label={t('chlVoid')}
-        loading={command.busy}
-        onPress={() => void send({ referralId, action: 'void', reason })}
-      />
+      {voiding ? (
+        // A second press in the same sheet: a voided referral cannot be brought back.
+        <>
+          <AppText accessibilityRole="alert">{t('chlVoidWarning')}</AppText>
+          <AppButton
+            label={t('chlVoidConfirm')}
+            loading={command.busy}
+            onPress={() => void send({ referralId, action: 'void', reason })}
+          />
+        </>
+      ) : (
+        <AppButton label={t('chlVoid')} variant="outline" onPress={() => setVoiding(true)} />
+      )}
       <Field
         label={t('chlNewCodeLabel')}
         value={code}

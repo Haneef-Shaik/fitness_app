@@ -58,7 +58,7 @@ export function NewChallengeForm({
   readonly onCreated: () => void;
 }) {
   const { theme } = useTheme();
-  const command = useCommand();
+  const command = useCommand(onCreated);
   const [challengeId] = useState(() => Crypto.randomUUID());
   const [refusal, setRefusal] = useState<CopyKey | null>(null);
   const [draft, setDraft] = useState<Draft>({

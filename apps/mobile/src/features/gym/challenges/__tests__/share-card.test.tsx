@@ -54,6 +54,52 @@ describe('share card', () => {
     expect(mockShareAsync).not.toHaveBeenCalled();
   });
 
+  it.each(schemes)('drops the gym’s colour with its name (%s)', async (scheme) => {
+    const { theme } = await show(<MemberChallengeScreen />, { scheme });
+    await press(t('chlShare'));
+    const fill = () => screen.getByTestId('card-fill').props.style.backgroundColor;
+    expect(fill()).toBe(theme.colors.gymBrand);
+    await flip(t('chlShareGym'));
+    expect(fill()).toBe(theme.colors.primaryContainer);
+  });
+
+  it('removes the picture only after the share sheet returns, also when it fails', async () => {
+    let finish: (error: Error) => void = () => {};
+    mockShareAsync.mockImplementationOnce(
+      () =>
+        new Promise<void>((_, reject) => {
+          finish = reject;
+        }),
+    );
+    await openCard();
+    await press(t('chlShareSend'));
+    expect(written).toHaveLength(1);
+    expect(removed).toEqual([]);
+    finish(new Error('closed badly'));
+    await settle();
+    expect(removed).toEqual([written[0]!.uri]);
+  });
+
+  it('offers no name switch when the board has no name for me', async () => {
+    answer({
+      gym_challenges_v1: list([listed({}, enrolled)]),
+      gym_challenge_standings_v1: standings({
+        you: { rank: 4, displayName: 'Member', count: 2, reachedAt: null, adjustments: [] },
+      }),
+      gym_my_streak_v1: streak(),
+    });
+    await openCard();
+    expect(screen.queryByRole('switch', { name: new RegExp(t('chlShareName')) })).toBeNull();
+  });
+
+  it('leaves the gym name off a streak card too', async () => {
+    await show(<MemberChallengeScreen />);
+    await press(t('chlStreakShare'));
+    await flip(t('chlShareGym'));
+    await press(t('chlShareSend'));
+    expect(exported()).not.toMatch(/Iron|Works/);
+  });
+
   it.each(['en', 'hi'] as const)('carries the gym name by default (%s)', async (locale) => {
     await show(<MemberChallengeScreen />, { locale });
     await press(t('chlShare'));
@@ -180,5 +226,12 @@ describe('the gym name on the card', () => {
     const out = wrapText(name, 20, 2);
     expect(out).toEqual(lines);
     for (const line of out) expect([...line].length).toBeLessThanOrEqual(20);
+  });
+});
+
+describe('cutting a Hindi name', () => {
+  it('never separates a letter from its vowel sign or splits a conjunct', () => {
+    expect(wrapText('कककककि', 5, 1)).toEqual(['कककक…']);
+    expect(wrapText('ककक्षत', 5, 1)).toEqual(['कक…']);
   });
 });

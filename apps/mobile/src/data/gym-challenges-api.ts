@@ -74,19 +74,26 @@ export async function loadReferrals(gymId: string): Promise<readonly Referral[]>
   return referralsSchema.parse(await rpc('gym_referrals_v1', { p_gym: gymId })).referrals;
 }
 
+/** How many ids one read names, so a long referral list never builds a request address the gateway refuses. */
+const NAMES_PER_READ = 100;
+
 /** The register names of the given entries, read as staff (row security gives a member nothing here). */
 export async function loadMemberNames(
   gymId: string,
   ids: readonly string[],
 ): Promise<ReadonlyMap<string, string>> {
-  if (ids.length === 0) return new Map();
-  const { data, error } = await requireBackend()
-    .from('gym_members')
-    .select('id,name')
-    .eq('gym_id', gymId)
-    .in('id', [...new Set(ids)]);
-  if (error) throw error;
-  return new Map(data.map((row) => [row.id, row.name]));
+  const wanted = [...new Set(ids)];
+  const names = new Map<string, string>();
+  for (let start = 0; start < wanted.length; start += NAMES_PER_READ) {
+    const { data, error } = await requireBackend()
+      .from('gym_members')
+      .select('id,name')
+      .eq('gym_id', gymId)
+      .in('id', wanted.slice(start, start + NAMES_PER_READ));
+    if (error) throw error;
+    for (const row of data) names.set(row.id, row.name);
+  }
+  return names;
 }
 
 const ANSWERS = {

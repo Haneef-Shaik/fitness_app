@@ -51,6 +51,8 @@ jest.mock('react-native-svg', () => {
   });
   Svg.displayName = 'Svg';
   const Nothing = () => null;
+  const Box = ({ fill }: { fill?: string }) =>
+    React.createElement(View, { testID: 'card-fill', style: { backgroundColor: fill } });
   const Words = ({ children }: { children?: ReactNode }) =>
     React.createElement(Text, null, children);
   return {
@@ -62,7 +64,7 @@ jest.mock('react-native-svg', () => {
     Circle: Nothing,
     Line: Nothing,
     Path: Nothing,
-    Rect: Nothing,
+    Rect: Box,
   };
 });
 function mockSvgState() {
@@ -212,10 +214,13 @@ export async function settle() {
 }
 export async function show(
   element: ReactElement,
-  options: { scheme?: 'dark' | 'light'; locale?: 'en' | 'hi' } = {},
+  options: { scheme?: 'dark' | 'light'; locale?: 'en' | 'hi'; fontScale?: number } = {},
 ) {
   setCurrentLocale(options.locale ?? 'en');
-  const view = await renderKit(element, { scheme: options.scheme ?? 'dark' });
+  const view = await renderKit(element, {
+    scheme: options.scheme ?? 'dark',
+    fontScale: options.fontScale ?? 1,
+  });
   await settle();
   await settle();
   return view;

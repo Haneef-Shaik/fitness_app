@@ -2,13 +2,14 @@ import { useRef, useState } from 'react';
 import * as Crypto from 'expo-crypto';
 import { isConnectionProblem } from '@/features/gym/screens/command-error';
 import type { CopyKey } from '@/lib/i18n';
-import { challengeErrorKey } from './challenge-view';
+import { challengeErrorKey, isBehind } from './challenge-view';
 
 /**
  * Sends one command at a time. The command id belongs to what is being asked (`key`): after no answer the same ask goes again
- * with the same id, so it cannot be done twice; a success or a refusal ends that id.
+ * with the same id, so it cannot be done twice; a success or a refusal ends that id. A refusal that shows the screen is behind
+ * the server calls `onBehind`, so it is read again.
  */
-export function useCommand() {
+export function useCommand(onBehind?: () => void) {
   const ids = useRef(new Map<string, string>());
   const working = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -28,6 +29,7 @@ export function useCommand() {
     } catch (failure) {
       if (!isConnectionProblem(failure)) ids.current.delete(key);
       setError(challengeErrorKey(failure));
+      if (isBehind(failure)) onBehind?.();
       return false;
     } finally {
       working.current = false;

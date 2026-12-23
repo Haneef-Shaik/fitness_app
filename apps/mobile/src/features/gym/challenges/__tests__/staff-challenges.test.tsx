@@ -91,7 +91,9 @@ describe('O-18 set up', () => {
 
   it.each([
     ['2026-12-28', '2026-12-27', '12', 'chlErrDates'],
-    ['2026-02-30', '2026-03-10', '5', 'chlErrDates'],
+    ['2027-02-30', '2027-03-10', '5', 'chlErrDates'],
+    ['2026-11-01', '2026-11-30', '5', 'chlErrDates'],
+    ['2027-01-01', '2027-04-03', '5', 'chlErrDates'],
     ['2026-12-01', '2027-04-01', '12', 'chlErrDates'],
     ['2026-12-28', '2026-12-31', '5', 'chlErrTarget'],
     ['2026-12-28', '2027-01-31', '0', 'chlErrTarget'],
@@ -152,5 +154,73 @@ describe('O-18 set up', () => {
     answer({ gym_challenges_v1: list([], 'staff') });
     await show(<StaffChallengesScreen />);
     expect(screen.getByText(t('chlStaffNone'))).toBeTruthy();
+  });
+});
+
+describe('O-18 edges', () => {
+  it('accepts exactly 92 days', async () => {
+    answer({ ...reads(), gym_challenge_command_v1: created });
+    await show(<StaffChallengesScreen />);
+    await press(t('chlNew'));
+    fireEvent.press(screen.getByRole('radio', { name: t('chlDatesCustom') }));
+    fireEvent.changeText(screen.getByLabelText(t('chlFirstDay')), '2027-01-01');
+    fireEvent.changeText(screen.getByLabelText(t('chlLastDay')), '2027-04-02');
+    await press(t('chlCreate'));
+    expect(sent('gym_challenge_command_v1')[0]!.payload).toMatchObject({ endsOn: '2027-04-03' });
+  });
+
+  it('takes this month from the gym’s date, past its midnight', async () => {
+    // 19:00Z on 31 Jan is 1 Feb in Kolkata: February has 28 days, so a target of 29 is too many.
+    jest.setSystemTime(new Date('2027-01-31T19:00:00Z'));
+    answer(reads());
+    await show(<StaffChallengesScreen />);
+    await press(t('chlNew'));
+    fireEvent.changeText(screen.getByLabelText(t('chlTargetLabel')), '29');
+    await press(t('chlCreate'));
+    expect(screen.getByText(t('chlErrTarget'))).toBeTruthy();
+    expect(sent('gym_challenge_command_v1')).toEqual([]);
+  });
+
+  it('reads the list again when an earlier send turns out to have landed', async () => {
+    let landed = false;
+    answer({
+      gym_challenges_v1: () => list(landed ? [listed()] : [], 'staff'),
+      gym_challenge_command_v1: () => {
+        landed = true;
+        return { refused: { message: 'x', code: 'PT422', hint: 'challenge_exists' } };
+      },
+    });
+    await show(<StaffChallengesScreen />);
+    await press(t('chlNew'));
+    await press(t('chlCreate'));
+    expect(screen.getByRole('header', { name: t('chlTitleMonthly') })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t('chlCreate') })).toBeNull();
+  });
+
+  it('keeps a challenge open when closing is cancelled', async () => {
+    answer(reads());
+    await show(<StaffChallengesScreen />);
+    await press(t('chlClose'));
+    await press(t('chlKeepOpen'));
+    expect(sent('gym_challenge_command_v1')).toEqual([]);
+  });
+
+  it('says when nobody has joined, and shows failed reads with a way to try again', async () => {
+    answer({ ...reads(), gym_challenge_standings_v1: staffStandings({ rows: [] }) });
+    const view = await show(<StaffChallengesScreen />);
+    await press(t('chlStandingsShow'));
+    expect(screen.getByText(t('chlStandingsNone'))).toBeTruthy();
+    view.unmount();
+    answer({
+      ...reads(),
+      gym_challenge_standings_v1: { refused: { message: 'boom', code: 'XX000' } },
+    });
+    const second = await show(<StaffChallengesScreen />);
+    await press(t('chlStandingsShow'));
+    expect(screen.getByRole('button', { name: t('tryAgain') })).toBeTruthy();
+    second.unmount();
+    answer({ gym_challenges_v1: { refused: { message: 'boom', code: 'XX000' } } });
+    await show(<StaffChallengesScreen />);
+    expect(screen.getByRole('button', { name: t('tryAgain') })).toBeTruthy();
   });
 });

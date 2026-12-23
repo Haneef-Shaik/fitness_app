@@ -256,7 +256,7 @@ describe('N-07 opting in and out', () => {
   it.each([
     ['not_adult', 'chlErrNotAdult'],
     ['archived', 'chlErrArchived'],
-    ['already_enrolled', 'chlErrAlreadyIn'],
+    ['alias_invalid', 'chlErrAlias'],
   ] as const)('says why the gym refused: %s', async (hint, key) => {
     answer({
       ...notJoined(),
@@ -291,7 +291,7 @@ describe('N-07 opting in and out', () => {
     ).toBeTruthy();
   });
 
-  it('an owner who is also a member sees no ids or visit times, and no rows before opting in', async () => {
+  it('an owner who is also a member sees no ids or visit times on their own screen', async () => {
     gymState.role = 'owner';
     answer({
       gym_challenges_v1: list([listed({}, enrolled)], 'staff'),
@@ -305,7 +305,25 @@ describe('N-07 opting in and out', () => {
     expect(drawn).toContain('Rahul S.');
     expect(drawn).not.toContain(OTHER);
     expect(drawn).not.toContain(MEMBER);
-    expect(drawn).not.toContain('2026-12-21');
+    expect(drawn).not.toContain(formatDate('2026-12-21'));
+    const spoken = screen.UNSAFE_root.findAll((n) => typeof n.props.accessibilityLabel === 'string')
+      .map((n) => n.props.accessibilityLabel as string)
+      .join(' ');
+    expect(spoken).not.toContain(OTHER);
+    expect(spoken).not.toContain(formatDate('2026-12-21'));
+  });
+
+  it('an owner who has not opted in sees no rows on their own screen', async () => {
+    gymState.role = 'owner';
+    answer({
+      gym_challenges_v1: list(
+        [listed({}, { enrolled: false, joinedAt: null, alias: null })],
+        'staff',
+      ),
+      gym_my_streak_v1: streak(),
+    });
+    await show(<MemberChallengeScreen />);
+    expect(screen.queryByText('Rahul S.')).toBeNull();
   });
 
   it('shows a failed read with a way to try again', async () => {
@@ -370,4 +388,96 @@ describe('N-07 private streak (PRD 17, AC39)', () => {
     await press(t('chlStreakShow'));
     expect(screen.getByTestId('streak-weeks')).toBeTruthy();
   });
+});
+
+describe('N-07 edges', () => {
+  it('lists every place as a row at large text, with no stepped podium', async () => {
+    answer(joined());
+    await show(<MemberChallengeScreen />, { fontScale: 2 });
+    expect(screen.queryByTestId('podium-1')).toBeNull();
+    for (const rank of [1, 2, 3, 4]) expect(screen.getByTestId(`row-${rank}`)).toBeTruthy();
+  });
+
+  it('counts the days left from the gym’s date, past its midnight', async () => {
+    jest.setSystemTime(new Date('2026-12-23T19:00:00Z'));
+    answer(joined());
+    await show(<MemberChallengeScreen />);
+    expect(screen.getByText(tf('chlDaysLeft', { count: 8 }))).toBeTruthy();
+  });
+
+  it('opens the challenge running now, not the next one', async () => {
+    const next = listed(
+      { id: OTHER_CHALLENGE, startsOn: '2027-01-01', endsOn: '2027-02-01' },
+      enrolled,
+    );
+    answer({ ...joined(), gym_challenges_v1: list([next, listed({}, enrolled)]) });
+    await show(<MemberChallengeScreen />);
+    expect(screen.getByText(tf('chlDaysLeft', { count: 9 }))).toBeTruthy();
+    // Two monthly challenges: each chip says which one it is.
+    expect(
+      screen.getByRole('checkbox', {
+        name: `${t('chlTitleMonthly')} · ${formatDate('2027-01-01')}`,
+      }),
+    ).toBeTruthy();
+  });
+
+  it('reads again when joining says I am already in (an answer lost earlier)', async () => {
+    let inside = false;
+    answer({
+      gym_challenges_v1: () =>
+        list([listed({}, inside ? enrolled : { enrolled: false, joinedAt: null, alias: null })]),
+      gym_challenge_standings_v1: standings(),
+      gym_my_streak_v1: streak(),
+      gym_challenge_member_v1: () => {
+        inside = true;
+        return { refused: { message: 'x', code: 'PT422', hint: 'already_enrolled' } };
+      },
+    });
+    await show(<MemberChallengeScreen />);
+    await press(t('chlJoin'));
+    await press(t('chlJoinConfirm'));
+    expect(screen.getByText('Rahul S.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: t('chlLeave') })).toBeTruthy();
+  });
+
+  it('sends one command for two quick presses', async () => {
+    answer({ ...notJoined(), gym_challenge_member_v1: () => new Promise(() => {}) });
+    await show(<MemberChallengeScreen />);
+    await press(t('chlJoin'));
+    const join = screen.getByRole('button', { name: t('chlJoinConfirm') });
+    fireEvent.press(join);
+    fireEvent.press(join);
+    await settle();
+    expect(sent('gym_challenge_member_v1')).toHaveLength(1);
+  });
+
+  it('stays in when leaving is cancelled', async () => {
+    answer(joined());
+    await show(<MemberChallengeScreen />);
+    await press(t('chlLeave'));
+    await press(t('chlStay'));
+    expect(sent('gym_challenge_member_v1')).toEqual([]);
+  });
+
+  it('explains an opt-in that is not on the board', async () => {
+    answer({ ...joined(), gym_challenge_standings_v1: standings({ you: null, rows: [] }) });
+    await show(<MemberChallengeScreen />);
+    expect(screen.getByText(t('chlNotListed'))).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t('chlShare') })).toBeNull();
+  });
+
+  it('offers no streak share before the first week', async () => {
+    answer({ ...notJoined(), gym_my_streak_v1: streak({ weeks: 0 }) });
+    await show(<MemberChallengeScreen />);
+    expect(screen.queryByRole('button', { name: t('chlStreakShare') })).toBeNull();
+  });
+
+  it.each(['gym_challenge_standings_v1', 'gym_my_streak_v1'])(
+    'shows a failed %s read with a way to try again',
+    async (rpc) => {
+      answer({ ...joined(), [rpc]: { refused: { message: 'boom', code: 'XX000' } } });
+      await show(<MemberChallengeScreen />);
+      expect(screen.getByRole('button', { name: t('tryAgain') })).toBeTruthy();
+    },
+  );
 });

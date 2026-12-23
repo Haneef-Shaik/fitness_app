@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import * as Crypto from 'expo-crypto';
 import { referralCommand } from '@/data/gym-challenges-api';
 import { listMembers } from '@/data/gym-api';
@@ -57,7 +57,8 @@ export function RecordReferral({
   readonly onRecorded: () => void;
 }) {
   const command = useCommand();
-  const [referralId, setReferralId] = useState(() => Crypto.randomUUID());
+  // One referral id for each code and person asked for: the same ask again is the same referral, another one never collides.
+  const referralIds = useRef(new Map<string, string>());
   const [code, setCode] = useState('');
   const [search, setSearch] = useState('');
   const [picked, setPicked] = useState<Picked | null>(null);
@@ -77,12 +78,15 @@ export function RecordReferral({
       return;
     }
     if (!picked) return;
+    const asked = `${clean}:${picked.id}`;
+    const referralId = referralIds.current.get(asked) ?? Crypto.randomUUID();
+    referralIds.current.set(asked, referralId);
     const payload = { referralId, code: clean, memberId: picked.id };
     const done = await command.run(JSON.stringify(payload), (id) =>
       referralCommand({ id, gymId, kind: 'referral.record', payload }),
     );
     if (!done) return;
-    setReferralId(Crypto.randomUUID());
+    referralIds.current.delete(asked);
     setCode('');
     setSearch('');
     setPicked(null);

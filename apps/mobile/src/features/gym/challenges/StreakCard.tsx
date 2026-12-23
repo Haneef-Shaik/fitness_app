@@ -72,7 +72,7 @@ export function StreakCard({
 }) {
   const [version, setVersion] = useState(0);
   const { state, reload } = useLoad(() => loadMyStreak(gymId), [gymId, version]);
-  const command = useCommand();
+  const command = useCommand(() => setVersion((n) => n + 1));
   const { profile } = useMember();
   const { theme } = useTheme();
   const [freezing, setFreezing] = useState<string | null>(null);

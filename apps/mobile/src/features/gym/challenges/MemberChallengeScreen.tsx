@@ -5,7 +5,7 @@ import { localDateAt } from '@fitlog/domain';
 import { loadChallenges } from '@/data/gym-challenges-api';
 import { useGym } from '@/features/gym/GymProvider';
 import { LoadGate, useLoad } from '@/features/gym/screens/use-load';
-import { t } from '@/lib/i18n';
+import { formatDate, t } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { Chip, Header, ListRow, Screen, StatePanel } from '@/ui';
 import { ChallengePanel } from './ChallengePanel';
@@ -31,7 +31,7 @@ export function MemberChallengeScreen() {
       <Header title={t('chlTitle')} back />
       <LoadGate state={state} onRetry={reload}>
         {({ challenges }) => {
-          const shown = challenges.find((c) => c.id === picked) ?? featured(challenges);
+          const shown = challenges.find((c) => c.id === picked) ?? featured(challenges, today);
           if (!shown) {
             return <StatePanel kind="empty" title={t('chlNoneTitle')} body={t('chlNoneBody')} />;
           }
@@ -45,7 +45,12 @@ export function MemberChallengeScreen() {
                   {challenges.map((c) => (
                     <Chip
                       key={c.id}
-                      label={t(TITLE_KEYS[c.title])}
+                      // Two challenges of one title are told apart by the day each began.
+                      label={
+                        challenges.filter((other) => other.title === c.title).length > 1
+                          ? `${t(TITLE_KEYS[c.title])} · ${formatDate(c.startsOn)}`
+                          : t(TITLE_KEYS[c.title])
+                      }
                       selected={c.id === shown.id}
                       onPress={() => setPicked(c.id)}
                     />

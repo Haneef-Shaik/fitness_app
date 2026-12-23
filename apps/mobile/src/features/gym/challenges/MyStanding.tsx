@@ -87,6 +87,8 @@ export function MyStanding({
       {({ you, rows }) => (
         <>
           {you && <YouCard you={you} target={challenge.target} />}
+          {/* Opted in but not on the board: the server left this member out (for instance after an age correction). */}
+          {!you && <AppText tone="muted">{t('chlNotListed')}</AppText>}
           <AppText variant="title" accessibilityRole="header">
             {t('chlBoard')}
           </AppText>

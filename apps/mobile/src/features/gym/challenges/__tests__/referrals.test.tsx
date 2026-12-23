@@ -183,6 +183,9 @@ describe('staff referrals', () => {
     await press(t('chlCorrect'));
     fireEvent.press(screen.getByRole('checkbox', { name: t('chlReasonDuplicate') }));
     await press(t('chlVoid'));
+    // Voiding cannot be undone, so it takes a second press.
+    expect(sent('gym_referral_command_v1')).toEqual([]);
+    await press(t('chlVoidConfirm'));
     expect(sent('gym_referral_command_v1')[0]).toMatchObject({
       kind: 'referral.correct',
       payload: { referralId: referral().id, action: 'void', reason: 'duplicate' },
@@ -227,5 +230,109 @@ describe('staff referrals', () => {
     answer({ gym_referrals_v1: { referrals: [] } });
     await show(<StaffReferralsScreen />);
     expect(words()).toContain(t('chlReferralsNone'));
+  });
+});
+
+describe.each(['en', 'hi'] as const)('staff referrals in %s', (locale) => {
+  it.each(schemes)(
+    'draws the record form, the list and the correction sheet (%s)',
+    async (scheme) => {
+      gymState.role = 'owner';
+      register();
+      answer({ gym_referrals_v1: { referrals: [referral()] } });
+      await show(<StaffReferralsScreen />, { scheme, locale });
+      expect(screen.getByRole('header', { name: t('chlReferrals') })).toBeTruthy();
+      expect(screen.getByLabelText(t('chlCodeLabel'))).toBeTruthy();
+      expect(
+        screen.getByText(tf('chlReferredBy', { name: 'Ravi Nair', by: 'Asha Verma' })),
+      ).toBeTruthy();
+      await press(t('chlCorrect'));
+      expect(screen.getByRole('checkbox', { name: t('chlReasonWrongCode') })).toBeTruthy();
+      expect(screen.getByLabelText(t('chlNewCodeLabel'))).toBeTruthy();
+    },
+  );
+});
+
+describe('referral recording and failures', () => {
+  const recorded = {
+    referralId: '00000000-0000-4000-8000-000000000001',
+    memberId: OTHER,
+    stage: 'lead',
+  };
+  const lost = { refused: { message: 'TypeError: Network request failed', code: '' } };
+
+  it('keeps one referral id for one ask, and takes another for the next code', async () => {
+    gymState.role = 'front_desk';
+    register();
+    const answers = [lost, lost, recorded];
+    answer({ gym_referral_command_v1: () => answers.shift() });
+    await show(<StaffReferralsScreen />);
+    await fillRecord();
+    await press(t('chlRecord'));
+    await press(t('chlRecord'));
+    fireEvent.changeText(screen.getByLabelText(t('chlCodeLabel')), 'KJHGF-EDCBA');
+    await press(t('chlRecord'));
+    const ids = sent('gym_referral_command_v1').map((c) => c.payload.referralId);
+    expect(ids[1]).toBe(ids[0]);
+    expect(ids[2]).not.toBe(ids[1]);
+  });
+
+  it('forgets the chosen person when the search changes', async () => {
+    gymState.role = 'front_desk';
+    register();
+    answer({});
+    await show(<StaffReferralsScreen />);
+    await fillRecord();
+    fireEvent.changeText(screen.getByLabelText(t('chlFindMember')), 'As');
+    await settle();
+    expect(screen.getByRole('button', { name: t('chlRecord') })).toBeDisabled();
+  });
+
+  it('refuses a badly shaped code when moving a referral', async () => {
+    gymState.role = 'owner';
+    register();
+    answer({ gym_referrals_v1: { referrals: [referral()] } });
+    await show(<StaffReferralsScreen />);
+    await press(t('chlCorrect'));
+    fireEvent.changeText(screen.getByLabelText(t('chlNewCodeLabel')), 'short');
+    await press(t('chlReassign'));
+    expect(screen.getByText(t('chlErrCodeShape'))).toBeTruthy();
+    expect(sent('gym_referral_command_v1')).toEqual([]);
+  });
+
+  it('reads the list again when a referral turns out to be voided already', async () => {
+    gymState.role = 'owner';
+    register();
+    let voided = false;
+    answer({
+      gym_referrals_v1: () => ({ referrals: [referral({ voided })] }),
+      gym_referral_command_v1: () => {
+        voided = true;
+        return { refused: { message: 'x', code: 'PT422', hint: 'referral_voided' } };
+      },
+    });
+    await show(<StaffReferralsScreen />);
+    await press(t('chlCorrect'));
+    await press(t('chlVoid'));
+    await press(t('chlVoidConfirm'));
+    expect(screen.getByText(t('chlVoided'))).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t('chlCorrect') })).toBeNull();
+  });
+
+  it.each([
+    ['the member’s own', <ReferScreen key="m" />, 'member', 'gym_my_referrals_v1'],
+    ['the staff list', <StaffReferralsScreen key="s" />, 'owner', 'gym_referrals_v1'],
+  ] as const)('shows a failed read of %s with a way to try again', async (_, el, role, rpc) => {
+    gymState.role = role;
+    answer({ [rpc]: { refused: { message: 'boom', code: 'XX000' } } });
+    await show(el);
+    expect(screen.getByRole('button', { name: t('tryAgain') })).toBeTruthy();
+  });
+
+  it('shows an answer that breaks the contract as an error, not as a screen', async () => {
+    answer({ gym_my_referrals_v1: { ...mine(), phone: '+916000000101' } });
+    await show(<ReferScreen />);
+    expect(screen.getByRole('button', { name: t('tryAgain') })).toBeTruthy();
+    expect(screen.queryByText('ABCDE-FGHJK')).toBeNull();
   });
 });

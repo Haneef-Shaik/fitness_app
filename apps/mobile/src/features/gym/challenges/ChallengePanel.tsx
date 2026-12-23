@@ -27,7 +27,7 @@ export function ChallengePanel({
 }) {
   const [joining, setJoining] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const command = useCommand();
+  const command = useCommand(onChanged);
   const enrolled = challenge.you?.enrolled === true;
 
   async function leave() {
@@ -68,7 +68,9 @@ export function ChallengePanel({
             {challenge.reachedTarget > 0 && (
               <AppText>{tf('chlReachedCount', { count: challenge.reachedTarget })}</AppText>
             )}
-            <AppText tone="muted">{t('chlJoinPitch')}</AppText>
+            {phaseOf(challenge, today) !== 'closed' && (
+              <AppText tone="muted">{t('chlJoinPitch')}</AppText>
+            )}
           </Card>
           {phaseOf(challenge, today) !== 'closed' && (
             <AppButton label={t('chlJoin')} icon="trophy" onPress={() => setJoining(true)} />

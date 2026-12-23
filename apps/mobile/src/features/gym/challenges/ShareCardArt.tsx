@@ -95,7 +95,7 @@ export const ShareCardArt = forwardRef<Svg, CardContent & { readonly width: numb
             fontFamily={title.fontFamily}
             fontSize={title.fontSize}
           >
-            {memberName}
+            {wrapText(memberName, CAPTION_WIDTH, 1)[0]}
           </SvgText>
         )}
         <SvgText

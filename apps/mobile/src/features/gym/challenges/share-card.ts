@@ -28,10 +28,16 @@ export function wrapText(text: string, width: number, lines: number): string[] {
   return kept.map((each) => clip(each, width));
 }
 
-/** By characters, not UTF-16 units, so a Devanagari or emoji character is never split in two. */
+const MARK = /\p{M}/u;
+const VIRAMA = '\u094D';
+
+/** Cut by characters, and never between a letter and its vowel sign or inside a Devanagari conjunct. */
 function clip(line: string, width: number): string {
   const letters = [...line];
-  return letters.length > width ? `${letters.slice(0, width - 1).join('')}…` : line;
+  if (letters.length <= width) return line;
+  let end = width - 1;
+  while (end > 0 && (MARK.test(letters[end]!) || letters[end - 1] === VIRAMA)) end -= 1;
+  return `${letters.slice(0, end).join('')}…`;
 }
 
 /**

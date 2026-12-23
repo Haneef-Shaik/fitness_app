@@ -44,7 +44,7 @@ export const gymChallengeEn = {
   chlJoinPitch: 'Joining is your choice. Only visits after you join count.',
   chlJoin: 'Join the challenge',
   chlJoinTitle: 'Join this challenge',
-  chlJoinNotice: 'Other members in this challenge and the gym’s owner and managers see the name below, your visit-day count and your rank. Never your phone number, fees, body or food. You can leave at any time.',
+  chlJoinNotice: 'Other members in this challenge and the gym’s owner and managers see the name below, your visit-day count and your rank. The gym can still tell who a nickname belongs to. Never your phone number, fees, body or food. You can leave at any time.',
   chlAliasLabel: 'Nickname (optional)',
   chlJoinPreview: 'You will appear as {name}',
   chlJoinConfirm: 'Join',
@@ -169,6 +169,11 @@ export const gymChallengeEn = {
   chlErrAlreadyMember: 'This person was already a member before the code.',
   chlErrAttributed: 'This person already has a referral.',
   chlErrVoided: 'This referral is already voided.',
+  chlErrNotMissed: 'That week was not missed, so it needs no freeze.',
+  chlErrFrozen: 'That week is already frozen.',
+  chlNotListed: 'You are not on this board right now. Ask your gym if you think you should be.',
+  chlVoidWarning: 'A voided referral cannot be brought back.',
+  chlVoidConfirm: 'Yes, void it',
 } as const;
 
 export const gymChallengeHi: Record<keyof typeof gymChallengeEn, string> = {
@@ -212,7 +217,7 @@ export const gymChallengeHi: Record<keyof typeof gymChallengeEn, string> = {
   chlJoinPitch: 'शामिल होना आपकी मर्ज़ी है। शामिल होने के बाद की हाज़िरी ही गिनी जाती है।',
   chlJoin: 'चैलेंज में शामिल हों',
   chlJoinTitle: 'इस चैलेंज में शामिल हों',
-  chlJoinNotice: 'इस चैलेंज के दूसरे सदस्य और जिम के मालिक व मैनेजर नीचे वाला नाम, आपके हाज़िरी वाले दिनों की गिनती और आपका स्थान देखेंगे। आपका फ़ोन नंबर, फ़ीस, शरीर या खाने की जानकारी कभी नहीं। आप कभी भी बाहर निकल सकते हैं।',
+  chlJoinNotice: 'इस चैलेंज के दूसरे सदस्य और जिम के मालिक व मैनेजर नीचे वाला नाम, आपके हाज़िरी वाले दिनों की गिनती और आपका स्थान देखेंगे। उपनाम रखने पर भी जिम जान सकता है कि वह किसका है। आपका फ़ोन नंबर, फ़ीस, शरीर या खाने की जानकारी कभी नहीं। आप कभी भी बाहर निकल सकते हैं।',
   chlAliasLabel: 'उपनाम (ज़रूरी नहीं)',
   chlJoinPreview: 'आप {name} के नाम से दिखेंगे',
   chlJoinConfirm: 'शामिल हों',
@@ -337,4 +342,9 @@ export const gymChallengeHi: Record<keyof typeof gymChallengeEn, string> = {
   chlErrAlreadyMember: 'यह व्यक्ति कोड से पहले ही सदस्य था।',
   chlErrAttributed: 'इस व्यक्ति का रेफ़रल पहले से दर्ज है।',
   chlErrVoided: 'यह रेफ़रल पहले ही रद्द हो चुका है।',
+  chlErrNotMissed: 'वह हफ़्ता छूटा नहीं था, इसलिए फ़्रीज़ की ज़रूरत नहीं।',
+  chlErrFrozen: 'वह हफ़्ता पहले से फ़्रीज़ है।',
+  chlNotListed: 'अभी आप इस बोर्ड पर नहीं हैं। अगर होना चाहिए तो अपने जिम से पूछें।',
+  chlVoidWarning: 'रद्द किया गया रेफ़रल वापस नहीं लाया जा सकता।',
+  chlVoidConfirm: 'हाँ, रद्द करें',
 };

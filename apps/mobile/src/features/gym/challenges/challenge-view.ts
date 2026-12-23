@@ -75,12 +75,16 @@ export function phaseText(challenge: Challenge, today: string): string {
 
 export const toFinish = (target: number, count: number) => Math.max(0, target - count);
 
-/** The challenge to open first: mine while it runs, else one still open, else the newest. */
-export function featured(challenges: readonly Challenge[]): Challenge | undefined {
+/** The challenge to open first: one running now (mine before others), then one still to come, then one I was in. */
+export function featured(challenges: readonly Challenge[], today: string): Challenge | undefined {
+  const running = (c: Challenge) => phaseOf(c, today) === 'running';
+  const mine = (c: Challenge) => c.you?.enrolled === true;
   return (
-    challenges.find((c) => c.status === 'active' && c.you?.enrolled) ??
+    challenges.find((c) => running(c) && mine(c)) ??
+    challenges.find(running) ??
+    challenges.find((c) => c.status === 'active' && mine(c)) ??
     challenges.find((c) => c.status === 'active') ??
-    challenges.find((c) => c.you?.enrolled) ??
+    challenges.find(mine) ??
     challenges[0]
   );
 }
@@ -106,6 +110,22 @@ const HINT_KEYS: Readonly<Record<string, CopyKey>> = {
   already_member: 'chlErrAlreadyMember',
   already_attributed: 'chlErrAttributed',
   referral_voided: 'chlErrVoided',
+  week_not_missed: 'chlErrNotMissed',
+  already_frozen: 'chlErrFrozen',
+};
+
+/** Refusals that mean the thing asked for has already happened, or no longer can: what is on screen is behind the server. */
+const BEHIND = new Set([
+  'already_enrolled',
+  'not_enrolled',
+  'already_frozen',
+  'week_not_missed',
+  'referral_voided',
+  'challenge_exists',
+]);
+export const isBehind = (error: unknown) => {
+  const hint = (error as { hint?: unknown } | null)?.hint;
+  return typeof hint === 'string' && BEHIND.has(hint);
 };
 
 /** Which sentence a refused command is shown as; anything unnamed falls back to the gym screens' general one. */

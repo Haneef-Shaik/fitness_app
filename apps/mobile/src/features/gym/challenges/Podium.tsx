@@ -73,22 +73,28 @@ function Podium({ rows }: { readonly rows: readonly BoardRow[] }) {
   );
 }
 
+/** From this system text size up, three columns split names and figures, so every place is a row. */
+const LARGE_TEXT = 1.5;
+
 /** Ranks and masked names: a podium of three, then a row each. No ids, no times, nothing but the board's own words. */
 export function Board({ rows }: { readonly rows: readonly BoardRow[] }) {
-  const { theme } = useTheme();
+  const { theme, fontScale } = useTheme();
   const { colors, radius, spacing, dimensions } = theme;
+  const stepped = fontScale < LARGE_TEXT;
   return (
     <View style={{ gap: spacing.sm }}>
-      <Podium rows={rows.slice(0, 3)} />
-      {rows.slice(3).map((row) => {
+      {stepped && <Podium rows={rows.slice(0, 3)} />}
+      {rows.slice(stepped ? 3 : 0).map((row) => {
         const ink = row.isYou ? colors.onPrimaryContainer : colors.onSurface;
         return (
           <View
             key={row.rank}
+            testID={`row-${row.rank}`}
             accessible
             accessibilityLabel={rowLabel(row)}
             style={{
               flexDirection: 'row',
+              flexWrap: 'wrap',
               alignItems: 'center',
               gap: spacing.md,
               minHeight: dimensions.buttonHeight,

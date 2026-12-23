@@ -24,7 +24,7 @@ export function JoinSheet({
   readonly onDismiss: () => void;
 }) {
   const { profile } = useMember();
-  const command = useCommand();
+  const command = useCommand(onJoined);
   const [alias, setAlias] = useState('');
   const nickname = alias.trim();
   const valid = nickname === '' || challengeAliasValid(nickname);

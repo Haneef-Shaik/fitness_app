@@ -22,7 +22,8 @@ export function StatTiles({ stats }: { readonly stats: readonly Stat[] }) {
           accessibilityLabel={tf('chlStat', { label: stat.label, count: stat.count })}
           style={{
             flexGrow: 1,
-            flexBasis: dimensions.buttonHeight,
+            // Sized by its figure and words, so a long figure or large text wraps the row instead of splitting a number.
+            minWidth: dimensions.buttonHeight,
             alignItems: 'center',
             padding: spacing.md,
             borderRadius: radius.list,

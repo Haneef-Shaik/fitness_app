@@ -15,3 +15,11 @@ not ok 36 - the models are compared per dish class over only the meals all of th
 not ok 37 - the review sheet shows every number, and keeps what the owner marked
 # pass 28
 # fail 10
+(Test 29 was red for its own mistake, a $0.19 cap that did not stop the run where it said. Its cap was corrected to
+$0.17 before the commit; it guards existing behaviour and is not evidence of a defect.)
+
+6f1f75e8, review-sheet marks, against ec773093:
+not ok 39 - comparing fewer models later keeps the marks made on the others
+not ok 40 - editing a meal text keeps the mark on its unchanged photo answer
+# pass 38
+# fail 2

@@ -128,9 +128,9 @@ Rules for the file:
 - `per100g` is **per 100 grams**, for the food in the state you weighed it: raw values for a raw weight.
 - Good sources are the packet label, the Indian Food Composition Tables (IFCT 2017, National Institute of Nutrition) and
   USDA FoodData Central. Write which one in `source`.
-- **Check the energy unit.** IFCT gives energy in kilojoules (kJ). Divide kJ by 4.184 to get `kcal`.
-- **`carbs` includes fibre**, as in USDA FoodData Central. IFCT lists carbohydrate without fibre, so add its total
-  dietary fibre to it. On a packet label, check whether fibre is already inside the carbohydrate figure.
+- **Check the energy unit.** If your source's energy column says kJ (kilojoules), divide by 4.184 to get `kcal`.
+- **`carbs` includes fibre**, as in USDA FoodData Central. If your source lists carbohydrate as "available" or without
+  fibre, add the fibre to it. Check this for IFCT and for packet labels before you copy a number.
 - If the source does not give a value (often `fibre`), write `null`. **Never write 0 for "not known".**
 - `text` is what you would really type into the app: "1 katori dal", "2 roti aur sabzi". Do not put the weighed grams in
   it, or the test is too easy. Hindi and Hinglish are fine.

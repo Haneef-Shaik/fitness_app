@@ -22,7 +22,7 @@ export const progressionEn = {
   progressionTopSetLast: 'My last set was all-out',
   progressionTopSetHint: 'Do as many reps as you can on your last set, then mark it.',
   // Why (one sentence per reason)
-  progressionWhyNoHistory: 'No earlier session yet, so start from your plan.',
+  progressionWhyNoHistory: 'Nothing to compare with under this plan yet, so start from your plan.',
   progressionWhyMetAll: 'Every set made it last time ({base}), so go up.',
   progressionWhyAddReps: 'Same weight, one more rep. Last time: {base}.',
   progressionWhyBelow: 'Some sets fell short last time ({base}), so stay here.',
@@ -78,7 +78,8 @@ export const progressionHi: Record<keyof typeof progressionEn, string> = {
   progressionTopSetNext: 'अगला सेट मेरा पूरा ज़ोर वाला सेट है',
   progressionTopSetLast: 'मेरा पिछला सेट पूरे ज़ोर का था',
   progressionTopSetHint: 'आख़िरी सेट में जितने रेप हो सकें करें, फिर उसे चिह्नित करें।',
-  progressionWhyNoHistory: 'अभी कोई पुराना सेशन नहीं है, इसलिए अपने प्लान से शुरू करें।',
+  progressionWhyNoHistory:
+    'इस प्लान के तहत तुलना के लिए अभी कुछ नहीं है, इसलिए अपने प्लान से शुरू करें।',
   progressionWhyMetAll: 'पिछली बार हर सेट पूरा हुआ ({base}), इसलिए आगे बढ़ें।',
   progressionWhyAddReps: 'वज़न वही, एक रेप ज़्यादा। पिछली बार: {base}।',
   progressionWhyBelow: 'पिछली बार कुछ सेट कम रहे ({base}), इसलिए यहीं रहें।',

@@ -25,7 +25,7 @@ All test paths are under `apps/mobile/src/`. `<T>` is `features/gym/challenges/_
 
 | Gate | Command | Result |
 |---|---|---|
-| Full check | `pnpm check` | CHECK_RESULT |
+| Full check | `pnpm check` | exit 0: 329 suites, 5958 tests; mobile coverage statements 90.51, branches 86.91, functions 85.26, lines 91.93; plan files match |
 | Native export | `expo export` for iOS and Android | exit 0 |
 | CI scripts | `node --test scripts/ci/*.test.mjs` | 131 pass, 0 fail |
 | `pnpm backend:test` | not run | It targets the shared 55321 stack. `apps/mobile/src/data/` gained one client file and no server code changed. For the integrator |

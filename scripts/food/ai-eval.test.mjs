@@ -1,5 +1,14 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
@@ -460,4 +469,250 @@ test('a model the provider does not list stops the run before anything is spent'
   assert.match(output, /claude-haiku-5-5/);
   assert.equal(api.requests.length, 0);
   assert.equal(existsSync(out), false);
+});
+
+// ---- what the reviews found ----
+
+/** A fetch that counts what it is asked and serves nothing: a refused run must not reach it. */
+function counted() {
+  const seen = [];
+  const fetchImpl = async (url) => {
+    seen.push(String(url));
+    return new Response('{}', { status: 500 });
+  };
+  return { fetchImpl, seen };
+}
+const threeMeals = () => ({
+  ...mealSet(),
+  meals: ['m1', 'm2', 'm3'].map((id) => ({ ...mealSet().meals[0], id, text: `${id} rotis` })),
+});
+/** Writes `set` as the owner's meals and returns the arguments of a real run over them. */
+function owned(set = mealSet(), dir = folder()) {
+  const meals = join(dir, 'meals.json');
+  writeFileSync(meals, JSON.stringify(set));
+  const out = join(dir, 'out');
+  const args = ['--real', '--meals', meals, '--cap-usd', '1', '--out', out];
+  return { dir, out, meals, args, env: { AI_PROVIDER_API_KEY: KEY } };
+}
+const answers = () => fakeApi(() => ({ proposal }));
+const reportOf = (out) => readFileSync(join(out, 'report.md'), 'utf8');
+
+test('an answer to an earlier version of a meal is never scored against the new one', async () => {
+  const { dir, out, args, env } = owned();
+  await run(args, { env, fetchImpl: answers().fetchImpl });
+  writeFileSync(join(dir, 'meals.json'), JSON.stringify(withMeal({ text: '9 rotis' })));
+  const capped = args.map((arg) => (arg === '1' ? '0.001' : arg));
+  const { code, output } = await run(capped, { env, fetchImpl: answers().fetchImpl });
+  assert.equal(code, 1, output);
+  const report = reportOf(out);
+  assert.match(report, /INCOMPLETE: 3 of 3 answers are missing \(stopped: CAP_EXCEEDED\)/);
+  assert.match(report, /\| claude-opus-5-6 \| text \| all \| kcal \| 0\/0 \|/);
+});
+
+test('each bad real-run argument is refused for its own reason, before any request', async () => {
+  const { meals, env } = owned();
+  const cases = [
+    [['--meals', meals], /needs --meals .* and --cap-usd/],
+    ...['lots', '0', '-1', 'Infinity'].map((cap) => [
+      ['--meals', meals, `--cap-usd=${cap}`],
+      /--cap-usd must be a number above 0/,
+    ]),
+    [['--meals', meals, '--cap-usd', '1', '--models', AI_MODEL.id], /at least two models/],
+    [['--meals', meals, '--cap-usd', '1', '--models', `${AI_MODEL.id},claude-x`], /no price/],
+  ];
+  for (const [args, expected] of cases) {
+    const api = counted();
+    const result = await run(['--real', ...args], { env, fetchImpl: api.fetchImpl });
+    assert.equal(result.code, 2, result.output);
+    assert.match(result.output, expected);
+    assert.equal(api.seen.length, 0);
+  }
+});
+
+test('the money for a call is on disk before the provider is asked', async () => {
+  const { dir, args, env } = owned();
+  const held = [];
+  const api = fakeApi((body) => {
+    const saved = JSON.parse(readFileSync(join(dir, 'answers.json'), 'utf8'));
+    held.push(saved.spend[body.model].held);
+    return { proposal };
+  });
+  await run(args, { env, fetchImpl: api.fetchImpl });
+  assert.deepEqual(held, [160_000, 80_000, 4_000]);
+});
+
+test('an answers file that cannot be trusted stops the run and is left alone', async () => {
+  for (const saved of ['{not json', '{"spend":{"x":{"settled":999000000}},"answers":{}}']) {
+    const { dir, args, env } = owned();
+    writeFileSync(join(dir, 'answers.json'), saved);
+    const api = counted();
+    const { code } = await run(args, { env, fetchImpl: api.fetchImpl });
+    assert.equal(code, 2);
+    assert.equal(api.seen.length, 0);
+    assert.equal(readFileSync(join(dir, 'answers.json'), 'utf8'), saved);
+  }
+});
+
+test('a second run is refused while one is using the same answers file', async () => {
+  const { dir, args, env } = owned();
+  writeFileSync(join(dir, 'answers.json.lock'), '');
+  const api = counted();
+  const { code, output } = await run(args, { env, fetchImpl: api.fetchImpl });
+  assert.equal(code, 2);
+  assert.match(output, /answers\.json\.lock/);
+  assert.equal(api.seen.length, 0);
+  rmSync(join(dir, 'answers.json.lock'));
+  assert.equal((await run(args, { env, fetchImpl: answers().fetchImpl })).code, 0);
+  assert.equal(existsSync(join(dir, 'answers.json.lock')), false);
+});
+
+test("an unusable answer is the model's failure, is not asked again, and the run goes on", async () => {
+  const replies = {
+    'm1 rotis': { proposal, stopReason: 'refusal' },
+    'm2 rotis': { proposal: { nonsense: true } },
+    'm3 rotis': { proposal: { ...proposal, isFood: false } },
+  };
+  const { out, args, env } = owned(threeMeals());
+  const api = fakeApi((body) => replies[body.messages[0].content[0].text]);
+  const first = await run(args, { env, fetchImpl: api.fetchImpl });
+  assert.equal(first.code, 0, first.output);
+  assert.equal(api.requests.length, 9);
+  assert.match(
+    reportOf(out),
+    /\| claude-opus-5-6 \| text \| all \| 0\/3 \| 3 \(NOT_FOOD 1, OUTPUT_INVALID 1, PROVIDER_REFUSED 1\)/,
+  );
+  const second = await run(args, { fetchImpl: noFetch });
+  assert.equal(second.code, 0, second.output);
+});
+
+test('a rejected call costs nothing, the rest go on, and it is asked again', async () => {
+  const { out, args, env } = owned();
+  const api = fakeApi((body) => (body.model.includes('haiku') ? { status: 400 } : { proposal }));
+  const { code, output } = await run(args, { env, fetchImpl: api.fetchImpl });
+  assert.equal(code, 1);
+  assert.match(output, /PROVIDER_REJECTED/);
+  assert.match(output, /check the request or the account/);
+  assert.match(reportOf(out), /\| claude-haiku-5-5 \| 0 \| \$0\.000000 \| \$0\.000000 \|/);
+  assert.match(reportOf(out), /\| claude-opus-5-6 \| 1 \| \$0\.014000 \|/);
+});
+
+test('six outages in a row stop the run, so an outage cannot use up the cap', async () => {
+  const { args, env } = owned(threeMeals());
+  const api = fakeApi(() => ({ status: 500 }));
+  const { code, output } = await run(args, { env, fetchImpl: api.fetchImpl });
+  assert.equal(code, 1);
+  assert.equal(api.requests.length, 6, output);
+});
+
+test('a run stopped part way by the cap keeps what was answered', async () => {
+  const { out, args, env } = owned(threeMeals());
+  // 160,000 + 80,000 + 4,000 reserved in turn, settled to 14,000 + 7,000 + 350: a $0.17 cap stops in the second meal.
+  const capped = args.map((arg) => (arg === '1' ? '0.17' : arg));
+  const api = answers();
+  const { code } = await run(capped, { env, fetchImpl: api.fetchImpl });
+  assert.equal(code, 1);
+  assert.equal(api.requests.length, 3);
+  assert.match(reportOf(out), /\| claude-haiku-5-5 \| text \| all \| kcal \| 1\/1 \|/);
+});
+
+test('a meal file marked as a fixture is refused wherever it is', async () => {
+  const { args, env } = owned({ fixture: true, ...mealSet() });
+  const api = counted();
+  const { code, output } = await run(args, { env, fetchImpl: api.fetchImpl });
+  assert.equal(code, 2);
+  assert.match(output, /marked as a fixture/);
+  assert.equal(api.seen.length, 0);
+});
+
+test('meals inside any Git checkout are refused, also through a link to one', async () => {
+  const checkout = folder();
+  mkdirSync(join(checkout, '.git'));
+  mkdirSync(join(checkout, 'private'));
+  writeFileSync(join(checkout, 'private/meals.json'), JSON.stringify(mealSet()));
+  const link = join(folder(), 'meals-link');
+  symlinkSync(join(checkout, 'private'), link);
+  for (const dir of [join(checkout, 'private'), link]) {
+    const api = counted();
+    const { code, output } = await run(
+      ['--real', '--meals', join(dir, 'meals.json'), '--cap-usd', '1'],
+      { env: { AI_PROVIDER_API_KEY: KEY }, fetchImpl: api.fetchImpl },
+    );
+    assert.equal(code, 2);
+    assert.match(output, /outside the repository/);
+    assert.equal(api.seen.length, 0);
+  }
+});
+
+test('a failed check of the key prints no key and writes nothing', async () => {
+  const { dir, args, env } = owned();
+  const fetchImpl = async () =>
+    new Response(JSON.stringify({ type: 'error', error: { message: KEY } }), {
+      status: 401,
+      headers: { 'content-type': 'application/json' },
+    });
+  const { code, output } = await run(args, { env, fetchImpl });
+  assert.equal(code, 2);
+  assert.match(output, /PROVIDER_REJECTED/);
+  assert.equal(output.includes(KEY), false);
+  assert.deepEqual(readdirSync(dir), ['meals.json']);
+});
+
+test('a photo that cannot be sent is refused with the meal it belongs to', async () => {
+  const { dir, args, env } = owned(withMeal({ photo: 'big.jpg' }));
+  writeFileSync(join(dir, 'big.jpg'), jpeg(4_032, 3_024));
+  const api = counted();
+  const { code, output } = await run(args, { env, fetchImpl: api.fetchImpl });
+  assert.equal(code, 2);
+  assert.match(output, /meal "m1": .*2048/);
+  assert.equal(api.seen.length, 0);
+});
+
+/** An Exif block that says to turn the picture a quarter (Orientation 6). */
+const turned = segment(
+  0xe1,
+  'Exif\0\0MM\0*\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01\0\x06\0\0\0\0\0\0',
+);
+
+test('a photo stored sideways is refused, since removing its rotation note would send it turned', () => {
+  assert.throws(() => preparePhoto(jpeg(640, 480, { extra: [turned] })), /rotated/);
+});
+
+test('either side over 2048 is refused, and only picture data survives the two checks', () => {
+  assert.throws(() => preparePhoto(jpeg(2_049, 100)), /2048/);
+  assert.throws(() => preparePhoto(jpeg(100, 2_049)), /2048/);
+  const mpf = jpeg(10, 10, { extra: [segment(0xe2, 'MPF\0MPF-CANARY')] });
+  assert.equal(Buffer.from(preparePhoto(mpf)).includes('CANARY'), false);
+  // A segment the stripper does not know is stopped by the server's own upload check.
+  assert.throws(() => preparePhoto(jpeg(10, 10, { extra: [segment(0xf0, 'X-CANARY')] })));
+});
+
+test('the models are compared per dish class over only the meals all of them answered', async () => {
+  const out = folder();
+  await run(['--out', out]);
+  const [, sideBySide] = /## Models side by side([\s\S]*?)## Failed/.exec(reportOf(out));
+  assert.match(sideBySide, /\| class \| nutrient \| meals \| stand-in-a \| stand-in-b \|/);
+  assert.match(sideBySide, /\| dal \| kcal \| 1 \| 10\.0% \| 20\.0% \|/);
+  // Stand-in B gave nothing for the rice text meal, so neither model is scored on it there.
+  assert.match(sideBySide, /\| rice \| kcal \| 0 \| - \| - \|/);
+});
+
+test('the review sheet shows every number, and keeps what the owner marked', async () => {
+  const { dir, args, env } = owned();
+  await run(args, { env, fetchImpl: answers().fetchImpl });
+  const sheet = join(dir, 'review.txt');
+  const first = readFileSync(sheet, 'utf8');
+  assert.match(first, /2 rotis/);
+  assert.match(first, /150 kcal, protein 1, carbs 1, fat 1, fibre 1/);
+  const marked = first.replace('(yes/no):', '(yes/no): yes, portion');
+  writeFileSync(sheet, marked);
+  await run(args, { fetchImpl: noFetch });
+  assert.equal(readFileSync(sheet, 'utf8'), marked);
+});
+
+test('no deployed function names a model: the pin is the only one the app can use', () => {
+  const root = join(ROOT, 'supabase/functions');
+  const callers = readdirSync(root, { recursive: true })
+    .filter((path) => path.endsWith('.ts') && !path.endsWith('_shared/ai/gateway.ts'))
+    .filter((path) => /createAiGateway\(/.test(readFileSync(join(root, path), 'utf8')));
+  assert.deepEqual(callers, []);
 });

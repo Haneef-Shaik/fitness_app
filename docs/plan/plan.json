@@ -322,8 +322,20 @@
       ],
       "size": "M",
       "track": "M1",
-      "label": "restore drill + erasure signal",
+      "label": "restore drill",
       "doc": "docs/plan/GOALS.md#pl-5--backups-and-the-restore-drill"
+    },
+    {
+      "id": "PL-11",
+      "title": "Tell an erased account it was erased *(new 23 Dec)*",
+      "owner": "S1 Platform",
+      "needs": [
+        "MS-3"
+      ],
+      "size": "M",
+      "track": "M1",
+      "label": "erasure signal",
+      "doc": "docs/plan/GOALS.md#pl-11--tell-an-erased-account-it-was-erased-new-23-dec"
     },
     {
       "id": "PL-6",
@@ -354,7 +366,7 @@
       "title": "Monitoring, alerts, feature flags and the runbook *(new 25 Oct)*",
       "owner": "S1 Platform",
       "needs": [
-        "PL-4"
+        "PL-2"
       ],
       "size": "M",
       "track": "M1",
@@ -366,13 +378,38 @@
       "title": "Production AI provider, guarded",
       "owner": "S6 Food, AI & Pro",
       "needs": [
-        "PL-2",
-        "OW-3.later"
+        "PL-2"
       ],
       "size": "S",
       "track": "M1",
       "label": "real AI, guarded",
       "doc": "docs/plan/GOALS.md#ai-1--production-ai-provider-guarded"
+    },
+    {
+      "id": "OW-18",
+      "title": "Real AI key: sample costs on staging *(new 23 Dec)*",
+      "owner": "You",
+      "needs": [
+        "AI-1",
+        "OW-3.later"
+      ],
+      "size": "S",
+      "track": "M1",
+      "label": "AI cost proof",
+      "doc": "docs/plan/GOALS.md#ow-18--real-ai-key-sample-costs-on-staging-new-23-dec"
+    },
+    {
+      "id": "OW-19",
+      "title": "Live alerting and the staging dashboard *(new 23 Dec)*",
+      "owner": "You",
+      "needs": [
+        "PL-9",
+        "PL-10"
+      ],
+      "size": "S",
+      "track": "M1",
+      "label": "alerts live",
+      "doc": "docs/plan/GOALS.md#ow-19--live-alerting-and-the-staging-dashboard-new-23-dec"
     },
     {
       "id": "MS-1",
@@ -385,7 +422,10 @@
         "PL-6",
         "OW-16",
         "PL-9",
-        "AI-1"
+        "PL-11",
+        "AI-1",
+        "OW-18",
+        "OW-19"
       ],
       "size": "S",
       "track": "M1",
@@ -1040,6 +1080,19 @@
       "doc": "docs/plan/GOALS.md#g15app--paywall-and-guarded-pro-flows"
     },
     {
+      "id": "OW-20",
+      "title": "Food AI proven with the real provider *(new 23 Dec)*",
+      "owner": "You",
+      "needs": [
+        "AI-3",
+        "OW-3.later"
+      ],
+      "size": "S",
+      "track": "M4",
+      "label": "real food AI",
+      "doc": "docs/plan/GOALS.md#ow-20--food-ai-proven-with-the-real-provider-new-23-dec"
+    },
+    {
       "id": "MS-4",
       "title": "Launch foundations",
       "owner": "Milestones",
@@ -1049,7 +1102,8 @@
         "G14.hi",
         "OW-15",
         "G15.app",
-        "AI-2"
+        "AI-2",
+        "OW-20"
       ],
       "size": "S",
       "track": "M4",
@@ -1140,7 +1194,7 @@
       "title": "Product analytics events *(new 25 Oct)*",
       "owner": "S1 Platform",
       "needs": [
-        "PL-4",
+        "PL-2",
         "MS-3"
       ],
       "size": "M",
@@ -1690,7 +1744,7 @@
       "title": "Progression engine: next session's targets, by rule",
       "owner": "S4 Member app",
       "needs": [
-        "MS-5"
+        "MS-3"
       ],
       "size": "L",
       "track": "M8",
@@ -1702,7 +1756,7 @@
       "title": "Muscle body map",
       "owner": "S4 Member app",
       "needs": [
-        "MS-5"
+        "MS-3"
       ],
       "size": "M",
       "track": "M8",
@@ -1714,7 +1768,7 @@
       "title": "Small parity wins and imports",
       "owner": "S3 Design",
       "needs": [
-        "MS-5"
+        "MS-3"
       ],
       "size": "M",
       "track": "M8",
@@ -1726,7 +1780,7 @@
       "title": "Offline reads",
       "owner": "S1 Platform",
       "needs": [
-        "MS-5"
+        "MS-3"
       ],
       "size": "M",
       "track": "M8",
@@ -1738,7 +1792,7 @@
       "title": "Barcode scanner (H-17)",
       "owner": "S6 Food, AI & Pro",
       "needs": [
-        "MS-5"
+        "MS-3"
       ],
       "size": "M",
       "track": "M8",
@@ -1750,7 +1804,7 @@
       "title": "Home-screen widgets",
       "owner": "S3 Design",
       "needs": [
-        "MS-5"
+        "MS-3"
       ],
       "size": "M",
       "track": "M8",
@@ -1762,7 +1816,7 @@
       "title": "Health Connect and Apple Health *(new 25 Oct)*",
       "owner": "S1 Platform",
       "needs": [
-        "MS-5"
+        "MS-3"
       ],
       "size": "M",
       "track": "M8",
@@ -1774,7 +1828,7 @@
       "title": "Exercise substitution *(new 25 Oct)*",
       "owner": "S4 Member app",
       "needs": [
-        "MS-5"
+        "MS-3"
       ],
       "size": "M",
       "track": "M8",
@@ -1786,7 +1840,7 @@
       "title": "Nutrition depth *(new 25 Oct)*",
       "owner": "S6 Food, AI & Pro",
       "needs": [
-        "MS-5"
+        "MS-3"
       ],
       "size": "M",
       "track": "M8",
@@ -1819,6 +1873,19 @@
       "doc": "docs/plan/GOALS.md#qa-10--client-coverage-to-80"
     },
     {
+      "id": "OW-17",
+      "title": "iOS proof for widgets and Apple Health *(new 23 Dec)*",
+      "owner": "You",
+      "needs": [
+        "AP-8",
+        "AP-10"
+      ],
+      "size": "S",
+      "track": "M8",
+      "label": "iOS device proof",
+      "doc": "docs/plan/GOALS.md#ow-17--ios-proof-for-widgets-and-apple-health-new-23-dec"
+    },
+    {
       "id": "MS-8",
       "title": "Depth and polish",
       "owner": "Milestones",
@@ -1832,6 +1899,7 @@
         "AP-10",
         "AP-11",
         "AP-12",
+        "OW-17",
         "QA-8",
         "QA-10"
       ],

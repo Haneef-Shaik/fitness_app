@@ -9,20 +9,40 @@ import { seedRows } from './seed.mjs';
 /** The exercise snapshot a prescription carries, built from a seed row. */
 export function exerciseSnapshot(row) {
   return {
-    id: row.id, version: row.version, name: row.name, type: row.loggingType, loadBasis: row.loadBasis, multiplier: row.multiplier,
-    equipment: row.equipment, primaryMuscles: [...row.primaryMuscles], secondaryMuscles: [...row.secondaryMuscles],
-    instructions: row.instructions, aliases: [...row.aliases], ownerId: null, archived: false,
+    id: row.id,
+    version: row.version,
+    name: row.name,
+    type: row.loggingType,
+    loadBasis: row.loadBasis,
+    multiplier: row.multiplier,
+    equipment: row.equipment,
+    primaryMuscles: [...row.primaryMuscles],
+    secondaryMuscles: [...row.secondaryMuscles],
+    instructions: row.instructions,
+    aliases: [...row.aliases],
+    ownerId: null,
+    archived: false,
   };
 }
 
 /** AP-3: the content names a kind; the weight step stays unset until the member confirms theirs. */
 function progressionRule({ kind, maxSeconds = null }) {
-  return { kind, version: 1, increment: null, step: null, incrementUnit: 'kg', threshold: null, maxSeconds };
+  return {
+    kind,
+    version: 1,
+    increment: null,
+    step: null,
+    incrementUnit: 'kg',
+    threshold: null,
+    maxSeconds,
+  };
 }
 
 export function buildStarterTemplates(catalogue) {
   const rows = seedRows(catalogue);
-  const bySlug = new Map(catalogue.exercises.map((exercise, index) => [exercise.slug, rows[index]]));
+  const bySlug = new Map(
+    catalogue.exercises.map((exercise, index) => [exercise.slug, rows[index]]),
+  );
   return catalogue.programmes.map((programme) => ({
     id: programmeId(programme.slug),
     slug: programme.slug,
@@ -63,10 +83,12 @@ export function hindiBacklog(catalogue) {
   for (const region of catalogue.regions) add('region', region.id, region.hi, ['name']);
   for (const muscle of catalogue.muscles) add('muscle', muscle.id, muscle.hi, ['name']);
   for (const item of catalogue.equipment) add('equipment', item.id, item.hi, ['name']);
-  for (const exercise of catalogue.exercises) add('exercise', exercise.slug, exercise.hi, ['name', 'instructions']);
+  for (const exercise of catalogue.exercises)
+    add('exercise', exercise.slug, exercise.hi, ['name', 'instructions']);
   for (const programme of catalogue.programmes) {
     add('programme', programme.slug, programme.hi, ['name', 'description']);
-    for (const day of programme.days) add('day', `${programme.slug}/${day.slug}`, day.hi, day.notes ? ['name', 'notes'] : ['name']);
+    for (const day of programme.days)
+      add('day', `${programme.slug}/${day.slug}`, day.hi, day.notes ? ['name', 'notes'] : ['name']);
   }
   return entries;
 }

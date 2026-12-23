@@ -195,7 +195,9 @@ describe('the answer', () => {
       amrapSetId: null,
     };
     expect(prefillFor({ ...i, progression: state }, [], null).loadKg).toBe(60);
-    expect(prefillFor({ ...i, progression: { ...state, decision: 'overridden' } }, [], null).loadKg).toBe(60);
+    expect(
+      prefillFor({ ...i, progression: { ...state, decision: 'overridden' } }, [], null).loadKg,
+    ).toBe(60);
     const taken = prefillFor({ ...i, progression: { ...state, decision: 'accepted' } }, [], null);
     expect([taken.loadKg, taken.reps]).toEqual([62.5, 9]);
     const timed = {
@@ -290,7 +292,9 @@ describe('the answer', () => {
     expect(targetText({ loadKg: 62.5, reps: 8, durationSeconds: null }, 'kg')).toBe(
       tf('progressionLoadReps', { load: '62.5 kg', reps: '8' }),
     );
-    expect(targetText({ loadKg: 63.502932, reps: null, durationSeconds: null }, 'lb')).toBe('140 lb');
+    expect(targetText({ loadKg: 63.502932, reps: null, durationSeconds: null }, 'lb')).toBe(
+      '140 lb',
+    );
     expect(targetText({ loadKg: null, reps: 9, durationSeconds: null }, 'kg')).toBe('9 reps');
     expect(targetText({ loadKg: null, reps: null, durationSeconds: 35 }, 'kg')).toBe('35 s');
     expect(targetText({ loadKg: null, reps: null, durationSeconds: null }, 'kg')).toBe(

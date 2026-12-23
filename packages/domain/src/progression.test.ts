@@ -19,10 +19,13 @@ const vectors = JSON.parse(
 test('the vectors name each case once and every rule kind', () => {
   const names = vectors.cases.map((c) => c.name);
   assert.equal(new Set(names).size, names.length);
-  assert.deepEqual(
-    [...new Set(vectors.cases.map((c) => c.input.rule.kind))].sort(),
-    ['amrap', 'bodyweight', 'double', 'linear', 'timed'],
-  );
+  assert.deepEqual([...new Set(vectors.cases.map((c) => c.input.rule.kind))].sort(), [
+    'amrap',
+    'bodyweight',
+    'double',
+    'linear',
+    'timed',
+  ]);
 });
 
 for (const c of vectors.cases)
@@ -41,8 +44,15 @@ test('missed reps never raise the load, whatever the rule, the reps or the histo
     if (!working.length) continue;
     const missed =
       working.length < c.input.prescription.sets ||
-      working.slice(0, c.input.prescription.sets).some((s) => s.reps !== null && s.reps < c.input.prescription.repsMin);
-    if (missed) assert.ok(out.target.loadKg <= Math.max(...working.map((s) => s.loadKg ?? 0), last.accepted?.loadKg ?? 0), c.name);
+      working
+        .slice(0, c.input.prescription.sets)
+        .some((s) => s.reps !== null && s.reps < c.input.prescription.repsMin);
+    if (missed)
+      assert.ok(
+        out.target.loadKg <=
+          Math.max(...working.map((s) => s.loadKg ?? 0), last.accepted?.loadKg ?? 0),
+        c.name,
+      );
   }
 });
 
@@ -61,7 +71,15 @@ const exercise: Exercise = {
   ownerId: null,
   archived: false,
 };
-const rule = { kind: 'linear', version: 1, increment: 2.5, step: 2.5, incrementUnit: 'kg', threshold: null, maxSeconds: null } as const;
+const rule = {
+  kind: 'linear',
+  version: 1,
+  increment: 2.5,
+  step: 2.5,
+  incrementUnit: 'kg',
+  threshold: null,
+  maxSeconds: null,
+} as const;
 const prescription: Prescription = {
   id: '20000000-0000-4000-8000-000000000001',
   exercise,
@@ -80,7 +98,14 @@ function session(
   n: number,
   load: number,
   reps: number[],
-  over: { status?: WorkoutSession['status']; deletedAt?: string | null; prescription?: Prescription | null; skipped?: boolean; progression?: WorkoutSession['instances'][number]['progression']; exercise?: Exercise } = {},
+  over: {
+    status?: WorkoutSession['status'];
+    deletedAt?: string | null;
+    prescription?: Prescription | null;
+    skipped?: boolean;
+    progression?: WorkoutSession['instances'][number]['progression'];
+    exercise?: Exercise;
+  } = {},
 ): WorkoutSession {
   const instanceId = uid(n * 100);
   const at = `2026-12-${String(n).padStart(2, '0')}T06:00:00Z`;
@@ -161,8 +186,14 @@ for (const [name, over] of [
   ['another version of the exercise', { exercise: { ...exercise, version: 1 } }],
   ['another load basis', { exercise: { ...exercise, loadBasis: 'per_hand' } }],
   ['a plan whose range was edited since', { prescription: { ...prescription, repsMin: 3 } }],
-  ['a plan whose starting load was edited since', { prescription: { ...prescription, loadKg: 20 } }],
-  ['a different rule kind', { prescription: { ...prescription, progression: { ...rule, kind: 'double' } } }],
+  [
+    'a plan whose starting load was edited since',
+    { prescription: { ...prescription, loadKg: 20 } },
+  ],
+  [
+    'a different rule kind',
+    { prescription: { ...prescription, progression: { ...rule, kind: 'double' } } },
+  ],
 ] as const)
   test(`history skips ${name}`, () => {
     const state = propose([session(1, 60, [5, 5]), session(2, 90, [5, 5], over as never)])!;
@@ -176,7 +207,12 @@ test('history from before the rule was chosen still counts', () => {
 });
 
 test('a workout started at or after this one is not history', () => {
-  const state = proposeProgression([session(5, 60, [5, 5])], prescription, exercise, '2026-12-05T06:00:00Z')!;
+  const state = proposeProgression(
+    [session(5, 60, [5, 5])],
+    prescription,
+    exercise,
+    '2026-12-05T06:00:00Z',
+  )!;
   assert.equal(state.action, 'start');
 });
 
@@ -197,19 +233,32 @@ test('the accepted target and the confirmed step carry into the next proposal', 
   assert.equal(next.reason, 'load_short');
   assert.equal(next.proposed.loadKg, 65);
   const stepped = propose(
-    [session(2, 60, [5, 5], { prescription: { ...prescription, progression: { ...rule, step: 5, increment: 5 } } })],
+    [
+      session(2, 60, [5, 5], {
+        prescription: { ...prescription, progression: { ...rule, step: 5, increment: 5 } },
+      }),
+    ],
     { ...prescription, progression: { ...rule, step: null, increment: 5 } },
   )!;
   assert.equal(stepped.proposed.loadKg, 65);
 });
 
 test('a target that was only proposed is not required of the member', () => {
-  const state = { ...propose([session(1, 60, [5, 5])])!, proposed: { loadKg: 99, reps: 5, durationSeconds: null } };
+  const state = {
+    ...propose([session(1, 60, [5, 5])])!,
+    proposed: { loadKg: 99, reps: 5, durationSeconds: null },
+  };
   assert.equal(propose([session(2, 60, [5, 5], { progression: state })])!.proposed.loadKg, 62.5);
 });
 
 test('the rule refuses unknown fields, versions and kinds', () => {
-  for (const bad of [{ ...rule, extra: 1 }, { ...rule, version: 2 }, { ...rule, kind: 'wave' }, { ...rule, step: 0 }, { ...rule, increment: -1 }])
+  for (const bad of [
+    { ...rule, extra: 1 },
+    { ...rule, version: 2 },
+    { ...rule, kind: 'wave' },
+    { ...rule, step: 0 },
+    { ...rule, increment: -1 },
+  ])
     assert.equal(progressionRuleSchema.safeParse(bad).success, false, JSON.stringify(bad));
 });
 
@@ -217,7 +266,11 @@ test('a step confirmed in pounds is carried in pounds, not read as kilograms', (
   const unconfirmed = { ...prescription, progression: { ...rule, step: null } };
   const confirmed = { ...rule, step: 5, increment: null, incrementUnit: 'lb' as const };
   const next = propose(
-    [session(2, 61.23496995, [5, 5], { prescription: { ...prescription, progression: confirmed } })],
+    [
+      session(2, 61.23496995, [5, 5], {
+        prescription: { ...prescription, progression: confirmed },
+      }),
+    ],
     unconfirmed,
   )!;
   assert.equal(next.proposed.loadKg, 63.502932);
@@ -273,10 +326,7 @@ test('an exercise done twice in a workout is read from the instance the rule was
   const extra = uid(777);
   const both: WorkoutSession = {
     ...ruled,
-    instances: [
-      { id: extra, exercise, prescription: null, skipped: false },
-      ...ruled.instances,
-    ],
+    instances: [{ id: extra, exercise, prescription: null, skipped: false }, ...ruled.instances],
     sets: [...ruled.sets, { ...ruled.sets[0]!, id: uid(778), instanceId: extra, loadKg: 120 }],
   };
   assert.equal(propose([both])!.proposed.loadKg, 102.5);

@@ -382,9 +382,7 @@ export function LoggerView({
               }
               onArmTopSet={() => setTopSetFor(topSetFor === instance.id ? null : instance.id)}
               onMarkTopSet={(setId) =>
-                run(() =>
-                  store.updateWorkout(workout.id, (s) => markTopSet(s, instance.id, setId)),
-                )
+                run(() => store.updateWorkout(workout.id, (s) => markTopSet(s, instance.id, setId)))
               }
             />
           )}

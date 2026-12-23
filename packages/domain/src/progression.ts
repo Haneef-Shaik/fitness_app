@@ -117,10 +117,7 @@ export interface ProgressionAttempt {
 export interface ProgressionInput {
   rule: ProgressionRule;
   exercise: Pick<Exercise, 'type' | 'loadBasis'>;
-  prescription: Pick<
-    Prescription,
-    'sets' | 'repsMin' | 'repsMax' | 'loadKg' | 'durationSeconds'
-  >;
+  prescription: Pick<Prescription, 'sets' | 'repsMin' | 'repsMax' | 'loadKg' | 'durationSeconds'>;
   attempts: ProgressionAttempt[];
 }
 export interface ProgressionOutcome {
@@ -191,7 +188,8 @@ function read(input: ProgressionInput, mode: Mode, attempt: ProgressionAttempt):
     sets,
     complete,
     failed: complete && done.some((value) => value < required),
-    key: mode === 'load' ? (loads.some((l) => l === null) ? null : min(loads as number[])) : required,
+    key:
+      mode === 'load' ? (loads.some((l) => l === null) ? null : min(loads as number[])) : required,
     required,
   };
 }
@@ -204,7 +202,10 @@ const evidence = (reads: readonly Read[]) => ({
 /** The latest run of failures at one load or target since the last override or accepted deload, oldest first. */
 function stalled(reads: readonly Read[], tolerance: number): Read[] {
   const last = reads.at(-1)!;
-  const baseline = reads.reduce((at, r, i) => (r.attempt.overridden || r.attempt.deload ? i : at), 0);
+  const baseline = reads.reduce(
+    (at, r, i) => (r.attempt.overridden || r.attempt.deload ? i : at),
+    0,
+  );
   const run: Read[] = [];
   for (let i = reads.length - 1; i >= baseline; i -= 1) {
     const r = reads[i]!;
@@ -256,8 +257,7 @@ function nextLoad(input: ProgressionInput, reads: Read[]): ProgressionOutcome {
 
   if (last.failed) {
     const run = stalled(reads, SAME_LOAD_KG);
-    if (run.length < STALL_ATTEMPTS)
-      return out('hold', 'below_minimum', lowest, repsMin, lowest);
+    if (run.length < STALL_ATTEMPTS) return out('hold', 'below_minimum', lowest, repsMin, lowest);
     if (rule.step === null) return out('hold', 'confirm_step', lowest, repsMin, lowest, run);
     const down = rounded(stepsIn((inUnit * DELOAD_PERCENT) / 100, rule.step), 4);
     if (down <= 0) return out('hold', 'deload_floor', lowest, repsMin, lowest, run);
@@ -268,7 +268,8 @@ function nextLoad(input: ProgressionInput, reads: Read[]): ProgressionOutcome {
   if (rule.kind === 'amrap') {
     const all = working(last.attempt);
     const top = all.at(-1)!;
-    if (last.attempt.amrapSetId !== top.id) return out('hold', 'no_top_set', lowest, repsMin, lowest);
+    if (last.attempt.amrapSetId !== top.id)
+      return out('hold', 'no_top_set', lowest, repsMin, lowest);
     if (all.slice(0, -1).some((s) => (s.reps ?? 0) < repsMin))
       return out('hold', 'below_minimum', lowest, repsMin, lowest);
     if ((top.reps ?? 0) < (rule.threshold ?? repsMax))
@@ -291,8 +292,7 @@ function nextCount(input: ProgressionInput, mode: 'seconds' | 'reps', reads: Rea
     min(last.sets.map((s) => (mode === 'seconds' ? s.durationSeconds : s.reps) ?? 0)),
     1,
   );
-  const value = (n: number) =>
-    target(mode === 'seconds' ? { durationSeconds: n } : { reps: n });
+  const value = (n: number) => target(mode === 'seconds' ? { durationSeconds: n } : { reps: n });
   const out = (
     action: ProgressionOutcome['action'],
     reason: ProgressionReason,
@@ -388,7 +388,9 @@ function performedBefore(sessions: readonly WorkoutSession[], exercise: Exercise
         .flatMap((instance) => {
           const sets = s.sets
             .filter((set) => set.instanceId === instance.id && !set.deletedAt)
-            .sort((a, b) => byTime({ at: a.performedAt, id: a.id }, { at: b.performedAt, id: b.id }));
+            .sort((a, b) =>
+              byTime({ at: a.performedAt, id: a.id }, { at: b.performedAt, id: b.id }),
+            );
           return sets.length ? [{ sessionId: s.id, instance, sets }] : [];
         }),
     );

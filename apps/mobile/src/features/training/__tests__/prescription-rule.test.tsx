@@ -40,7 +40,9 @@ const bar = (over: Partial<Exercise> = {}) => prescription(exercise(over));
 
 it('offers no rule until the member chooses one', async () => {
   const onSave = await show(bar());
-  expect(screen.getByRole('radio', { name: t('progressionRuleNone') }).props.accessibilityState.checked).toBe(true);
+  expect(
+    screen.getByRole('radio', { name: t('progressionRuleNone') }).props.accessibilityState.checked,
+  ).toBe(true);
   save();
   expect('progression' in onSave.mock.calls[0]![0]).toBe(false);
 });
@@ -63,11 +65,14 @@ it.each([
   ['Barbell', 'lb', '5'],
   ['Dumbbell', 'lb', '2.5'],
   ['Cable', 'kg', ''],
-] as const)('proposes the %s step in %s for the member to confirm', async (equipment, unit, value) => {
-  await show(bar({ equipment }), unit);
-  choose(t('progressionRuleLinear'));
-  expect(step(unit).props.value).toBe(value);
-});
+] as const)(
+  'proposes the %s step in %s for the member to confirm',
+  async (equipment, unit, value) => {
+    await show(bar({ equipment }), unit);
+    choose(t('progressionRuleLinear'));
+    expect(step(unit).props.value).toBe(value);
+  },
+);
 
 it('saves the rule with the confirmed step and leaves the rest null', async () => {
   const onSave = await show(bar());
@@ -86,17 +91,33 @@ it('saves the rule with the confirmed step and leaves the rest null', async () =
 
 it('saves a timed rule with its longest hold and no weight step', async () => {
   const onSave = await show(
-    prescription(exercise({ type: 'timed', loadBasis: 'none' }), { durationSeconds: 30, repsMin: 1, repsMax: 1 }),
+    prescription(exercise({ type: 'timed', loadBasis: 'none' }), {
+      durationSeconds: 30,
+      repsMin: 1,
+      repsMax: 1,
+    }),
   );
   choose(t('progressionRuleTimed'));
   fireEvent.changeText(screen.getByLabelText(t('progressionFieldLongest')), '90');
   save();
-  expect(onSave.mock.calls[0]![0].progression).toMatchObject({ kind: 'timed', step: null, maxSeconds: 90 });
+  expect(onSave.mock.calls[0]![0].progression).toMatchObject({
+    kind: 'timed',
+    step: null,
+    maxSeconds: 90,
+  });
 });
 
 it('keeps an existing rule in its own unit, and removes it on "No rule"', async () => {
   const rx = prescription(exercise(), {
-    progression: { kind: 'amrap', version: 1, increment: 10, step: 5, incrementUnit: 'lb', threshold: 9, maxSeconds: null },
+    progression: {
+      kind: 'amrap',
+      version: 1,
+      increment: 10,
+      step: 5,
+      incrementUnit: 'lb',
+      threshold: 9,
+      maxSeconds: null,
+    },
   });
   const onSave = await show(rx, 'kg');
   expect(step('lb').props.value).toBe('5');
@@ -134,5 +155,7 @@ it('refuses a longest hold shorter than the planned one', async () => {
 
 it('names the rule problem only for a broken rule', () => {
   expect(prescriptionProblem(bar())).toBeNull();
-  expect(prescriptionProblem({ ...bar(), progression: { kind: 'linear' } as never })).toBe('trainRxRule');
+  expect(prescriptionProblem({ ...bar(), progression: { kind: 'linear' } as never })).toBe(
+    'trainRxRule',
+  );
 });

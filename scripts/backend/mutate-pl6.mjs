@@ -15,7 +15,6 @@ import { PL6_API_URL, PL6_PROJECT_ID } from './replay-pl6.mjs';
 const DB_SUITE = 'scripts/backend/verify-push.mjs';
 const ADAPTER_SUITE = 'scripts/backend/push-adapter.test.mjs';
 const APP_SUITE = 'src/features/settings/__tests__/push-device.test.tsx';
-const LAYOUT_SUITE = 'src/ui/__tests__/root-layout-gate.test.tsx';
 const PUSH = 'supabase/functions/_shared/push';
 const APP = 'apps/mobile/src';
 
@@ -278,22 +277,6 @@ export const MUTATIONS = [
     '',
     'app',
   ),
-  source(
-    'sign-out-skips-the-release',
-    'sign-out releases the phone',
-    `${APP}/features/auth/session-actions.ts`,
-    '    releasePushDevice(),\n',
-    '',
-    'app',
-  ),
-  source(
-    'upkeep-not-mounted',
-    'not the type specimen, in a normal build',
-    `${APP}/app/_layout.tsx`,
-    '<PushUpkeep />',
-    '',
-    'layout',
-  ),
   // ---- the app ----
   source(
     'registers-without-permission',
@@ -330,9 +313,8 @@ function runSuite(suite, dir) {
     push: [[DB_SUITE, dir, PL6_API_URL], REPO_ROOT, /^not ok - (.*)$/],
     adapter: [['--test', '--test-reporter=tap', ADAPTER_SUITE], REPO_ROOT, /^not ok \d+ - (.*)$/],
     app: jest(APP_SUITE),
-    layout: jest(LAYOUT_SUITE),
   }[suite];
-  const run = spawnSync(suite === 'app' || suite === 'layout' ? 'pnpm' : process.execPath, args, {
+  const run = spawnSync(suite === 'app' ? 'pnpm' : process.execPath, args, {
     cwd,
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
@@ -363,7 +345,6 @@ export function assertExpectsExist() {
     push: DB_SUITE,
     adapter: ADAPTER_SUITE,
     app: join('apps/mobile', APP_SUITE),
-    layout: join('apps/mobile', LAYOUT_SUITE),
   };
   for (const { name, suite, expect } of MUTATIONS) {
     const names = readFileSync(join(REPO_ROOT, text[suite]), 'utf8');

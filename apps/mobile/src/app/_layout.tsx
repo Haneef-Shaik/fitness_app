@@ -12,7 +12,6 @@ import { MemberProvider } from '@/data/MemberProvider';
 import { shellScreenLayout } from '@/shell/ShellGate';
 import { rootScreenOptions } from '@/shell/root-screen-options';
 import { ShellProvider } from '@/shell/ShellProvider';
-import { PushUpkeep } from '@/features/settings/PushUpkeep';
 import { ReminderUpkeep } from '@/features/settings/ReminderUpkeep';
 import { WorkspaceReady } from '@/shell/WorkspaceReady';
 import type * as TypeSpecimenModule from '@/ui/TypeSpecimen';
@@ -135,8 +134,6 @@ function AppLayout() {
             <ShellProvider>
               {/* Keeps the 14-day workout-reminder plan renewed while signed in (SC-6, PRD 19.3). */}
               <ReminderUpkeep />
-              {/* Keeps this phone's push registration in step with its permission (PL-6); off unless the build enables push. */}
-              <PushUpkeep />
               {/* The roles load before the navigator mounts, so a cold-start link keeps its nested route (G16.app). */}
               <WorkspaceReady>
                 <Stack

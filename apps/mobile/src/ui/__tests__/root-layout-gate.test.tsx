@@ -40,9 +40,6 @@ jest.mock('expo/metro-config', () => ({
 }));
 // SC-6's reminder upkeep reads the member workspace, which this test replaces; it is tested on its own.
 jest.mock('@/features/settings/ReminderUpkeep', () => ({ ReminderUpkeep: () => null }));
-// PL-6's push upkeep is mounted beside it; a stub shows it is there.
-const mockPushUpkeep = jest.fn(() => null);
-jest.mock('@/features/settings/PushUpkeep', () => ({ PushUpkeep: () => mockPushUpkeep() }));
 jest.mock('@/data/MemberProvider', () => ({
   MemberProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
@@ -76,7 +73,6 @@ describe('root layout specimen gate', () => {
     render(<Layout />);
     expect(await screen.findByTestId('app-stack')).toBeOnTheScreen();
     expect(screen.queryByTestId('specimen-font-scale')).toBeNull();
-    expect(mockPushUpkeep).toHaveBeenCalled();
   });
 
   it('gives the root stack its per-screen options: the start route and the member tabs open without an animation (QA-3.cold)', async () => {

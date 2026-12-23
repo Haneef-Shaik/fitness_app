@@ -32,10 +32,10 @@ AP-12 is in no ledger row (`status.mjs show AP-12` lists none).
 
 | Gate | Command | Result |
 |------|---------|--------|
-| check | `pnpm check` | GATE_CHECK |
-| export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | GATE_EXPORT |
-| scripts | `node --test scripts/ci/*.test.mjs scripts/backend/*.test.mjs` | GATE_SCRIPTS |
-| sources | `node scripts/backend/check-sql-sources.mjs` | GATE_SOURCES |
+| check | `pnpm check` | exit 0: mobile 372 suites, 6681 tests, coverage 91.32 / 87.75 / 86.42 / 92.73 (floors 89 / 85 / 83 / 90); domain 487 tests, 98.14 / 95.06 / 98.24; plan board check |
+| export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | exit 0 |
+| scripts | `node --test scripts/ci/*.test.mjs scripts/backend/*.test.mjs` | exit 0: 480 pass, 0 fail, 0 skipped |
+| sources | `node scripts/backend/check-sql-sources.mjs` | 68 migrations verified, 1 new |
 | AP-12 replay | `node scripts/backend/replay-ap12.mjs verify` (fresh project, ports 643xx) | all 6 suites (micronutrients 10, food 39, diary 11, food guards 10 groups, AI jobs 20, account 13), SQL lint and contract check passed |
 | other suites touching meals or foods | each `verify-*.mjs` against the same replay project | `verify`, erasure 11, timezone 7, identity 37, manage 14, gym tenancy 370, gym link 49, gym join 33, gym challenge privacy 15, gym retention privacy 8: all passed |
 | `pnpm backend:test` | not run: it targets the shared 55321 stack, which lacks this migration and was not changed | — |

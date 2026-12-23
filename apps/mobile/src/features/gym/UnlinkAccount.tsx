@@ -31,13 +31,15 @@ export function UnlinkSection(props: {
     try {
       await unlinkMember(props.gymId, props.memberId, props.revision);
       setMessage(t('unlinkAccountDone'));
-      await props.onUnlinked();
     } catch (error) {
       setMessage(t(commandErrorKey(error)));
+      return;
     } finally {
       sending.current = false;
       setBusy(false);
     }
+    // The unlink is done. A refresh that fails shows its own state on the screen and does not undo that.
+    await props.onUnlinked().catch(() => undefined);
   }
 
   return (

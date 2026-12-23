@@ -87,3 +87,14 @@ it('a refused unlink says why', async () => {
   expect(screen.queryByText(t('unlinkAccountDone'))).toBeNull();
   expect(screen.getByText(t('ownErrChanged'))).toBeOnTheScreen();
 });
+
+it('a refresh that fails after the unlink does not report the unlink as failed', async () => {
+  setRole('owner');
+  jest.mocked(unlinkMember).mockResolvedValue({ status: 'unlinked', memberId: MEMBER_ID });
+  await open();
+  jest.mocked(loadGymAccount).mockRejectedValue(new Error('offline'));
+  await press(t('unlinkAccount'));
+  await press(t('unlinkAccountConfirm'));
+  expect(screen.getByText(t('unlinkAccountDone'))).toBeOnTheScreen();
+  expect(screen.queryByText(t('ownErrGeneral'))).toBeNull();
+});

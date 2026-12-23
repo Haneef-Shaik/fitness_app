@@ -98,15 +98,17 @@ export function JoinGymFlow({ initialCode = '', onLinked, onDecline, onOpenPermi
   const [lastNote, setLastNote] = useState<CopyKey | null>(null);
   const [waitNote, setWaitNote] = useState<CopyKey | null>(null);
   const claiming = useRef(false);
-  // A request left open (or closed by the gym) is shown when the screen is opened again.
+  // A request left open (or closed by the gym) is shown when the screen is opened again; an invite opened by a link keeps its own code.
   const touched = useRef(false);
 
   useEffect(() => {
+    if (initialCode) return;
     let current = true;
     loadMyJoinRequests().then(
-      ([latest]) => {
+      (requests) => {
+        const [latest] = requests;
         if (!current || touched.current || !latest) return;
-        const waiting = waitingFrom(latest);
+        const [waiting] = requests.flatMap((request) => waitingFrom(request) ?? []);
         if (waiting) setStage({ name: 'waiting', waiting });
         else setLastNote(LAST_REQUEST[latest.status] ?? null);
       },
@@ -116,7 +118,7 @@ export function JoinGymFlow({ initialCode = '', onLinked, onDecline, onOpenPermi
     return () => {
       current = false;
     };
-  }, []);
+  }, [initialCode]);
 
   async function check() {
     if (busy) return;
@@ -168,6 +170,7 @@ export function JoinGymFlow({ initialCode = '', onLinked, onDecline, onOpenPermi
     claiming.current = true;
     setBusy(true);
     setProblem(null);
+    setWaitNote(null);
     try {
       const result = await requestJoin(code, shareEmail);
       if (result.status === 'rejected')
@@ -215,15 +218,20 @@ export function JoinGymFlow({ initialCode = '', onLinked, onDecline, onOpenPermi
     claiming.current = true;
     setBusy(true);
     setProblem(null);
+    setWaitNote(null);
+    let refused = false;
     try {
       await withdrawJoin(waiting.requestId);
       setStage({ name: 'code' });
     } catch (failure) {
+      refused = true;
       setProblem(FAILURE[linkFailureKind(failure)]);
     } finally {
       claiming.current = false;
       setBusy(false);
     }
+    // The gym may have decided in the meantime: the request is read again and says what happened.
+    if (refused) await recheck(waiting);
   }
 
   const another = () => {

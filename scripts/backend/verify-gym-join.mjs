@@ -172,6 +172,43 @@ export async function suite({ h, check, options }) {
       },
     );
     await check(
+      'request: asking again with email sharing off stops showing the email to staff',
+      async () => {
+        const p = await pendingFor(true);
+        const again = ok(
+          await requestJoin(h, p.user, p.invite.code, false),
+          'repeat without email',
+        );
+        assert.equal(again.status, 'pending');
+        const list = ok(await joinList(h, owner, gym), 'list');
+        assert.equal(list.find((r) => r.requestId === p.request.requestId).email, null);
+      },
+    );
+    await check(
+      'request: one account asks at most five times on one invite and wrong codes carry over to the next request',
+      async () => {
+        const invite = await invited();
+        const user = await make('join-again');
+        const first = await asked(user, invite);
+        for (let i = 0; i < 4; i += 1)
+          ok(
+            await confirmJoin(h, owner, gym, first.requestId, otherCode(first.matchCode)),
+            'wrong code',
+          );
+        ok(await joinWithdraw(h, user, first.requestId), 'withdraw');
+        const second = await asked(user, invite);
+        const list = ok(await joinList(h, owner, gym), 'list');
+        assert.equal(list.find((r) => r.requestId === second.requestId).attemptsLeft, 1);
+        ok(await joinWithdraw(h, user, second.requestId), 'withdraw');
+        for (let i = 0; i < 3; i += 1) {
+          const next = await asked(user, invite);
+          assert.equal(next.status, 'requested', `ask ${i + 3}`);
+          ok(await joinWithdraw(h, user, next.requestId), 'withdraw');
+        }
+        await refused(user, invite, 'contact_gym', 'sixth ask');
+      },
+    );
+    await check(
       'request: a leaked or guessed code used by a second account is answered contact_gym, discloses nothing and makes no row',
       async () => {
         const thief = await make('join-thief');
@@ -195,6 +232,11 @@ export async function suite({ h, check, options }) {
         const out = await requestJoin(h, { token: await h.token(bare) }, invite.code);
         assert.equal(out.status, 403, brief(out));
         assert.equal(rows(`where invite_id='${invite.inviteId}'`), 0);
+        // Positive control: a day past the eighteenth birthday is an adult in every timezone.
+        sql(
+          `update public.profiles set date_of_birth='${yearsAgo(18, -1)}' where id='${young.id}'`,
+        );
+        assert.equal((await asked(young, invite)).status, 'requested');
       },
     );
     await check(
@@ -261,6 +303,18 @@ export async function suite({ h, check, options }) {
         const twice = await make('join-twice');
         assert.equal((await asked(twice, pending)).status, 'requested');
         await refused(twice, await invited(), 'duplicate_identity', 'pending on another row');
+      },
+    );
+    await check(
+      'request: a request whose time has passed no longer holds the slot of that account',
+      async () => {
+        const p = await pendingFor();
+        sql(
+          `update private.gym_join_requests set expires_at=now()-interval '1 minute' where id='${p.request.requestId}'`,
+        );
+        const next = await invited();
+        assert.equal((await asked(p.user, next)).status, 'requested');
+        assert.match(requestRow(p.request.requestId), /^cancelled\|request_expired\|\|/);
       },
     );
     await check(
@@ -350,6 +404,24 @@ export async function suite({ h, check, options }) {
       },
     );
     await check(
+      'staff list: a requester who is banned or deleting their account is not shown',
+      async () => {
+        for (const spoil of [
+          (id) => sql(`update auth.users set banned_until=now()+interval '1 day' where id='${id}'`),
+          (id) => sql(`update public.profiles set status='deletion_pending' where id='${id}'`),
+        ]) {
+          const p = await pendingFor(true);
+          const shown = async () =>
+            ok(await joinList(h, owner, gym), 'list').some(
+              (r) => r.requestId === p.request.requestId,
+            );
+          assert.equal(await shown(), true, 'positive control');
+          spoil(p.user.id);
+          assert.equal(await shown(), false);
+        }
+      },
+    );
+    await check(
       'staff roles: only owner and manager list and decide; front desk 403, a stranger and another gym 404, the requester cannot confirm themselves',
       async () => {
         const p = await pendingFor();
@@ -416,6 +488,15 @@ export async function suite({ h, check, options }) {
           'replay',
         );
         assert.deepEqual(replay, one);
+        for (const [who, user, code] of [
+          ['another code', owner, p.request.matchCode],
+          ['another staff member', manager, wrong],
+        ]) {
+          const reused = await confirmJoin(h, user, gym, p.request.requestId, code, id);
+          assert.equal(reused.status, 400, `${who}: ${brief(reused)}`);
+          assert.equal(reused.data.code, '22023', who);
+        }
+        assert.match(requestRow(p.request.requestId), /\|1$/);
         stays(p.invite.member.id);
         for (const left of [3, 2, 1, 0]) {
           const out = ok(await confirmJoin(h, owner, gym, p.request.requestId, wrong), 'wrong');
@@ -714,6 +795,11 @@ export async function suite({ h, check, options }) {
         assert.equal((await out(desk, stale)).status, 403);
         assert.equal((await out(stranger, stale)).status, 404);
         assert.equal((await out(done.user, stale)).status, 403, 'the linked member is not staff');
+        const across = await joinCmd(h, otherOwner, gyms[1], 'member.unlink', {
+          memberId,
+          expectedRevision: stale,
+        });
+        assert.equal(across.status, 404, `another gym's owner: ${brief(across)}`);
         conflict(await out(owner, stale - 1), 'register_changed');
         assert.equal(linked(memberId), done.user.id);
         assert.deepEqual(ok(await out(manager, stale), 'unlink'), {

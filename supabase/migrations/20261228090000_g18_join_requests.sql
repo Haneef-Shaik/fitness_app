@@ -67,15 +67,16 @@ revoke all on function private.gym_join_member_changed() from public,anon,authen
 create trigger gym_join_member_changed after update of archived on public.gym_members for each row execute function private.gym_join_member_changed();
 
 -- 3. Is this account still one a link may be made to? Staff-side confirmation runs as the staff member, so the requester's state is read
--- here: active, not banned or deleted, a confirmed sign-in, and an adult today. A boolean and nothing else leaves this function.
-create function private.gym_join_account_ok(p_user uuid) returns boolean language sql stable security definer set search_path='' as $$
+-- here: active, not banned or deleted, and (to link) a confirmed sign-in and an adult today. A boolean and nothing else leaves this function.
+create function private.gym_join_account_ok(p_user uuid,p_to_link boolean) returns boolean language sql stable security definer set search_path='' as $$
  select exists(select 1 from auth.users u join public.profiles p on p.id=u.id
   where u.id=p_user and u.deleted_at is null and (u.banned_until is null or u.banned_until<now())
-  and (u.email_confirmed_at is not null or u.phone_confirmed_at is not null)
-  and p.status='active' and p.date_of_birth is not null and p.date_of_birth<=(now() at time zone coalesce(p.timezone,'Asia/Kolkata'))::date-interval '18 years'
+  and p.status='active'
+  and (not p_to_link or ((u.email_confirmed_at is not null or u.phone_confirmed_at is not null)
+   and p.date_of_birth is not null and p.date_of_birth<=(now() at time zone coalesce(p.timezone,'Asia/Kolkata'))::date-interval '18 years'))
   and not exists(select 1 from private.actors a where a.id=p_user and a.erased_at is not null))
 $$;
-revoke all on function private.gym_join_account_ok(uuid) from public,anon,authenticated;
+revoke all on function private.gym_join_account_ok(uuid,boolean) from public,anon,authenticated;
 
 create function private.gym_join_code() returns text language plpgsql volatile security definer set search_path='' as $$
 declare b bytea:=extensions.gen_random_bytes(4);
@@ -126,17 +127,25 @@ begin
    where gym_id=inv.gym_id and status='pending' and expires_at<=now() and (user_id=uid or member_id=inv.member_id);
   select * into mine from private.gym_join_requests where invite_id=inv.id and status='pending';
   if found then
-   if mine.user_id=uid then return jsonb_build_object('status','pending','requestId',mine.id,'gymName',g.name,'matchCode',mine.match_code,'expiresAt',mine.expires_at); end if;
+   if mine.user_id=uid then
+    -- Asking again replaces the member's earlier choice, so sharing can be turned off after a lost answer.
+    update private.gym_join_requests set share_email=p_share,notice_version=notice where id=mine.id;
+    return jsonb_build_object('status','pending','requestId',mine.id,'gymName',g.name,'matchCode',mine.match_code,'expiresAt',mine.expires_at);
+   end if;
    why:='contact_gym';
   elsif exists(select 1 from private.gym_join_requests x where x.gym_id=inv.gym_id and x.user_id=uid and x.status='pending') then why:='duplicate_identity';
+  -- Ask and withdraw cannot loop for ever on one code.
+  elsif (select count(*) from private.gym_join_requests x where x.invite_id=inv.id and x.user_id=uid)>=5 then why:='contact_gym';
   end if;
  end if;
  if why is not null then
   insert into private.gym_link_events(gym_id,member_id,invite_id,actor_id,kind,reason) values(inv.gym_id,inv.member_id,inv.id,uid,'claim_rejected',why);
   return jsonb_build_object('status','rejected','reason',why);
  end if;
- insert into private.gym_join_requests(gym_id,member_id,invite_id,user_id,match_code,share_email,notice_version,expires_at)
-  values(inv.gym_id,inv.member_id,inv.id,uid,private.gym_join_code(),p_share,notice,inv.expires_at) returning * into mine;
+ -- Wrong codes belong to the invite: a new request does not give the staff side five fresh tries.
+ insert into private.gym_join_requests(gym_id,member_id,invite_id,user_id,match_code,share_email,notice_version,expires_at,failed_codes)
+  values(inv.gym_id,inv.member_id,inv.id,uid,private.gym_join_code(),p_share,notice,inv.expires_at,
+   (select coalesce(max(x.failed_codes),0) from private.gym_join_requests x where x.invite_id=inv.id)) returning * into mine;
  insert into private.gym_link_events(gym_id,member_id,invite_id,actor_id,kind,notice_version) values(inv.gym_id,inv.member_id,inv.id,uid,'join_requested',notice);
  return jsonb_build_object('status','requested','requestId',mine.id,'gymName',g.name,'matchCode',mine.match_code,'expiresAt',mine.expires_at);
 end $$;
@@ -174,7 +183,7 @@ begin
    'requestedAt',r.created_at,'expiresAt',r.expires_at,
    'email',case when r.share_email then (select u.email from auth.users u where u.id=r.user_id and u.email_confirmed_at is not null) end,
    'attemptsLeft',5-r.failed_codes) order by r.created_at,r.id)
-  from (select * from private.gym_join_requests x where x.gym_id=p_gym and x.status='pending' and x.expires_at>now() order by x.created_at,x.id limit 100) r
+  from (select * from private.gym_join_requests x where x.gym_id=p_gym and x.status='pending' and x.expires_at>now() and private.gym_join_account_ok(x.user_id,false) order by x.created_at,x.id limit 100) r
   join public.gym_members m on m.id=r.member_id and m.gym_id=r.gym_id),'[]'::jsonb);
 end $$;
 
@@ -234,7 +243,7 @@ begin
    if mem.phone is distinct from inv.recipient_phone then raise exception 'The register changed since the invitation; invite again' using errcode='PT409',hint='register_changed'; end if;
    if mem.linked_user_id is not null then raise exception 'This member is already linked to an account' using errcode='PT409',hint='already_linked'; end if;
    if exists(select 1 from public.gym_members x where x.gym_id=gid and x.linked_user_id=r.user_id) then raise exception 'This account is already linked to another member here' using errcode='PT409',hint='duplicate_identity'; end if;
-   if not private.gym_join_account_ok(r.user_id) then raise exception 'This account cannot be linked' using errcode='PT409',hint='account_unavailable'; end if;
+   if not private.gym_join_account_ok(r.user_id,true) then raise exception 'This account cannot be linked' using errcode='PT409',hint='account_unavailable'; end if;
    typed:=regexp_replace(coalesce(body->>'matchCode',''),'[^0-9]','','g');
    if typed is distinct from r.match_code then
     if r.failed_codes+1>=5 then

@@ -281,6 +281,66 @@ describe('coming back to it', () => {
   });
 });
 
+describe('a request that changed elsewhere', () => {
+  const pending = mine('pending');
+
+  it('an invite opened by a link stays on its own code, not another gym’s waiting screen', async () => {
+    jest.mocked(loadMyJoinRequests).mockResolvedValue([pending] as never);
+    await renderKit(<JoinGymFlow initialCode={CODE} onLinked={onLinked} onDecline={onDecline} />, {
+      scheme: 'dark',
+      fontScale: 1,
+    });
+    await act(async () => {});
+    expect(screen.getByLabelText(t('joinCodeLabel'))).toBeOnTheScreen();
+    expect(screen.queryByText(waitTitle())).toBeNull();
+  });
+
+  it('an open request is restored even when a newer one was closed', async () => {
+    jest
+      .mocked(loadMyJoinRequests)
+      .mockResolvedValue([mine('declined', { requestId: MEMBER }), pending] as never);
+    await open();
+    expect(screen.getByText(waitTitle())).toBeOnTheScreen();
+  });
+
+  it('a withdraw the server no longer accepts shows what the gym decided', async () => {
+    jest
+      .mocked(loadMyJoinRequests)
+      .mockResolvedValueOnce([pending] as never)
+      .mockResolvedValue([mine('confirmed')] as never);
+    jest.mocked(withdrawJoin).mockRejectedValue({ code: 'PT404' });
+    await open();
+    await press(t('joinWaitWithdraw'));
+    expect(screen.getByText(tf('joinDoneTitle', { gym: 'Iron Works' }))).toBeOnTheScreen();
+  });
+
+  it('a check that finds the request declined returns to the code with the reason', async () => {
+    jest
+      .mocked(loadMyJoinRequests)
+      .mockResolvedValueOnce([pending] as never)
+      .mockResolvedValue([mine('declined')] as never);
+    await open();
+    await press(t('joinWaitCheck'));
+    expect(screen.getByLabelText(t('joinCodeLabel'))).toBeOnTheScreen();
+    expect(screen.getByText(t('joinRequestDeclined'))).toBeOnTheScreen();
+  });
+
+  it('a note from an earlier check does not follow onto a new request', async () => {
+    jest.mocked(loadMyJoinRequests).mockResolvedValue([pending] as never);
+    await open();
+    await press(t('joinWaitCheck'));
+    expect(screen.getByText(t('joinWaitStill'))).toBeOnTheScreen();
+    await press(t('joinWaitWithdraw'));
+    jest.mocked(loadMyJoinRequests).mockResolvedValue([]);
+    fireEvent.changeText(screen.getByLabelText(t('joinCodeLabel')), 'abcdefghjklm');
+    await press(t('joinContinue'));
+    await press(tf('joinConfirm', { gym: 'Iron Works' }));
+    await press(t('joinAskSend'));
+    expect(screen.getByText(waitTitle())).toBeOnTheScreen();
+    expect(screen.queryByText(t('joinWaitStill'))).toBeNull();
+  });
+});
+
 describe('the waiting screen in every theme and size', () => {
   it.each(schemes)('keeps the code and both actions at 200% text (%s)', async (scheme) => {
     jest.mocked(loadMyJoinRequests).mockResolvedValue([mine('pending') as never]);

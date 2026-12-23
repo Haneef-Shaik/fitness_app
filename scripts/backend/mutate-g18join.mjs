@@ -12,7 +12,7 @@ import { invokedDirectly, localDatabase, psqlFailure, REPO_ROOT } from './local-
 const REQUEST = 'private.gym_join_request(text,text,boolean)';
 const COMMAND = 'private.gym_join_command(jsonb)';
 const LIST = 'private.gym_join_requests_list(uuid)';
-const OK = 'private.gym_join_account_ok(uuid)';
+const OK = 'private.gym_join_account_ok(uuid,boolean)';
 const WITHDRAW = 'private.gym_join_withdraw(uuid)';
 const STATUS = 'private.gym_join_status()';
 const INVITE_TRIGGER = 'private.gym_join_invite_changed()';
@@ -58,6 +58,10 @@ const E = {
   voiding: 'voiding:',
   status: 'status: an account sees only its own',
   unlink: 'unlink: owner or manager',
+  again: 'asking again with email sharing off',
+  cap: 'at most five times on one invite',
+  slot: 'no longer holds the slot',
+  listGone: 'staff list: a requester who is banned',
   grants: 'grants:',
   erasure: 'erasure:',
 };
@@ -164,6 +168,55 @@ export const MUTATIONS = [
     "'attemptsLeft',5-r.failed_codes,'matchCode',r.match_code",
   ),
   fn(E.status, 'list-shows-expired', LIST, ' and x.expires_at>now()', ''),
+  fn(
+    E.again,
+    'again-keeps-old-email-choice',
+    REQUEST,
+    'update private.gym_join_requests set share_email=p_share,notice_version=notice where id=mine.id;',
+    '',
+  ),
+  fn(
+    E.cap,
+    'ask-uncapped',
+    REQUEST,
+    ">=5 then why:='contact_gym';",
+    ">=500 then why:='contact_gym';",
+  ),
+  fn(
+    E.cap,
+    'wrong-tries-not-carried',
+    REQUEST,
+    '(select coalesce(max(x.failed_codes),0) from private.gym_join_requests x where x.invite_id=inv.id)) returning',
+    '0) returning',
+  ),
+  fn(
+    E.slot,
+    'expired-request-keeps-slot',
+    REQUEST,
+    "where gym_id=inv.gym_id and status='pending' and expires_at<=now()",
+    "where false and gym_id=inv.gym_id and status='pending' and expires_at<=now()",
+  ),
+  fn(
+    E.listGone,
+    'list-shows-closed-accounts',
+    LIST,
+    ' and private.gym_join_account_ok(x.user_id,false)',
+    '',
+  ),
+  fn(
+    E.unlink,
+    'unlink-crosses-gyms',
+    COMMAND,
+    'where id=mid and gym_id=gid for update',
+    'where id=mid for update',
+  ),
+  fn(
+    E.code,
+    'command-id-reused',
+    COMMAND,
+    'or previous.actor_id<>uid or previous.input_hash<>fingerprint',
+    '',
+  ),
   // ---- staff decisions ----
   fn(
     E.roles,
@@ -232,7 +285,7 @@ export const MUTATIONS = [
     E.account,
     'confirm-account-unchecked',
     COMMAND,
-    'if not private.gym_join_account_ok(r.user_id) then raise',
+    'if not private.gym_join_account_ok(r.user_id,true) then raise',
     'if false then raise',
   ),
   fn(
@@ -356,8 +409,8 @@ export const MUTATIONS = [
   ddl(
     E.grants,
     'grant-account-check',
-    'grant execute on function private.gym_join_account_ok(uuid) to authenticated',
-    'revoke execute on function private.gym_join_account_ok(uuid) from authenticated',
+    'grant execute on function private.gym_join_account_ok(uuid,boolean) to authenticated',
+    'revoke execute on function private.gym_join_account_ok(uuid,boolean) from authenticated',
   ),
   ddl(
     E.grants,

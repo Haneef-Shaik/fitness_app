@@ -1,0 +1,6 @@
+not ok - request: asking again with email sharing off stops showing the email to staff
+not ok - request: one account asks at most five times on one invite and wrong codes carry over to the next request
+ok - request: a minor is refused, including three days short of 18, and an account that never onboarded gets 403
+ok - request: a request whose time has passed no longer holds the slot of that account
+not ok - staff list: a requester who is banned or deleting their account is not shown
+3 of 33 gym join checks failed: request: asking again with email sharing off stops showing the email to staff; request: one account asks at most five times on one invite and wrong codes carry over to the next request; staff list: a requester who is banned or deleting their account is not shown

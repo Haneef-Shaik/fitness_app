@@ -199,7 +199,7 @@ export async function seedGymLink({ keys, scenario, stackDir = process.env.JOURN
         invitee.token,
       )
     : null;
-  if (asked && asked.data?.status !== 'pending')
+  if (asked && asked.data?.status !== 'requested')
     throw new Error(`the seeded join request was not accepted: ${brief(asked)}`);
   const digits = national(accountPhone);
 

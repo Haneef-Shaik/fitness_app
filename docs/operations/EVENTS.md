@@ -24,7 +24,8 @@ is a privacy change: `scripts/backend/verify-analytics.mjs` fails until the chan
 
 **The pseudonym is not anonymity.** The database owner can link any event to a person: `private.analytics_subjects` maps the
 account to its pseudonym (and `private.analytics_gyms` the gym), and `operation_id` is the ID of a command held in the command
-logs beside the account that sent it. No member, gym staff, anonymous or service-role API can read any of these tables. The
+logs beside the account that sent it. The same ID joins an event to the record the command created or changed, including, for a
+staff action, the gym member it was about. No member, gym staff, anonymous or service-role API can read any of these tables. The
 privacy notice (OW-6) must say that these measurements are linkable by the operator.
 
 ## Catalog

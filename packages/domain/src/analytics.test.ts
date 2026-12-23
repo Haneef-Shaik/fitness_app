@@ -138,16 +138,24 @@ test('docs/operations/EVENTS.md lists exactly the catalog', () => {
   assert.deepEqual(rows.map((row) => row[1]).sort(), [...ANALYTICS_EVENTS].sort());
 });
 
+/** SQL without its comments, and with nothing inside a string able to start a comment or end a statement. */
+const plain = (sql: string): string =>
+  sql.replace(/--[^\n]*|\/\*[\s\S]*?\*\/|'(?:[^']|'')*'|"(?:[^"]|"")*"/g, (token) => {
+    // A string keeps its words, so dynamic SQL is still read.
+    if (token.startsWith("'")) return token.replace(/[;*/-]/g, ' ');
+    if (!token.startsWith('"')) return ' ';
+    const name = token.slice(1, -1);
+    // A column quoted as a keyword is still a column.
+    return /^(?:constraint|check|primary|unique|foreign|exclude)$/i.test(name) ? `_${name}` : name;
+  });
+
 /** Whether SQL gives an analytics table another column, however the statement is spelled. */
 function addsAnalyticsColumn(sql: string): boolean {
-  const text = sql
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/--[^\n]*/g, ' ')
-    .replace(/"/g, '')
-    .toLowerCase();
-  const statements = text.matchAll(
-    /\balter\s+table\s+(?:if\s+exists\s+)?(?:only\b\s*\(?\s*)?(?:private\s*\.\s*)?analytics_(?:events|subjects|gyms)\b([^;]*)/g,
-  );
+  const statements = plain(sql)
+    .toLowerCase()
+    .matchAll(
+      /\balter\s+table\s+(?:if\s+exists\s+)?(?:only\b\s*\(?\s*)?(?:private\s*\.\s*)?analytics_(?:events|subjects|gyms)\b([^;]*)/g,
+    );
   return [...statements].some(([, actions]) =>
     /\badd\b(?!\s+(?:constraint|check|primary|unique|foreign|exclude)\b)/.test(actions ?? ''),
   );
@@ -165,6 +173,11 @@ test('the column guard reads every spelling of an added column, and lets a const
     'alter table /* why */ private.analytics_events\n  -- why\n  add weight numeric;',
     'alter table private.analytics_events add constraint c check (true), add column note text;',
     "do $$ begin execute 'alter table private.analytics_events add column note text'; end $$;",
+    // What only looks like a comment or the end of a statement, inside a string or a name.
+    "select '/*'; alter table private.analytics_events add column a int; select '*/';",
+    "select '--'; alter table private.analytics_events add column a int;",
+    "alter table private.analytics_events add constraint c check (event <> ';'), add column b int;",
+    'alter table private.analytics_events add "check" text;',
   ])
     assert.equal(addsAnalyticsColumn(sql), true, sql);
   for (const sql of [

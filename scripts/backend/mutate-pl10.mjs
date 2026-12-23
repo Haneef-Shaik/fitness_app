@@ -57,6 +57,13 @@ export const MUTATIONS = [
     'raise;',
   ),
   fn(
+    'a-confirmed-row-is-not-completed',
+    'private.analytics_on_account()',
+    'a row that arrives already confirmed',
+    'if coalesce(new.email_confirmed_at,new.phone_confirmed_at) is not null then\n',
+    'if false then\n',
+  ),
+  fn(
     'the-pseudonym-is-the-account',
     EMIT,
     'signup_started',

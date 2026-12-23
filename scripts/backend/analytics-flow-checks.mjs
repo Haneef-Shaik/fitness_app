@@ -14,24 +14,35 @@ export async function flowChecks({ h, check, gyms, db, sql, member, named, signu
   const count = (userId, event, operationId) =>
     named(userId, event).filter((row) => row.operation_id === operationId).length;
 
-  await check(
-    'signup: an account created already confirmed (an OAuth sign-up) is one of each',
-    async () => {
-      const out = await h.call('/auth/v1/admin/users', {
-        method: 'POST',
-        admin: true,
-        body: {
-          email: `analytics-confirmed-${randomUUID()}@example.test`,
-          password: `Pw-${randomUUID()}`,
-          email_confirm: true,
-        },
-      });
-      assert.equal(out.ok, true, `create: ${out.status}`);
-      signups.push(out.data.id);
-      assert.equal(named(out.data.id, 'signup_started').length, 1);
-      assert.equal(named(out.data.id, 'signup_completed').length, 1);
-    },
-  );
+  await check('signup: a row that arrives already confirmed is one of each', async () => {
+    const id = randomUUID();
+    const out = sql(
+      `begin;
+       insert into auth.users(id, email, email_confirmed_at) values ('${id}', 'analytics-row-${id}@example.test', now());
+       select e.event from private.analytics_events e join private.analytics_subjects s on s.subject_id = e.subject_id
+        where s.user_id = '${id}' order by 1;
+       rollback`,
+    );
+    assert.deepEqual(
+      out.split('\n').filter((line) => line.startsWith('signup_')),
+      ['signup_completed', 'signup_started'],
+    );
+  });
+  await check('signup: an account the admin route creates confirmed is one of each', async () => {
+    const out = await h.call('/auth/v1/admin/users', {
+      method: 'POST',
+      admin: true,
+      body: {
+        email: `analytics-confirmed-${randomUUID()}@example.test`,
+        password: `Pw-${randomUUID()}`,
+        email_confirm: true,
+      },
+    });
+    assert.equal(out.ok, true, `create: ${out.status}`);
+    signups.push(out.data.id);
+    assert.equal(named(out.data.id, 'signup_started').length, 1);
+    assert.equal(named(out.data.id, 'signup_completed').length, 1);
+  });
 
   const owner = await member('flow-owner');
   const gymId = await createGym(h, owner, gyms);

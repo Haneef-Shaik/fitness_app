@@ -809,6 +809,8 @@ async function suite({ h, check, ids, gyms, options, target }) {
       const meal = quickMeal(localDate(who.timezone), 'Toast', nutrients(100));
       await logMeal(h, who, meal);
       await signUpRaw();
+      // The recorder itself, without a trigger's own handler around it.
+      sql(`select private.analytics_try('paywall_opened', '${who.id}', gen_random_uuid())`);
     } finally {
       exec(db, 'alter table private.analytics_events drop constraint analytics_broken');
     }

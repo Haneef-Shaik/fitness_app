@@ -231,8 +231,7 @@ export const progressEn = {
   formulaExpr: 'load × (1 + reps ÷ 30)',
   formulaRule:
     'Counts working, drop and failure sets of 1 to 12 reps with a load above 0 on a resistance exercise. Warm-ups and assisted sets do not count.',
-  formulaHistory:
-    'Sets you logged before v2 keep their v1 estimate, which counted up to 30 reps.',
+  formulaHistory: 'Sets you logged before v2 keep their v1 estimate, which counted up to 30 reps.',
   formulaExample: 'Example: 80 kg × 8 reps → {value}',
   formulaBasis: 'It uses the load as you log it: per hand for a per-hand exercise.',
   habitsWeek: 'Sessions this week',

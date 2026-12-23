@@ -63,7 +63,13 @@ export function epley(set: PerformedSet, exercise: Exercise): number | null {
   )
     return null;
   const maxReps = E1RM_MAX_REPS[set.e1rmFormula ?? 'epley.v1'];
-  if (set.reps === null || set.reps < 1 || set.reps > maxReps || set.loadKg === null || set.loadKg <= 0)
+  if (
+    set.reps === null ||
+    set.reps < 1 ||
+    set.reps > maxReps ||
+    set.loadKg === null ||
+    set.loadKg <= 0
+  )
     return null;
   return set.loadKg * (1 + set.reps / 30);
 }

@@ -177,3 +177,76 @@ grant execute on function private.previous_session_read(timestamptz, uuid, uuid,
 
 -- ---------------------------------------------------------------- contract 0.28.0: a set may state its e1RM formula
 update private.contracts set schema = $schema${"$schema":"http://json-schema.org/draft-07/schema#","additionalProperties":false,"properties":{"deletedAt":{"anyOf":[{"format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$","type":"string"},{"type":"null"}]},"distanceMetres":{"anyOf":[{"exclusiveMinimum":0,"maximum":1000000,"type":"number"},{"type":"null"}]},"durationSeconds":{"anyOf":[{"maximum":86400,"minimum":1,"type":"integer"},{"type":"null"}]},"e1rmFormula":{"enum":["epley.v1","epley.v2"],"type":"string"},"id":{"format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","type":"string"},"instanceId":{"format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","type":"string"},"loadKg":{"anyOf":[{"maximum":2000,"minimum":0,"type":"number"},{"type":"null"}]},"mutationId":{"format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","type":"string"},"notes":{"maxLength":2000,"type":"string"},"performedAt":{"format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$","type":"string"},"reps":{"anyOf":[{"maximum":1000,"minimum":1,"type":"integer"},{"type":"null"}]},"revision":{"exclusiveMinimum":0,"maximum":9007199254740991,"type":"integer"},"rir":{"anyOf":[{"maximum":10,"minimum":0,"type":"integer"},{"type":"null"}]},"rpe":{"anyOf":[{"maximum":10,"minimum":0,"multipleOf":0.5,"type":"number"},{"type":"null"}]},"type":{"enum":["warmup","working","drop","failure"],"type":"string"}},"required":["id","mutationId","instanceId","reps","loadKg","durationSeconds","distanceMetres","rpe","rir","type","notes","performedAt","revision","deletedAt"],"type":"object"}$schema$::json where name = 'set';
+
+-- ---------------------------------------------------------------- set.commit keeps the version the set was logged under
+-- As 20261218090000_mb3_set_merge.sql, with the formula version stored.
+create or replace function private.apply_set_commit(p_operation jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  uid uuid := auth.uid(); oid uuid; eid uuid; base integer; payload jsonb; new_set jsonb; fingerprint text; dep text;
+  previous public.mutation_outcomes; w public.workout_sessions; instance jsonb; ex_type text; new_revision integer; result jsonb;
+begin
+  if uid is null or not private.member_active() then raise exception 'Active account required' using errcode = '42501'; end if;
+  begin
+    oid := (p_operation ->> 'id')::uuid; eid := (p_operation ->> 'entityId')::uuid; base := (p_operation ->> 'baseRevision')::integer;
+    if (p_operation ->> 'ownerId')::uuid is distinct from uid then raise exception 'Active account required' using errcode = '42501'; end if;
+  exception when invalid_text_representation or numeric_value_out_of_range then
+    raise exception 'Invalid operation' using errcode = '22023';
+  end;
+  payload := p_operation -> 'payload'; new_set := payload -> 'set';
+  if oid is null or eid is null or base is null or base < 1 or jsonb_typeof(new_set) is distinct from 'object' then
+    raise exception 'Invalid operation' using errcode = '22023';
+  end if;
+  -- The same input hash as the other workout commands, so an outcome stored before this migration still replays.
+  fingerprint := md5(jsonb_build_object('entity', eid, 'kind', 'set.commit', 'base', base, 'payload', payload)::text);
+  perform pg_advisory_xact_lock(hashtextextended(uid::text, 0));
+  select * into previous from public.mutation_outcomes where id = oid;
+  if found then
+    if previous.owner_id <> uid or previous.request_hash <> fingerprint then raise exception 'Operation ID reused with different input' using errcode = '22023'; end if;
+    return previous.result;
+  end if;
+  for dep in select jsonb_array_elements_text(coalesce(p_operation -> 'dependencies', '[]'::jsonb)) loop
+    if not exists (select 1 from public.mutation_outcomes where id = dep::uuid and owner_id = uid) then raise exception 'Operation dependency pending' using errcode = '40001'; end if;
+  end loop;
+
+  select * into w from public.workout_sessions where id = eid and owner_id = uid for update;
+  if not found then raise exception 'Workout not found' using errcode = '42501'; end if;
+  if base > w.revision then raise exception 'Workout changed; review conflict' using errcode = '40001'; end if;
+  if w.status <> 'in_progress' then raise exception 'Workout is no longer active' using errcode = '40001'; end if;
+  begin
+    if (new_set ->> 'mutationId')::uuid is distinct from oid or new_set ->> 'deletedAt' is not null then
+      raise exception 'Invalid performed set' using errcode = '22023';
+    end if;
+  exception when invalid_text_representation then
+    raise exception 'Invalid performed set' using errcode = '22023';
+  end;
+  select x into instance from jsonb_array_elements(w.instances) x where x ->> 'id' = new_set ->> 'instanceId';
+  if instance is null then raise exception 'Exercise instance not found' using errcode = '22023'; end if;
+  ex_type := instance -> 'exercise' ->> 'type';
+  -- AP-5: a set keeps the formula it was logged under. An app that sends none computed v1.
+  if coalesce(new_set ->> 'e1rmFormula', 'epley.v1') not in ('epley.v1', 'epley.v2') then
+    raise exception 'Invalid performed set' using errcode = '22023';
+  end if;
+  if (ex_type in ('resistance', 'bodyweight') and new_set ->> 'reps' is null) or (ex_type = 'resistance' and new_set ->> 'loadKg' is null)
+     or (ex_type in ('timed', 'distance') and new_set ->> 'durationSeconds' is null) or (ex_type = 'distance' and new_set ->> 'distanceMetres' is null) then
+    raise exception 'Required set values missing' using errcode = '22023';
+  end if;
+
+  -- History keeps the revision this commit landed on, as every workout operation does (003 4.7).
+  insert into public.workout_revisions(owner_id, session_id, revision, operation_id, snapshot)
+    values (uid, eid, w.revision, oid, to_jsonb(w) || jsonb_build_object('sets',
+      (select coalesce(jsonb_agg(to_jsonb(s)), '[]'::jsonb) from public.performed_sets s where s.session_id = eid)))
+    on conflict (session_id, revision) do nothing;
+  begin
+    insert into public.performed_sets(id, owner_id, session_id, instance_id, mutation_id, reps, load_kg, duration_seconds, distance_metres, rpe, rir, set_type, notes, performed_at, e1rm_formula)
+      values ((new_set ->> 'id')::uuid, uid, eid, (new_set ->> 'instanceId')::uuid, oid, (new_set ->> 'reps')::integer, (new_set ->> 'loadKg')::numeric,
+              (new_set ->> 'durationSeconds')::integer, (new_set ->> 'distanceMetres')::numeric, (new_set ->> 'rpe')::numeric, (new_set ->> 'rir')::integer,
+              new_set ->> 'type', coalesce(new_set ->> 'notes', ''), (new_set ->> 'performedAt')::timestamptz,
+              coalesce(new_set ->> 'e1rmFormula', 'epley.v1'));
+  exception when invalid_text_representation or numeric_value_out_of_range or invalid_datetime_format or datetime_field_overflow then
+    raise exception 'Invalid performed set' using errcode = '22023';
+  end;
+  update public.workout_sessions set revision = revision + 1 where id = eid returning revision into new_revision;
+  result := jsonb_build_object('id', eid, 'revision', new_revision);
+  insert into public.mutation_outcomes(id, owner_id, entity_id, kind, result, request_hash) values (oid, uid, eid, 'set.commit', result, fingerprint);
+  return result;
+end $$;

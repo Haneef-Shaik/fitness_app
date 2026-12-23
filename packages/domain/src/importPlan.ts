@@ -1,10 +1,17 @@
 import { z } from 'zod';
+import { localDateAt } from './calculations.ts';
 import { instantAtLocalTime } from './dates.ts';
 import type { ImportedMeal, ImportedSet, ImportedWorkout, ImportRowError } from './imports.ts';
 import { nutrientsSchema, timezone, type Exercise } from './models.ts';
 
 // AP-5 (PRD 24.1): from what a file says to what is sent. The member sees and can change the exercise each name stands
 // for, the unit and the time zone before anything is saved; the server previews and then applies the same request.
+
+/** Each batch is well inside the server's time limit for one request. */
+const BATCH_SETS = 500;
+const BATCH_MEALS = 400;
+/** What the phone's clock may be ahead of the server's. */
+const CLOCK_SKEW_MS = 60_000;
 
 const short = z.string().min(1).max(100);
 const instant = z.iso.datetime({ offset: true });
@@ -211,8 +218,15 @@ export function buildWorkoutImport(
     return exercises.find((e) => e.id === choice.exerciseId)?.type ?? null;
   };
   const errors: ImportRowError[] = [];
+  // FitNotes states no time of day, so today's noon may still be ahead. The server knows its records by date.
+  const present = new Date(Math.floor(now / 1000) * 1000 - CLOCK_SKEW_MS).toISOString();
+  const notAhead = (date: string, at: string) =>
+    source === 'fitnotes' && Date.parse(at) > now && date <= localDateAt(new Date(now), zone)
+      ? present
+      : at;
   const sent = workouts.flatMap((w) => {
-    const startedAt = placed(w.date, w.time, zone);
+    const wall = placed(w.date, w.time, zone);
+    const startedAt = wall && notAhead(w.date, wall);
     if (!startedAt || Date.parse(startedAt) > now) {
       const code = startedAt ? 'futureDate' : 'timeDoesNotExist';
       errors.push({ row: w.exercises[0]!.sets[0]!.row, code });
@@ -265,6 +279,41 @@ export function buildWorkoutImport(
     },
     errors,
   };
+}
+
+/**
+ * The requests a confirmed selection is saved in. The server saves each whole and knows every record again, so a run cut
+ * short is finished by importing the file again. A workout is never split.
+ */
+export function importBatches(request: HistoryImport): HistoryImport[] {
+  const groups: HistoryImport['workouts'][] = [];
+  let held = 0;
+  for (const workout of request.workouts) {
+    const sets = workout.exercises.reduce((n, e) => n + e.sets.length, 0);
+    const last = groups.at(-1);
+    if (last && held + sets <= BATCH_SETS) {
+      groups[groups.length - 1] = [...last, workout];
+      held += sets;
+    } else {
+      groups.push([workout]);
+      held = sets;
+    }
+  }
+  const workoutBatches = groups.map((workouts) => {
+    const used = new Set(workouts.flatMap((w) => w.exercises.map((e) => e.ref)));
+    const exercises = request.exercises.filter((e) => used.has(e.ref));
+    return { ...request, exercises, workouts, meals: [] };
+  });
+  const mealBatches = Array.from(
+    { length: Math.ceil(request.meals.length / BATCH_MEALS) },
+    (_, i) => ({
+      ...request,
+      exercises: [],
+      workouts: [],
+      meals: request.meals.slice(i * BATCH_MEALS, (i + 1) * BATCH_MEALS),
+    }),
+  );
+  return [...workoutBatches, ...mealBatches];
 }
 
 /** A meal may be a day ahead, as the server allows for a member in a zone ahead of it. */

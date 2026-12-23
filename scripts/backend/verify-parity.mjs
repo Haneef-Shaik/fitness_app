@@ -9,6 +9,7 @@ import {
   addDays,
   adminRows,
   applyOk,
+  applyRefused,
   buildProgramme,
   code,
   GLOBAL_BENCH,
@@ -197,15 +198,12 @@ export async function suite({ h, check, ids, options }) {
       );
       await workout(a, 4, [{ reps: 20, loadKg: 90 }]);
       await workout(a, 3, [{ reps: 10, loadKg: 90 }]);
-      const goals = await rpc(a, 'goal_progress_v1');
-      const goal = goals.find((g) => g.goalId === goalId || g.id === goalId) ?? goals[0];
-      const text = JSON.stringify(goal);
-      assert.ok(!text.includes('baseline_needs_review'), text);
-      assert.ok(
-        text.includes('120'),
-        `the best value is the v2 set of 10 reps (120), not the 20-rep set: ${text}`,
-      );
-      assert.ok(!text.includes('150'), text);
+      const goal = (await rpc(a, 'goal_progress_v1')).find((g) => g.id === goalId);
+      assert.ok(goal, 'the saved goal is read back');
+      // Not baseline_needs_review, and the best value is the v2 set of 10 reps (120), not the
+      // 20-rep set made under v2 (150).
+      assert.equal(goal.progress.state, 'progress', JSON.stringify(goal.progress));
+      assert.equal(Number(goal.progress.current.value), 120);
     },
   );
 
@@ -586,13 +584,17 @@ export async function suite({ h, check, ids, options }) {
       assert.equal((await owned('workout_sessions', a)).length, 0, why);
       assert.equal((await owned('exercises', a)).length, 0, why);
     }
-    const many = request([
-      importedWorkout(
-        daysAgo(2),
-        Array.from({ length: 2001 }, () => importedSet()),
+    // 2,001 sets, spread so that no single workout is over its own limit.
+    const many = request(
+      [2, 3, 4].map((ago) =>
+        importedWorkout(
+          daysAgo(ago),
+          Array.from({ length: 667 }, () => importedSet()),
+        ),
       ),
-    ]);
-    await refused(a, 'import_history_v1', { p_import: many, p_apply: false }, '22023');
+    );
+    const out = await refused(a, 'import_history_v1', { p_import: many, p_apply: false }, '22023');
+    assert.match(message(out), /at most 2,000 rows/);
   });
 
   const meal = (over = {}) => ({
@@ -677,11 +679,212 @@ export async function suite({ h, check, ids, options }) {
     assert.equal((await owned('meal_items', a)).length, 0);
   });
 
+  // ---------------------------------------------------------------- versions of queued and edited sets
+  await check(
+    'e1RM: a set queued by an older app stays v1, the current app’s is v2, and an edit keeps either',
+    async () => {
+      const a = await activeMember(h, 'parity-queued', ids);
+      const id = randomUUID();
+      const instance = randomUUID();
+      const startedAt = new Date(Date.now() - 3_600_000);
+      const session = {
+        id,
+        ownerId: a.id,
+        name: 'Bench day',
+        status: 'in_progress',
+        startedAt: startedAt.toISOString(),
+        endedAt: null,
+        localDate: localDate(a.timezone, startedAt),
+        timezone: a.timezone,
+        instances: [{ id: instance, exercise: snapshot, prescription: null, skipped: false }],
+        sets: [],
+        pauses: [],
+        notes: '',
+        programmeId: null,
+        dayId: null,
+        occurrenceId: null,
+        revision: 1,
+        deletedAt: null,
+      };
+      let revision = (await applyOk(h, a, operation(a, 'session.create', id, 0, { session })))
+        .revision;
+      const commit = async (n, extra) => {
+        const op = operation(a, 'set.commit', id, revision, {});
+        op.payload = {
+          set: {
+            id: randomUUID(),
+            mutationId: op.id,
+            instanceId: instance,
+            reps: 15,
+            loadKg: 60,
+            durationSeconds: null,
+            distanceMetres: null,
+            rpe: null,
+            rir: null,
+            type: 'working',
+            notes: '',
+            performedAt: new Date(startedAt.getTime() + n * 60_000).toISOString(),
+            deletedAt: null,
+            ...extra,
+          },
+        };
+        revision = (await applyOk(h, a, op)).revision;
+        return op.payload.set;
+      };
+      const old = await commit(1, {});
+      const v1 = await commit(2, { e1rmFormula: 'epley.v1' });
+      const v2 = await commit(3, { e1rmFormula: 'epley.v2' });
+      const versions = async () => {
+        const rows = await adminRows(h, 'performed_sets', `session_id=eq.${id}`);
+        return [old, v1, v2].map((set) => rows.find((r) => r.id === set.id).e1rm_formula);
+      };
+      assert.deepEqual(await versions(), ['epley.v1', 'epley.v1', 'epley.v2']);
+      const unknown = operation(a, 'set.commit', id, revision, {});
+      unknown.payload = {
+        set: { ...v2, id: randomUUID(), mutationId: unknown.id, e1rmFormula: 'epley.v3' },
+      };
+      await applyRefused(h, a, unknown, '22023');
+      const [row] = await adminRows(h, 'performed_sets', `id=eq.${old.id}`);
+      const { e1rmFormula: _none, id: setId, mutationId, performedAt, deletedAt, ...values } = old;
+      await applyOk(
+        h,
+        a,
+        operation(a, 'set.edit', id, revision, {
+          set: { ...values, id: setId, mutationId, performedAt, deletedAt, reps: 14 },
+          setRevision: row.revision,
+        }),
+      );
+      assert.deepEqual(await versions(), ['epley.v1', 'epley.v1', 'epley.v2']);
+    },
+  );
+
+  // ---------------------------------------------------------------- import hardening
+  await check('import: a record id cannot be computed from the member and the file', async () => {
+    const a = await activeMember(h, 'import-ids', ids);
+    const at = daysAgo(11);
+    await run(a, request([importedWorkout(at, [importedSet()])]), true);
+    const [session] = await owned('workout_sessions', a);
+    const [exercise] = await owned('exercises', a);
+    const guess = (seed) => sql(`select private.derived_uuid('${seed}');`);
+    assert.notEqual(session.id, guess(`${a.id}:strong:w:${at}|Push`));
+    assert.notEqual(exercise.id, guess(`${a.id}:strong:x:${bench.toLowerCase()}`));
+  });
+
+  await check(
+    'import: a FitNotes day already logged at another time is offered, not new, and stays one record',
+    async () => {
+      const a = await activeMember(h, 'import-fitnotes', ids);
+      const logged = await workout(a, 3, [{ reps: 5, loadKg: 60 }]);
+      const [row] = await owned('workout_sessions', a, `&id=eq.${logged.id}`);
+      const noon = (date) => new Date(`${date}T06:30:00Z`).toISOString();
+      const fitnotes = (at) => ({
+        ...request([importedWorkout(at, [importedSet()], { key: row.local_date })]),
+        source: 'fitnotes',
+      });
+      const same = noon(row.local_date);
+      assert.equal((await run(a, fitnotes(same), false)).items[0].state, 'overlap');
+      await run(a, fitnotes(same), true);
+      const later = new Date(Date.parse(same) - 3_600_000).toISOString();
+      assert.equal((await run(a, fitnotes(later), false)).items[0].state, 'same');
+    },
+  );
+
+  await check('import: a replacement cannot move a workout into the future', async () => {
+    const a = await activeMember(h, 'import-future', ids);
+    const at = daysAgo(8);
+    await run(a, request([importedWorkout(at, [importedSet()])]), true);
+    const ahead = new Date(Date.now() + 86_400_000).toISOString();
+    const moved = importedWorkout(ahead, [importedSet()], {
+      key: `${at}|Push`,
+      replaceRevision: 1,
+    });
+    await refused(a, 'import_history_v1', { p_import: request([moved]), p_apply: true }, '22023');
+    const [session] = await owned('workout_sessions', a);
+    assert.equal(Date.parse(session.started_at), Date.parse(at));
+  });
+
+  await check('import: a zone in any letter case is stored under its own name', async () => {
+    const a = await activeMember(h, 'import-zone', ids);
+    await run(a, foodRequest([meal({ timezone: 'asia/kolkata' })]), true);
+    const lower = importedWorkout(daysAgo(5), [importedSet()], { timezone: 'ASIA/KOLKATA' });
+    await run(a, request([lower]), true);
+    assert.equal((await owned('meal_items', a))[0].timezone, 'Asia/Kolkata');
+    assert.equal((await owned('workout_sessions', a))[0].timezone, 'Asia/Kolkata');
+  });
+
+  await check('import: unused, repeated or too many exercises and sets are refused', async () => {
+    const a = await activeMember(h, 'import-bounds', ids);
+    const made = (ref) => ({
+      ref,
+      exerciseId: null,
+      create: { type: 'resistance', loadBasis: 'total', primaryMuscles: ['chest'] },
+    });
+    const one = importedWorkout(daysAgo(4), [importedSet()]);
+    const muscles = made(bench);
+    muscles.create.primaryMuscles = Array.from({ length: 11 }, (_, i) => `m${i}`);
+    for (const [why, body] of [
+      ['unused', request([one], [made(bench), made('Never used')])],
+      ['repeated', request([one], [made(bench), made(bench)])],
+      ['muscles', request([one], [muscles])],
+      [
+        'sets',
+        request([
+          importedWorkout(
+            daysAgo(4),
+            Array.from({ length: 1001 }, () => importedSet()),
+          ),
+        ]),
+      ],
+    ]) {
+      const out = await h.rpc('import_history_v1', { p_import: body, p_apply: false }, a.token);
+      assert.equal(out.ok, false, `${why} should be refused`);
+      assert.equal(code(out), '22023', why);
+    }
+  });
+
+  // The API role has an 8 s statement timeout; a file at the row limit has to fit inside it.
+  const timed = async (label, work) => {
+    const start = performance.now();
+    const out = await work();
+    process.stdout.write(`    ${label}: ${Math.round(performance.now() - start)} ms\n`);
+    return out;
+  };
+
+  await check('import: a food file of 2,000 rows is checked and saved in time', async () => {
+    const a = await activeMember(h, 'import-full-food', ids);
+    const meals = Array.from({ length: 2000 }, (_, i) =>
+      meal({ key: `row-${i}`, label: `Food ${i}`, consumedAt: daysAgo(2 + (i % 300)) }),
+    );
+    const preview = await timed('check 2,000 meals', () => run(a, foodRequest(meals), false));
+    assert.equal(preview.items.length, 2000);
+    for (let at = 0; at < meals.length; at += 400)
+      await timed(`save meals ${at + 1} to ${at + 400}`, () =>
+        run(a, foodRequest(meals.slice(at, at + 400)), true),
+      );
+    assert.equal((await owned('meal_items', a, '&select=id&limit=3000')).length >= 1000, true);
+  });
+
+  await check('import: a workout file of 2,000 sets is checked and saved in time', async () => {
+    const a = await activeMember(h, 'import-full-sets', ids);
+    const workouts = Array.from({ length: 200 }, (_, i) =>
+      importedWorkout(
+        daysAgo(2 + i),
+        Array.from({ length: 10 }, () => importedSet()),
+      ),
+    );
+    const preview = await timed('check 2,000 sets', () => run(a, request(workouts), false));
+    assert.equal(preview.items.length, 200);
+    for (let at = 0; at < workouts.length; at += 50)
+      await timed(`save workouts ${at + 1} to ${at + 50}`, () =>
+        run(a, request(workouts.slice(at, at + 50)), true),
+      );
+  });
+
   await check('reschedule: the private functions are closed to the API roles', async () => {
     const open = sql(
       `select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
        cross join unnest(array['anon','authenticated']) as r(role)
-       where n.nspname = 'private' and p.proname in ('slot_recurs','epley_e1rm','refresh_schedule','reconcile_schedule','import_exercises','import_workout','import_meal','exercise_snapshot')
+       where n.nspname = 'private' and p.proname in ('slot_recurs','epley_e1rm','refresh_schedule','reconcile_schedule','import_exercises','import_workout','import_meal','exercise_snapshot','import_uuid')
          and has_function_privilege(r.role, p.oid, 'execute');`,
     );
     assert.equal(open, '0');

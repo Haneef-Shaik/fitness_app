@@ -6,6 +6,7 @@ import {
   buildWorkoutImport,
   defaultChoices,
   historyImportSchema,
+  importBatches,
   importNames,
   matchExercise,
   selectImport,
@@ -260,4 +261,92 @@ test('a workout or a meal dated ahead of now is named by row, not sent: the serv
   assert.deepEqual(food.payload.meals, []);
   assert.deepEqual(food.errors, [{ row: 7, code: 'futureDate' }]);
   assert.equal(buildFoodImport([meal], Date.parse('2026-11-05T00:00:00Z')).payload.meals.length, 1);
+});
+
+test('today’s FitNotes day, stamped noon, is sent at the present rather than refused as the future', () => {
+  const now = Date.parse('2026-11-02T03:30:00Z');
+  const today = workout({ date: '2026-11-02', time: '12:00:00', durationSeconds: null });
+  const options = {
+    choices: defaultChoices(importNames([today]), catalogue),
+    zone: 'Asia/Kolkata',
+    fallbackName: 'Workout',
+    now,
+  };
+  const built = buildWorkoutImport('fitnotes', [today], catalogue, options);
+  assert.deepEqual(built.errors, []);
+  assert.equal(built.payload.workouts[0]!.startedAt, '2026-11-02T03:29:00.000Z');
+  assert.equal(built.payload.workouts[0]!.endedAt, '2026-11-02T03:29:00.000Z');
+  // Another format states its own time, so a time ahead of now stays named.
+  assert.equal(
+    buildWorkoutImport('strong', [today], catalogue, options).errors[0]!.code,
+    'futureDate',
+  );
+  const tomorrow = workout({ date: '2026-11-03', time: '12:00:00' });
+  assert.equal(
+    buildWorkoutImport('fitnotes', [tomorrow], catalogue, options).errors[0]!.code,
+    'futureDate',
+  );
+});
+
+test('a large selection is saved in requests the server can finish, each with only the exercises it uses', () => {
+  const one = (n: number, sets: number, ref: string) => ({
+    key: `w${n}`,
+    name: 'W',
+    startedAt: '2026-11-02T10:00:00.000Z',
+    endedAt: '2026-11-02T10:00:00.000Z',
+    timezone: 'UTC',
+    notes: '',
+    replaceRevision: null,
+    exercises: [
+      {
+        ref,
+        sets: Array.from({ length: sets }, () => ({
+          reps: 5,
+          loadKg: 10,
+          durationSeconds: null,
+          distanceMetres: null,
+          rpe: null,
+          type: 'working' as const,
+          notes: '',
+        })),
+      },
+    ],
+  });
+  const meal = (n: number) => ({
+    key: `m${n}`,
+    label: 'Idli',
+    category: 'Breakfast',
+    quantity: 1,
+    unit: 'piece',
+    consumedAt: '2026-11-02T03:00:00.000Z',
+    timezone: 'UTC',
+    nutrients: { kcal: 1, protein: null, carbs: null, fat: null, fibre: null },
+    replaceRevision: null,
+  });
+  const ex = (ref: string) => ({ ref, exerciseId: id(1), create: null });
+  const batches = importBatches({
+    source: 'strong',
+    exercises: [ex('A'), ex('B')],
+    workouts: [one(1, 300, 'A'), one(2, 300, 'B'), one(3, 100, 'B'), one(4, 700, 'A')],
+    meals: [],
+  });
+  assert.deepEqual(
+    batches.map((b) => [b.workouts.map((w) => w.key), b.exercises.map((e) => e.ref)]),
+    [
+      [['w1'], ['A']],
+      [['w2', 'w3'], ['B']],
+      [['w4'], ['A']],
+    ],
+  );
+  const food = importBatches({
+    source: 'food_csv',
+    exercises: [],
+    workouts: [],
+    meals: Array.from({ length: 801 }, (_, i) => meal(i)),
+  });
+  assert.deepEqual(
+    food.map((b) => b.meals.length),
+    [400, 400, 1],
+  );
+  assert.deepEqual(importBatches({ source: 'hevy', exercises: [], workouts: [], meals: [] }), []);
 });

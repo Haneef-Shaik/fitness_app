@@ -73,6 +73,20 @@ export const ROW_REASON: Record<ImportRowCode, CopyKey> = {
   doesNotFit: 'impErrFit',
 };
 
+/** What several requests of one save did, together. */
+export function addResults(results: readonly ImportPreview[]): ImportPreview {
+  return results.reduce(
+    (all, next) => ({
+      items: [...all.items, ...next.items],
+      created: all.created + next.created,
+      replaced: all.replaced + next.replaced,
+      skipped: all.skipped + next.skipped,
+      exercisesCreated: all.exercisesCreated + next.exercisesCreated,
+    }),
+    { items: [], created: 0, replaced: 0, skipped: 0, exercisesCreated: 0 },
+  );
+}
+
 const FILE_PROBLEM: Partial<Record<ReadProblem | 'unknownFormat', CopyKey>> = {
   unsupportedType: 'impFileType',
   empty: 'impFileEmpty',
@@ -80,6 +94,7 @@ const FILE_PROBLEM: Partial<Record<ReadProblem | 'unknownFormat', CopyKey>> = {
   tooManyRows: 'impFileRows',
   unknownFormat: 'impFileFormat',
   badQuote: 'impFileQuote',
+  cellTooLong: 'impFileCell',
 };
 export const fileProblemKey = (problem: string): CopyKey =>
   FILE_PROBLEM[problem as ReadProblem] ?? 'impFileUnreadable';

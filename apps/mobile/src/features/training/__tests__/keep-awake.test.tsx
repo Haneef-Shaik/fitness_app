@@ -36,7 +36,12 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: jest.fn(), push: jest.fn(), replace: jest.fn(), canGoBack: () => true }),
+  useRouter: () => ({
+    back: jest.fn(),
+    push: jest.fn(),
+    replace: jest.fn(),
+    canGoBack: () => true,
+  }),
   useLocalSearchParams: () => mockParams,
 }));
 let mockMember: TrainMember = trainMember();
@@ -91,5 +96,26 @@ describe('keep awake during a workout', () => {
     view.rerender(<WorkoutScreen />);
     await flush();
     expect(mockDeactivate).toHaveBeenCalledTimes(1);
+  });
+
+  it('releases only after a slow hold has landed, when the member leaves at once', async () => {
+    await act(async () => AsyncStorage.setItem(KEEP_AWAKE_KEY, 'true'));
+    let land!: () => void;
+    mockActivate.mockImplementationOnce(() => new Promise<void>((resolve) => (land = resolve)));
+    const view = await open(active.id);
+    view.unmount();
+    await flush();
+    expect(mockDeactivate).not.toHaveBeenCalled();
+    await act(async () => land());
+    expect(mockDeactivate).toHaveBeenCalledTimes(1);
+  });
+
+  it('carries on when the phone cannot hold the screen awake', async () => {
+    await act(async () => AsyncStorage.setItem(KEEP_AWAKE_KEY, 'true'));
+    mockActivate.mockRejectedValueOnce(new Error('not supported'));
+    const view = await open(active.id);
+    expect(screen.getByText('logger')).toBeOnTheScreen();
+    view.unmount();
+    await flush();
   });
 });

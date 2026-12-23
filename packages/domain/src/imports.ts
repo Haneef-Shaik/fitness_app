@@ -106,7 +106,11 @@ const DISTANCE_UNITS: Record<string, ImportDistanceUnit | 'ft'> = {
 };
 const METRES_PER_FOOT = 0.3048;
 
-const header = (cell: string) => cell.replace(/^\uFEFF/, '').trim().toLowerCase();
+const header = (cell: string) =>
+  cell
+    .replace(/^\uFEFF/, '')
+    .trim()
+    .toLowerCase();
 
 interface Reader {
   has(name: string): boolean;
@@ -169,23 +173,24 @@ export function statedUnits(table: ImportTable): {
       'weight (kg)': 'kg',
       'weight (kgs)': 'kg',
       'weight (lbs)': 'lb',
-    }) as ImportWeightUnit | undefined) ??
-    only(column('weight unit').map((u) => WEIGHT_UNITS[u]));
+    }) as ImportWeightUnit | undefined) ?? only(column('weight unit').map((u) => WEIGHT_UNITS[u]));
+  const headedDistance = headed({
+    distance_km: 'km',
+    distance_miles: 'mi',
+    'distance (meters)': 'm',
+  }) as ImportDistanceUnit | undefined;
   const distance =
-    (headed({ distance_km: 'km', distance_miles: 'mi', 'distance (meters)': 'm' }) as
-      | ImportDistanceUnit
-      | undefined) ??
+    headedDistance ??
     only(
       column('distance unit')
         .map((u) => DISTANCE_UNITS[u])
         .filter((u): u is ImportDistanceUnit => u !== 'ft'),
     );
-  const hasDistance = rows.some((r) => Number(columns.get(r.cells, 'distance')) > 0);
-  return {
-    weight,
-    distance,
-    needsDistance: distance === null && hasDistance && !columns.has('distance unit'),
-  };
+  // A distance beside a blank unit is a question, unless a column header names the unit for all of them.
+  const unstated = rows.some(
+    (r) => Number(columns.get(r.cells, 'distance')) > 0 && !columns.get(r.cells, 'distance unit'),
+  );
+  return { weight, distance, needsDistance: !headedDistance && unstated };
 }
 
 /** A number as written, or null when blank; NaN when it is not a number. */
@@ -206,23 +211,27 @@ function wall(
   second: number,
   meridiem?: string,
 ): { date: string; time: string } | null {
-  const h = meridiem
-    ? (hour % 12) + (meridiem.toLowerCase() === 'pm' ? 12 : 0)
-    : hour;
+  const h = meridiem ? (hour % 12) + (meridiem.toLowerCase() === 'pm' ? 12 : 0) : hour;
   const date = new Date(Date.UTC(year, month - 1, day));
   const real = date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
   if (!real || year < 1970 || year > 2100 || h > 23 || minute > 59 || second > 59) return null;
-  return { date: `${year}-${two(month)}-${two(day)}`, time: `${two(h)}:${two(minute)}:${two(second)}` };
+  return {
+    date: `${year}-${two(month)}-${two(day)}`,
+    time: `${two(h)}:${two(minute)}:${two(second)}`,
+  };
 }
 
 /** `2026-11-02[ 18:04[:11][ PM]]`, `5 Dec 2026, 11:37` or `Oct 1, 2026, 8:28 PM`; `fallback` is the time of a bare date. */
 export function parseWallTime(text: string, fallback = '12:00:00') {
   // Some exports put a narrow no-break space before AM or PM.
   const value = text.replace(/\s+/g, ' ').trim();
-  const iso = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?(?: ?([AaPp][Mm]))?)?$/.exec(
-    value,
-  );
+  const iso =
+    /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?(?: ?([AaPp][Mm]))?)?$/.exec(
+      value,
+    );
   if (iso) {
+    // A bare date is a time only where the format has none of its own.
+    if (!iso[4] && !fallback) return null;
     const [hour, minute, second] = iso[4]
       ? [Number(iso[4]), Number(iso[5]), Number(iso[6] ?? 0)]
       : fallback.split(':').map(Number);
@@ -299,7 +308,11 @@ function values(
   const unitCell = get('weight unit').toLowerCase();
   const weightUnit = unitCell ? WEIGHT_UNITS[unitCell] : (stated.weight ?? units.weight);
   const distanceCell = get('distance unit').toLowerCase().replace(/\.$/, '');
-  const distanceUnit = distanceCell ? DISTANCE_UNITS[distanceCell] : (stated.distance ?? units.distance);
+  // Where the member was asked, their answer covers the rows that state none.
+  const unstatedDistance = stated.needsDistance
+    ? units.distance
+    : (stated.distance ?? units.distance);
+  const distanceUnit = distanceCell ? DISTANCE_UNITS[distanceCell] : unstatedDistance;
   const weight = number(
     get('weight_kg', 'weight_lbs', 'weight', 'weight (kg)', 'weight (kgs)', 'weight (lbs)'),
   );
@@ -307,8 +320,12 @@ function values(
   const distance = number(get('distance', 'distance_km', 'distance_miles', 'distance (meters)'));
   const seconds = setSeconds(get('seconds', 'duration_seconds', 'time'));
   const rpe = number(get('rpe'));
-  if ([weight, reps, distance, seconds, rpe].some((n) => Number.isNaN(n))) return { code: 'badNumber' };
-  if ((weight !== null && weight !== 0 && !weightUnit) || (distance !== null && distance !== 0 && !distanceUnit))
+  if ([weight, reps, distance, seconds, rpe].some((n) => Number.isNaN(n)))
+    return { code: 'badNumber' };
+  if (
+    (weight !== null && weight !== 0 && !weightUnit) ||
+    (distance !== null && distance !== 0 && !distanceUnit)
+  )
     return { code: 'badUnit' };
   const loadKg = weight === null ? null : weight * (weightUnit === 'lb' ? KG_PER_POUND : 1);
   // Exports write an unused column as 0, which is not a repetition, a distance or a time.
@@ -383,7 +400,10 @@ export function parseWorkoutImport(table: ImportTable, units: ImportUnits) {
   const { source, columns, rows } = split(table);
   if (source === 'food_csv') throw new ImportFileError('unknownFormat');
   const stated = statedUnits(table);
-  const read = rows.map((row) => ({ row: row.row, out: place(row, columns, source, units, stated) }));
+  const read = rows.map((row) => ({
+    row: row.row,
+    out: place(row, columns, source, units, stated),
+  }));
   const errors: ImportRowError[] = read.flatMap(({ row, out }) =>
     out !== 'skip' && 'code' in out ? [{ row, code: out.code }] : [],
   );
@@ -428,7 +448,10 @@ function meal(
   const get = (...names: string[]) => columns.get(row.cells, ...names);
   const consumed = get('consumed_at');
   const offset = OFFSET.exec(consumed)?.[0];
-  const at = parseWallTime(offset ? consumed.slice(0, -offset.length).replace(/\.\d+$/, '') : consumed, '');
+  const at = parseWallTime(
+    offset ? consumed.slice(0, -offset.length).replace(/\.\d+$/, '') : consumed,
+    '',
+  );
   if (!at) return { code: 'badDate' };
   const instant = offset ? new Date(consumed.replace(' ', 'T')) : null;
   if (instant && Number.isNaN(instant.getTime())) return { code: 'badDate' };
@@ -440,7 +463,12 @@ function meal(
   if (!category || category.length > 100) return { code: 'noMeal' };
   const quantity = number(get('quantity'));
   const unit = get('unit');
-  if (quantity === null || !(quantity > 0 && quantity <= NUTRIENT_MAX) || !unit || unit.length > 100)
+  if (
+    quantity === null ||
+    !(quantity > 0 && quantity <= NUTRIENT_MAX) ||
+    !unit ||
+    unit.length > 100
+  )
     return { code: 'badQuantity' };
   const nutrients = Object.fromEntries(
     Object.entries(NUTRIENT_COLUMNS).map(([key, names]) => [key, number(get(...names))]),
@@ -475,7 +503,13 @@ export function parseFoodImport(table: ImportTable) {
       continue;
     }
     // The same food, amount, meal and moment twice in one file is one record.
-    const key = [out.instant ?? `${out.date}T${out.time}`, out.category, out.label, out.quantity, out.unit]
+    const key = [
+      out.instant ?? `${out.date}T${out.time}`,
+      out.category,
+      out.label,
+      out.quantity,
+      out.unit,
+    ]
       .join('|')
       .toLowerCase();
     if (seen.has(key)) errors.push({ row: row.row, code: 'duplicateRow' });

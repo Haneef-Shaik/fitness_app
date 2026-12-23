@@ -1,4 +1,4 @@
-import { GYM_IMPORT_BYTES_MAX, type ImportTable } from '@fitlog/domain';
+import { GYM_IMPORT_BYTES_MAX, GYM_IMPORT_CELL_MAX, type ImportTable } from '@fitlog/domain';
 import { parseCsvRows, sniffDelimiter } from '@/features/gym/import/csv';
 import { decodeText, sniffContainer } from '@/features/gym/import/file-decode';
 import { hasUnsupportedName } from '@/features/gym/import/read-import-file';
@@ -74,6 +74,9 @@ export function readHistoryBytes(bytes: Uint8Array, name: string): HistoryFile {
   if (container === 'zip') {
     const sheet = readXlsx(bytes);
     if (!sheet.ok) return { ok: false, problem: sheet.problem };
+    // The spreadsheet reader keeps one character past this limit; a note cut there must not be saved as whole.
+    if (sheet.table.some((r) => r.cells.some((c) => (c ?? '').length > GYM_IMPORT_CELL_MAX)))
+      return { ok: false, problem: 'cellTooLong' };
     return { ok: true, table: rowsOfSheet(sheet.table, sheet.date1904) };
   }
   if (container !== null) return { ok: false, problem: 'unsupportedType' };

@@ -3,9 +3,15 @@ CAUGHT a saved record can be ticked again :: ● shows duplicates: already impor
 CAUGHT the check applies instead of previewing :: ● fitnotes.csv › shows units, time zone and the preview before anything is saved, then saves what is ticked
 CAUGHT a failed save keeps the stale check :: ● after a failed save ({ code: '40001', message: 'changed' }) asks for a fresh check
 CAUGHT a choice does not drop the check :: ● drops the check when the member goes back to the choices, and checks what they chose next
+CAUGHT a late answer to an earlier choice is used :: ● discards a check that answers after the member has changed a choice
+CAUGHT a large save goes in one request :: ● saves a large selection in several requests and adds up what each did
+CAUGHT a long cell is saved cut short :: ● readHistoryBytes › refuses a spreadsheet cell it would have to cut short, rather than save part of a note
+CAUGHT a blank distance unit is assumed :: not ok 24 - a distance with no unit is asked about, even beside a unit column, and the answer is used
+CAUGHT a FitNotes day today is refused as future :: not ok 11 - today’s FitNotes day, stamped noon, is sent at the present rather than refused as the future
+CAUGHT a save batch is unbounded :: not ok 12 - a large selection is saved in requests the server can finish, each with only the exercises it uses
 CAUGHT a same item is sent :: not ok 9 - only chosen items are sent, and a changed one carries the revision the member saw
 CAUGHT a replace goes without the revision seen :: not ok 9 - only chosen items are sent, and a changed one carries the revision the member saw
 CAUGHT a future workout is sent :: not ok 10 - a workout or a meal dated ahead of now is named by row, not sent: the server would refuse the whole file
-CAUGHT the row limit is not enforced :: not ok 20 - a file over the row limit is refused whole
+CAUGHT the row limit is not enforced :: not ok 22 - a file over the row limit is refused whole
 
-9 of 9 mutations caught; every file was restored
+15 of 15 mutations caught; every file was restored

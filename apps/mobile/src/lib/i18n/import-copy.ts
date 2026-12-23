@@ -97,6 +97,7 @@ export const importEn = {
   impFileRows: 'The file has more than 2,000 rows. Split it and import each part.',
   impFileFormat: 'This isn’t a FitNotes, Strong, Hevy or food CSV export.',
   impFileQuote: 'The file has a quote that never closes.',
+  impFileCell: 'A spreadsheet cell holds more than 500 characters. Shorten it, or export as CSV.',
   impFileUnreadable: 'The file can’t be read.',
 } as const;
 
@@ -194,5 +195,7 @@ export const importHi = {
   impFileRows: 'फ़ाइल में 2,000 से ज़्यादा पंक्तियाँ हैं। इसे बाँटकर हर हिस्सा इम्पोर्ट करें।',
   impFileFormat: 'यह FitNotes, Strong, Hevy या खाने की CSV का एक्सपोर्ट नहीं है।',
   impFileQuote: 'फ़ाइल में एक उद्धरण चिह्न बंद नहीं हुआ है।',
+  impFileCell:
+    'स्प्रेडशीट के एक खाने में 500 से ज़्यादा अक्षर हैं। उसे छोटा करें या CSV में एक्सपोर्ट करें।',
   impFileUnreadable: 'फ़ाइल पढ़ी नहीं जा सकी।',
 } as const satisfies Record<keyof typeof importEn, string>;

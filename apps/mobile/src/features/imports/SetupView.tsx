@@ -53,7 +53,7 @@ function Units({ flow }: { flow: HistoryImportFlow }) {
           onPick={flow.setWeight}
         />
       )}
-      {stated.distance && (
+      {stated.distance && !stated.needsDistance && (
         <AppText>{tf('impDistanceStated', { unit: unitLabel(stated.distance) })}</AppText>
       )}
       {stated.needsDistance && (

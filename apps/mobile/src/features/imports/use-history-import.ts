@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   buildFoodImport,
   buildWorkoutImport,
   defaultChoices,
   detectImportSource,
+  importBatches,
   importNames,
   parseFoodImport,
   parseWorkoutImport,
@@ -25,7 +26,7 @@ import { nativePicker } from '@/features/gym/import/native-picker';
 import { pickFile } from '@/features/gym/import/pick-import-file';
 import { latestVersions } from '@/features/training/library/library-model';
 import { t, type CopyKey } from '@/lib/i18n';
-import { fileProblemKey, sendProblemKey } from './import-model';
+import { addResults, fileProblemKey, sendProblemKey } from './import-model';
 import { readHistoryBytes } from './read-history-file';
 
 export interface LoadedFile {
@@ -68,6 +69,8 @@ export function useHistoryImport() {
   const [done, setDone] = useState<ImportPreview | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<CopyKey | null>(null);
+  /** Counts the changes of choice, so an answer to an earlier choice is known for what it is. */
+  const asked = useRef(0);
   const zoneValid = timeZone.safeParse(zone.trim()).success;
 
   const read = useMemo(() => {
@@ -75,7 +78,7 @@ export function useHistoryImport() {
     if (file.source === 'food_csv') return { food: parseFoodImport(file.table), workouts: null };
     const units = {
       weight: file.stated.weight ?? weight,
-      distance: file.stated.distance ?? distance,
+      distance: file.stated.needsDistance ? distance : (file.stated.distance ?? distance),
     };
     return { food: null, workouts: parseWorkoutImport(file.table, units) };
   }, [file, weight, distance]);
@@ -102,6 +105,7 @@ export function useHistoryImport() {
 
   /** A choice that changes what would be sent: the last check no longer describes it. */
   const changed = () => {
+    asked.current += 1;
     setChecked(null);
     setProblem(null);
   };
@@ -132,14 +136,16 @@ export function useHistoryImport() {
     if (payload.workouts.length + payload.meals.length === 0) return setProblem('impNothing');
     setBusy(true);
     setProblem(null);
+    const request = asked.current;
     try {
       // What is still waiting on this phone goes first, so the check sees it.
       await store.sync();
       const preview = await importHistory(payload, false);
+      if (request !== asked.current) return;
       const chosen = preview.items.filter((i) => i.state === 'new').map((i) => i.key);
       setChecked({ payload, preview, chosen });
     } catch (error) {
-      setProblem(sendProblemKey(error, false));
+      if (request === asked.current) setProblem(sendProblemKey(error, false));
     } finally {
       setBusy(false);
     }
@@ -147,24 +153,26 @@ export function useHistoryImport() {
 
   async function commit() {
     if (!checked) return;
-    const request = selectImport(checked.payload, checked.preview, new Set(checked.chosen));
+    const selected = selectImport(checked.payload, checked.preview, new Set(checked.chosen));
+    const batches = importBatches(selected);
     setBusy(true);
     setProblem(null);
-    let saved: ImportPreview | null = null;
+    const results: ImportPreview[] = [];
     try {
       await store.onlineWrite(async () => {
-        saved = await importHistory(request, true);
+        for (const batch of batches) results.push(await importHistory(batch, true));
       });
     } catch (error) {
-      // Once the server has answered, a failed refresh of this phone's copy does not undo the save.
-      if (!saved) {
+      // Once the server has answered every request, a failed refresh of this phone's copy does not undo the save.
+      if (results.length < batches.length) {
         setChecked(null);
-        setProblem(sendProblemKey(error, true));
+        setProblem(results.length ? 'impFail' : sendProblemKey(error, true));
+        return;
       }
     } finally {
       setBusy(false);
     }
-    if (saved) setDone(saved);
+    setDone(addResults(results));
   }
 
   const toggle = (key: string) =>

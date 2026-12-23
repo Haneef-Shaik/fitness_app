@@ -333,3 +333,77 @@ it.each([
   expect(screen.queryByRole('button', { name: /^Import \d+$/ })).toBeNull();
   expect(screen.getByRole('button', { name: 'Check against my history' })).toBeOnTheScreen();
 });
+
+const csv = (name: string, lines: readonly string[]) => {
+  mockFile = { name, bytes: new TextEncoder().encode(lines.join('\n')) };
+};
+const open = async () => {
+  await renderKit(<ImportHistoryScreen />);
+  await press('Choose a file');
+};
+const meals = (count: number) =>
+  csv('food.csv', [
+    'consumed_at,timezone,meal_name,food_name,quantity,unit,kcal',
+    ...Array.from(
+      { length: count },
+      (_, i) => `2026-11-02 08:30,Asia/Kolkata,Breakfast,Food ${i},1,piece,100`,
+    ),
+  ]);
+
+it('saves a large selection in several requests and adds up what each did', async () => {
+  meals(401);
+  await open();
+  await check();
+  await commit();
+  const saves = mockImport.mock.calls.filter(([, apply]) => apply === true);
+  expect(saves.map(([request]) => (request as HistoryImport).meals.length)).toEqual([400, 1]);
+  expect(screen.getByText('401')).toBeOnTheScreen();
+});
+
+it('says to check again when a later request of a save fails, since the earlier ones are saved', async () => {
+  meals(401);
+  mockImport
+    .mockImplementationOnce(answer())
+    .mockImplementationOnce(answer())
+    .mockRejectedValueOnce({ code: '22023', message: 'Invalid import' });
+  await open();
+  await check();
+  await commit();
+  expect(
+    screen.getByText('That didn’t work. Check again: anything already saved shows as imported.'),
+  ).toBeOnTheScreen();
+  expect(mockMember.store.onlineWrite).toHaveBeenCalledTimes(1);
+});
+
+it('discards a check that answers after the member has changed a choice', async () => {
+  let answerLate!: () => void;
+  mockImport.mockImplementationOnce(
+    (request: HistoryImport) =>
+      new Promise((resolve) => {
+        answerLate = () => void answer()(request).then(resolve);
+      }),
+  );
+  await pick('strong-ios.csv');
+  await check();
+  await press('lb', 'radio');
+  await act(async () => answerLate());
+  expect(screen.queryByRole('button', { name: /^Import \d+$/ })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Check against my history' })).toBeOnTheScreen();
+});
+
+it('asks for the distance unit a file does not state, and reads the times in the zone chosen', async () => {
+  csv('strong.csv', [
+    'Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds',
+    '2026-11-02 18:04:11,Cardio,30m,Rowing,1,,,2,600',
+  ]);
+  await open();
+  expect(
+    screen.getByText('The file does not say which distance unit it uses. Which is it?'),
+  ).toBeOnTheScreen();
+  await press('m', 'radio');
+  await act(async () => fireEvent.changeText(screen.getByDisplayValue('Asia/Kolkata'), 'UTC'));
+  await check();
+  const [workout] = sent(0).workouts;
+  expect(workout!.exercises[0]!.sets[0]!.distanceMetres).toBe(2);
+  expect([workout!.timezone, workout!.startedAt]).toEqual(['UTC', '2026-11-02T18:04:11.000Z']);
+});

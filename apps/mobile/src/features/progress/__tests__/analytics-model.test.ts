@@ -100,7 +100,10 @@ describe('progressionSeries (G-03, G-07)', () => {
     const old = session(TODAY, [[13, 20]]);
     const [option] = strengthOptions([old]);
     expect(progressionSeries([old], option!, RANGE).days.at(-1)!.e1rm).toBeCloseTo(28.6667, 3);
-    const fresh = { ...old, sets: old.sets.map((s) => ({ ...s, e1rmFormula: 'epley.v2' as const })) };
+    const fresh = {
+      ...old,
+      sets: old.sets.map((s) => ({ ...s, e1rmFormula: 'epley.v2' as const })),
+    };
     expect(progressionSeries([fresh], option!, RANGE).days.at(-1)!.e1rm).toBeNull();
   });
 

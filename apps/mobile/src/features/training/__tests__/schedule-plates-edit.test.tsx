@@ -175,6 +175,24 @@ describe('C-08 Schedule', () => {
     expect(mockMember.store.sync).toHaveBeenCalled();
     expect(screen.queryByText('Monday, 7 December')).toBeNull();
   });
+  it('sends what is waiting before the move, and says so when the move is refused', async () => {
+    const calls: string[] = [];
+    mockMember = trainMember({ data: { programmes: [P], occurrences: ocs(), sessions: [late] } });
+    mockMember.store.sync.mockImplementation(async () => {
+      calls.push('sync');
+    });
+    mockMove.mockImplementationOnce(async () => {
+      calls.push('move');
+      throw Object.assign(new Error('changed'), { code: '40001' });
+    });
+    await renderKit(<ScheduleScreen />);
+    fireEvent.press(screen.getAllByText('Move')[1]!);
+    await act(async () => {
+      fireEvent.press(screen.getByText('Monday, 7 December'));
+    });
+    expect(calls).toEqual(['sync', 'move']);
+    expect(screen.getByTestId('action-failure')).toBeOnTheScreen();
+  });
   it('says where a moved workout came from', async () => {
     mockMember = trainMember({
       data: {

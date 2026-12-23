@@ -67,6 +67,20 @@ describe('readHistoryBytes', () => {
     expect(parsed?.workouts[0]?.exercises[0]?.sets[0]).toMatchObject({ durationSeconds: 1740 });
   });
 
+  it('refuses a spreadsheet cell it would have to cut short, rather than save part of a note', () => {
+    const bytes = buildXlsx({
+      sheets: [
+        sheetXml(
+          textRows([
+            ['Date', 'Comment'],
+            ['2026-11-02', 'x'.repeat(600)],
+          ]),
+        ),
+      ],
+    });
+    expect(readHistoryBytes(bytes, 'long.xlsx')).toEqual({ ok: false, problem: 'cellTooLong' });
+  });
+
   it.each([
     ['a picture', PNG_BYTES, 'a.csv', 'unsupportedType'],
     ['an old .xls', XLS_BYTES, 'a.xls', 'unsupportedType'],

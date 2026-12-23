@@ -107,7 +107,10 @@ const session = (sets: PerformedSet[]) => ({
 
 test('a v1 record keeps its value and names v1, beside a newer v2 set of 20 reps', () => {
   const [records] = trainingRecords([
-    session([set(1, { reps: 20, loadKg: 80 }), set(2, { reps: 20, loadKg: 90, e1rmFormula: 'epley.v2' })]),
+    session([
+      set(1, { reps: 20, loadKg: 80 }),
+      set(2, { reps: 20, loadKg: 90, e1rmFormula: 'epley.v2' }),
+    ]),
   ]);
   assert.equal(records!.e1rm!.setId, id(101));
   assert.equal(records!.e1rmFormula, 'epley.v1');

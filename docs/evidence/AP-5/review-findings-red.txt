@@ -1,0 +1,55 @@
+ok - e1RM SQL vector v2-single
+ok - e1RM SQL vector v2-eight
+ok - e1RM SQL vector v2-twelve-is-estimated
+ok - e1RM SQL vector v2-thirteen-is-not
+ok - e1RM SQL vector v2-thirty-is-not
+ok - e1RM SQL vector v1-thirteen-keeps-its-estimate
+ok - e1RM SQL vector v1-thirty-keeps-its-estimate
+ok - e1RM SQL vector v1-thirty-one-never
+ok - e1RM SQL vector unversioned-set-is-v1
+ok - e1RM SQL vector v2-warmup
+ok - e1RM SQL vector v2-assistance
+ok - e1RM SQL vector v2-bodyweight
+ok - e1RM SQL vector v2-zero-load
+ok - e1RM SQL vector v2-deleted
+ok - e1RM SQL vector v2-per-hand-takes-no-multiplier
+ok - e1RM: the migration stamps every existing set v1 and every later set v2
+ok - e1RM: records keep a v1 estimate from 20 reps and give a v2 set of 20 reps none
+ok - e1RM: a new record from 10 reps names v2, and a correction keeps a set on its own version
+ok - e1RM: an e1RM goal whose v1 baseline came from 20 reps does not ask for a new baseline
+ok - e1RM: the previous-occurrence read says which version each set is
+ok - reschedule: a moved workout is not generated again, and every other date is unchanged
+ok - reschedule: the same request again changes nothing; a stale revision is refused
+ok - reschedule: moving back to its own date clears the move
+ok - reschedule: refused for the past, too far ahead, another member, no sign-in and a held workout
+ok - reschedule: saving the schedule again keeps the move; dropping its weekday cancels it
+ok - import: a preview writes nothing; applying it saves completed workouts once, however often
+ok - import: a changed workout is shown, never overwritten without the revision the member saw
+ok - import: a workout the member deleted stays deleted, and one at the same time is only offered
+ok - import: only the caller’s own or the catalogue’s exercises, and each member gets their own records
+ok - import: a bad item refuses the whole request and saves nothing
+ok - import food: once, with unknown values unknown; a change needs the revision; a delete stays
+ok - import food: a row with no nutrition or an unknown zone is refused
+not ok - e1RM: a set queued by an older app stays v1, the current app’s is v2, and an edit keeps either
+  Expected values to be strictly deep-equal:
+not ok - import: a record id cannot be computed from the member and the file
+  Expected "actual" to be strictly unequal to:
+not ok - import: a FitNotes day already logged at another time is offered, not new, and stays one record
+  Expected values to be strictly equal:
+not ok - import: a replacement cannot move a workout into the future
+  import_history_v1 should be refused
+not ok - import: a zone in any letter case is stored under its own name
+  import_history_v1: HTTP 400 {"code":"22023","message":"Invalid time zone"} Invalid time zone
+not ok - import: unused, repeated or too many exercises and sets are refused
+  unused should be refused
+not ok - import: a food file of 2,000 rows is checked and saved in time
+  import_history_v1: HTTP 500 {"code":"57014","message":"canceling statement due to statement timeout"} canceling statement due to statement timeout
+    check 2,000 sets: 1142 ms
+    save workouts 1 to 50: 634 ms
+    save workouts 51 to 100: 639 ms
+    save workouts 101 to 150: 583 ms
+    save workouts 151 to 200: 612 ms
+ok - import: a workout file of 2,000 sets is checked and saved in time
+ok - reschedule: the private functions are closed to the API roles
+
+7 of 41 parity checks failed: e1RM: a set queued by an older app stays v1, the current app’s is v2, and an edit keeps either; import: a record id cannot be computed from the member and the file; import: a FitNotes day already logged at another time is offered, not new, and stays one record; import: a replacement cannot move a workout into the future; import: a zone in any letter case is stored under its own name; import: unused, repeated or too many exercises and sets are refused; import: a food file of 2,000 rows is checked and saved in time

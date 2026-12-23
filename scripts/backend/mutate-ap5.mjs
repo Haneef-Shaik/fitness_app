@@ -13,9 +13,11 @@ const MOVE = 'private.reschedule_occurrence(uuid,integer,date)';
 const REFRESH = 'private.refresh_schedule(uuid)';
 const RECONCILE = 'private.reconcile_schedule(uuid)';
 const EXERCISES = 'private.import_exercises(uuid,text,jsonb,boolean)';
-const WORKOUT = 'private.import_workout(uuid,text,jsonb,jsonb,boolean)';
-const MEAL = 'private.import_meal(uuid,text,jsonb,boolean)';
+const WORKOUT = 'private.import_workout(uuid,text,jsonb,jsonb,jsonb,boolean)';
+const MEAL = 'private.import_meal(uuid,text,jsonb,jsonb,boolean)';
 const IMPORT = 'private.import_history(jsonb,boolean)';
+const COMMIT = 'private.apply_set_commit(jsonb)';
+const UUID = 'private.import_uuid(text)';
 const fn = (name, signature, from, to, expect) => ({
   name,
   kind: 'function',
@@ -127,14 +129,56 @@ export const MUTATIONS = [
     'if false then',
     'a row with no nutrition',
   ),
+  fn(
+    'a set from an older app is stamped v2',
+    COMMIT,
+    "coalesce(new_set ->> 'e1rmFormula', 'epley.v1'));",
+    "coalesce(new_set ->> 'e1rmFormula', 'epley.v2'));",
+    'a set queued by an older app stays v1',
+  ),
+  fn(
+    'record ids can be computed by anyone',
+    UUID,
+    "encode(extensions.hmac(convert_to(p_seed, 'UTF8'), secret, 'sha256'), 'hex')",
+    'p_seed',
+    'cannot be computed',
+  ),
+  fn(
+    'a date-only file is compared by time',
+    WORKOUT,
+    "date_only boolean := p_source = 'fitnotes';",
+    'date_only boolean := false;',
+    'a FitNotes day already logged',
+  ),
+  fn(
+    'a workout can be moved into the future',
+    WORKOUT,
+    " or v_start > now() + interval '5 minutes' then",
+    ' then',
+    'cannot move a workout into the future',
+  ),
+  fn(
+    'a zone is stored as typed',
+    IMPORT,
+    'jsonb_object_agg(asked.zone, known.name)',
+    'jsonb_object_agg(asked.zone, asked.zone)',
+    'a zone in any letter case',
+  ),
+  fn(
+    'unused exercises are made',
+    IMPORT,
+    "or exists (select 1 from jsonb_array_elements(p_import -> 'exercises') e where not exists (",
+    "or false and exists (select 1 from jsonb_array_elements(p_import -> 'exercises') e where not exists (",
+    'unused, repeated or too many',
+  ),
   {
     name: 'the import internals are open to members',
     kind: 'ddl',
     suite: 'parity',
     apply:
-      'grant execute on function private.import_workout(uuid,text,jsonb,jsonb,boolean) to authenticated',
+      'grant execute on function private.import_workout(uuid,text,jsonb,jsonb,jsonb,boolean) to authenticated',
     restore:
-      'revoke execute on function private.import_workout(uuid,text,jsonb,jsonb,boolean) from authenticated',
+      'revoke execute on function private.import_workout(uuid,text,jsonb,jsonb,jsonb,boolean) from authenticated',
     expect: 'private functions are closed',
     why: 'the import internals are open to members',
   },

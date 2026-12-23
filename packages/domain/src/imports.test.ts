@@ -237,3 +237,45 @@ test('a file over the row limit is refused whole', () => {
   ];
   assert.throws(() => parseWorkoutImport(many, KG), /tooManyRows/);
 });
+
+test('a file exported again gives the same keys, whatever its units or row order: that is how a re-import is known', () => {
+  const keys = (name: string, delimiter?: string) =>
+    parseWorkoutImport(fixture(name, delimiter), KG)
+      .workouts.map((w) => w.key)
+      .sort();
+  assert.deepEqual(keys('strong-ios.csv'), ['2026-11-02T18:04:11|Push Day']);
+  assert.deepEqual(keys('strong-semicolon.csv', ';'), ['2026-11-03T07:15:00|Strength 24']);
+  assert.deepEqual(keys('hevy.csv'), ['2026-12-05T11:37:00|Weekend Long']);
+  const [header, ...rows] = fixture('hevy.csv');
+  const shuffled = parseWorkoutImport([header!, ...rows.reverse()], LB);
+  assert.deepEqual(shuffled.workouts.map((w) => w.key).sort(), keys('hevy.csv'));
+});
+
+test('a distance with no unit is asked about, even beside a unit column, and the answer is used', () => {
+  const file = table(
+    'Date,Exercise,Category,Reps,Distance,Distance Unit,Time\n2026-11-02,Run,Cardio,,3,,0:10:00\n2026-11-02,Row,Cardio,,2,km,0:10:00',
+  );
+  assert.deepEqual(statedUnits(file), { weight: null, distance: 'km', needsDistance: true });
+  const metres = (distance: 'm' | 'mi') =>
+    parseWorkoutImport(file, { weight: 'kg', distance }).workouts[0]!.exercises.map(
+      (e) => e.sets[0]!.distanceMetres,
+    );
+  assert.deepEqual(metres('m'), [3, 2000]);
+  assert.deepEqual(metres('mi'), [4828.032, 2000]);
+});
+
+test('exactly the row limit is read', () => {
+  const rows = Array.from({ length: IMPORT_ROW_MAX }, () => '2026-11-02,Curl,Arms,5');
+  const out = parseWorkoutImport(table(['Date,Exercise,Category,Reps', ...rows].join('\n')), KG);
+  assert.equal(out.workouts[0]!.exercises[0]!.sets.length, IMPORT_ROW_MAX);
+});
+
+test('a food row with a date and no time is named, not placed at a made-up hour', () => {
+  const out = parseFoodImport(
+    table(
+      'consumed_at,timezone,meal_name,food_name,quantity,unit,kcal\n2026-11-02,Asia/Kolkata,Breakfast,Idli,3,piece,210',
+    ),
+  );
+  assert.deepEqual(out.meals, []);
+  assert.deepEqual(out.errors, [{ row: 2, code: 'badDate' }]);
+});

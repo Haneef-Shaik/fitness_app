@@ -293,3 +293,28 @@ card names this yet; it is for Codex to assign.
   - Inlined `language sql` wrappers may not be counted, so the inventory above stays the record for
     them.
   - This has not been tried here; it needs the local stack.
+
+## 5. Added by AI-3 (migration `20270102090000_ai3_food_analysis.sql`, 23 December 2026)
+
+Suite names are in `scripts/backend/`; they run on the disposable replay `replay-ai3.mjs verify`
+(`verify-ai-jobs.mjs` also runs in `pnpm backend:test`). Member RPCs: `authenticated` only. Worker and
+operator RPCs: `service_role` only.
+
+| Function | Caller | Test |
+|---|---|---|
+| `ai_food_status_v1()` | member | `verify-ai-jobs.mjs` |
+| `ai_consent_set_v1(text)` | member | `verify-ai-jobs.mjs` |
+| `ai_submit_v1(jsonb)` | member | `verify-ai-jobs.mjs` |
+| `ai_retry_v1(uuid,uuid,uuid)` | member | `verify-ai-jobs.mjs` |
+| `ai_analysis_v1(uuid)` | member | `verify-ai-jobs.mjs` |
+| `ai_analyses_v1(integer)` | member | `verify-ai-jobs.mjs` |
+| `ai_cancel_v1(uuid)` | member | `verify-ai-jobs.mjs` |
+| `ai_dismiss_v1(uuid)` | member | `verify-ai-jobs.mjs` |
+| `ai_delete_v1(uuid)` | member | `verify-ai-jobs.mjs` |
+| `ai_confirm_v1(jsonb)` | member | `verify-ai-jobs.mjs` |
+| `ai_tester_set_v1(uuid,boolean)` | service | `verify-ai-jobs.mjs` |
+| `ai_job_claim_v1(text,integer,integer)` | service | `verify-ai-jobs.mjs`, `verify-ai-jobs-replay.mjs` |
+| `ai_dispatch_v1(uuid,text,bigint)` | service | `verify-ai-jobs.mjs` |
+| `ai_finish_v1(uuid,jsonb)` | service | `verify-ai-jobs.mjs` |
+| `ai_images_expired_v1(integer)` | service | `verify-ai-jobs.mjs` |
+| `ai_image_purged_v1(uuid)` | service | `verify-ai-jobs.mjs` |

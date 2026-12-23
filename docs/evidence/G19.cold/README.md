@@ -2,9 +2,9 @@
 
 ## Method
 
-- **Build.** Release APK of commit `8d42c9a0` (clean tree, sha256 `df244c7d…d35960`, `phone/build-apk.json`), application id
-  `com.fitlog.app.journeys`, with the gym pilot, check-in probe and startup trace flags. Later commits on the branch touch only
-  evidence and tools.
+- **Build.** Release APK of commit `fa06c8ad` (clean tree, sha256 `0cba641a…9405`, `phone/build-apk.json`): the goal's code on
+  `main` 5e0d1403, so it includes the email-only sign-in screens and PL-11. Application id `com.fitlog.app.journeys`, with the gym
+  pilot, check-in probe and startup trace flags. Commits after it on the branch change only evidence, tools and docs.
 - **Device.** OnePlus CPH2381, Android 14, 5.3 GB RAM, over USB.
 - **Server and network.** This goal's own replay (`tools/replay.mjs`, project `fitlog_g19cold_replay`, ports 642xx) behind the
   journey suite's fault proxy, reference profile: 1024 kbit/s down, 256 kbit/s up, 300 ms round trip.
@@ -17,38 +17,43 @@
 
 | Measure, 30 cold starts | p50 | p95 | max | G19.app before (p50 / p95) |
 |---|---|---|---|---|
-| **Card drawn, phone clock (the budget: p95 under 3500 ms)** | 2385 ms | **2471 ms** | 2480 ms | 3715 / 3980 ms |
-| Card on screen, host screenshot (includes polling; not the budget) | 3022 ms | 3420 ms | 3510 ms | 4573 / 4797 ms |
+| **Card drawn, phone clock (the budget: p95 under 3500 ms)** | 2288 ms | **2415 ms** | 2422 ms | 3715 / 3980 ms |
+| Card on screen, host screenshot (includes polling; not the budget) | 3088 ms | 3379 ms | 3395 ms | 4573 / 4797 ms |
 
 All 30 first matching frames are the kept card (`cached`); all 30 starts opened the gate and the profile from the phone
-(`gate-from-phone`, `profile-from-phone`). Raw data: `phone/reference/g19-cold-card-timing.json` (per start: stages and the log
-lines), `summary.json`, the two reference pictures.
+(`gate-from-phone`, `profile-from-phone`). Raw data: `phone/reference/` (per start: stages and the log lines).
 
 | Stage (ms) | p50 | p95 | G19.app before (p50 / p95) |
 |---|---|---|---|
-| launch to session | 1333 | 1392 | 1287 / 1395 |
-| session to gate ready | 859 | 901 | 1483 / 1672 |
-| gate ready to cache open | 59 | 70 | 127 / 145 |
-| cache open to store open | 20 | 26 | 640 / 746 |
-| store open to card drawn | 115 | 158 | 142 / 203 |
+| launch to session | 1316 | 1421 | 1287 / 1395 |
+| session to gate ready | 764 | 804 | 1483 / 1672 |
+| gate ready to cache open | 61 | 80 | 127 / 145 |
+| cache open to store open | 19 | 46 | 640 / 746 |
+| store open to card drawn | 112 | 184 | 142 / 203 |
 
-The server's answer still arrives behind the screen (`gate-server` p50 2427, p95 2713 ms after launch).
+**Where the rest of the time is.** `session to gate ready` no longer holds a network wait, yet takes 0.76 s. It contains the
+phone's admission record (reads of the device keystore, one after another) while the sign-in's own keystore reads run for the
+warm-up requests. That is a reading of the code, not a measurement: the interval was not broken down. It was left because the
+budget is met with about 1 s to spare.
 
-**Where the rest of the time is.** `session to gate ready` no longer holds a network wait, yet takes 0.86 s. It contains the
-phone's admission record (four reads of the device keystore, one after another) while the sign-in's own keystore reads run for
-the three warm-up requests. That is a reading of the code, not a measurement: the interval was not broken down. It was left
-because the budget is met with about 1 s to spare.
+**What this run does not cover.** Every start had an access token still valid, because the member had signed in minutes before.
+See the next section.
 
-## Holding the phone
+## Holding the phone, and host load
 
-`phone/reference/lock.txt`: lock taken 14:20:51, released 14:41:31 (23 Dec), owner checked every 5 s, 248 checks, none lost.
-The 30 cold starts ran 14:24:37 to 14:27:49, inside that window. Host load (1 min) was 7.30 at the start and 3.52 at release.
+`phone/reference/lock.txt`: the lock's owner and the host's 1-minute load every 5 s for the whole run (258 samples), no sample
+lost the lock. During the 30 cold starts (15:33:30 to 15:36:47, 23 Dec) the load peaked at **2.81**; over the whole run, which
+includes installing and signing in, it peaked at 7.64. No timing run started at a load of 8 or more.
 
-Another session took the lock at 14:11:48 to install for the owner. This goal's only earlier timing run (a 3-start smoke, not
-used as evidence) had written its results by 14:11:38 and released the lock before 14:11:48. The next script started at 14:12:17,
-was still waiting for host load, had never held the lock, and was stopped.
+Earlier runs, none of them the evidence:
+
+- **3-start smoke** (14:04 to 14:11). Released the lock before 14:11:48, when another session took it to install for the owner.
+  The next script was still waiting for load, had never held the lock, and was stopped.
+- **First 30-start run** (cold starts 14:24:37 to 14:27:49). Other agents' work loaded the host (10.9 seen at 14:26). Discarded.
+- **Before the rebase** (`phone/pre-merge/`, commit `8d42c9a0` on the older `main`): p50 2388, p95 2454, max 2475; load up to
+  7.97 during the starts. Superseded by the build above; kept as a comparison. The merge did not slow the start.
 
 ## Check-ins on the same build
 
-30 check-ins, no failure: durable p95 94 ms, drawn p95 112 ms (`phone/reference/g19-checkin-timing.json`). 10 of them needed the
+30 check-ins, no failure: durable p95 101 ms, drawn p95 118 ms (`phone/reference/g19-checkin-timing.json`). 10 of them needed the
 harness's one recovery: the card stays scrolled past its button after returning from the result, as G19.app recorded (9 of 30).

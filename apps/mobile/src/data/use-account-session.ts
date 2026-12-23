@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
 import { markStartup } from '@/lib/startup-trace';
 import { supabase } from '@/lib/supabase';
@@ -219,7 +220,8 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
   const toldUser =
     shown.phase === 'refused' && shown.erased === true ? (shown.userId ?? shown.gone) : undefined;
   useEffect(() => {
-    if (toldUser) void noteErasureTold(toldUser);
+    if (!toldUser) return;
+    return whenInFront(() => void noteErasureTold(toldUser));
   }, [toldUser]);
 
   return {
@@ -234,6 +236,23 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
       [],
     ),
   };
+}
+
+/**
+ * Runs `seen` when the app is in front: a notice drawn while it is in the background (a sign-in tab, another app) has not
+ * been seen. Returns the cleanup, so a notice replaced before that is never counted.
+ */
+function whenInFront(seen: () => void): (() => void) | undefined {
+  if (AppState.currentState !== 'background' && AppState.currentState !== 'inactive') {
+    seen();
+    return undefined;
+  }
+  const subscription = AppState.addEventListener('change', (next) => {
+    if (next !== 'active') return;
+    subscription.remove();
+    seen();
+  });
+  return () => subscription.remove();
 }
 
 const takeEarly = (attempt: number) => (attempt === 0 ? takeColdStart() : null);

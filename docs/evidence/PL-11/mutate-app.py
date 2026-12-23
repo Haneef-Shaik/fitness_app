@@ -1,8 +1,8 @@
-# PL-11 app guard mutations. Each breaks one guard, runs the three erasure test files, and restores the file.
+# PL-11 app guard mutations. Each breaks one guard, runs the four erasure test files, and restores the file.
 #   python3 -I docs/evidence/PL-11/mutate-app.py
 import pathlib, subprocess
 ROOT=str(pathlib.Path(__file__).resolve().parents[3]/'apps/mobile')
-TESTS=['src/data/__tests__/erasure-signal.test.ts','src/data/__tests__/erasure-notice.test.tsx','src/features/auth/__tests__/erasure-pending.test.ts']
+TESTS=['src/data/__tests__/erasure-signal.test.ts','src/data/__tests__/erasure-notice.test.tsx','src/features/auth/__tests__/erasure-pending.test.ts','src/features/auth/__tests__/forget-refused.test.ts']
 M=[
  ('any-reply-is-erased','src/data/erasure-signal.ts',"reply.success && reply.data.status === 'erased'","reply.success"),
  ('any-http-status-counts','src/data/erasure-signal.ts',"if (response.status !== 200) return false;",""),
@@ -16,9 +16,19 @@ M=[
  ('late-notice-lost-after-leaving','src/data/use-account-session.ts',"if (!refusedErased) tell(refusedUser);","void tell;"),
  ('late-notice-lost-at-the-gate','src/data/use-account-session.ts',"else if (erased) tell(userId);","else void erased;"),
  ('dropped-once-cleared-but-untold','src/features/auth/erasure-pending.ts',"!(entry.cleared && entry.told)","!entry.cleared"),
- ('told-never-written','src/data/use-account-session.ts',"if (toldUser) void noteErasureTold(toldUser);","void noteErasureTold;"),
+ ('told-never-written','src/data/use-account-session.ts',"return whenInFront(() => void noteErasureTold(toldUser));","return void noteErasureTold;"),
  ('stored-untold-ignored-at-launch','src/data/use-account-session.ts',"void untoldErasure().then(told);","void untoldErasure;"),
- ('confirmation-not-written-down','src/features/auth/forget-refused.ts',"if (gone) await pending.add(userId, { erased: true });",""),
+ ('confirmation-not-written-down','src/features/auth/forget-refused.ts',"if (gone) await pending.update(userId, { erased: true });",""),
+ ('confirmation-puts-the-account-back','src/features/auth/forget-refused.ts',"if (gone) await pending.update(userId, { erased: true });","if (gone) await pending.add(userId, { erased: true });"),
+ ('retry-confirmation-not-written-down','src/features/auth/forget-refused.ts',"await pending.update(id, { erased: true });",""),
+ ('forgetting-marks-the-member-told','src/features/auth/forget-refused.ts',"erased ? { erased: true } : {}","erased ? { erased: true, told: true } : {}"),
+ ('retry-tells-a-second-time','src/features/auth/forget-refused.ts',"if (inHand.has(id) || !now || now.told) continue;",""),
+ ('retry-ignores-what-is-in-hand','src/features/auth/forget-refused.ts',"if (inHand.has(id)) continue;",""),
+ ('unknown-admission-drops-the-record','src/features/auth/forget-refused.ts',"if (refused === null) continue;",""),
+ ('failed-read-overwrites','src/features/auth/erasure-pending.ts',"const entries = next(await read())","const entries = next(await list())"),
+ ('background-notice-counted','src/data/use-account-session.ts',"AppState.currentState !== 'background' && AppState.currentState !== 'inactive'","true"),
+ ('late-notice-over-an-offline-account','src/data/use-account-session.ts',"now.phase === 'signed_out' ?","now.phase !== 'online' ?"),
+ ('late-notice-for-a-told-refusal','src/data/use-account-session.ts',"if (!refusedErased) tell(refusedUser);","tell(refusedUser);"),
  ('another-member-interrupted','src/data/use-account-session.ts',"now.phase === 'signed_out' ? { phase: 'refused', userId: null, erased: true, gone } : now,","({ phase: 'refused', userId: null, erased: true, gone }),"),
  ('pending-never-retried','src/data/use-account-session.ts',"void retryPendingErasures().then","void Promise.resolve(null).then"),
  ('readmitted-still-asked','src/features/auth/forget-refused.ts',"if (!refused) {","if (false) {"),

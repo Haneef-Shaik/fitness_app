@@ -9,11 +9,14 @@ ok - a restore that imports the register answers erased with no erasure record
 ok - only POST answers; a GET says nothing about the account
 ok - one address is limited, whatever id it asks about, with one reply
 ok - without a proxy header of its own, a changed X-Forwarded-For does not reset the limit
+ok - one IPv6 /64 shares one limit, and an unrelated address is still answered
+ok - an IPv4-mapped address counts as its IPv4 address, never as one shared /64
+ok - an unreadable address header joins one shared limit and never fails
 ok - a ceiling over all addresses holds when the address is forged
 ok - old windows are pruned
 ok - grants: it is the only function a signed-out caller may run, and no role may touch its counters
 
-verify-erasure-status passed, 14 checks on http://127.0.0.1:65001
+verify-erasure-status passed, 17 checks on http://127.0.0.1:65001
 ok - every profile has a member actor row, and onboarding creates one
 ok - actor references on gym and job records point at private.actors with RESTRICT; only the gym link and the offboarding marker still reference profiles
 ok - an erased actor is never active and can never onboard again, whatever a stale profile says

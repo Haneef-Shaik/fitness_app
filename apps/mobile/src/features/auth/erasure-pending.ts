@@ -57,19 +57,23 @@ export function createErasurePending(store: KeyValueStore) {
   /** Writes run one after another, so two never overwrite each other. */
   let queue: Promise<void> = Promise.resolve();
 
-  async function list(): Promise<PendingErasure[]> {
+  /** Throws when the store cannot be read; a value that cannot be understood reads as empty. */
+  async function read(): Promise<PendingErasure[]> {
+    const text = (await store.getItem(KEY)) ?? '[]';
     try {
-      const kept: unknown = JSON.parse((await store.getItem(KEY)) ?? '[]');
+      const kept: unknown = JSON.parse(text);
       return Array.isArray(kept) ? kept.filter(isStored).map(decode) : [];
     } catch {
       return [];
     }
   }
+  const list = (): Promise<PendingErasure[]> => read().catch(() => []);
 
   function change(next: (entries: PendingErasure[]) => PendingErasure[]): Promise<void> {
     queue = queue
       .then(async () => {
-        const entries = next(await list())
+        // A read that fails writes nothing: writing from an empty list would drop every account on the record.
+        const entries = next(await read())
           .filter((entry) => !(entry.cleared && entry.told))
           .slice(-LIMIT);
         await (entries.length

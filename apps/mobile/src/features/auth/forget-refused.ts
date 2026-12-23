@@ -34,7 +34,8 @@ export async function forgetRefused(userId: string, erased: boolean): Promise<bo
     }
     const asked = noted.then(async () => {
       const gone = await confirmedErased(userId);
-      if (gone) await pending.add(userId, { erased: true });
+      // An update, not an add: an account already finished with is not put back to be told again.
+      if (gone) await pending.update(userId, { erased: true });
       return gone;
     });
     await forgetAccount(userId, { erased: false }).catch(() => undefined);
@@ -75,7 +76,10 @@ export async function retryPendingErasures(): Promise<string | null> {
       continue;
     }
     if (!(await confirmedErased(id))) continue;
-    await pending.add(id, { erased: true });
+    // A refusal found while this was being asked has the account in hand, or has already told its member.
+    const now = (await pending.list()).find((entry) => entry.id === id);
+    if (inHand.has(id) || !now || now.told) continue;
+    await pending.update(id, { erased: true });
     await clearErased(id);
     gone = id;
   }

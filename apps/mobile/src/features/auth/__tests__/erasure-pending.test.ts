@@ -95,3 +95,20 @@ it('fails soft when the store cannot be read or written, and the next write stil
   await pending.add(account(2));
   await expect(pending.list()).resolves.toEqual([entry(2)]);
 });
+
+it.each(['add', 'update', 'remove'] as const)(
+  'writes nothing when %s cannot read the record, so no account is lost',
+  async (write) => {
+    const store = memoryStore();
+    let locked = false;
+    const pending = createErasurePending({
+      ...store,
+      getItem: (key: string) => (locked ? Promise.reject(new Error('locked')) : store.getItem(key)),
+    });
+    await pending.add(account(1), { erased: true });
+    locked = true;
+    await pending[write](account(2), { told: true });
+    locked = false;
+    await expect(pending.list()).resolves.toEqual([entry(1, { erased: true })]);
+  },
+);

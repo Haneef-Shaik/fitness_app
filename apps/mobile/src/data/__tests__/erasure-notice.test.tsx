@@ -4,7 +4,7 @@
  * provider, the gate, `forgetAccount` and the status call are the real ones; only the network and the storage are faked.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { AppState, Text, type AppStateStatus } from 'react-native';
 import { setCurrentLocale, t } from '@/lib/i18n';
 import { ThemeProvider } from '@/theme';
 import { MemberProvider } from '../MemberProvider';
@@ -13,6 +13,8 @@ const USER = '00000000-0000-4000-8000-000000000001';
 
 const mockCalls: string[] = [];
 const mockDevice = new Map<string, string>();
+/** Keys the fake secure store fails to read. */
+const mockUnreadable = new Set<string>();
 const mockStart = jest.fn();
 const mockSnapshot = jest.fn();
 /** What the fake cache does when asked to park or clear: by default both finish at once. */
@@ -69,7 +71,10 @@ jest.mock('../cache', () => ({
 }));
 jest.mock('@/features/auth/device-store', () => ({
   deviceStore: {
-    getItem: async (key: string) => mockDevice.get(key) ?? null,
+    getItem: async (key: string) => {
+      if (mockUnreadable.has(key)) throw new Error('secure store locked');
+      return mockDevice.get(key) ?? null;
+    },
     setItem: async (key: string, value: string) => void mockDevice.set(key, value),
     removeItem: async (key: string) => void mockDevice.delete(key),
   },
@@ -202,6 +207,7 @@ beforeEach(() => {
   setCurrentLocale('en');
   mockCalls.length = 0;
   mockDevice.clear();
+  mockUnreadable.clear();
   mockStart.mockReset();
   mockSnapshot.mockReset();
   mockCache.park = async () => {};
@@ -442,6 +448,145 @@ describe('what an earlier run left unfinished', () => {
     toldErased();
     expect(server).not.toHaveBeenCalled();
     expect(pending()).toEqual([]);
+  });
+});
+
+describe('a confirmed erasure is neither lost nor told twice', () => {
+  // Held until the test ends, then released: what is in hand lives in the module, so nothing may stay unfinished.
+  const held: (() => void)[] = [];
+  const neverDone = () => new Promise<void>((resolve) => held.push(resolve));
+  afterEach(async () => {
+    held.splice(0).forEach((release) => release());
+    await settleAll();
+  });
+  const refusedHere = () => mockStart.mockResolvedValue({ kind: 'refused', userId: USER });
+
+  it.each([
+    ['the refusal', () => refusedHere()],
+    [
+      'the next start',
+      () => {
+        leftBehind({ i: USER });
+        mockStart.mockResolvedValue({ kind: 'signed_out' });
+      },
+    ],
+  ])('writes the confirmation down before clearing, at %s', async (_, arrange) => {
+    arrange();
+    server.mockImplementation(says('erased'));
+    mockCache.clear = neverDone;
+    await launch();
+    expect(mockCalls).toContain('clear');
+    expect(pending()).toEqual([{ i: USER, e: 1 }]);
+  });
+
+  it('does not tell a second time when the answer of a retry arrives after the notice', async () => {
+    leftBehind({ i: USER });
+    mockStart.mockResolvedValue({
+      kind: 'online',
+      session: { user: { id: USER, email_confirmed_at: '2026-12-01T00:00:00Z' } },
+    });
+    let gateFails: (error: Error) => void = () => {};
+    mockSnapshot.mockImplementation(
+      () =>
+        new Promise((_, reject) => {
+          gateFails = reject;
+        }),
+    );
+    const erasedNow = heldAnswer();
+    await launch();
+    expect(server).toHaveBeenCalledTimes(1);
+    await act(async () =>
+      gateFails(
+        Object.assign(new Error('User not found'), { code: 'user_not_found', status: 404 }),
+      ),
+    );
+    await settleAll();
+    toldErased();
+    fireEvent.press(screen.getByText(t('authErasedAction')));
+    await tick();
+    await erasedNow();
+    notErasedNotice();
+    expect(screen.getByText('Welcome screen')).toBeTruthy();
+    expect(pending()).toEqual([]);
+  });
+
+  it('does not tell again when clearing finishes after the notice was left', async () => {
+    mockStart.mockResolvedValue({ kind: 'refused', userId: USER, erased: true });
+    let cleared: () => void = () => {};
+    mockCache.clear = () =>
+      new Promise<void>((resolve) => {
+        cleared = resolve;
+      });
+    await launch();
+    toldErased();
+    fireEvent.press(screen.getByText(t('authErasedAction')));
+    await tick();
+    await act(async () => cleared());
+    await settleAll();
+    notErasedNotice();
+    expect(screen.getByText('Welcome screen')).toBeTruthy();
+  });
+
+  it('leaves an account that is being handled to its refusal: one ask, nothing cleared early', async () => {
+    leftBehind({ i: USER });
+    refusedHere();
+    mockCache.park = neverDone;
+    await launch();
+    expect(server).toHaveBeenCalledTimes(1);
+    expect(mockCalls).toEqual(['park']);
+  });
+
+  it('keeps the record when it cannot tell whether the account was admitted again', async () => {
+    leftBehind({ i: USER });
+    mockUnreadable.add(`fitlog.firstrun.${USER}.refused`);
+    mockStart.mockResolvedValue({ kind: 'signed_out' });
+    await launch();
+    expect(pending()).toEqual([{ i: USER }]);
+    expect(server).not.toHaveBeenCalled();
+    expect(mockCalls).toEqual([]);
+  });
+
+  it('does not replace an account opened offline with another account’s notice', async () => {
+    leftBehind({ i: USER, e: 1 });
+    mockStart.mockResolvedValue({ kind: 'offline', userId: OTHER, settled: new Promise(() => {}) });
+    await launch();
+    notErasedNotice();
+    expect(screen.queryByText('Welcome screen')).toBeNull();
+    expect(pending()).toEqual([{ i: USER, e: 1, c: 1 }]);
+  });
+
+  it('does not replace another account’s refusal notice, and keeps the record', async () => {
+    leftBehind({ i: USER, e: 1 });
+    mockStart.mockResolvedValue({ kind: 'refused', userId: OTHER });
+    await launch();
+    askedToSignInAgain();
+    expect(pending()).toContainEqual({ i: USER, e: 1, c: 1 });
+  });
+
+  it('counts a notice as seen only once the app is in front', async () => {
+    const listeners = new Set<(state: AppStateStatus) => void>();
+    // Swapped by hand: restoring a spy over the preset's own mock would leave it returning nothing.
+    const listen = AppState.addEventListener;
+    AppState.addEventListener = ((_: string, handler: (state: AppStateStatus) => void) => {
+      listeners.add(handler);
+      return { remove: () => void listeners.delete(handler) };
+    }) as never;
+    const before = AppState.currentState;
+    AppState.currentState = 'background';
+    try {
+      leftBehind({ i: USER, e: 1, c: 1 });
+      mockStart.mockResolvedValue({ kind: 'signed_out' });
+      await launch();
+      toldErased();
+      expect(pending()).toEqual([{ i: USER, e: 1, c: 1 }]);
+      AppState.currentState = 'active';
+      await act(async () => [...listeners].forEach((handler) => handler('active')));
+      await settleAll();
+      expect(pending()).toEqual([]);
+    } finally {
+      AppState.currentState = before;
+      AppState.addEventListener = listen;
+    }
   });
 });
 

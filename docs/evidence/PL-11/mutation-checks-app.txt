@@ -8,8 +8,8 @@ CAUGHT no-deadline: 'await Promise.race([asked, late])' -> 'await asked'
 CAUGHT longer-deadline: 'ERASURE_ASK_TIMEOUT_MS = 5000' -> 'ERASURE_ASK_TIMEOUT_MS = 600000'
     ● gives up after the deadline, even if the request never settles
 CAUGHT server-never-asked: 'const gone = await confirmedErased(userId);' -> 'const gone = false;'
+    ● does not put back an account that was finished with while the server was being asked
     ● a sign-in the server refused › tells an erased member so in plain words, and clears what the phone kept after parking it
-    ● a sign-in the server refused › asks a merely revoked session to sign in again, and keeps its unsent sets
 CAUGHT cleared-without-confirmation: 'if (!(await asked)) return false;' -> ''
     ● a sign-in the server refused › asks a merely revoked session to sign in again, and keeps its unsent sets
     ● a sign-in the server refused › asks to sign in again, and deletes nothing, when the status cannot be asked
@@ -19,6 +19,7 @@ CAUGHT confirmation-not-cleared: 'await clearErased(userId);\n    return true;\n
 CAUGHT clear-beside-park: 'await forgetAccount(userId, { erased: false }).catch' -> 'void forgetAccount(userId, { erased: false }).catch'
     ● a sign-in the server refused › does not start clearing until the parking has finished
 CAUGHT failed-clear-marked-done: 'if (cleared) await pending.update(userId, { cleared: true });' -> 'await pending.update(userId, { cleared: true });'
+    ● never marks the member told: only the notice on screen does
     ● a sign-in the server refused › clears without a second notice when clearing failed after the member was told
 CAUGHT late-notice-lost-after-leaving: 'if (!refusedErased) tell(refusedUser);' -> 'void tell;'
     ● a sign-in the server refused › still clears and tells the member who left the notice before the answer arrived
@@ -27,14 +28,38 @@ CAUGHT late-notice-lost-at-the-gate: 'else if (erased) tell(userId);' -> 'else v
 CAUGHT dropped-once-cleared-but-untold: '!(entry.cleared && entry.told)' -> '!entry.cleared'
     ● drops an account only once it is cleared and told
     ● keeps only the newest twenty, small enough for the secure store
-CAUGHT told-never-written: 'if (toldUser) void noteErasureTold(toldUser);' -> 'void noteErasureTold;'
+CAUGHT told-never-written: 'return whenInFront(() => void noteErasureTold(toldUser));' -> 'return void noteErasureTold;'
     ● a sign-in the server refused › still clears and tells the member who left the notice before the answer arrived
     ● a sign-in the server refused › does not interrupt another member, and tells the erased one at the next signed-out start
 CAUGHT stored-untold-ignored-at-launch: 'void untoldErasure().then(told);' -> 'void untoldErasure;'
     ● a sign-in the server refused › does not interrupt another member, and tells the erased one at the next signed-out start
     ● what an earlier run left unfinished › tells a member the app closed on before the notice, without the network, and finishes clearing
-CAUGHT confirmation-not-written-down: 'if (gone) await pending.add(userId, { erased: true });' -> ''
+CAUGHT confirmation-not-written-down: 'if (gone) await pending.update(userId, { erased: true });' -> ''
     ● a sign-in the server refused › does not interrupt another member, and tells the erased one at the next signed-out start
+    ● a confirmed erasure is neither lost nor told twice › writes the confirmation down before clearing, at the refusal
+CAUGHT confirmation-puts-the-account-back: 'if (gone) await pending.update(userId, { erased: true });' -> 'if (gone) await pending.add(userId, { erased: true });'
+    ● does not put back an account that was finished with while the server was being asked
+CAUGHT retry-confirmation-not-written-down: 'await pending.update(id, { erased: true });' -> ''
+    ● what an earlier run left unfinished › clears an erased account while another is open, and tells its member when nobody is signed in
+    ● a confirmed erasure is neither lost nor told twice › writes the confirmation down before clearing, at the next start
+CAUGHT forgetting-marks-the-member-told: 'erased ? { erased: true } : {}' -> 'erased ? { erased: true, told: true } : {}'
+    ● never marks the member told: only the notice on screen does
+CAUGHT retry-tells-a-second-time: 'if (inHand.has(id) || !now || now.told) continue;' -> ''
+    ● a confirmed erasure is neither lost nor told twice › does not tell a second time when the answer of a retry arrives after the notice
+CAUGHT retry-ignores-what-is-in-hand: 'if (inHand.has(id)) continue;' -> ''
+    ● a confirmed erasure is neither lost nor told twice › leaves an account that is being handled to its refusal: one ask, nothing cleared early
+CAUGHT unknown-admission-drops-the-record: 'if (refused === null) continue;' -> ''
+    ● a confirmed erasure is neither lost nor told twice › keeps the record when it cannot tell whether the account was admitted again
+CAUGHT failed-read-overwrites: 'const entries = next(await read())' -> 'const entries = next(await list())'
+    ● writes nothing when add cannot read the record, so no account is lost
+    ● writes nothing when update cannot read the record, so no account is lost
+CAUGHT background-notice-counted: "AppState.currentState !== 'background' && AppState.currentState !== 'inactive'" -> 'true'
+    ● a confirmed erasure is neither lost nor told twice › counts a notice as seen only once the app is in front
+CAUGHT late-notice-over-an-offline-account: "now.phase === 'signed_out' ?" -> "now.phase !== 'online' ?"
+    ● a confirmed erasure is neither lost nor told twice › does not replace an account opened offline with another account’s notice
+    ● a confirmed erasure is neither lost nor told twice › does not replace another account’s refusal notice, and keeps the record
+CAUGHT late-notice-for-a-told-refusal: 'if (!refusedErased) tell(refusedUser);' -> 'tell(refusedUser);'
+    ● a confirmed erasure is neither lost nor told twice › does not tell again when clearing finishes after the notice was left
 CAUGHT another-member-interrupted: "now.phase === 'signed_out' ? { phase: 'refused', userId: null, erased: true, gone } : now," -> "({ phase: 'refused', userId: null, erased: true, gone }),"
     ● a sign-in the server refused › does not interrupt another member, and tells the erased one at the next signed-out start
     ● what an earlier run left unfinished › clears an erased account while another is open, and tells its member when nobody is signed in
@@ -56,8 +81,9 @@ CAUGHT one-notice-for-both: "erased ? 'authErasedTitle' : 'authRefusedTitle'" ->
     ● a sign-in the server refused › still clears and tells the member who left the notice before the answer arrived
 CAUGHT gate-keeps-the-error-panel: 'if (onRefused) return onRefused(userId, isErasure(failure));' -> ''
     ● a sign-in the server refused › asks a second, revoked account to sign in again after an erased one
-    ● a refusal the onboarding gate finds with a sign-in the phone still holds › tells an erased member so when the server refuses the session
+    ● a confirmed erasure is neither lost nor told twice › does not tell a second time when the answer of a retry arrives after the notice
 CAUGHT gate-drops-the-erasure-word: 'return onRefused(userId, isErasure(failure));' -> 'return onRefused(userId, false);'
+    ● a confirmed erasure is neither lost nor told twice › does not tell a second time when the answer of a retry arrives after the notice
     ● a refusal the onboarding gate finds with a sign-in the phone still holds › tells a member so at once when the refusal says the account is gone
 CAUGHT gate-unavailable-never-asks: 'forgetRefused(userId, false).then' -> 'forgetAccount(userId).then(() => false).then'
     ● a refusal the onboarding gate finds with a sign-in the phone still holds › still clears and tells the member who signed out of the unavailable screen before the answer
@@ -66,4 +92,4 @@ CAUGHT gate-unavailable-never-says-erased: 'if (erased) onRefused?.(userId, true
     ● a refusal the onboarding gate finds with a sign-in the phone still holds › still clears and tells the member who signed out of the unavailable screen before the answer
     ● a refusal the onboarding gate finds with a sign-in the phone still holds › tells an erased member so when the account reads as unavailable
 
-26 of 26 mutations caught; every file was restored
+36 of 36 mutations caught; every file was restored

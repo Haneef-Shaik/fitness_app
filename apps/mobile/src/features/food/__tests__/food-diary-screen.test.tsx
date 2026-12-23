@@ -136,6 +136,19 @@ describe('FoodScreen states and navigation', () => {
     });
   });
 
+  it('opens the barcode scanner for the chosen meal and date (AP-7)', async () => {
+    await renderKit(<FoodScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'Add food' }));
+    fireEvent.press(screen.getByRole('checkbox', { name: 'Dinner' }));
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: /^Scan a barcode/ }));
+    });
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/food-barcode',
+      params: { category: 'dinner', date: TODAY },
+    });
+  });
+
   it('does not carry a meal chosen in an earlier opening into the next one', async () => {
     await renderKit(<FoodScreen />);
     fireEvent.press(screen.getByRole('button', { name: 'Add food' }));

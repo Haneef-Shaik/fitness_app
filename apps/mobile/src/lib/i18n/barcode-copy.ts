@@ -19,6 +19,8 @@ export const barcodeEn = {
   barcodeSettingsFailed: 'Settings could not be opened. Type the number under the barcode instead.',
   barcodeTypeLabel: 'Barcode number',
   barcodeLookUp: 'Look up number',
+  barcodeSent:
+    'The barcode number is sent to Open Food Facts. Like any web request it shows your internet address.',
   barcodeBadNumber: 'That is not a barcode number. Check the digits printed under the bars.',
   barcodeLooking: 'Looking up {code}…',
   barcodeFromOff: 'From Open Food Facts · ODbL',
@@ -62,6 +64,8 @@ export const barcodeHi: Record<keyof typeof barcodeEn, string> = {
   barcodeSettingsFailed: 'Settings नहीं खुल सकी। बारकोड के नीचे लिखा नंबर टाइप करें।',
   barcodeTypeLabel: 'बारकोड नंबर',
   barcodeLookUp: 'नंबर खोजें',
+  barcodeSent:
+    'बारकोड नंबर Open Food Facts को भेजा जाता है। किसी भी वेब अनुरोध की तरह इससे आपका इंटरनेट पता दिखता है।',
   barcodeBadNumber: 'यह बारकोड नंबर नहीं है। धारियों के नीचे छपे अंक जाँचें।',
   barcodeLooking: '{code} खोज रहे हैं…',
   barcodeFromOff: 'Open Food Facts से · ODbL',

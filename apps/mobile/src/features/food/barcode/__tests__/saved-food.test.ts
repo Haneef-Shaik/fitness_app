@@ -34,6 +34,14 @@ describe('productFood', () => {
   });
 });
 
+describe('a drink', () => {
+  it('stays in millilitres on the food and on what is saved', () => {
+    const made = productFood({ ...product, unit: 'ml', servings: [] }, ID, OWNER);
+    expect(made.referenceUnit).toBe('ml');
+    expect(productDraft(made).referenceUnit).toBe('ml');
+  });
+});
+
 describe('savedFoodFor', () => {
   const saved = productFood(product, ID, OWNER);
 

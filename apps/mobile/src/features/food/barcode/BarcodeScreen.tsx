@@ -46,6 +46,9 @@ function TypedEntry({ onRead }: { readonly onRead: ReturnType<typeof useBarcodeS
         {...(error ? { error } : {})}
       />
       <AppButton label={t('barcodeLookUp')} variant="secondary" onPress={submit} />
+      <AppText variant="caption" tone="muted">
+        {t('barcodeSent')}
+      </AppText>
     </>
   );
 }
@@ -70,7 +73,8 @@ export function BarcodeScreen() {
     clear();
   };
   const meal = { category, date };
-  const quickAdd = () => router.push({ pathname: '/food-quick', params: meal });
+  // Replaced: the quick add goes back to the diary after saving, not to a panel that still offers it.
+  const quickAdd = () => router.replace({ pathname: '/food-quick', params: meal });
   const create = (code: string, name?: string) =>
     router.push({
       pathname: '/food-custom',

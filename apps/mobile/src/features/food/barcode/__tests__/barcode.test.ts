@@ -46,4 +46,16 @@ describe('readBarcode', () => {
     expect(readBarcode('20000004', 'ean8')?.inStore).toBe(true);
     expect(readBarcode('8901262010320')?.inStore).toBe(false);
   });
+
+  it('expands every UPC-E shape, and refuses one with a wrong check digit', () => {
+    expect(readBarcode('01234531', 'upc_e')?.code).toBe('0012300000451');
+    expect(readBarcode('01234543', 'upc_e')?.code).toBe('0012340000053');
+    expect(readBarcode('01234565', 'upc_e')?.code).toBe('0012345000065');
+    expect(readBarcode('04252615', 'upc_e')).toBeNull();
+  });
+
+  it('keeps a scanned EAN-8 as it is, even when its digits would also read as a UPC-E', () => {
+    expect(readBarcode('01234565', 'ean8')).toEqual({ code: '01234565', inStore: true });
+    expect(readBarcode('0412345678903')?.inStore).toBe(true);
+  });
 });

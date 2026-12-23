@@ -18,7 +18,8 @@ import {
 } from './food-commands';
 import { FoodManage } from '@/features/manage/FoodManage';
 import { readBarcode } from './barcode/barcode';
-import { labelSource } from './barcode/saved-food';
+import { cleanText } from './barcode/clean-text';
+import { labelSource, withoutBarcode } from './barcode/saved-food';
 import { EnergyWarning, NutrientFields, type NutrientValues } from './NutrientFields';
 
 interface FormState extends NutrientValues {
@@ -121,13 +122,16 @@ export function CustomFoodScreen() {
 
 /**
  * A new food for a barcode the database could not supply (AP-7): the name it did have, and the source line that lets the
- * next scan find the food. The parameters can come from a link, so only a real barcode is kept and the name is cut to fit.
+ * next scan find the food. The parameters can come from a link, which may repeat one or carry anything, so only a real
+ * barcode is kept and the name is cleaned like any outside text.
  */
-function packStart(barcode: string | undefined, name: string | undefined) {
-  if (!barcode || readBarcode(barcode)?.code !== barcode) {
-    return name ? { name: name.slice(0, 100) } : null;
-  }
-  return { source: labelSource(barcode), ...(name ? { name: name.slice(0, 100) } : {}) };
+function packStart(barcode: unknown, name: unknown) {
+  const known = cleanText(name, 100);
+  // Read an 8-digit number as the EAN-8 it was accepted as, not as a UPC-E.
+  const real =
+    typeof barcode === 'string' &&
+    readBarcode(barcode, barcode.length === 8 ? 'ean8' : '')?.code === barcode;
+  return { ...(known ? { name: known } : {}), ...(real ? { source: labelSource(barcode) } : {}) };
 }
 
 interface FormProps {
@@ -159,7 +163,13 @@ function Form({
   const start = {
     ...startFrom(
       existing ??
-        (source ? { ...source, name: tf('manageCopyName', { name: source.name }) } : null),
+        (source
+          ? {
+              ...source,
+              name: tf('manageCopyName', { name: source.name }),
+              source: withoutBarcode(source.source),
+            }
+          : null),
       Crypto.randomUUID(),
     ),
     ...fromPack,

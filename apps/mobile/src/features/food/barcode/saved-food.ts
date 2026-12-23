@@ -13,6 +13,10 @@ const offSource = (code: string) =>
 /** The source line of a food the member types in from the pack because the database does not know the barcode. */
 export const labelSource = (code: string) => `Pack label · ${barcodeTag(code)}`;
 
+/** A copy of a scanned food drops the barcode, so one food answers the next scan of it. */
+export const withoutBarcode = (source: string) =>
+  source.replace(/(?: · )?\bbarcode \d{8,14}(?!\d)/, '');
+
 export function savedFoodFor(foods: readonly Food[], ownerId: string, code: string): Food | null {
   const tag = new RegExp(`\\b${barcodeTag(code)}(?!\\d)`);
   return foods.find((f) => f.ownerId === ownerId && !f.archived && tag.test(f.source)) ?? null;

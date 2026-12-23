@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as Crypto from 'expo-crypto';
 import type { Food } from '@fitlog/domain';
 import type { Barcode } from './barcode';
@@ -8,7 +8,10 @@ import { savedFoodFor } from './saved-food';
 
 export interface Scan {
   readonly barcode: Barcode;
-  /** The id the product gets if it is saved, and the id of that save: kept for the scan, so a retry never doubles. */
+  /**
+   * The id the product gets if it is saved, and the id of that save: kept for the barcode while the screen is open, so a
+   * retry after a lost reply, even through another scan of the same pack, never makes a second food.
+   */
   readonly foodId: string;
   readonly operation: string;
 }
@@ -20,6 +23,7 @@ export interface Scan {
 export function useBarcodeScan(foods: readonly Food[], ownerId: string) {
   const [scan, setScan] = useState<Scan | null>(null);
   const [answer, setAnswer] = useState<{ scan: Scan; lookup: Lookup } | null>(null);
+  const ids = useRef(new Map<string, { foodId: string; operation: string }>());
   const saved = scan ? savedFoodFor(foods, ownerId, scan.barcode.code) : null;
   const ask = scan !== null && !saved && !scan.barcode.inStore;
 
@@ -46,8 +50,14 @@ export function useBarcodeScan(foods: readonly Food[], ownerId: string) {
     scan,
     saved,
     lookup,
-    read: (barcode: Barcode) =>
-      setScan({ barcode, foodId: Crypto.randomUUID(), operation: Crypto.randomUUID() }),
+    read: (barcode: Barcode) => {
+      const kept = ids.current.get(barcode.code) ?? {
+        foodId: Crypto.randomUUID(),
+        operation: Crypto.randomUUID(),
+      };
+      ids.current.set(barcode.code, kept);
+      setScan({ barcode, ...kept });
+    },
     /** Asks again for the same barcode, keeping its ids. */
     retry: () => setScan((s) => (s ? { ...s } : s)),
     clear: () => setScan(null),

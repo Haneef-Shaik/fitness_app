@@ -1,9 +1,10 @@
 /** AP-7 (H-17): permission, scan, product, portion review and a confirmed item; and the ways on when there is no product. */
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 import { renderKit, words } from '@/ui/__tests__/kit-harness';
 import { food, memberFixture, OWNER } from '../../__tests__/food-fixtures';
 import { BarcodeScreen } from '../BarcodeScreen';
+import { ScanViewfinder } from '../ScanViewfinder';
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -38,10 +39,17 @@ jest.mock('expo-camera', () => ({
 }));
 const mockBack = jest.fn();
 const mockPush = jest.fn();
+const mockReplace = jest.fn();
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: mockBack, push: mockPush, canGoBack: () => true, replace: jest.fn() }),
-  useLocalSearchParams: () => ({ category: 'dinner', date: '2026-12-05' }),
+  useRouter: () => ({
+    back: mockBack,
+    push: mockPush,
+    canGoBack: () => true,
+    replace: mockReplace,
+  }),
+  useLocalSearchParams: () => mockParams,
 }));
+let mockParams: Record<string, string> = {};
 const mockSend = jest.fn();
 jest.mock('@/data/api', () => ({ sendOperation: (...args: unknown[]) => mockSend(...args) }));
 let mockMember = memberFixture();
@@ -102,7 +110,9 @@ const sent = () => mockSend.mock.calls.map(([operation]) => operation);
 beforeEach(() => {
   mockReaders.clear();
   mockPermission = { granted: true, canAskAgain: true };
-  for (const mock of [mockRequest, mockBack, mockPush, mockSend, mockFetch]) mock.mockReset();
+  for (const mock of [mockRequest, mockBack, mockPush, mockReplace, mockSend, mockFetch])
+    mock.mockReset();
+  mockParams = { category: 'dinner', date: '2026-12-05' };
   mockFetch.mockResolvedValue(butter);
   globalThis.fetch = mockFetch as unknown as typeof fetch;
   mockMember = memberFixture();
@@ -130,6 +140,21 @@ describe('camera permission', () => {
     expect(screen.queryByRole('button', { name: 'Allow camera' })).toBeNull();
     await press('Open Settings');
     expect(open).toHaveBeenCalled();
+    expect(words().join(' ')).not.toContain('Settings could not be opened');
+    open.mockRejectedValueOnce(new Error('no'));
+    await press('Open Settings');
+    expect(words().join(' ')).toContain('Settings could not be opened');
+  });
+
+  it('waits while the permission is unknown, and always says where the number goes', async () => {
+    mockPermission = null;
+    mockMember = memberFixture({ offline: true });
+    await renderKit(<BarcodeScreen />);
+    expect(screen.queryByTestId('camera')).toBeNull();
+    const text = words().join(' ');
+    expect(text).toContain('Opening the camera');
+    expect(text).toContain('The barcode number is sent to Open Food Facts');
+    expect(text).toContain('Adding food needs a connection');
   });
 
   it('reads product barcodes only, never QR codes', async () => {
@@ -162,6 +187,9 @@ describe('a product in the database', () => {
 
     await press('Review portion');
     expect(screen.queryByRole('button', { name: /favourite/i })).toBeNull();
+    expect(
+      within(screen.getByTestId('portion-sheet')).getByText('From Open Food Facts · ODbL'),
+    ).toBeOnTheScreen();
     await act(async () => {
       fireEvent.press(screen.getByRole('checkbox', { name: '10gm' }));
     });
@@ -244,6 +272,102 @@ describe('a product in the database', () => {
   });
 });
 
+describe('guards', () => {
+  const deferred = () => {
+    let resolve: (value: unknown) => void = () => {};
+    const promise = new Promise((done) => (resolve = done));
+    return { promise, resolve };
+  };
+  const named = (name: string) =>
+    reply(200, {
+      status: 1,
+      product: { product_name: name, nutriments: { 'energy-kcal_100g': 100 } },
+    });
+
+  it('reports one barcode once, and a misread does not lock the scanner', async () => {
+    const onRead = jest.fn();
+    await renderKit(<ScanViewfinder onRead={onRead} />);
+    await scan('8901262010321');
+    await scan(BUTTER);
+    await scan(BUTTER);
+    expect(onRead.mock.calls).toEqual([[{ code: BUTTER, inStore: false }]]);
+  });
+
+  it('logs nothing when saving the food fails, and keeps the sheet open', async () => {
+    mockSend.mockRejectedValueOnce(new Error('refused'));
+    await renderKit(<BarcodeScreen />);
+    await scan(BUTTER);
+    await press('Review portion');
+    await press('Add to Dinner');
+    expect(sent().map((o) => o.kind)).toEqual(['food.save']);
+    expect(screen.getByTestId('portion-sheet')).toBeOnTheScreen();
+    expect(screen.getByRole('alert')).toBeOnTheScreen();
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+
+  it('keeps a barcode’s ids when it is scanned again, so a lost reply cannot make two foods', async () => {
+    mockSend.mockRejectedValue(new Error('lost'));
+    await renderKit(<BarcodeScreen />);
+    for (let round = 0; round < 2; round += 1) {
+      await scan(BUTTER);
+      await press('Review portion');
+      await press('Add to Dinner');
+      await press('Scan another');
+    }
+    const [first, second] = sent();
+    expect(second.id).toBe(first.id);
+    expect(second.payload.food.id).toBe(first.payload.food.id);
+  });
+
+  it('shows neither the last product nor a late answer for an earlier barcode', async () => {
+    const slow = deferred();
+    const next = deferred();
+    mockFetch.mockReturnValueOnce(slow.promise).mockReturnValueOnce(next.promise);
+    await renderKit(<BarcodeScreen />);
+    await scan(BUTTER);
+    await press('Scan another');
+    await scan('3017620422003');
+    expect(words().join(' ')).toContain('Looking up 3017620422003');
+    await act(async () => next.resolve(named('Second')));
+    await act(async () => slow.resolve(named('First')));
+    expect(screen.getByText('Second')).toBeOnTheScreen();
+    expect(screen.queryByText('First')).toBeNull();
+  });
+
+  it('does not show one product’s answer while the next is being looked up', async () => {
+    const next = deferred();
+    mockFetch.mockResolvedValueOnce(named('First')).mockReturnValueOnce(next.promise);
+    await renderKit(<BarcodeScreen />);
+    await scan(BUTTER);
+    await press('Scan another');
+    await scan('3017620422003');
+    expect(screen.queryByText('First')).toBeNull();
+  });
+
+  it('says busy and broken apart', async () => {
+    mockFetch.mockResolvedValueOnce(reply(429, null)).mockResolvedValueOnce(reply(503, null));
+    await renderKit(<BarcodeScreen />);
+    await scan(BUTTER);
+    expect(words().join(' ')).toContain('Too many scans in a minute');
+    await press('Try again');
+    expect(words().join(' ')).toContain('did not answer properly');
+  });
+
+  it('opens on breakfast today in the member’s time zone without parameters', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-12-05T19:00:00Z'));
+    mockParams = {};
+    mockFetch.mockResolvedValue(reply(404, { status: 0 }));
+    await renderKit(<BarcodeScreen />);
+    await type(BUTTER);
+    await press('Create this food');
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/food-custom',
+      params: { category: 'breakfast', date: '2026-12-06', barcode: BUTTER },
+    });
+    jest.useRealTimers();
+  });
+});
+
 describe('no product to log', () => {
   const createParams = (extra: object) => ({
     pathname: '/food-custom',
@@ -257,8 +381,9 @@ describe('no product to log', () => {
     expect(words().join(' ')).toContain('Barcode 3017620422003 has no product yet');
     await press('Create this food');
     expect(mockPush).toHaveBeenLastCalledWith(createParams({ barcode: '3017620422003' }));
+    // Replaced, not pushed: after saving, the quick add goes back to the diary rather than to this panel again.
     await press('Quick add instead');
-    expect(mockPush).toHaveBeenLastCalledWith({
+    expect(mockReplace).toHaveBeenLastCalledWith({
       pathname: '/food-quick',
       params: { category: 'dinner', date: '2026-12-05' },
     });

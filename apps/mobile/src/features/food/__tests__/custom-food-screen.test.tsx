@@ -192,6 +192,49 @@ describe('CustomFoodScreen: from a barcode (AP-7)', () => {
     });
   });
 
+  it('keeps the tag of an EAN-8 that also reads as a UPC-E', async () => {
+    mockParams = { barcode: '01234565' };
+    await renderKit(<CustomFoodScreen />);
+    expect(screen.getByDisplayValue('Pack label · barcode 01234565')).toBeOnTheScreen();
+  });
+
+  it('survives a link that repeats a parameter, and strips unprintable characters', async () => {
+    mockParams = {
+      barcode: ['1', '2'] as unknown as string,
+      name: ['a', 'b'] as unknown as string,
+    };
+    await renderKit(<CustomFoodScreen />);
+    expect(screen.getByLabelText('Name').props.value).toBe('');
+    mockParams = { barcode: BARCODE, name: 'Mix\u0000 \u202Eevil' };
+    await renderKit(<CustomFoodScreen />);
+    expect(screen.getByDisplayValue('Mix evil')).toBeOnTheScreen();
+  });
+
+  it('never changes a food being edited, whatever the link says', async () => {
+    const mine = food({ name: 'Own dal', ownerId: OWNER, source: 'mine' });
+    mockMember = memberFixture({ data: { foods: [mine] } });
+    mockParams = { id: mine.id, barcode: BARCODE, name: 'Other' };
+    await renderKit(<CustomFoodScreen />);
+    expect(screen.getByDisplayValue('Own dal')).toBeOnTheScreen();
+    expect(screen.getByDisplayValue('mine')).toBeOnTheScreen();
+  });
+
+  it('copies a scanned food without its barcode, so a later scan has one food to find', async () => {
+    const scanned = food({
+      name: 'Butter',
+      ownerId: OWNER,
+      source: `Open Food Facts (ODbL) · barcode ${BARCODE} · https://world.openfoodfacts.org/product/${BARCODE}`,
+    });
+    mockMember = memberFixture({ data: { foods: [scanned] } });
+    mockParams = { copyOf: scanned.id };
+    await renderKit(<CustomFoodScreen />);
+    expect(
+      screen.getByDisplayValue(
+        `Open Food Facts (ODbL) · https://world.openfoodfacts.org/product/${BARCODE}`,
+      ),
+    ).toBeOnTheScreen();
+  });
+
   it('ignores a barcode parameter that is not a barcode', async () => {
     mockParams = { barcode: '8901262010321 and more', name: 'x'.repeat(300) };
     await renderKit(<CustomFoodScreen />);

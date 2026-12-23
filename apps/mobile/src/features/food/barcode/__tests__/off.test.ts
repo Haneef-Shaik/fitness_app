@@ -77,6 +77,33 @@ describe('parseOffProduct', () => {
       expect(found(butter(drink)).unit).toBe('ml');
   });
 
+  it('believes grams, stated or printed on the pack, over a drink category', () => {
+    const drinks = ['en:beverages'];
+    expect(found(butter({ categories_tags: drinks })).unit).toBe('g');
+    for (const quantity of ['500 g', '1kg', '200gm', '12 x 25 grams'])
+      expect(
+        found(butter({ product_quantity_unit: undefined, quantity, categories_tags: drinks })).unit,
+      ).toBe('g');
+    expect(found(butter({ product_quantity_unit: undefined, quantity: '' })).unit).toBe('g');
+  });
+
+  it('keeps a value at the ceiling and drops one above it, and a serving without a name or size', () => {
+    expect(found(butter({}, { 'energy-kcal_100g': 900 })).nutrients.kcal).toBe(900);
+    expect(found(butter({}, { 'energy-kcal_100g': 901 })).nutrients.kcal).toBeNull();
+    expect(found(butter({ serving_size: undefined })).servings).toEqual([]);
+    expect(found(butter({ serving_quantity: 5001 })).servings).toEqual([]);
+  });
+
+  it('never cuts a character in half, which the server would refuse to store', () => {
+    // The schema and the column count 100 UTF-16 units: the two-unit character fits after 98 and not after 99.
+    const fits = found(
+      butter({ product_name: `${'a'.repeat(98)}🥜 and more`, brands: `Nut\uD800 Co` }),
+    );
+    expect(fits.name).toBe(`${'a'.repeat(98)}🥜`);
+    expect(fits.brand).toBe('Nut Co');
+    expect(found(butter({ product_name: `${'a'.repeat(99)}🥜` })).name).toBe('a'.repeat(99));
+  });
+
   it('drops a serving stated in the other unit instead of converting it', () => {
     expect(found(butter({ serving_quantity_unit: 'ml', serving_size: '10 ml' })).servings).toEqual(
       [],
@@ -144,6 +171,26 @@ describe('lookupProduct', () => {
         throw new TypeError('Network request failed');
       }),
     ).resolves.toEqual({ status: 'unavailable', reason: 'offline' });
+  });
+
+  it('asks for these fields only: no photo and no contributor', () => {
+    expect(offProductUrl(CODE).split('fields=')[1]).toBe(
+      'product_name,brands,quantity,product_quantity_unit,serving_size,serving_quantity,serving_quantity_unit,categories_tags,nutriments',
+    );
+  });
+
+  it('calls a 200 it cannot read an error, not a lost connection', async () => {
+    const send = async () => ({
+      status: 200,
+      ok: true,
+      json: async () => {
+        throw new SyntaxError('not JSON');
+      },
+    });
+    await expect(lookupProduct(CODE, send as unknown as typeof fetch)).resolves.toEqual({
+      status: 'unavailable',
+      reason: 'error',
+    });
   });
 
   it('gives up on a slow reply', async () => {

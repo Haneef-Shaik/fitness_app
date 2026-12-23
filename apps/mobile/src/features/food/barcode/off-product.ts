@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { hasEnergyOrMacro, NUTRIENT_KEYS, type NutrientKey, type Nutrients } from '@fitlog/domain';
+import { cleanText as text } from './clean-text';
 
 // AP-7: what is taken from an Open Food Facts answer. The database is filled in by the public, so every value is checked
 // and nothing is filled in: a nutrient it does not state stays unknown, calories are not worked out from anything else and
@@ -42,15 +43,6 @@ const replySchema = z.union([
   z.object({ status: z.literal(1), product: productSchema }),
 ]);
 
-const text = (value: unknown, max: number): string =>
-  typeof value === 'string'
-    ? value
-        .replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ')
-        .trim()
-        .slice(0, max)
-        .trim()
-    : '';
-
 /** A finite number of zero or more from a number or a plain decimal string; null for anything else. */
 function amount(value: unknown): number | null {
   const n = typeof value === 'string' && /^\d+(\.\d+)?$/.test(value.trim()) ? Number(value) : value;
@@ -76,16 +68,23 @@ const nutrientsOf = (nutriments: Record<string, unknown>) =>
   ) as Nutrients;
 
 const VOLUME_PACK = /(?:\b|\d)(?:ml|cl|dl|l|litres?|liters?|fl\.?\s*oz)\b/i;
+const MASS_PACK = /\d\s*(?:g|gm|gms|grams?|kg)\b/i;
 const DRINKS = /^en:(?:beverages|drinks|juices|waters|sodas|milks|fruit-juices|energy-drinks)$/;
 
-/** The stated unit; without one, a pack printed in litres or a drink category means millilitres. */
+/**
+ * The stated unit; without one, what the pack is printed in. Only when neither says does a drink category mean millilitres:
+ * a drink powder is filed under beverages and sold by weight.
+ */
 function unitOf(p: z.infer<typeof productSchema>): 'g' | 'ml' {
   const stated = text(p.product_quantity_unit, 10).toLowerCase();
   if (stated === 'g' || stated === 'ml') return stated;
+  const pack = text(p.quantity, 40);
+  if (VOLUME_PACK.test(pack)) return 'ml';
+  if (MASS_PACK.test(pack)) return 'g';
   const drink =
     Array.isArray(p.categories_tags) &&
     p.categories_tags.some((tag) => typeof tag === 'string' && DRINKS.test(tag));
-  return drink || VOLUME_PACK.test(text(p.quantity, 40)) ? 'ml' : 'g';
+  return drink ? 'ml' : 'g';
 }
 
 /** The pack's own serving, only when it is given in the unit the values count: nothing is converted. */

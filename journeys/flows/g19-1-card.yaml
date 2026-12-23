@@ -1,4 +1,4 @@
-# G19.app (AC08, N-02): the joined member is on the gym card and the card offers Check in. Run after g18-2-join.yaml, which ends by opening the card.
+# G19.app (AC08, N-02): the joined member is on the gym card and the card offers Check in. Run after g18-7-confirmed.yaml, which ends by opening the card.
 appId: ${APP_ID}
 name: G19 the gym card offers Check in
 ---

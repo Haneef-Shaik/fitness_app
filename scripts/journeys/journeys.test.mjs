@@ -225,6 +225,15 @@ test('the G19.app check-in journeys need the pilot and probe builds, and each is
   ]);
 });
 
+test('each G19.app check-in journey joins by the email sign-in and the gym’s confirmation before the card', () => {
+  for (const id of ['G19A', 'G19B', 'G19C', 'G19T', 'G19O'])
+    assert.deepEqual(
+      moduleSteps(id).slice(0, 5),
+      [EMAIL_IN, 'g18-6-ask.yaml', 'gym-join-confirm', 'g18-7-confirmed.yaml', 'g19-1-card.yaml'],
+      id,
+    );
+});
+
 test('the offline cold start journey does the start and the check-in offline, waits, and only then lets the network back', () => {
   const steps = JOURNEYS.G19O.steps;
   const offline = steps.findIndex((s) => s.module === 'g19-offline');
@@ -250,7 +259,9 @@ test('the timing journey makes at least 30 check-ins and 30 cold starts unless a
   assert.equal(g19Runs({ JOURNEY_G19_RUNS: '4' }), 4);
   assert.equal(g19Runs({ JOURNEY_G19_RUNS: '0' }), 30);
   assert.deepEqual(
-    modules('G19T').map((s) => Object.keys(s.args)[0]),
+    modules('G19T')
+      .filter((s) => s.module === 'g19-timing')
+      .map((s) => Object.keys(s.args)[0]),
     ['coldCards', 'checkins'],
   );
 });

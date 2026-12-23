@@ -20,7 +20,9 @@ export const G18JOIN_PROJECT_ID = 'fitlog_g18join_replay';
 export const G18JOIN_PORT_BASE = 64820;
 export const G18JOIN_API_URL = `http://127.0.0.1:${G18JOIN_PORT_BASE + 1}`;
 /** The extra fixed test numbers of this replay only: valid register phones (+91, then 6 to 9), written without the plus sign. */
-export const G18JOIN_TEST_NUMBERS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112].map((n) => `916000000${n}`);
+export const G18JOIN_TEST_NUMBERS = [
+  101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112,
+].map((n) => `916000000${n}`);
 const PORTS = {
   55321: G18JOIN_PORT_BASE + 1,
   55322: G18JOIN_PORT_BASE + 2,
@@ -112,10 +114,14 @@ const replayContracts = (dir) =>
 
 /** `supabase db lint` on the replay (the repository's own `pnpm backend:lint` step, bound to the replay): zero warnings and errors. */
 const replayLint = (dir) =>
-  spawnSync(process.execPath, ['scripts/ci/backend-ci.mjs', 'lint', resolve(dir), G18JOIN_API_URL], {
-    cwd: REPO_ROOT,
-    stdio: 'inherit',
-  }).status;
+  spawnSync(
+    process.execPath,
+    ['scripts/ci/backend-ci.mjs', 'lint', resolve(dir), G18JOIN_API_URL],
+    {
+      cwd: REPO_ROOT,
+      stdio: 'inherit',
+    },
+  ).status;
 
 /** Creates and starts a fresh replay, runs the given suites (default: all), the SQL lint and the contract check on it, and always stops it. Returns the failures. */
 export function verify(
@@ -166,6 +172,8 @@ if (invokedDirectly(import.meta.url)) {
     process.exitCode = 1;
   } else {
     commands[command](dir);
-    process.stdout.write(`${command}: ${resolve(dir)} (${G18JOIN_PROJECT_ID}, ${G18JOIN_API_URL})\n`);
+    process.stdout.write(
+      `${command}: ${resolve(dir)} (${G18JOIN_PROJECT_ID}, ${G18JOIN_API_URL})\n`,
+    );
   }
 }

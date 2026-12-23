@@ -2833,6 +2833,14 @@ export type Database = {
       gym_job_enqueue_v1: { Args: { p_command: Json }; Returns: Json };
       gym_job_get_v1: { Args: { p_gym: string; p_job: string }; Returns: Json };
       gym_jobs_v1: { Args: { p_gym: string; p_limit?: number }; Returns: Json };
+      gym_join_command_v1: { Args: { p_command: Json }; Returns: Json };
+      gym_join_request_v1: {
+        Args: { p_notice: string; p_share_email: boolean; p_token: string };
+        Returns: Json;
+      };
+      gym_join_requests_v1: { Args: { p_gym: string }; Returns: Json };
+      gym_join_status_v1: { Args: Record<PropertyKey, never>; Returns: Json };
+      gym_join_withdraw_v1: { Args: { p_request: string }; Returns: Json };
       gym_lifecycle_command_v1: { Args: { p_command: Json }; Returns: Json };
       gym_messages_v1: { Args: { p_gym: string; p_limit?: number }; Returns: Json };
       gym_my_invites_v1: { Args: Record<PropertyKey, never>; Returns: Json };

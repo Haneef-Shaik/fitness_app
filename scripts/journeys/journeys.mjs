@@ -76,11 +76,13 @@ function gymLinkJourney(
   };
 }
 
-/** The steps every G19.app check-in journey starts with: the invitee signs in, joins the gym with the invite and is on the card, which offers Check in. */
+/** The steps every G19.app check-in journey starts with: the invitee signs in by email, asks to join, is confirmed by the gym and is on the card. */
 const checkinStart = [
   { proxy: { mode: 'pass' } },
-  { flow: 'g18-1-phone-sign-in.yaml' },
-  { flow: 'g18-2-join.yaml' },
+  { flow: 'g18-1-email-sign-in.yaml' },
+  { flow: 'g18-6-ask.yaml' },
+  { module: 'gym-join-confirm' },
+  { flow: 'g18-7-confirmed.yaml' },
   { flow: 'g19-1-card.yaml' },
 ];
 

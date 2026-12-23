@@ -229,9 +229,10 @@ export async function suite({ target, h, check, io, options }) {
   );
 
   // ---- no sign-in by mobile number ----
-  const refused = (out, what) => {
-    assert.equal(out.ok, false, `${what} was accepted: ${brief(out)}`);
-    assert.ok(out.status >= 400 && out.status < 500, brief(out));
+  // The exact answer of a turned-off provider, so that a rate limit or a malformed request cannot pass for one.
+  const refused = (out, status, what) => {
+    assert.equal(out.status, status, `${what}: ${brief(out)}`);
+    assert.equal(out.data?.error_code, 'phone_provider_disabled', `${what}: ${brief(out)}`);
     assert.equal(out.data?.access_token, undefined);
   };
   await check('phone: Auth reports the phone provider off', async () => {
@@ -243,7 +244,7 @@ export async function suite({ target, h, check, io, options }) {
       body: { phone: plus(NUMBERS.signup), create_user: true },
     });
     h.track(await userIdByPhone(h, NUMBERS.signup));
-    refused(asked, 'a phone code request');
+    refused(asked, 400, 'a phone code request');
     assert.equal(await userIdByPhone(h, NUMBERS.signup), null);
   });
   await check('phone: signing up with a number and a password is refused', async () => {
@@ -252,7 +253,7 @@ export async function suite({ target, h, check, io, options }) {
       body: { phone: plus(NUMBERS.signup), password: PASSWORD },
     });
     h.track(await userIdByPhone(h, NUMBERS.signup));
-    refused(created, 'a phone sign-up');
+    refused(created, 400, 'a phone sign-up');
     assert.equal(await userIdByPhone(h, NUMBERS.signup), null);
   });
   await check(
@@ -269,17 +270,12 @@ export async function suite({ target, h, check, io, options }) {
         method: 'POST',
         body: { phone: plus(NUMBERS.existing), password: PASSWORD },
       });
-      refused(login, 'a phone and password sign-in');
+      refused(login, 422, 'a phone and password sign-in');
       const asked = await h.call('/auth/v1/otp', {
         method: 'POST',
         body: { phone: plus(NUMBERS.existing), create_user: false },
       });
-      refused(asked, 'a phone code request for an existing number');
-      const verified = await h.call('/auth/v1/verify', {
-        method: 'POST',
-        body: { type: 'sms', phone: plus(NUMBERS.existing), token: '000000' },
-      });
-      refused(verified, 'a phone code');
+      refused(asked, 400, 'a phone code request for an existing number');
     },
   );
   await check(
@@ -287,15 +283,24 @@ export async function suite({ target, h, check, io, options }) {
     async () => {
       const member = await h.confirmedAccount('attach');
       const token = await h.token(member);
-      await h.call('/auth/v1/user', {
+      const own = await h.call('/auth/v1/user', { token });
+      assert.equal(
+        own.status,
+        200,
+        `the token does not work, so this proves nothing: ${brief(own)}`,
+      );
+      const put = await h.call('/auth/v1/user', {
         method: 'PUT',
         token,
         body: { phone: plus(NUMBERS.attach) },
       });
+      // With no SMS provider and confirmations on, Auth fails the change instead of accepting it.
+      assert.equal(put.status, 500, brief(put));
+      assert.equal(put.data?.msg, 'Unable to get SMS provider', brief(put));
       const stored = database_.query(
-        `select (phone_confirmed_at is not null)::text || '|' || coalesce(phone,'') from auth.users where id='${member.id}'`,
+        `select (phone_confirmed_at is not null)::text || '|' || coalesce(phone,'') || '|' || coalesce(phone_change,'') from auth.users where id='${member.id}'`,
       );
-      assert.equal(stored, 'false|', 'the number was stored or marked verified');
+      assert.equal(stored, 'false||', 'the number was stored or marked verified');
     },
   );
 

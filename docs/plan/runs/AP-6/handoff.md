@@ -1,15 +1,15 @@
-# Handoff — AP-6 · Offline reads        attempt 1 · plan/ap-6 · code at 6d567134 (later commits are docs and evidence only)
+# Handoff — AP-6 · Offline reads        attempt 1 · plan/ap-6 · app code at 6d567134; after it only the journey's airplane step (5892d91b), docs and evidence
 
 **Outcome claimed.** History, analytics and the diary open offline from what the phone last downloaded and say when that was,
 and what is kept on the phone is now bounded: downloads leave at sign-out and account switch, and gym records stay within
 PRD §20.1.1.
 
-The branch includes `main` at ddc76c0c (AP-4, AP-11, G19.cold). `main` has since added only plan status commits.
+The branch includes `main` at ddc76c0c (AP-4, AP-11, G19.cold). `main` has since added only plan commits.
 
 ## Done when
 | Box | Met | Evidence |
 |-----|-----|----------|
-| History, analytics and the diary open after a cold start in airplane mode with a last-sync time (journey on a release build) | yes | Journey `OFF` on the reference phone (OnePlus CPH2381, Android 14), release APK built from ce3d8b2a (`dirty: false`): `off-1-sign-in.yaml` and `off-2-offline-reads.yaml` passed, `PASS: 1 passed, 0 failed`, no problems. `docs/evidence/AP-6/OFF/` (summary, proxy log, step results, four screenshots) |
+| History, analytics and the diary open after a cold start in airplane mode with a last-sync time (journey on a release build) | yes | Journey `OFF` on the reference phone (OnePlus CPH2381, Android 14), release APK built from eb47b355 (`dirty: false`, same app code as 6d567134): `off-1-sign-in.yaml` and `off-2-offline-reads.yaml` passed, `PASS: 1 passed, 0 failed`, no problems. `docs/evidence/AP-6/OFF/` (summary, proxy log, step results, four screenshots) |
 | Gym and staff data are not cached offline beyond PRD §20.1.1 (test) | yes | `offline-cache-inventory.test.ts` (5 tests: the files that write to the phone are a decided list; no gym table is downloaded with the member's records; the roster keeps exactly the listed fields; no undecided gym draft; record fields stay out of form drafts), `features/gym/__tests__/member-form-offline.test.tsx`, `gym-sync-loop.test.ts` (expired rosters), `gym-outbox.test.ts` (reference and note; a refused payment), `sign-out-copies.test.ts` and `use-account-session-sign-out.test.tsx` (logout, account switch, a session that ended on its own). The PRD line: "Purge all downloaded roster after72 hours without successful authorization refresh, logout/account switch, detected revocation or gym offboarding." |
 
 ## A fix found during AP-6: a refusal deleted unsent gym work
@@ -33,7 +33,9 @@ No ledger row in `docs/plan/ACCEPTANCE.md` names AP-6, and `status.mjs show AP-6
 replay (`fitlog_ap6_replay`, ports 637xx; `tools/replay.mjs`), suite application id only. Sign in and download online; proxy
 off; force stop; airplane mode on; cold start; open the diary, food analytics, analytics and history; check; airplane mode off.
 - Both cuts are needed: `adb reverse` runs over USB and keeps working in airplane mode.
-- Proxy log: 47 requests passed while signing in, then 29 were refused and none reached the server.
+- Proxy log: 34 requests passed while signing in; all 31 after that were refused, the first at the offline cold start, and
+  none reached the server.
+- The airplane step waits 5 s after the app is killed before it starts counting (see Traps).
 - The journey also checks that the server still holds only what was seeded (3 sessions, 2 meal items).
 - Screenshots are reduced to 492 px wide, with the phone's own notification icons painted over in the status bar.
 - Airplane mode was off before the run and off after it; the app was uninstalled.
@@ -56,10 +58,10 @@ off; force stop; airplane mode on; cold start; open the diary, food analytics, a
 ## Gates
 | Gate | Command | Result |
 |------|---------|--------|
-| check | `pnpm check` | exit 0 on ce3d8b2a: 369 suites, 6603 mobile tests passed, coverage floors and touched-format hold |
-| native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | exit 0 on ce3d8b2a, `Exported: .expo/export-native` |
-| journeys unit | `pnpm journeys:test` | exit 0 on ce3d8b2a: 325 pass, 0 fail |
-| CI scripts | `node --test scripts/ci/*.test.mjs` | exit 0 on ce3d8b2a: 131 pass, 0 fail |
+| check | `pnpm check` | exit 0 on eb47b355: 369 suites, 6615 mobile tests passed, coverage floors and touched-format hold |
+| native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | exit 0 on 6d567134, `Exported: .expo/export-native`; `apps/` and `packages/` are unchanged since |
+| journeys unit | `pnpm journeys:test` | exit 0 on 5892d91b: 326 pass, 0 fail |
+| CI scripts | `node --test scripts/ci/*.test.mjs` | exit 0 on eb47b355: 131 pass, 0 fail |
 | backend | `pnpm backend:test` (shared local stack; run on 9d5fee3d plus one test, before the merge) | **failed (environment)**, exit 1: stopped in `verify-photos` (10 of 14, uploads answer 503 "name resolution failed") |
 | backend, rest of the chain | `node scripts/backend/verify-{inbox,push,ai,progression}.mjs` (same commit) | inbox 6, ai 11, progression 100 passed; push **1 of 13 failed** (the deployed function check) |
 
@@ -75,7 +77,8 @@ address or name, so dropping `reference` and `note` on confirm leaves nothing pr
 
 ## Red first
 `docs/evidence/AP-6/red-01-sign-out.txt`, `red-02-gym-leaks.txt`, `red-03-offline-reads.txt`, `red-04-review-findings.txt`,
-`red-05-session-end.txt`, `red-06-merge-review.txt`, `red-07-parked-queues.txt`. The journey and its airplane step have no separate red capture.
+`red-05-session-end.txt`, `red-06-merge-review.txt`, `red-07-parked-queues.txt`, `red-08-airplane-settle.txt`. The journey's
+first version and its airplane step have no separate red capture.
 
 ## Inherited and used
 | From | Claim | Held? |
@@ -84,7 +87,7 @@ address or name, so dropping `reference` and `note` on confirm leaves nothing pr
 | G19.cold (on `main`) | every session end without a refusal drops what a start could open (`dropPhoneCopies`); rewrites of one account's file take turns | yes; its suites pass on the merge. Its `ended` effect now also clears the gym copies, and its open low (a drop lost when the app is killed) is covered by this goal's two retries |
 
 ## Mutation checks
-54 guards broken one at a time, all caught, each with the failing test names: `docs/evidence/AP-6/mutation-checks.txt`.
+56 guards broken one at a time, all caught, each with the failing test names: `docs/evidence/AP-6/mutation-checks.txt`.
 
 ## Reviews
 - `code-reviewer`, `security-reviewer` and `tdd-guide` on the diff before 9d5fee3d. Fixed there: an account switch after a
@@ -133,4 +136,9 @@ Changed here, outside S1, for the owners to know: `features/food/**` (S6), `feat
   the journey's own check, whose unit test had faked the wrong name.
 - `adb reverse` keeps working in airplane mode, so airplane mode alone does not cut a journey build off from its replay. The
   journey turns the proxy off as well and judges the proxy log.
+- One run on 6d567134 passed both flows and failed the journey's check with "1 request(s) reached the server while
+  offline". It was a sign-in download already on its way when the proxy switched off, logged as `dropped`. The proxy runs in
+  the runner's process and the adb calls block it, so requests cut off by the switch were logged after the check's start
+  mark. Refused ones among them could also have satisfied "the app asked for something while offline" on their own. The
+  step now waits 5 s before taking the mark (5892d91b); the check still fails any request after it that is not refused.
 - A replay port block can be taken by another goal between two runs (618 was, by `fitlog_ap1_replay`); this goal moved to 637.

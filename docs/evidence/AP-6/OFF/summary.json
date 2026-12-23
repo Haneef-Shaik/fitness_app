@@ -1,6 +1,6 @@
 {
-  "startedAt": "2026-12-23T16:06:08.957Z",
-  "finishedAt": "2026-12-23T16:12:10.368Z",
+  "startedAt": "2026-12-23T16:41:54.602Z",
+  "finishedAt": "2026-12-23T16:47:09.091Z",
   "device": {
     "kind": "phone",
     "model": "CPH2381",
@@ -11,9 +11,9 @@
     "ramGb": 5.3
   },
   "build": {
-    "bytes": 68855255,
-    "sha256": "4725182562faece6fd192f142d63d6dcca88030847699ffd6a0e2f571c35bcb9",
-    "commit": "ce3d8b2add6f151edb23fe02ed3c7d3db809797e",
+    "bytes": 68857667,
+    "sha256": "3723dfa76d5acfd54a23ed7ee87a084ef0b752af996ee91a4c24b14843415a51",
+    "commit": "eb47b355d10bf2971eb8c714d38486d7cc269f3e",
     "dirty": false,
     "abi": "arm64-v8a",
     "applicationId": "com.fitlog.app.journeys",
@@ -40,15 +40,15 @@
         {
           "flow": "off-1-sign-in.yaml",
           "status": 0,
-          "ms": 181498
+          "ms": 134298
         },
         {
           "flow": "off-2-offline-reads.yaml",
           "status": 0,
-          "ms": 146297
+          "ms": 159298
         }
       ],
-      "ms": 347846,
+      "ms": 306947,
       "problems": [],
       "passed": true
     }

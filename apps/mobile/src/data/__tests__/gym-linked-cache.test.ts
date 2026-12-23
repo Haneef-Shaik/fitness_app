@@ -111,3 +111,26 @@ test('clearing removes the copy', async () => {
   await clearLinkedGyms(store);
   expect(loadLinkedGyms(store, () => T0)).toBeNull();
 });
+
+test('clearing removes a copy whose save is still being written', async () => {
+  const store = fixture();
+  const writing = saveLinkedGyms(store, links, () => T0);
+  await clearLinkedGyms(store);
+  await writing;
+  expect(loadLinkedGyms(store, () => T0)).toBeNull();
+});
+
+test('forgetting one gym keeps a link saved while it was waiting', async () => {
+  const store = await saved();
+  const writing = saveLinkedGyms(
+    store,
+    new Map([
+      [GYM, MEMBER],
+      [GYM_B, MEMBER],
+    ]),
+    () => T0,
+  );
+  await forgetLinkedGym(store, GYM);
+  await writing;
+  expect(loadLinkedGyms(store, () => T0)).toEqual(new Map([[GYM_B, MEMBER]]));
+});

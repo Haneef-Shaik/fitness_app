@@ -9,5 +9,6 @@ export function linkedMemberId(
   gymId: string,
 ): string | null {
   const linked = gyms.status === 'ready' ? gyms.value.linked : cachedLinked;
-  return linked?.get(gymId) ?? null;
+  // A link may be written in either case; the ids the server sends are lower case.
+  return linked?.get(gymId.toLowerCase()) ?? null;
 }

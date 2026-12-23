@@ -287,3 +287,17 @@ describe('the links kept on this phone (G19.app)', () => {
     expect(dropped).toHaveBeenCalledWith('gym-linked:v1', expect.any(Function));
   });
 });
+
+describe('a card read on this screen that says the account is not linked (G19.app)', () => {
+  it.each(['PT404', '42501'])('%s forgets the kept link and card', async (code) => {
+    const { useMember } =
+      jest.requireMock<typeof import('@/data/MemberProvider')>('@/data/MemberProvider');
+    const changed = jest.mocked(useMember().store.mutateDraft);
+    changed.mockClear();
+    answers({ my_gym_card_v1: { data: null, error: { message: 'no', code } } });
+    await show();
+    const keys = changed.mock.calls.map(([key]) => key);
+    expect(keys).toContain('gym-linked:v1');
+    expect(keys).toContain('gym-card:v1:11111111-1111-4111-8111-111111111111');
+  });
+});

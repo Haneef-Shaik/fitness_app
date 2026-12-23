@@ -25,7 +25,13 @@ export interface GymTabViewProps {
  */
 export function GymTabView({ gyms, kept, onRetry, onOpenCard, onJoin }: GymTabViewProps) {
   if (gyms.status !== 'ready' && kept && kept.size > 0) {
-    return <OpenCard gymId={[...kept.keys()].sort()[0]!} onOpenCard={onOpenCard} />;
+    return (
+      <OpenCard
+        gymId={[...kept.keys()].sort()[0]!}
+        onOpenCard={onOpenCard}
+        {...(gyms.status === 'unavailable' && { onRetry })}
+      />
+    );
   }
   if (gyms.status === 'loading') {
     return (
@@ -64,9 +70,12 @@ export function GymTabView({ gyms, kept, onRetry, onOpenCard, onJoin }: GymTabVi
 function OpenCard({
   gymId,
   onOpenCard,
+  onRetry,
 }: {
   readonly gymId: string;
   readonly onOpenCard: (gymId: string) => void;
+  /** Offered when the gym access could not be read, so it can be asked for again. */
+  readonly onRetry?: () => void;
 }) {
   return (
     <Screen>
@@ -74,6 +83,7 @@ function OpenCard({
         {t('gym')}
       </AppText>
       <AppButton label={t('continue')} onPress={() => onOpenCard(gymId)} />
+      {onRetry && <AppButton label={t('retry')} variant="secondary" onPress={onRetry} />}
     </Screen>
   );
 }

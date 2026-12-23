@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AppState, Text } from 'react-native';
 import { createMemberStore, type MemberStore } from '@/data/member-store';
 import { loadLinkedGyms, saveLinkedGyms } from '@/data/gym-linked-cache';
@@ -136,4 +136,27 @@ it('a link forgotten while the app is open is withdrawn at once', async () => {
     await mockStore.mutateDraft('gym-linked:v1', () => null);
   });
   expect(value('kept')).toBe('none');
+});
+
+it('a refused session offers nothing even when the kept copy could not be removed', async () => {
+  await saveLinkedGyms(mockStore, links);
+  jest.spyOn(mockStore, 'mutateDraft').mockRejectedValue(new Error('disk'));
+  loadGyms.mockRejectedValue(Object.assign(new Error('no'), { status: 401 }));
+  await start();
+  expect(value('gyms')).toBe('unavailable');
+  expect(value('kept')).toBe('none');
+});
+
+it('a copy that passes its maximum age while the app stays open is withdrawn at the next look', async () => {
+  const now = jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-23T05:00:00.000Z'));
+  await saveLinkedGyms(mockStore, links);
+  offline();
+  await start();
+  expect(value('kept')).toBe(GYM);
+  now.mockReturnValue(Date.parse('2026-12-31T05:00:00.000Z'));
+  await act(async () => {
+    fireEvent.press(screen.getByTestId('refresh'));
+  });
+  expect(value('kept')).toBe('none');
+  now.mockRestore();
 });

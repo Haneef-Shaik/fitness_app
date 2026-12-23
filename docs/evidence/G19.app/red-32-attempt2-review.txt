@@ -1,0 +1,14 @@
+$ jest (review findings; before the fixes)
+   1   ● GymScreenGate: what a member screen does not wait for › a link written with an upper-case gym id still opens the card
+   1   ● Test suite failed to run
+   1   ● a card read on this screen that says the account is not linked (G19.app) › 42501 forgets the kept link and card
+   1   ● a card read on this screen that says the account is not linked (G19.app) › PT404 forgets the kept link and card
+   1   ● a copy that passes its maximum age while the app stays open is withdrawn at the next look
+   1   ● clearing removes a copy whose save is still being written
+   1   ● forgetting one gym keeps a link saved while it was waiting
+   1   ● unreadable with a kept link: the card and a retry are both there
+   1   ● what needs a connection, on the kept card › a card read that answers while the access is unreadable asks for the access again
+   1   ● what needs a connection, on the kept card › says receipts and freezes need a connection, and a receipt row opens nothing
+   1   ● what needs a connection, on the kept card › with the access read, they are there and no note shows
+   1 Test Suites: 7 failed, 1 passed, 8 total
+   1 Tests:       10 failed, 123 passed, 133 total

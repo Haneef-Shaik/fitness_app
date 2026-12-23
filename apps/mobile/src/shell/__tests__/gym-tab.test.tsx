@@ -189,3 +189,11 @@ describe('GymTabScreen with no live gym answer', () => {
     expect(screen.getByRole('button', { name: t('retry') })).toBeOnTheScreen();
   });
 });
+
+it('unreadable with a kept link: the card and a retry are both there', async () => {
+  const refresh = jest.fn();
+  mockShell = { gyms: { status: 'unavailable' }, cachedLinked: new Map([['gym-a', 'm']]), refresh };
+  await renderKit(<GymTabScreen />);
+  fireEvent.press(screen.getByRole('button', { name: t('retry') }));
+  expect(refresh).toHaveBeenCalled();
+});

@@ -79,6 +79,14 @@ export function GymCardScreen() {
     store,
   );
 
+  // The card answers but the gym access could not be read (an offline start since reconnected): ask for it again.
+  const answered = card !== null && !fromCache;
+  const unread = gyms.status === 'unavailable';
+  const { refresh } = shell;
+  useEffect(() => {
+    if (answered && unread) refresh();
+  }, [answered, unread, refresh]);
+
   if (gyms.status === 'loading' && memberId === null) {
     return (
       <Screen>
@@ -116,6 +124,7 @@ export function GymCardScreen() {
       stale={failure !== null}
       cachedAt={fromCache ? cachedAt : null}
       retry={reload}
+      offline={unread}
       open={(pathname, params) => router.push({ pathname, params } as never)}
       memberId={memberId}
       gymId={id}
@@ -141,11 +150,13 @@ function CardBody(props: {
   stale: boolean;
   cachedAt: string | null;
   retry: () => void;
+  /** The gym access could not be read: what opens a screen that needs it says so and opens nothing. */
+  offline: boolean;
   memberId: string;
   gymId: string;
   open: (pathname: string, params: Record<string, string>) => void;
 }) {
-  const { card, memberId, gymId, open, stale, retry, cachedAt } = props;
+  const { card, memberId, gymId, open, stale, retry, cachedAt, offline } = props;
   const kept = cachedAt !== null;
   // NF-04: the start measured is the one that draws the kept copy, so a trace build names it apart from the server's card.
   useEffect(() => {
@@ -159,14 +170,6 @@ function CardBody(props: {
   return (
     <Screen>
       <Header title={card.gym.name} back />
-      {stale && (
-        <Banner
-          kind="warning"
-          message={t('loadFailed')}
-          actionLabel={t('tryAgain')}
-          onAction={retry}
-        />
-      )}
       <Card tone="accent" radius="hero">
         <ShapeBadge icon="fitness_center" shape="cookie12" tone="tonal" />
         <AppText variant="headline" accessibilityRole="header">
@@ -185,6 +188,15 @@ function CardBody(props: {
         </AppText>
       )}
       <CheckInAction open={() => open('/gym/[gymId]/checkin', { gymId })} />
+      {/* Below the button: a failed read never pushes Check in off the first screen. */}
+      {stale && (
+        <Banner
+          kind="warning"
+          message={t('loadFailed')}
+          actionLabel={t('tryAgain')}
+          onAction={retry}
+        />
+      )}
       {waiting.length > 0 && (
         <View style={{ gap: theme.spacing.sm }}>
           <AppText variant="title">{t('cardWaitingTitle')}</AppText>
@@ -211,6 +223,7 @@ function CardBody(props: {
 
       <View style={{ gap: theme.spacing.sm }}>
         <AppText variant="title">{t('receipts')}</AppText>
+        {offline && <AppText tone="muted">{t('cardNeedsNetwork')}</AppText>}
         {card.receipts.length === 0 && <AppText tone="muted">{t('cardNoReceipts')}</AppText>}
         {card.receipts.map((receipt) => (
           <ListRow
@@ -220,7 +233,10 @@ function CardBody(props: {
               amount: receipt.amountPaise === null ? '' : inr(receipt.amountPaise),
             }).replace(/ · $/, '')}
             supporting={formatDate(localDateAt(new Date(receipt.issuedAt), card.gym.timezone))}
-            onPress={() => open('/gym/[gymId]/receipt', { gymId, memberId, receiptId: receipt.id })}
+            {...(!offline && {
+              onPress: () =>
+                open('/gym/[gymId]/receipt', { gymId, memberId, receiptId: receipt.id }),
+            })}
           />
         ))}
       </View>
@@ -230,11 +246,13 @@ function CardBody(props: {
         {card.freezes.map((freeze) => (
           <AppText key={freeze.id}>{freezeLine(freeze)}</AppText>
         ))}
-        <AppButton
-          label={t('requestFreeze')}
-          variant="secondary"
-          onPress={() => open('/gym/[gymId]/freezes', { gymId, memberId })}
-        />
+        {!offline && (
+          <AppButton
+            label={t('requestFreeze')}
+            variant="secondary"
+            onPress={() => open('/gym/[gymId]/freezes', { gymId, memberId })}
+          />
+        )}
       </View>
 
       <View style={{ gap: theme.spacing.sm }}>

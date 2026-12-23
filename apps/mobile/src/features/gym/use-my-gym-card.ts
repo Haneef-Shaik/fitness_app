@@ -34,10 +34,12 @@ interface Held {
 export function useMyGymCard(
   gymId: string | null,
   store: MemberStore | null = null,
+  /** False for a screen that only shows the server's answer: the kept copy is still refreshed and removed through `store`. */
+  { drawKept = true }: { readonly drawKept?: boolean } = {},
 ): MyGymCardState {
   const cached = useMemo(
-    () => (store !== null && gymId !== null ? loadCachedCard(store, gymId) : null),
-    [store, gymId],
+    () => (drawKept && store !== null && gymId !== null ? loadCachedCard(store, gymId) : null),
+    [drawKept, store, gymId],
   );
   const [held, setHeld] = useState<Held>({ gymId, card: null, failure: null });
   const [dropped, setDropped] = useState(false);

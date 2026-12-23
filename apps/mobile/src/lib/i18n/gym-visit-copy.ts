@@ -60,6 +60,7 @@ export const gymVisitEn = {
   cardCheckIn: 'Check in',
   cardCheckInHint: 'Scan the poster at the gym. It works without a connection.',
   cardSavedOn: 'Showing what this phone saved on {time}.',
+  cardNeedsNetwork: 'Connect to open receipts and freeze requests.',
   cardWaitingTitle: 'On this phone',
   cardRecentVisits: 'Recent visits',
 
@@ -205,6 +206,7 @@ export const gymVisitHi = {
   cardCheckIn: 'चेक-इन',
   cardCheckInHint: 'जिम में पोस्टर स्कैन करें। बिना कनेक्शन के भी चलता है।',
   cardSavedOn: 'यह फ़ोन पर {time} को सेव की गई जानकारी दिख रही है।',
+  cardNeedsNetwork: 'रसीदें और फ़्रीज़ अनुरोध खोलने के लिए इंटरनेट से जुड़ें।',
   cardWaitingTitle: 'इस फ़ोन पर',
   cardRecentVisits: 'हाल की विज़िट',
 

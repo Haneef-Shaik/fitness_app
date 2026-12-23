@@ -328,3 +328,65 @@ describe('with no live gym answer, on the links kept on this phone', () => {
     expect(loadLinkedGyms(mockStore)).not.toBeNull();
   });
 });
+
+// G19.app: the card opens offline, so what on it needs the gym's data says so instead of throwing the member out to Today.
+describe('what needs a connection, on the kept card', () => {
+  const offline = async () => {
+    mockShell = {
+      ...mockShell,
+      gyms: { status: 'unavailable' },
+      cachedLinked: new Map([[GYM, MEMBER]]),
+    };
+    await saveCachedCard(mockStore, {
+      ...cachedCard,
+      receipts: [
+        {
+          id: 'r-1',
+          number: 'R-1',
+          kind: 'payment',
+          issuedAt: '2026-12-01T05:00:00.000Z',
+          amountPaise: 100,
+        },
+      ],
+    });
+    mockRpc.mockRejectedValue(new Error('Network request failed'));
+    await show();
+  };
+
+  it('the Check in button comes before the failed-read warning, so it is on the first screen', async () => {
+    await offline();
+    const drawn = JSON.stringify(screen.toJSON());
+    expect(drawn.indexOf(t('loadFailed'))).toBeGreaterThan(drawn.indexOf(t('cardCheckIn')));
+  });
+
+  it('says receipts and freezes need a connection, and a receipt row opens nothing', async () => {
+    await offline();
+    expect(screen.getByText(t('cardNeedsNetwork'))).toBeOnTheScreen();
+    fireEvent.press(screen.getByText(/R-1/));
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(screen.queryByText(t('requestFreeze'))).toBeNull();
+  });
+
+  it('with the access read, they are there and no note shows', async () => {
+    mockRpc.mockResolvedValue({ data: serverCard(), error: null });
+    await show();
+    expect(screen.queryByText(t('cardNeedsNetwork'))).toBeNull();
+  });
+
+  it('a card read that answers while the access is unreadable asks for the access again', async () => {
+    mockShell = {
+      ...mockShell,
+      gyms: { status: 'unavailable' },
+      cachedLinked: new Map([[GYM, MEMBER]]),
+    };
+    mockRpc.mockResolvedValue({ data: serverCard(), error: null });
+    await show();
+    expect(mockShell.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('with the access read, a card read asks for nothing more', async () => {
+    mockRpc.mockResolvedValue({ data: serverCard(), error: null });
+    await show();
+    expect(mockShell.refresh).not.toHaveBeenCalled();
+  });
+});

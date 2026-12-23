@@ -18,8 +18,9 @@ const stored = z
   })
   .strict();
 
-function read(store: MemberStore): z.infer<typeof stored> | null {
-  const parsed = stored.safeParse(store.getSnapshot().drafts[LINKED_KEY]);
+/** The copy, or null when it is absent, not its shape or another account's. */
+function parse(store: MemberStore, raw: unknown): z.infer<typeof stored> | null {
+  const parsed = stored.safeParse(raw);
   if (!parsed.success || parsed.data.userId !== store.profile.id) return null;
   return parsed.data;
 }
@@ -29,15 +30,15 @@ export function loadLinkedGyms(
   store: MemberStore,
   now: () => number = Date.now,
 ): ReadonlyMap<string, string> | null {
-  const value = read(store);
+  const value = parse(store, store.getSnapshot().drafts[LINKED_KEY]);
   if (!value || value.linked.length === 0) return null;
   const age = now() - Date.parse(value.savedAt);
   if (age > LINKED_MAX_AGE_MS || age < -CLOCK_SLACK_MS) return null;
   return new Map(value.linked.map((link) => [link.gymId, link.memberId]));
 }
 
+/** Always goes through the write queue, so a save that is still being written is removed too. */
 export async function clearLinkedGyms(store: MemberStore): Promise<void> {
-  if (store.getSnapshot().drafts[LINKED_KEY] == null) return;
   await store.mutateDraft(LINKED_KEY, () => null);
 }
 
@@ -58,10 +59,12 @@ export async function saveLinkedGyms(
 
 /** Drops one gym from the copy (left it, or the server said the link is gone). The age of the rest is unchanged. */
 export async function forgetLinkedGym(store: MemberStore, gymId: string): Promise<void> {
-  const value = read(store);
   const wanted = gymId.toLowerCase();
-  if (!value?.linked.some((link) => link.gymId.toLowerCase() === wanted)) return;
-  const linked = value.linked.filter((link) => link.gymId.toLowerCase() !== wanted);
-  if (linked.length === 0) return clearLinkedGyms(store);
-  await store.saveDraft(LINKED_KEY, { ...value, linked });
+  // Read and written in one step of the write queue, so a save waiting in it is not undone.
+  await store.mutateDraft(LINKED_KEY, (raw) => {
+    const value = parse(store, raw);
+    if (!value) return raw ?? null;
+    const linked = value.linked.filter((link) => link.gymId.toLowerCase() !== wanted);
+    return linked.length === 0 ? null : { ...value, linked };
+  });
 }

@@ -24,8 +24,9 @@ jest.mock(
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'fixed-reference-id' }));
 
 const GYM = '11111111-1111-4111-8111-111111111111';
+let mockGymId = GYM;
 jest.mock('expo-router', () => ({
-  useLocalSearchParams: () => ({ gymId: GYM }),
+  useLocalSearchParams: () => ({ gymId: mockGymId }),
   useRouter: () => ({ replace: jest.fn(), push: jest.fn() }),
 }));
 
@@ -206,6 +207,7 @@ describe('GymScreenGate: what a member screen does not wait for', () => {
     </GymLoader>
   );
   beforeEach(() => {
+    mockGymId = GYM;
     mounts = 0;
     mockLoadGym.mockReset();
     mockLoadGym.mockReturnValue(new Promise(() => {}));
@@ -251,6 +253,33 @@ describe('GymScreenGate: what a member screen does not wait for', () => {
     await renderKit(under('card', <MemberScreen />));
     expect(screen.getByText(t('errorTitle'))).toBeOnTheScreen();
     expect(screen.queryByTestId('member-screen')).toBeNull();
+  });
+
+  it('a link written with an upper-case gym id still opens the card', async () => {
+    mockShell = shellWith([], [['abcdefab-cdef-4abc-8def-abcdefabcdef', 'm']]);
+    mockGymId = 'ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF';
+    await renderKit(under('card', <MemberScreen />));
+    expect(screen.getByTestId('member-screen')).toBeOnTheScreen();
+    expect(mockLoadGym).not.toHaveBeenCalled();
+  });
+
+  it('a gym load that fails for another screen leaves the card on screen', async () => {
+    mockShell = shellWith([[GYM, 'owner']], [[GYM, 'm']]);
+    mockLoadGym.mockRejectedValue(new Error('Network request failed'));
+    await renderKit(
+      <GymLoader>
+        <GymScreenGate screen="card">
+          <MemberScreen />
+        </GymScreenGate>
+        <GymScreenGate screen="(tabs)">
+          <Probe />
+        </GymScreenGate>
+      </GymLoader>,
+    );
+    await act(async () => {});
+    expect(mockLoadGym).toHaveBeenCalled();
+    expect(screen.getByTestId('member-screen')).toBeOnTheScreen();
+    expect(screen.getByText(t('errorTitle'))).toBeOnTheScreen();
   });
 
   it('a live answer without the link wins over anything kept', async () => {

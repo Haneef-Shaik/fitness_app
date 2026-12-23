@@ -132,9 +132,13 @@ export function ShellProvider({
   );
   const offerKept = gyms.status !== 'ready' && !refused;
   const cachedLinked = useMemo(
-    // Read again whenever the kept copy changes, so a link forgotten on this phone is withdrawn at once.
-    () => (offerKept && store && keptCopy != null ? loadLinkedGyms(store) : null),
-    [offerKept, store, keptCopy],
+    // Read again whenever the kept copy changes, so a link forgotten on this phone is withdrawn at once, and at each new look
+    // (`generation`), so a copy that has grown too old is dropped then.
+    () => {
+      void generation;
+      return offerKept && store && keptCopy != null ? loadLinkedGyms(store) : null;
+    },
+    [offerKept, store, keptCopy, generation],
   );
 
   // A role revoked on the server takes effect on the next request (PRD 9): look again when the app returns.

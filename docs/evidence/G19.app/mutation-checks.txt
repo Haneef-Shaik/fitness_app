@@ -167,3 +167,16 @@ KILLED card refusal keeps the link -> with no live gym answer, on the links kept
 KILLED check-in refusal keeps the link -> a refusal that says the link is gone › 42501 (link_revoked) removes both
 KILLED sign-out keeps the link -> SettingsScreen (K-01) › signs out and forgets this account when everything is synced
 KILLED cached mark on every card -> with no live gym answer, on the links kept on this phone › does not log gym-card-cached for a card the server has just sent
+
+== attempt 2, after review ==
+KILLED gate not given the kept links -> ShellScreenGate on the links kept on this phone › opens the gym card while the access is unreadable [Tests:       1 failed, 23 passed, 24 total]
+KILLED layout names no screen -> card opens at once and loads no gym [Tests:       3 failed, 7 passed, 10 total]
+KILLED a staff screen listed as a member screen -> (tabs) waits for the gym [Tests:       1 failed, 9 passed, 10 total]
+KILLED upper-case id not lowered -> GymScreenGate: what a member screen does not wait for › a link written with an upper-case gym id still opens the card [Tests:       1 failed, 24 passed, 25 total]
+KILLED refused session still offered -> a refused session offers nothing even when the kept copy could not be removed [Tests:       1 failed, 10 passed, 11 total]
+KILLED age not rechecked at a new look -> a copy that passes its maximum age while the app stays open is withdrawn at the next look [Tests:       1 failed, 10 passed, 11 total]
+KILLED clear skips a save still queued -> clearing removes a copy whose save is still being written [Tests:       1 failed, 10 passed, 11 total]
+KILLED permissions read removes nothing -> a card read on this screen that says the account is not linked (G19.app) › PT404 forgets the kept link and card [Tests:       2 failed, 15 passed, 17 total]
+KILLED receipt rows open offline -> what needs a connection, on the kept card › says receipts and freezes need a connection, and a receipt row opens nothing [Tests:       1 failed, 29 passed, 30 total]
+KILLED no retry beside the kept card -> unreadable with a kept link: the card and a retry are both there [Tests:       1 failed, 15 passed, 16 total]
+KILLED access not asked for again -> what needs a connection, on the kept card › a card read that answers while the access is unreadable asks for the access again [Tests:       1 failed, 29 passed, 30 total]

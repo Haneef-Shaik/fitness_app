@@ -39,7 +39,8 @@ export function GymPermissionsScreen() {
   const router = useRouter();
   const id = gymId.toLowerCase();
   const linked = linkedMemberId(shell, id) !== null;
-  const { card, failure, reload } = useMyGymCard(linked ? id : null);
+  const { store } = useMember();
+  const { card, failure, reload } = useMyGymCard(linked ? id : null, store, { drawKept: false });
 
   if (gyms.status === 'loading' && !linked) {
     return (

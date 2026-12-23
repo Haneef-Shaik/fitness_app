@@ -12,7 +12,7 @@ function phone(start = 'disabled', { stuck = false } = {}) {
     if (verb && !stuck) mode = verb === 'enable' ? 'enabled' : 'disabled';
     return verb ? '' : `${mode}\n`;
   };
-  return { deps: { adb }, mode: () => mode, calls };
+  return { deps: { adb, wait: async () => {} }, mode: () => mode, calls };
 }
 const proxyOf = (entries = []) => ({ log: () => entries });
 const step = (device, state, args, proxy = proxyOf()) =>
@@ -85,7 +85,38 @@ test('puts the phone back when the run is stopped from outside, and says when it
   const state = { cleanups: [] };
   const stuck = phone();
   await step(stuck, state, { set: 'on' });
-  const refusing = { adb: (serial, args) => (args[4] ? '' : stuck.deps.adb(serial, args)) };
+  const refusing = {
+    ...stuck.deps,
+    adb: (serial, args) => (args[4] ? '' : stuck.deps.adb(serial, args)),
+  };
   const off = await run({ serial: 'abc', state, args: { set: 'off' }, proxy: proxyOf() }, refusing);
   assert.match(off.problems.join(), /airplane mode is enabled/);
+});
+
+// The adb calls are synchronous and the proxy runs in the same process, so what the app sent just before it was killed is
+// only logged once the step lets go of the event loop. None of that belongs to the offline stretch.
+test('starts the offline stretch after the log of the requests cut off by the switch has caught up', async () => {
+  const entries = [];
+  const proxy = proxyOf(entries);
+  const state = { cleanups: [] };
+  const device = phone();
+  const waited = [];
+  const deps = {
+    ...device.deps,
+    wait: async (ms) => {
+      waited.push({ ms, airplaneMode: device.mode() });
+      entries.push(
+        { path: '/rest/v1/exercises', outcome: 'dropped' },
+        { path: '/rest/v1/meal_items', outcome: 'refused' },
+      );
+    },
+  };
+  const offline = (set) => run({ serial: 'abc', state, args: { set }, proxy }, deps);
+  await offline('on');
+  assert.deepEqual(waited, [{ ms: 5000, airplaneMode: 'enabled' }]);
+  assert.match((await offline('check')).problems.join(), /no request/);
+  entries.push({ path: '/rest/v1/profiles', outcome: 'refused' });
+  assert.deepEqual((await offline('check')).problems, []);
+  entries.push({ path: '/rest/v1/profiles', outcome: 'dropped' });
+  assert.match((await offline('check')).problems.join(), /1 request\(s\) reached the server/);
 });

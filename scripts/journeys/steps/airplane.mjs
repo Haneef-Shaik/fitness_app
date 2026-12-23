@@ -5,6 +5,10 @@
 import { adb } from '../device.mjs';
 
 const COMMAND = ['shell', 'cmd', 'connectivity', 'airplane-mode'];
+// The adb calls block the process the proxy runs in, so what the app sent before it was killed is only logged once this step
+// waits. The offline stretch starts after that: a request cut off by the switch is not one the app made while offline.
+const SETTLE_MS = 5000;
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 export async function run({ serial, state, args, proxy }, deps = { adb }) {
   const read = () => deps.adb(serial, COMMAND).trim();
@@ -26,6 +30,7 @@ export async function run({ serial, state, args, proxy }, deps = { adb }) {
       process.once('exit', state.onExit);
       put(true);
     }
+    await (deps.wait ?? sleep)(SETTLE_MS);
     state.offlineFrom = proxy.log().length;
   }
   const turnedOn = state.airplaneTurnedOn === true;

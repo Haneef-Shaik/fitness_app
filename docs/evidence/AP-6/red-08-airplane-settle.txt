@@ -1,0 +1,12 @@
+$ node --test scripts/journeys/airplane.test.mjs   (before the settle in steps/airplane.mjs)
+not ok 8 - starts the offline stretch after the log of the requests cut off by the switch has caught up
+    + actual - expected
+    -     airplaneMode: 'enabled',
+    -     ms: 5000
+  expected:
+      ms: 5000
+      airplaneMode: 'enabled'
+  actual:
+# tests 8
+# pass 7
+# fail 1

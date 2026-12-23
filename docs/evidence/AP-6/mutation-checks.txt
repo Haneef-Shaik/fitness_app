@@ -208,3 +208,7 @@ CAUGHT: one entry is held twice after a join (apps/mobile/src/data/queued-work.t
     failed: parked gym work (a refused account keeps what it had not sent) › restoring joins a queue that is already there, each entry once
     failed: web cache: parking unsent gym work (D17) › restoring joins a queue that is already there, each entry once
 
+CAUGHT: the offline stretch starts without waiting for the log (scripts/journeys/steps/airplane.mjs)
+    failed: starts the offline stretch after the log of the requests cut off by the switch has caught up
+CAUGHT: the mark is taken before the log has caught up (scripts/journeys/steps/airplane.mjs)
+    failed: starts the offline stretch after the log of the requests cut off by the switch has caught up

@@ -34,13 +34,19 @@ PL-9 is not the last prover of any of its ledger rows, so no row was edited.
 | native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | exit 0 |
 | script tests | `node --test scripts/ci/*.test.mjs scripts/backend/*.test.mjs scripts/staging/*.test.mjs` | `tests 580, pass 580, fail 0` |
 | SQL sources, auth config | `node scripts/backend/check-sql-sources.mjs`, `check-auth-config.mjs` | both passed |
-| database suites | every suite of `backend:test` plus the other `verify-*` named in the PL-9 run script, one by one on a fresh replay | all passed except `verify-push` (its list of functions that read the push tables did not include `private.ops_signals`, which reads only the queue's age); the list was updated and `push passed, 13 checks` |
+| database suites | `node scripts/backend/<suite>.mjs <replay> <url>` for each `verify-*` suite, one by one on a fresh replay. **Not run:** `verify.mjs` (in `backend:test`, but fixed to the shared stack), and, outside `backend:test`, `verify-ai-replay`, `verify-catalogue`, `verify-catalogue-guards`, `verify-identity-providers`, `verify-worker-crash` | all that ran passed except `verify-push` (its list of functions that read the push tables did not include `private.ops_signals`, which reads only the queue's age); the list was updated and `push passed, 13 checks` |
 | contract and fixtures | `verifyContracts`, `verifyFixtures`, `verifyBodyFixtures` against the replay | passed |
 | SQL lint | `scripts/ci/backend-ci.mjs lint` and `supabase db lint --schema gate` on the replay | no warning or error |
 | replay command | `node scripts/backend/replay-pl9.mjs verify` | `all 9 suites, the SQL lint and the contract check passed on a fresh fitlog_pl9_replay`; replay stopped |
 
 `pnpm backend:test` was **not** run as one command: it targets the shared stack, which does not have this migration and was
-not to be changed. Its suites ran one by one on a fresh replay instead (above).
+not to be changed. Its `verify-*` suites ran one by one on a fresh replay instead, except `verify.mjs`, which only the shared
+stack can run and **is still to be run** once the migration is there (this migration puts a hook in front of every API
+request). `pnpm check` ran at `ce6cb510`; the later commits touch scripts, evidence and docs, and the script tests and the
+format check were run again after them.
+
+With `gym` off, the calls left open read past the new row policy: every function under them that reads a public gym table is,
+or is called by, a `security definer` function (checked statically over the migrations, including account deletion).
 
 ## Inherited and used
 
@@ -80,6 +86,12 @@ not to be changed. Its suites ran one by one on a fresh replay instead (above).
 | medium | app | No client sends `x-operation-id` or `x-request-id` | app change |
 | low | `message_claim`, `push_claim_v1` | A send in flight when `messaging` goes off is marked held or retried only once sending resumes | runbook says so |
 | low | `verify-ops.mjs` | Not tested: a call already in flight keeping its successful result with AI off; flag-reason length boundaries; an unknown heartbeat name; `restore_drill` not silencing `backup-stale`; most thresholds not pinned to their value | minor |
+| low | `gym_lifecycle_command_v1` | While `gym` is off it still accepts `export.request` and `erasure.request`, not only close | the hook sees the route, not the command kind |
+| low | `private.ops_signals` | A failed export the member never requests again keeps `deadline-missed` firing; there is no way to acknowledge it | needs an operator action; follow-up |
+| low | `ops-alerts.test.mjs` | The runbook test checks that the sections exist, not what they say | prose |
+| low | CI | The drill is not run by CI (only by `replay-pl9.mjs verify` and by hand) | it is a drill |
+| low | `verify-ops.mjs` | On the shared local stack it runs only its 2 read-only checks of 16; the rest need a replay or CI | the flags are global |
+| low | commit history | `verify-ops.mjs` was committed together with its migration; its red run (all checks failing without it) is not kept as evidence | history is not rewritten; the mutation checks show the tests can fail |
 | low | `ai-check-v1` | While AI is off it answers `LEDGER_UNAVAILABLE`, not `AI_UNAVAILABLE`; it makes no call | cosmetic |
 | low | `ops-alerts.mjs` | Every run re-sends what is still firing; a sink URL given as an argument shows in the process list | OW-19 wires the real service |
 
@@ -131,7 +143,8 @@ scripts were not re-run).
 
 ## For the integrator
 
-- Apply `20270109090000_pl9_flags_signals.sql` to the shared stack before `pnpm backend:test` there. It sets
+- Apply `20270109090000_pl9_flags_signals.sql` to the shared stack before `pnpm backend:test` there, and check
+  `verify.mjs` in that run (not run on this branch). The migration sets
   `pgrst.db_pre_request` on `authenticator` (one hook per project) and reloads PostgREST; a hosted deploy must carry it.
 - `private.ai_spend_reserve`, `ai_dispatch`, `ai_finish`, `ai_claim` and `message_claim` are now flag checks around
   `*_open`; `public.push_claim_v1` is redefined. A later migration that replaces one of those five names would drop its check.

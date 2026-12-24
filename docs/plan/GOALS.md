@@ -1002,11 +1002,11 @@ dev keystore at `~/.fitlog-keys/fitlog-dev.keystore` (alias `fitlogdev`, passwor
 environment and password manager, never in the repo or a prompt).
 
 **Done when.**
-- [ ] A native Google credential source returns an ID token for the hashed nonce with the web client id from `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`; it is used only when that id is set, a cancel returns `cancelled`, and the buttons stay hidden when it is not set (unit tests, mutation-checked)
+- [ ] Sign-in uses Supabase OAuth (owner, 21 Dec); for linking from Security settings, a native Google credential source returns an ID token for the hashed nonce with the web client id from `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`; it is used only when that id is set, a cancel returns `cancelled`, and the buttons stay hidden when it is not set (unit tests, mutation-checked)
 - [ ] The new native dependency is declared, the app config and build still pass `pnpm check`, and no client secret, keystore password or token is read from or written to the repo
 - [ ] A dev build can be signed with the owner's dev keystore from a path and password in the environment (`.env.ops` names, documented in `.env.ops.example`), without changing the journey build's own application id or the generated `android/` folder in git
 - [ ] `supabase/config.toml` gains a Google provider section that reads its client id and secret from env, `skip_nonce_check = false`, and the local provider suite still passes
-- [ ] On the attached phone with a build signed by the dev keystore: sign in with Google against hosted staging and reach Today, sign out, sign in again, and link Google to an email account; a cancelled picker leaves the member signed out (journey, recorded in `docs/evidence/MB-1.google/`, no test account password or token in it)
+The phone walk with a real Google account is OW-24 (OD23-GOOGLE).
 
 ### SC-6 · Settings, privacy and account
 - **Lane:** S5 Gym app · **Size:** M · **Milestone:** M3 · **Label:** settings screens
@@ -1216,7 +1216,7 @@ passes.
 - **Lane:** You · **Size:** M · **Milestone:** M4 · **Label:** DLT + Meta setup
 - **Needs:** OW-2
 
-**Outcome.** The long-lead registrations for +91 OTP and gym utility messaging are underway early;
+**Outcome.** The long-lead registrations for gym utility messaging are underway early;
 they take weeks.
 
 **PRD.** §§5.1, 14.2, 27 (DEC-05).
@@ -1225,7 +1225,7 @@ they take weeks.
 Meta Business verification for the WhatsApp platform number. Set real-send budgets.
 
 **Done when.**
-- [ ] The SMS provider can send a DLT-approved OTP to an Indian number (dated proof in `docs/evidence/OW-5/`, no secrets)
+- [ ] For the gym messages' SMS fallback (PRD §14.2), the SMS provider can send a DLT-approved utility message to an Indian number (dated proof in `docs/evidence/OW-5/`, no secrets); phone sign-in was removed, so no sign-in code is registered
 - [ ] Meta Business verification is approved (dated proof)
 
 ### OW-7 · Set the Pro price and the store products
@@ -1393,7 +1393,7 @@ verifying states.
 
 ### MS-4 · Launch foundations
 - **Lane:** Milestones · **Size:** S · **Milestone:** M4 · **Label:** M4 phone/Hindi/AI/Pro
-- **Needs:** OW-5, G14.data, G14.hi, OW-15, G15.app, AI-2, OW-22, OW-20, OW-23
+- **Needs:** OW-5, G14.data, G14.hi, OW-15, G15.app, AI-2, OW-22, OW-20, OW-23, OW-24
 
 **Exit.** Email and Google sign-in (the owner removed phone sign-in on 21 Dec 2026), complete Hindi, Indian food depth, real guarded food AI and Pro are on
 `main`, proven on an Android release build against staging.
@@ -2318,6 +2318,15 @@ is chosen. Split from AI-2 (OD23-AI2): there is no AI provider key until OW-3.la
 **Done when.**
 - [ ] The AI-2 harness runs on real weighed meals with at least two real models, with error per macro and dish class and measured cost, in `docs/evidence/AI-2/`
 - [ ] The chosen launch model, its measured cost and the spend cap are in the tracker decision log, and the DEC-08 ledger row has a pass result
+
+### OW-24 · Google sign-in walked on the phone *(new 24 Dec)*
+- **Lane:** You · **Size:** S · **Milestone:** M4 · **Label:** real Google sign-in
+- **Needs:** MB-1.google
+
+**Outcome.** A real Google account signs in, out and links on a current build. Split from MB-1.google: it needs the owner's Google account.
+
+**Done when.**
+- [ ] On the phone, a current build against hosted staging: sign in with Google and reach Today, sign out, sign in again, cancel the Google tab and stay signed out, and link Google to an email account (staging current, manual linking on), recorded in `docs/evidence/MB-1.google/` with no password or token
 
 ### OW-23 · Prove Pro with the real store *(new 23 Dec)*
 - **Lane:** You · **Size:** S · **Milestone:** M4 · **Label:** real purchase

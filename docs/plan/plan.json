@@ -1104,7 +1104,8 @@
         "AI-2",
         "OW-22",
         "OW-20",
-        "OW-23"
+        "OW-23",
+        "OW-24"
       ],
       "size": "S",
       "track": "M4",
@@ -1953,6 +1954,18 @@
       "track": "M4",
       "label": "real AI accuracy",
       "doc": "docs/plan/GOALS.md#ow-22--measure-food-ai-accuracy-and-pick-the-launch-model-new-23-dec"
+    },
+    {
+      "id": "OW-24",
+      "title": "Google sign-in walked on the phone *(new 24 Dec)*",
+      "owner": "You",
+      "needs": [
+        "MB-1.google"
+      ],
+      "size": "S",
+      "track": "M4",
+      "label": "real Google sign-in",
+      "doc": "docs/plan/GOALS.md#ow-24--google-sign-in-walked-on-the-phone-new-24-dec"
     },
     {
       "id": "OW-23",

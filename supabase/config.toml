@@ -347,9 +347,9 @@ skip_nonce_check = false
 # If enabled, it will allow the user to successfully authenticate when the provider does not return an email address.
 email_optional = false
 
-# Google sign-in from the phone (MB-1.google). The app asks the Android Credential Manager for an ID token and sends it, with
-# the raw nonce, to signInWithIdToken: Auth checks the token's audience against this web client id and the nonce against its
-# hash. Both values come from the environment (the names below are in supabase/functions/.env.example); nothing is committed.
+# Google (MB-1.google). Sign-in uses Auth's own OAuth flow (owner, 21 Dec 2026). Linking Google from Security settings asks
+# the Android Credential Manager for an ID token and sends it with the raw nonce: Auth checks the token's audience against
+# this web client id and the nonce against its hash. Both values come from the environment (the names below are in supabase/functions/.env.example); nothing is committed.
 # Off by default because `supabase start` refuses an enabled provider with no id: a person testing real Google locally sets
 # SUPABASE_AUTH_EXTERNAL_GOOGLE_ENABLED=true beside the two values. The local provider suites use the fake issuer instead.
 # Hosted staging has Google switched on by hand (OW-3): never `supabase config push` this file to a hosted project, or it

@@ -33,7 +33,7 @@ export function CodeLicences() {
             name={group.title}
             lines={[tf('setPackageCount', { count: String(group.packages.length) })]}
             detail={() => group.packages.map(packageLine).join('\n')}
-            text={group.text}
+            text={group.text || t('setNoLicenceText')}
           />
         ))}
       </View>
@@ -49,6 +49,8 @@ export function CodeLicences() {
               entry.licence
                 ? tf('setArtworkLicence', { licence: entry.licence })
                 : t('setLicenceUnconfirmed'),
+              ...(entry.proprietary ? [t('setProprietary')] : []),
+              ...(entry.bsdPending ? [t('setBsdPending')] : []),
               ...(entry.text ? [] : [t('setNoLicenceText')]),
             ]}
             text={entry.text ?? undefined}

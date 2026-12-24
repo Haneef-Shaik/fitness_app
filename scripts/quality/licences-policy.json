@@ -33,7 +33,7 @@
   ],
   "native": [
     {
-      "name": "AndroidX (licence in cached POM)",
+      "name": "AndroidX",
       "licence": "Apache-2.0",
       "ids": [
         "androidx.appcompat:appcompat",
@@ -56,7 +56,7 @@
       ],
       "status": "pom",
       "ships": true,
-      "note": "Read from each POM in the local Gradle cache; the cached version may differ from the one a build resolves.",
+      "note": "Licence read from each POM in the local Gradle cache; the cached version may differ from the one a build resolves.",
       "textFile": "apps/mobile/assets/licenses/material-symbols-Apache-2.0.txt"
     },
     {
@@ -68,10 +68,12 @@
       "status": "pom",
       "ships": true,
       "note": "The POM names both. The BSD-3-Clause text is not on disk.",
-      "textFile": "apps/mobile/assets/licenses/material-symbols-Apache-2.0.txt"
+      "textFile": "apps/mobile/assets/licenses/material-symbols-Apache-2.0.txt",
+      "bsdPending": true,
+      "flag": "The BSD-3-Clause notice is to be added: its text is not on disk."
     },
     {
-      "name": "AndroidX and Jetpack Compose (not confirmed)",
+      "name": "AndroidX · Compose, Fragment, Transition",
       "licence": "UNVERIFIED",
       "ids": [
         "androidx.annotation:annotation",
@@ -97,10 +99,10 @@
       "ships": true,
       "note": "No licence text or metadata for it is in node_modules, the repository or a cached POM. Read the artifact's own licence before release.",
       "expected": "Apache-2.0",
-      "flag": "Not confirmed from a file."
+      "flag": "Licence to confirm."
     },
     {
-      "name": "Kotlin, OkHttp, Okio, Gson and fbjni",
+      "name": "Kotlin, OkHttp, Okio, Gson, fbjni",
       "licence": "Apache-2.0",
       "ids": [
         "org.jetbrains.kotlin:kotlin-reflect",
@@ -118,7 +120,7 @@
       "textFile": "apps/mobile/assets/licenses/material-symbols-Apache-2.0.txt"
     },
     {
-      "name": "Other Android libraries (not confirmed)",
+      "name": "Fresco, Glide, Material, Brotli, Zstd, Commons IO, ShortcutBadger",
       "licence": "UNVERIFIED",
       "ids": [
         "com.caverock:androidsvg-aar",
@@ -139,7 +141,7 @@
       "status": "unverified",
       "ships": true,
       "note": "No licence text or metadata for it is in node_modules, the repository or a cached POM. Read the artifact's own licence before release.",
-      "flag": "Not confirmed from a file."
+      "flag": "Licence to confirm."
     },
     {
       "name": "React Native",
@@ -187,7 +189,7 @@
       }
     },
     {
-      "name": "fmt and fast_float (iOS)",
+      "name": "fmt, fast_float (iOS)",
       "licence": "MIT",
       "ids": [
         "rnpod:fmt",
@@ -240,10 +242,10 @@
       "status": "unverified",
       "ships": true,
       "note": "The podspec only says type 'Google' and points to a COPYING file that is downloaded at build time.",
-      "flag": "Not confirmed from a file."
+      "flag": "Licence to confirm."
     },
     {
-      "name": "React Native prebuilt dependencies (iOS)",
+      "name": "ReactNativeDependencies (iOS)",
       "licence": "MIT",
       "ids": [
         "rnpod:ReactNativeDependencies"
@@ -295,16 +297,16 @@
       "flag": "Not shipped."
     },
     {
-      "name": "OpenSSL (Android, SQLCipher cryptography)",
+      "name": "OpenSSL (Android)",
       "licence": "LicenseRef-OpenSSL-dual",
       "ids": [
         "io.github.ronickg:openssl"
       ],
       "status": "pom",
       "ships": true,
-      "note": "The POM of 3.3.2-1 says 'Dual OpenSSL and SSLeay License', which does not fit the version number. iOS uses CommonCrypto instead.",
-      "flag": "Licence claim looks wrong; read the licence inside the AAR before release.",
-      "label": "OpenSSL and SSLeay licence, to be confirmed"
+      "note": "Used by SQLCipher on Android (iOS uses CommonCrypto). The POM of 3.3.2-1 says 'Dual OpenSSL and SSLeay License'; to confirm against the licence inside the AAR.",
+      "flag": "Licence to confirm from the AAR before release.",
+      "unconfirmed": true
     },
     {
       "name": "Google ML Kit barcode scanning",
@@ -317,7 +319,8 @@
       "ships": true,
       "note": "Pulled in by expo-camera for the gym QR code and food barcodes.",
       "flag": "Proprietary, not open source. Use is under Google's ML Kit Terms of Service; the store data-safety forms must allow for it.",
-      "label": "Google ML Kit Terms of Service (proprietary)"
+      "label": "Google ML Kit Terms of Service",
+      "proprietary": true
     },
     {
       "name": "Google Identity (googleid)",
@@ -329,7 +332,8 @@
       "ships": true,
       "note": "Declared by apps/mobile/modules/fitlog-google-credential.",
       "flag": "Proprietary, under the Android Software Development Kit License.",
-      "label": "Android Software Development Kit License (proprietary)"
+      "label": "Android Software Development Kit License",
+      "proprietary": true
     },
     {
       "name": "Firebase Cloud Messaging",
@@ -351,17 +355,18 @@
       "status": "unverified",
       "ships": true,
       "note": "Declared by expo-application. No licence text or metadata for it is in node_modules, the repository or a cached POM. Read the artifact's own licence before release.",
-      "flag": "Expected to be proprietary Google terms; not confirmed."
+      "flag": "Terms to confirm (expected to be Google SDK terms)."
     },
     {
-      "name": "Google Play services (transitive)",
+      "name": "Google Play services",
       "licence": "LicenseRef-Android-SDK",
       "ids": [],
       "status": "pom",
       "ships": true,
       "note": "Not declared directly; arrives with credentials-play-services-auth and Firebase. play-services-base POM names the Android SDK License.",
       "flag": "Proprietary, under the Android Software Development Kit License.",
-      "label": "Android Software Development Kit License (proprietary)"
+      "label": "Android Software Development Kit License",
+      "proprietary": true
     },
     {
       "name": "android-jsc",
@@ -385,13 +390,14 @@
       "ships": true,
       "note": "@sentry/react-native is MIT, but the native SDK artifacts it pulls in carry no text here.",
       "expected": "MIT",
-      "flag": "Not confirmed from a file."
+      "flag": "Licence to confirm."
     },
     {
       "name": "Sentry replay stubs",
       "licence": "MIT",
       "ids": [
-        "binary:@sentry/react-native/android/libs/replay-stubs.jar"
+        "binary:@sentry/react-native/android/libs/replay-stubs.jar",
+        "file:@sentry/react-native/libs/replay-stubs.jar"
       ],
       "status": "checked",
       "ships": false,
@@ -402,7 +408,7 @@
       }
     },
     {
-      "name": "SDWebImage and SDWebImageWebPCoder (iOS)",
+      "name": "SDWebImage, SDWebImageWebPCoder (iOS)",
       "licence": "UNVERIFIED",
       "ids": [
         "pod:SDWebImageWebPCoder",
@@ -412,7 +418,7 @@
       "status": "unverified",
       "ships": true,
       "note": "Prebuilt frameworks in expo-image-manipulator with no licence file. The WebP coder also links libwebp.",
-      "flag": "Not confirmed from a file."
+      "flag": "Licence to confirm."
     },
     {
       "name": "ZXingObjC (iOS)",
@@ -424,10 +430,10 @@
       "status": "unverified",
       "ships": true,
       "note": "Prebuilt framework in expo-camera with no licence file.",
-      "flag": "Not confirmed from a file."
+      "flag": "Licence to confirm."
     },
     {
-      "name": "react-helmet-async (vendored in expo-router)",
+      "name": "react-helmet-async",
       "licence": "Apache-2.0",
       "ids": [
         "vendor:expo-router/vendor/react-helmet-async"
@@ -521,8 +527,8 @@
       ],
       "licence": "UNVERIFIED",
       "status": "unverified",
-      "source": "Drawn by apps/mobile/scripts/brand (code and theme tokens; the F is hand-built). Built from the Momentum Cookie 12 polygon (assets/momentum/imgCookie12.svg), a Figma export of unverified origin, so it is no better cleared than that shape.",
-      "flag": "The badge is the Momentum Cookie 12 shape; clear that shape (see below) before release."
+      "source": "Drawn by apps/mobile/scripts/brand (code and theme tokens; the F is hand-built). Built from the Momentum Cookie 12 polygon (assets/momentum/imgCookie12.svg), a Figma export whose origin is to be confirmed.",
+      "flag": "The badge is the Momentum Cookie 12 shape; its origin is to be confirmed (see below)."
     },
     {
       "name": "Store graphics",
@@ -536,8 +542,8 @@
       ],
       "licence": "UNVERIFIED",
       "status": "unverified",
-      "source": "Composed by apps/mobile/scripts/brand/store_art.py from the brand mark, the app's own captures and Google Sans Flex (OFL-1.1). Built from the Momentum Cookie 12 polygon (assets/momentum/imgCookie12.svg), a Figma export of unverified origin, so it is no better cleared than that shape.",
-      "flag": "The badge is the Momentum Cookie 12 shape; clear that shape (see below) before release."
+      "source": "Composed by apps/mobile/scripts/brand/store_art.py from the brand mark, the app's own captures and Google Sans Flex (OFL-1.1). Built from the Momentum Cookie 12 polygon (assets/momentum/imgCookie12.svg), a Figma export whose origin is to be confirmed.",
+      "flag": "The badge is the Momentum Cookie 12 shape; its origin is to be confirmed (see below)."
     },
     {
       "name": "Momentum Figma exports (icons and badge shapes)",
@@ -581,7 +587,7 @@
       "licence": "UNVERIFIED",
       "status": "unverified",
       "source": "SVGs exported from the owner's Momentum Figma file (momentum/manifest.json). The icon names match Material Symbols (Apache-2.0) and the cookie, clover and sunny shapes match the Material 3 Expressive set, but nothing on disk records where the Figma layers came from.",
-      "flag": "Confirm in Figma whether these layers came from a Google Material kit, and under which licence.",
+      "flag": "Origin to confirm in Figma (whether the layers came from a Google Material kit, and its licence).",
       "evidence": {
         "file": "apps/mobile/assets/momentum/manifest.json",
         "contains": "Momentum Figma"
@@ -682,15 +688,46 @@
   "edgeUnverified": [
     {
       "specifier": "npm:@sentry/deno@8.55.2",
-      "note": "Server only, never distributed. Deno resolves it at run time: it and its dependencies are not in pnpm-lock.yaml or node_modules, so their licences are unverified."
+      "note": "Server only, never distributed. Deno resolves it at run time: it and its dependencies are not in pnpm-lock.yaml or node_modules, so their licences are unverified.",
+      "licence": "UNVERIFIED",
+      "flag": "Licence to confirm before release."
     }
   ],
   "open": [
-    "Momentum shapes, including the app icon, splash mark and store graphics: origin unverified. Confirm in Figma before release.",
-    "Native entries marked unverified show \"Licence not confirmed yet\" in the app: clear them before the stores.",
+    "Momentum shapes, including the app icon, splash mark and store graphics: origin to confirm in Figma before release.",
+    "Native entries marked unverified show \"Licence not confirmed yet\" in the app: confirm them before the stores.",
     "Google Sans Flex: the licence file its package ships has no copyright line. Confirm it upstream from a primary source (DEC-16).",
     "The transitive Gradle and CocoaPods graphs are not resolved here: only what the packages declare directly is listed. Run a licence report from a release build before the stores.",
     "Shipped or build-only was read from Android and iOS JavaScript bundles exported on 24 December 2026 (node scripts/quality/licences.mjs bundle <export dir>). The check does not export bundles itself, so rerun this when a build tool named in an exception changes how it is used.",
-    "Packages with no licence file are shown with the standard text of their declared licence; their copyright lines are unverified."
+    "Packages with no licence file are shown with the standard text of their declared licence; their copyright lines are unverified.",
+    "AndroidX CameraX core: add its BSD-3-Clause notice."
+  ],
+  "allowances": [
+    {
+      "licence": "LicenseRef-FitLog-Original",
+      "reason": "Made for FitLog by this project."
+    },
+    {
+      "licence": "LicenseRef-Licence-Text",
+      "reason": "A verbatim copy of a licence, distributed because that licence asks for it."
+    }
+  ],
+  "seedFiles": [
+    {
+      "file": "supabase/seed.sql",
+      "sha256": "5a9f61ecfd369a43f49e6b743f1d3c3216c0422e4407fca6e43c56b4a8a7e88d",
+      "sources": []
+    },
+    {
+      "file": "supabase/development-catalogue.sql",
+      "sha256": "892eb68c71fee7a2b26c6c48d887053faa88d9bf87454d7c1d2614a89ccbc7f8",
+      "sources": [
+        {
+          "id": "FitLog-authored-development-v1",
+          "licence": "LicenseRef-FitLog-Original"
+        }
+      ],
+      "excluded": "excluded: development only, loaded by `supabase db reset`"
+    }
   ]
 }

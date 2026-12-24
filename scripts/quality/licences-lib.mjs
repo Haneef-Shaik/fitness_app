@@ -58,7 +58,7 @@ export function lockClosure(
   const found = new Map();
   const queue = importers.flatMap((importer) =>
     fields.flatMap((field) =>
-      Object.entries(lock.importers[importer]?.[field] ?? {})
+      Object.entries(lock.importers?.[importer]?.[field] ?? {})
         .filter(([name, entry]) => only(name) && !entry.version.startsWith('link:'))
         .map(([name, entry]) => ({ key: snapshotKey(name, entry.version), parent: null })),
     ),
@@ -155,6 +155,17 @@ export function judgePackages(entries, exceptions) {
   return [...problems, ...stale];
 }
 
+/**
+ * The one rule for a claim the policy makes about something shipped or run: its licence is allowed, is one of the
+ * project's own named allowances, or the entry carries a flag, which puts it in the report's Flags section.
+ */
+export function claimProblems(entries, allowances = []) {
+  const own = new Set(allowances.map((a) => a.licence));
+  return entries
+    .filter(({ licence = 'UNKNOWN', flag }) => !allowed(licence) && !own.has(licence) && !flag)
+    .map(({ name, licence = 'UNKNOWN' }) => `${name}: ${licence} is not allowed and has no flag`);
+}
+
 /** What is in the repository must be in the policy, and the other way round. */
 export function checkList(kind, found, listed) {
   const known = new Set(listed);
@@ -171,12 +182,29 @@ export function checkList(kind, found, listed) {
 
 const withoutComments = (text) => text.replace(/^\s*(?:\/\/|#).*$/gm, '');
 
+/** The local files and folders a Gradle file takes dependencies from, with files() and fileTree(). */
+export function nativeFileRefs(gradle) {
+  const lines = withoutComments(gradle).split('\n');
+  return lines
+    .filter((line) => /^\s*(?:api|implementation|compileOnly|runtimeOnly|add)\b/.test(line))
+    .flatMap((line) => {
+      const tree = /\bfileTree\s*\(\s*(?:dir\s*:\s*)?["']([^"']+)["']/.exec(line);
+      if (tree) return [{ kind: 'filetree', path: tree[1] }];
+      const files = /\bfiles\s*\(([^)]*)\)/.exec(line)?.[1] ?? '';
+      return [...files.matchAll(/["']([^"']+)["']/g)].map(([, path]) => ({ kind: 'file', path }));
+    });
+}
+
 /** The `group:artifact` of every dependency a Gradle file declares for a release build. */
 export function nativeCoordinates(gradle) {
   const declared =
     /\b(?:api|implementation|compileOnly|runtimeOnly|fullImplementation|add)\b[^"'\n]*["']([A-Za-z][\w.-]*):([\w.-]+)/g;
+  const mapped = /\bgroup\s*:\s*["']([\w.-]+)["']\s*,\s*name\s*:\s*["']([\w.-]+)["']/g;
+  const code = withoutComments(gradle);
   return sortedUnique(
-    [...withoutComments(gradle).matchAll(declared)].map(([, group, name]) => `${group}:${name}`),
+    [declared, mapped].flatMap((pattern) =>
+      [...code.matchAll(pattern)].map(([, group, name]) => `${group}:${name}`),
+    ),
   );
 }
 

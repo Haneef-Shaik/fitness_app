@@ -15,38 +15,41 @@ No npm package in the lockfile closure is under a GNU licence only (`node-forge`
 | npm | caniuse-lite | CC-BY-4.0 | no | Browser data read while building; in no bundle. Attribution would be needed if it ever shipped. |
 | npm | lightningcss | MPL-2.0 | no | CSS transformer used by Metro while building; unmodified and in no bundle. |
 | npm | node-forge | (BSD-3-Clause OR GPL-2.0) | no | Dual licensed: FitLog elects BSD-3-Clause. Build-time only (Expo CLI) and in no bundle. |
-| native | AndroidX and Jetpack Compose (not confirmed) | UNVERIFIED (expected Apache-2.0) | yes | Not confirmed from a file. |
-| native | Other Android libraries (not confirmed) | UNVERIFIED | yes | Not confirmed from a file. |
-| native | glog (iOS) | UNVERIFIED | yes | Not confirmed from a file. |
+| native | AndroidX CameraX core | Apache-2.0 AND BSD-3-Clause | yes | The BSD-3-Clause notice is to be added: its text is not on disk. |
+| native | AndroidX · Compose, Fragment, Transition | UNVERIFIED (expected Apache-2.0) | yes | Licence to confirm. |
+| native | Fresco, Glide, Material, Brotli, Zstd, Commons IO, ShortcutBadger | UNVERIFIED | yes | Licence to confirm. |
+| native | glog (iOS) | UNVERIFIED | yes | Licence to confirm. |
 | native | libSQL (prebuilt binaries) | UNVERIFIED | no | Not shipped. |
-| native | OpenSSL (Android, SQLCipher cryptography) | LicenseRef-OpenSSL-dual | yes | Licence claim looks wrong; read the licence inside the AAR before release. |
+| native | OpenSSL (Android) | LicenseRef-OpenSSL-dual | yes | Licence to confirm from the AAR before release. |
 | native | Google ML Kit barcode scanning | LicenseRef-ML-Kit-Terms | yes | Proprietary, not open source. Use is under Google's ML Kit Terms of Service; the store data-safety forms must allow for it. |
 | native | Google Identity (googleid) | LicenseRef-Android-SDK | yes | Proprietary, under the Android Software Development Kit License. |
 | native | Firebase Cloud Messaging | UNVERIFIED | yes | Depends on Google Play services, which is proprietary. |
-| native | Google Play Install Referrer | UNVERIFIED | yes | Expected to be proprietary Google terms; not confirmed. |
-| native | Google Play services (transitive) | LicenseRef-Android-SDK | yes | Proprietary, under the Android Software Development Kit License. |
+| native | Google Play Install Referrer | UNVERIFIED | yes | Terms to confirm (expected to be Google SDK terms). |
+| native | Google Play services | LicenseRef-Android-SDK | yes | Proprietary, under the Android Software Development Kit License. |
 | native | android-jsc | UNVERIFIED | no | Not shipped. |
-| native | Sentry native SDKs | UNVERIFIED (expected MIT) | yes | Not confirmed from a file. |
-| native | SDWebImage and SDWebImageWebPCoder (iOS) | UNVERIFIED | yes | Not confirmed from a file. |
-| native | ZXingObjC (iOS) | UNVERIFIED | yes | Not confirmed from a file. |
+| native | Sentry native SDKs | UNVERIFIED (expected MIT) | yes | Licence to confirm. |
+| native | SDWebImage, SDWebImageWebPCoder (iOS) | UNVERIFIED | yes | Licence to confirm. |
+| native | ZXingObjC (iOS) | UNVERIFIED | yes | Licence to confirm. |
 | native | sqlite-vec (prebuilt binary) | UNVERIFIED | no | Not shipped. |
 | native | AndroidX Glance | UNVERIFIED (expected Apache-2.0) | no | Not shipped. |
 | content | fitlog-original | LicenseRef-FitLog-Original | yes | AI-written text: ownership and registrability are a DEC-16 question for the owner and counsel (docs/evidence/CT-1/provenance-and-review.md). |
 | content | open-food-facts | ODbL-1.0 | yes | Share-alike database licence (contents DbCL-1.0). Kept in its own file and table and credited in the app; handling in docs/evidence/G14.data/licence-open-food-facts.md. For counsel under DEC-16. |
-| asset | App icons and splash mark | UNVERIFIED | yes | The badge is the Momentum Cookie 12 shape; clear that shape (see below) before release. |
-| asset | Store graphics | UNVERIFIED | yes | The badge is the Momentum Cookie 12 shape; clear that shape (see below) before release. |
-| asset | Momentum Figma exports (icons and badge shapes) | UNVERIFIED | yes | Confirm in Figma whether these layers came from a Google Material kit, and under which licence. |
+| asset | App icons and splash mark | UNVERIFIED | yes | The badge is the Momentum Cookie 12 shape; its origin is to be confirmed (see below). |
+| asset | Store graphics | UNVERIFIED | yes | The badge is the Momentum Cookie 12 shape; its origin is to be confirmed (see below). |
+| asset | Momentum Figma exports (icons and badge shapes) | UNVERIFIED | yes | Origin to confirm in Figma (whether the layers came from a Google Material kit, and its licence). |
+| Edge Function | npm:@sentry/deno@8.55.2 | UNVERIFIED | no, server only | Licence to confirm before release. |
 | art in source | Momentum icons and badge shapes, inlined | UNVERIFIED | yes | Same open question as the Momentum Figma exports: confirm where the layers came from. |
 | art in source | Google "G" sign-in mark | LicenseRef-Google-Branding | yes | Google's trademark, not open-source art: use it only as the branding guidelines allow. |
 
 ## Open items
 
-- Momentum shapes, including the app icon, splash mark and store graphics: origin unverified. Confirm in Figma before release.
-- Native entries marked unverified show "Licence not confirmed yet" in the app: clear them before the stores.
+- Momentum shapes, including the app icon, splash mark and store graphics: origin to confirm in Figma before release.
+- Native entries marked unverified show "Licence not confirmed yet" in the app: confirm them before the stores.
 - Google Sans Flex: the licence file its package ships has no copyright line. Confirm it upstream from a primary source (DEC-16).
 - The transitive Gradle and CocoaPods graphs are not resolved here: only what the packages declare directly is listed. Run a licence report from a release build before the stores.
 - Shipped or build-only was read from Android and iOS JavaScript bundles exported on 24 December 2026 (node scripts/quality/licences.mjs bundle <export dir>). The check does not export bundles itself, so rerun this when a build tool named in an exception changes how it is used.
 - Packages with no licence file are shown with the standard text of their declared licence; their copyright lines are unverified.
+- AndroidX CameraX core: add its BSD-3-Clause notice.
 
 ## Content and data sources
 
@@ -56,12 +59,28 @@ No npm package in the lockfile closure is under a GNU licence only (`node-forge`
 | usda-fdc | USDA FoodData Central | CC0-1.0 |
 | open-food-facts | Open Food Facts | ODbL-1.0 |
 
-## Assets (`apps/mobile/assets`)
+## Seed SQL
+
+Each file is pinned by its hash, so a change needs its sources reviewed again. A source marked excluded must not be in a migration or the app.
+
+| File | Sources | Licence | Release |
+| --- | --- | --- | --- |
+| supabase/seed.sql | none | none | included |
+| supabase/development-catalogue.sql | FitLog-authored-development-v1 | LicenseRef-FitLog-Original | excluded: development only, loaded by `supabase db reset` |
+
+## Allowances for the project’s own material
+
+| Licence | Why it is allowed |
+| --- | --- |
+| LicenseRef-FitLog-Original | Made for FitLog by this project. |
+| LicenseRef-Licence-Text | A verbatim copy of a licence, distributed because that licence asks for it. |
+
+## Assets (`apps/mobile/assets`, and any media in the app source)
 
 | Group | Files | Licence | Status | Source |
 | --- | --- | --- | --- | --- |
-| App icons and splash mark | brand/adaptive-background.png, brand/adaptive-foreground.png, brand/adaptive-monochrome.png, brand/favicon.png, brand/icon.png, brand/ios-icon-light.png, brand/ios-icon-tinted.png, brand/notification-icon.png, splash-mark.png | UNVERIFIED | unverified | Drawn by apps/mobile/scripts/brand (code and theme tokens; the F is hand-built). Built from the Momentum Cookie 12 polygon (assets/momentum/imgCookie12.svg), a Figma export of unverified origin, so it is no better cleared than that shape. |
-| Store graphics | store/feature-graphic-1024x500.png, store/phone-screenshot-1.png, store/phone-screenshot-2.png, store/phone-screenshot-3.png, store/phone-screenshot-4.png, store/play-icon-512.png | UNVERIFIED | unverified | Composed by apps/mobile/scripts/brand/store_art.py from the brand mark, the app's own captures and Google Sans Flex (OFL-1.1). Built from the Momentum Cookie 12 polygon (assets/momentum/imgCookie12.svg), a Figma export of unverified origin, so it is no better cleared than that shape. |
+| App icons and splash mark | brand/adaptive-background.png, brand/adaptive-foreground.png, brand/adaptive-monochrome.png, brand/favicon.png, brand/icon.png, brand/ios-icon-light.png, brand/ios-icon-tinted.png, brand/notification-icon.png, splash-mark.png | UNVERIFIED | unverified | Drawn by apps/mobile/scripts/brand (code and theme tokens; the F is hand-built). Built from the Momentum Cookie 12 polygon (assets/momentum/imgCookie12.svg), a Figma export whose origin is to be confirmed. |
+| Store graphics | store/feature-graphic-1024x500.png, store/phone-screenshot-1.png, store/phone-screenshot-2.png, store/phone-screenshot-3.png, store/phone-screenshot-4.png, store/play-icon-512.png | UNVERIFIED | unverified | Composed by apps/mobile/scripts/brand/store_art.py from the brand mark, the app's own captures and Google Sans Flex (OFL-1.1). Built from the Momentum Cookie 12 polygon (assets/momentum/imgCookie12.svg), a Figma export whose origin is to be confirmed. |
 | Momentum Figma exports (icons and badge shapes) | momentum/imgAdd.svg, momentum/imgArrowBack.svg, momentum/imgCalendarMonth.svg, momentum/imgCheck.svg, momentum/imgClover4.svg, momentum/imgCookie12.svg, momentum/imgCookie12Light.svg, momentum/imgCookie9.svg, momentum/imgFitnessCenter.svg, momentum/imgFitnessCenterLight.svg, momentum/imgGymGroups.svg, momentum/imgGymMore.svg, momentum/imgGymRupee.svg, momentum/imgGymVisits.svg, momentum/imgHistory.svg, momentum/imgIconCardMembership.svg, momentum/imgIconExercise.svg, momentum/imgIconExerciseLight.svg, momentum/imgIconHome.svg, momentum/imgIconHomeFill.svg, momentum/imgIconHomeFillLight.svg, momentum/imgIconMonitoring.svg, momentum/imgIconMonitoringLight.svg, momentum/imgIconRestaurant.svg, momentum/imgIconRestaurantLight.svg, momentum/imgNotifications.svg, momentum/imgPlayArrowFill.svg, momentum/imgRemove.svg, momentum/imgSearch.svg, momentum/imgSportsGymnastics.svg, momentum/imgSunny.svg, momentum/imgSunny1Light.svg, momentum/imgSunnyLight.svg, momentum/imgTrophyFill.svg, momentum/manifest.json | UNVERIFIED | unverified | SVGs exported from the owner's Momentum Figma file (momentum/manifest.json). The icon names match Material Symbols (Apache-2.0) and the cookie, clover and sunny shapes match the Material 3 Expressive set, but nothing on disk records where the Figma layers came from. |
 | Licence texts | licenses/google-sans-flex-OFL.txt, licenses/material-symbols-Apache-2.0.txt, licenses/material-symbols-rounded-Apache-2.0.txt, licenses/musclemap-MIT.txt, licenses/noto-sans-devanagari-OFL.txt, licenses/react-native-body-highlighter-MIT.txt, licenses/roboto-condensed-OFL.txt, licenses/sqlcipher-BSD-3-Clause.txt | LicenseRef-Licence-Text | checked | Verbatim copies of the licences named by each file. |
 
@@ -80,34 +99,34 @@ No npm package in the lockfile closure is under a GNU licence only (`node-forge`
 
 | Library | Licence | Status | Shipped | Declared as | Note |
 | --- | --- | --- | --- | --- | --- |
-| AndroidX (licence in cached POM) | Apache-2.0 | pom | yes | androidx.appcompat:appcompat, androidx.camera:camera-camera2, androidx.camera:camera-lifecycle, androidx.camera:camera-video, androidx.camera:camera-view, androidx.camera:camera-extensions, androidx.camera:camera-mlkit-vision, androidx.core:core, androidx.core:core-ktx, androidx.credentials:credentials, androidx.credentials:credentials-play-services-auth, androidx.exifinterface:exifinterface, androidx.lifecycle:lifecycle-common-java8, androidx.lifecycle:lifecycle-process, androidx.room:room-runtime, androidx.tracing:tracing-ktx, androidx.work:work-runtime | Read from each POM in the local Gradle cache; the cached version may differ from the one a build resolves. |
+| AndroidX | Apache-2.0 | pom | yes | androidx.appcompat:appcompat, androidx.camera:camera-camera2, androidx.camera:camera-lifecycle, androidx.camera:camera-video, androidx.camera:camera-view, androidx.camera:camera-extensions, androidx.camera:camera-mlkit-vision, androidx.core:core, androidx.core:core-ktx, androidx.credentials:credentials, androidx.credentials:credentials-play-services-auth, androidx.exifinterface:exifinterface, androidx.lifecycle:lifecycle-common-java8, androidx.lifecycle:lifecycle-process, androidx.room:room-runtime, androidx.tracing:tracing-ktx, androidx.work:work-runtime | Licence read from each POM in the local Gradle cache; the cached version may differ from the one a build resolves. |
 | AndroidX CameraX core | Apache-2.0 AND BSD-3-Clause | pom | yes | androidx.camera:camera-core | The POM names both. The BSD-3-Clause text is not on disk. |
-| AndroidX and Jetpack Compose (not confirmed) | UNVERIFIED (expected Apache-2.0) | unverified | yes | androidx.annotation:annotation, androidx.biometric:biometric, androidx.browser:browser, androidx.compose.foundation:foundation-android, androidx.compose.material3:material3, androidx.compose.material3:material3-android, androidx.compose.ui:ui-android, androidx.concurrent:concurrent-futures, androidx.coordinatorlayout:coordinatorlayout, androidx.core:core-splashscreen, androidx.documentfile:documentfile, androidx.fragment:fragment-ktx, androidx.graphics:graphics-shapes, androidx.health.connect:connect-client, androidx.lifecycle:lifecycle-runtime, androidx.room:room-ktx, androidx.swiperefreshlayout:swiperefreshlayout, androidx.transition:transition-ktx | No licence text or metadata for it is in node_modules, the repository or a cached POM. Read the artifact's own licence before release. |
-| Kotlin, OkHttp, Okio, Gson and fbjni | Apache-2.0 | pom | yes | org.jetbrains.kotlin:kotlin-reflect, org.jetbrains.kotlin:kotlin-stdlib, org.jetbrains.kotlin:kotlin-stdlib-jdk7, org.jetbrains.kotlinx:kotlinx-coroutines-core, com.squareup.okhttp3:okhttp, com.squareup.okio:okio, com.google.code.gson:gson, com.facebook.fbjni:fbjni | Read from each POM in the local Gradle cache. |
-| Other Android libraries (not confirmed) | UNVERIFIED | unverified | yes | com.caverock:androidsvg-aar, com.facebook.fresco:fresco, com.facebook.fresco:imagepipeline-okhttp3, com.facebook.fresco:middleware, com.github.bumptech.glide:glide, com.google.android.material:material, com.squareup.okhttp3:okhttp-urlconnection, com.squareup.zstd:zstd-kmp-okio, commons-codec:commons-codec, commons-io:commons-io, io.github.lukmccall.pika:pika-api, me.leolin:ShortcutBadger, org.brotli:dec, org.jetbrains.kotlinx:kotlinx-coroutines-android | No licence text or metadata for it is in node_modules, the repository or a cached POM. Read the artifact's own licence before release. |
+| AndroidX · Compose, Fragment, Transition | UNVERIFIED (expected Apache-2.0) | unverified | yes | androidx.annotation:annotation, androidx.biometric:biometric, androidx.browser:browser, androidx.compose.foundation:foundation-android, androidx.compose.material3:material3, androidx.compose.material3:material3-android, androidx.compose.ui:ui-android, androidx.concurrent:concurrent-futures, androidx.coordinatorlayout:coordinatorlayout, androidx.core:core-splashscreen, androidx.documentfile:documentfile, androidx.fragment:fragment-ktx, androidx.graphics:graphics-shapes, androidx.health.connect:connect-client, androidx.lifecycle:lifecycle-runtime, androidx.room:room-ktx, androidx.swiperefreshlayout:swiperefreshlayout, androidx.transition:transition-ktx | No licence text or metadata for it is in node_modules, the repository or a cached POM. Read the artifact's own licence before release. |
+| Kotlin, OkHttp, Okio, Gson, fbjni | Apache-2.0 | pom | yes | org.jetbrains.kotlin:kotlin-reflect, org.jetbrains.kotlin:kotlin-stdlib, org.jetbrains.kotlin:kotlin-stdlib-jdk7, org.jetbrains.kotlinx:kotlinx-coroutines-core, com.squareup.okhttp3:okhttp, com.squareup.okio:okio, com.google.code.gson:gson, com.facebook.fbjni:fbjni | Read from each POM in the local Gradle cache. |
+| Fresco, Glide, Material, Brotli, Zstd, Commons IO, ShortcutBadger | UNVERIFIED | unverified | yes | com.caverock:androidsvg-aar, com.facebook.fresco:fresco, com.facebook.fresco:imagepipeline-okhttp3, com.facebook.fresco:middleware, com.github.bumptech.glide:glide, com.google.android.material:material, com.squareup.okhttp3:okhttp-urlconnection, com.squareup.zstd:zstd-kmp-okio, commons-codec:commons-codec, commons-io:commons-io, io.github.lukmccall.pika:pika-api, me.leolin:ShortcutBadger, org.brotli:dec, org.jetbrains.kotlinx:kotlinx-coroutines-android | No licence text or metadata for it is in node_modules, the repository or a cached POM. Read the artifact's own licence before release. |
 | React Native | MIT | checked | yes | com.facebook.react:react-android, com.facebook.react:react-native | The react-native package LICENSE. |
 | Hermes | MIT | declared | yes | com.facebook.react:hermes-android, pod:hermes-engine | The hermes-compiler package declares MIT; it ships no licence text. |
 | Boost (iOS) | BSL-1.0 | declared | yes | rnpod:boost | Named by the podspec; the licence file is downloaded at build time and is not on disk. |
-| fmt and fast_float (iOS) | MIT | declared | yes | rnpod:fmt, rnpod:fast_float | Named by the podspecs; upstream texts are not on disk. |
+| fmt, fast_float (iOS) | MIT | declared | yes | rnpod:fmt, rnpod:fast_float | Named by the podspecs; upstream texts are not on disk. |
 | Folly (iOS) | Apache-2.0 | declared | yes | rnpod:RCT-Folly, pod:RCT-Folly | Named by the podspec; upstream text is not on disk. |
 | double-conversion (iOS) | MIT | declared | yes | rnpod:DoubleConversion | The podspec says MIT; the upstream text is not on disk to confirm it. |
 | glog (iOS) | UNVERIFIED | unverified | yes | rnpod:glog | The podspec only says type 'Google' and points to a COPYING file that is downloaded at build time. |
-| React Native prebuilt dependencies (iOS) | MIT | declared | yes | rnpod:ReactNativeDependencies | The bundle of the libraries above; the podspec takes react-native's licence. |
+| ReactNativeDependencies (iOS) | MIT | declared | yes | rnpod:ReactNativeDependencies | The bundle of the libraries above; the podspec takes react-native's licence. |
 | SQLCipher | BSD-3-Clause | checked | yes | vendor:expo-sqlite/vendor/sqlcipher | Vendored in expo-sqlite and built because app.config.ts sets useSQLCipher. Includes SQLite, which is public domain. |
 | SQLite (plain build) | blessing | checked | no | vendor:expo-sqlite/vendor/sqlite3 | Not built while useSQLCipher is on. |
 | libSQL (prebuilt binaries) | UNVERIFIED | unverified | no | binary:expo-sqlite/android/libsql/*/libsql_experimental.so, binary:expo-sqlite/ios/libsql.xcframework | In expo-sqlite, but linked only with useLibSQL, which the app does not set (podspec and build.gradle conditions). |
-| OpenSSL (Android, SQLCipher cryptography) | LicenseRef-OpenSSL-dual | pom | yes | io.github.ronickg:openssl | The POM of 3.3.2-1 says 'Dual OpenSSL and SSLeay License', which does not fit the version number. iOS uses CommonCrypto instead. |
+| OpenSSL (Android) | LicenseRef-OpenSSL-dual | pom | yes | io.github.ronickg:openssl | Used by SQLCipher on Android (iOS uses CommonCrypto). The POM of 3.3.2-1 says 'Dual OpenSSL and SSLeay License'; to confirm against the licence inside the AAR. |
 | Google ML Kit barcode scanning | LicenseRef-ML-Kit-Terms | pom | yes | com.google.mlkit:barcode-scanning, com.google.android.gms:play-services-code-scanner | Pulled in by expo-camera for the gym QR code and food barcodes. |
 | Google Identity (googleid) | LicenseRef-Android-SDK | pom | yes | com.google.android.libraries.identity.googleid:googleid | Declared by apps/mobile/modules/fitlog-google-credential. |
 | Firebase Cloud Messaging | UNVERIFIED | unverified | yes | com.google.firebase:firebase-messaging | Declared by expo-notifications. No licence text or metadata for it is in node_modules, the repository or a cached POM. Read the artifact's own licence before release. |
 | Google Play Install Referrer | UNVERIFIED | unverified | yes | com.android.installreferrer:installreferrer | Declared by expo-application. No licence text or metadata for it is in node_modules, the repository or a cached POM. Read the artifact's own licence before release. |
-| Google Play services (transitive) | LicenseRef-Android-SDK | pom | yes | transitive | Not declared directly; arrives with credentials-play-services-auth and Firebase. play-services-base POM names the Android SDK License. |
+| Google Play services | LicenseRef-Android-SDK | pom | yes | transitive | Not declared directly; arrives with credentials-play-services-auth and Firebase. play-services-base POM names the Android SDK License. |
 | android-jsc | UNVERIFIED | unverified | no | org.webkit:android-jsc | The alternative JavaScript engine; the app runs Hermes, so it is not built. |
 | Sentry native SDKs | UNVERIFIED (expected MIT) | unverified | yes | io.sentry:sentry-android, pod:Sentry | @sentry/react-native is MIT, but the native SDK artifacts it pulls in carry no text here. |
-| Sentry replay stubs | MIT | checked | no | binary:@sentry/react-native/android/libs/replay-stubs.jar | Compile-only stubs inside @sentry/react-native. |
-| SDWebImage and SDWebImageWebPCoder (iOS) | UNVERIFIED | unverified | yes | pod:SDWebImageWebPCoder, binary:expo-image-manipulator/prebuilds/spm-deps/SDWebImage/*/SDWebImage.xcframework, binary:expo-image-manipulator/prebuilds/spm-deps/SDWebImageWebPCoder/*/SDWebImageWebPCoder.xcframework | Prebuilt frameworks in expo-image-manipulator with no licence file. The WebP coder also links libwebp. |
+| Sentry replay stubs | MIT | checked | no | binary:@sentry/react-native/android/libs/replay-stubs.jar, file:@sentry/react-native/libs/replay-stubs.jar | Compile-only stubs inside @sentry/react-native. |
+| SDWebImage, SDWebImageWebPCoder (iOS) | UNVERIFIED | unverified | yes | pod:SDWebImageWebPCoder, binary:expo-image-manipulator/prebuilds/spm-deps/SDWebImage/*/SDWebImage.xcframework, binary:expo-image-manipulator/prebuilds/spm-deps/SDWebImageWebPCoder/*/SDWebImageWebPCoder.xcframework | Prebuilt frameworks in expo-image-manipulator with no licence file. The WebP coder also links libwebp. |
 | ZXingObjC (iOS) | UNVERIFIED | unverified | yes | pod:ZXingObjC, binary:expo-camera/prebuilds/spm-deps/ZXingObjC/*/ZXingObjC.xcframework | Prebuilt framework in expo-camera with no licence file. |
-| react-helmet-async (vendored in expo-router) | Apache-2.0 | checked | yes | vendor:expo-router/vendor/react-helmet-async | JavaScript copied into expo-router. |
+| react-helmet-async | Apache-2.0 | checked | yes | vendor:expo-router/vendor/react-helmet-async | JavaScript copied into expo-router. |
 | sqlite-vec (prebuilt binary) | UNVERIFIED | unverified | no | binary:expo-sqlite/android/vec/*/vec.so | In expo-sqlite, but added only with withSQLiteVecExtension, which the app does not set. It has no licence file. |
 | AndroidX Glance | UNVERIFIED (expected Apache-2.0) | unverified | no | androidx.glance:glance, androidx.glance:glance-appwidget | Declared only by expo-widgets, which apps/mobile/package.json leaves out of Android autolinking. |
 

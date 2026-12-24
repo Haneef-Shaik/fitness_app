@@ -33,7 +33,7 @@ export function licenceGroups(entries, noticeParts) {
     if (texts.length > 0) continue;
     const home = largest(licence);
     const row = { name, version, copyright: [], noFile: true };
-    add(licence, home?.key ?? '', home?.text ?? 'This package ships no licence file.', row);
+    add(licence, home?.key ?? '', home?.text ?? '', row);
   }
   const ordered = [...groups.values()].sort(
     (a, b) =>
@@ -62,7 +62,10 @@ export function renderAppData({ policy, packages }, readText, noticeParts) {
     .filter((entry) => entry.ships)
     .map((entry) => ({
       name: entry.name,
-      licence: entry.licence === UNVERIFIED ? null : (entry.label ?? entry.licence),
+      licence:
+        entry.licence === UNVERIFIED || entry.unconfirmed ? null : (entry.label ?? entry.licence),
+      proprietary: Boolean(entry.proprietary),
+      bsdPending: Boolean(entry.bsdPending),
       text: entry.textFile ? readText(entry.textFile) : null,
     }))
     .sort((a, b) => byText(a.name, b.name));
@@ -103,6 +106,9 @@ function flagRows({ policy, content }) {
         .map((d) => ['content', source.id, source.licence, 'yes', d.flag]),
     ),
     ...policy.assets.filter((a) => a.flag).map((a) => ['asset', a.name, a.licence, 'yes', a.flag]),
+    ...policy.edgeUnverified
+      .filter((e) => e.flag)
+      .map((e) => ['Edge Function', e.specifier, e.licence, 'no, server only', e.flag]),
     ...policy.vendored
       .filter((v) => v.flag)
       .map((v) => ['art in source', v.name, v.licence, 'yes', v.flag]),
@@ -132,7 +138,23 @@ export function renderMarkdown(inventory) {
       ['Source', 'Title', 'Licence'],
       content.sources.map((s) => [s.id, s.title, s.licence]),
     ),
-    '## Assets (`apps/mobile/assets`)',
+    '## Seed SQL',
+    'Each file is pinned by its hash, so a change needs its sources reviewed again. A source marked excluded must not be in a migration or the app.',
+    table(
+      ['File', 'Sources', 'Licence', 'Release'],
+      policy.seedFiles.map((s) => [
+        s.file,
+        s.sources.map((source) => source.id).join(', ') || 'none',
+        sortedUnique(s.sources.map((source) => source.licence)).join(', ') || 'none',
+        s.excluded ?? 'included',
+      ]),
+    ),
+    '## Allowances for the project’s own material',
+    table(
+      ['Licence', 'Why it is allowed'],
+      (policy.allowances ?? []).map((a) => [a.licence, a.reason]),
+    ),
+    '## Assets (`apps/mobile/assets`, and any media in the app source)',
     table(
       ['Group', 'Files', 'Licence', 'Status', 'Source'],
       policy.assets.map((a) => [a.name, a.files.join(', '), a.licence, a.status, a.source]),

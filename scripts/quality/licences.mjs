@@ -6,20 +6,22 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  allowed,
   byText,
   checkList,
+  claimProblems,
   edgeSpecifiers,
   judgePackages,
   licenceOf,
   lockClosure,
   nativeCoordinates,
+  nativeFileRefs,
   noticeParts,
   parseLockfile,
   podDependencies,
   sortedUnique,
 } from './licences-lib.mjs';
 import { renderAppData, renderMarkdown } from './licences-render.mjs';
+import { seedProblems } from './licences-seeds.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const POLICY = 'scripts/quality/licences-policy.json';
@@ -97,6 +99,8 @@ function describe(closure, index, section) {
   return { entries: completed, problems };
 }
 
+const MEDIA =
+  /\.(?:png|jpe?g|gif|webp|svg|bmp|heic|avif|ico|ttf|otf|woff2?|mp3|mp4|m4a|wav|aac|ogg|mov|webm|lottie|pdf)$/i;
 const BINARY = /\.(?:so|a|aar|jar)$/;
 const NOT_SHIPPED_FOLDERS = ['node_modules', 'local-maven-repo', '.cxx', '.gradle'];
 
@@ -123,34 +127,57 @@ export function vendoredBinaries(dir) {
   );
 }
 
-/** The native dependencies the app's packages and its own modules declare or carry. */
-function nativeFound(root, entries) {
-  const found = [];
-  const gradleIn = (dir) =>
-    ['android/build.gradle', 'android/build.gradle.kts']
-      .filter((file) => existsSync(join(dir, file)))
-      .flatMap((file) => nativeCoordinates(readFileSync(join(dir, file), 'utf8')));
-  for (const entry of entries.filter((e) => e.dir)) {
-    found.push(...gradleIn(entry.dir));
-    for (const folder of ['.', 'ios', 'apple']) {
-      for (const file of names(join(entry.dir, folder)).filter((n) => n.endsWith('.podspec'))) {
-        const pods = podDependencies(readFileSync(join(entry.dir, folder, file), 'utf8'));
-        found.push(...pods.map((pod) => `pod:${pod}`));
-      }
-    }
-    found.push(...names(join(entry.dir, 'vendor')).map((n) => `vendor:${entry.name}/vendor/${n}`));
-    found.push(...vendoredBinaries(entry.dir).map((file) => `binary:${entry.name}/${file}`));
-    if (entry.name === 'react-native') {
-      const specs = names(join(entry.dir, 'third-party-podspecs'));
-      found.push(
-        ...specs.filter((n) => n.endsWith('.podspec')).map((n) => `rnpod:${n.slice(0, -8)}`),
-      );
-    }
-  }
-  const modules = join(root, 'apps/mobile/modules');
-  for (const name of names(modules)) found.push(...gradleIn(join(modules, name)));
-  return sortedUnique(found);
+/** What one package or local module declares or carries for the native build. */
+function carried(dir, label) {
+  const gradle = ['android/build.gradle', 'android/build.gradle.kts']
+    .filter((file) => existsSync(join(dir, file)))
+    .map((file) => readFileSync(join(dir, file), 'utf8'));
+  const pods = ['.', 'ios', 'apple'].flatMap((folder) =>
+    names(join(dir, folder))
+      .filter((n) => n.endsWith('.podspec'))
+      .flatMap((file) => podDependencies(readFileSync(join(dir, folder, file), 'utf8'))),
+  );
+  return [
+    ...gradle.flatMap(nativeCoordinates),
+    ...gradle.flatMap(nativeFileRefs).map((ref) => `${ref.kind}:${label}/${ref.path}`),
+    ...pods.map((pod) => `pod:${pod}`),
+    ...names(join(dir, 'vendor')).map((n) => `vendor:${label}/vendor/${n}`),
+    ...vendoredBinaries(dir).map((file) => `binary:${label}/${file}`),
+  ];
 }
+
+/** The native dependencies the app's packages and its own modules declare or carry. */
+export function nativeFound(root, entries) {
+  const packages = entries
+    .filter((e) => e.dir)
+    .flatMap((entry) => {
+      if (entry.name !== 'react-native') return carried(entry.dir, entry.name);
+      const specs = names(join(entry.dir, 'third-party-podspecs'))
+        .filter((n) => n.endsWith('.podspec'))
+        .map((n) => `rnpod:${n.slice(0, -8)}`);
+      return [...carried(entry.dir, entry.name), ...specs];
+    });
+  const modules = join(root, 'apps/mobile/modules');
+  const local = names(modules).flatMap((name) => carried(join(modules, name), `modules/${name}`));
+  return sortedUnique([...packages, ...local]);
+}
+
+/** Images, fonts, sounds and documents kept outside apps/mobile/assets, where they would ship unlisted. */
+function mediaInSource(root) {
+  return ['src', 'modules', 'plugins'].flatMap((folder) =>
+    filesUnder(join(root, 'apps/mobile', folder))
+      .filter((file) => MEDIA.test(file) && !/(?:^|\/)(?:build|\.cxx)\//.test(file))
+      .map((file) => `${folder}/${file}`),
+  );
+}
+
+/** Repository path to text, for the files under a folder that a pattern picks. */
+const textsUnder = (root, folder, pattern) =>
+  Object.fromEntries(
+    filesUnder(join(root, folder))
+      .filter((file) => pattern.test(file) && `${folder}/${file}` !== APP_DATA)
+      .map((file) => [`${folder}/${file}`, read(root, `${folder}/${file}`)]),
+  );
 
 /** Edge Function imports against the lockfile and the policy: npm modules resolved there join the inventory. */
 function edgeModules(root, lock, policy) {
@@ -162,8 +189,8 @@ function edgeModules(root, lock, policy) {
     sources.flatMap((file) => edgeSpecifiers(read(root, `${functions}/${file}`))),
   );
   const rootDeps = {
-    ...lock.importers['.']?.dependencies,
-    ...lock.importers['.']?.devDependencies,
+    ...lock.importers?.['.']?.dependencies,
+    ...lock.importers?.['.']?.devDependencies,
   };
   const locked = specifiers.flatMap((specifier) => {
     const match = /^npm:((?:@[^/]+\/)?[^@/]+)@([^/]+)/.exec(specifier);
@@ -211,6 +238,23 @@ function evidenceProblems(root, claims) {
     });
 }
 
+/** Every licence claim the policy and the content registry make, for the allowed-or-flagged rule. */
+function claims(policy, content) {
+  const flagOf = (source) =>
+    policy.data.find((d) => d.id === source.id && d.licence === source.licence)?.flag;
+  return [
+    ...policy.native,
+    ...policy.assets,
+    ...policy.vendored,
+    ...policy.edgeUnverified.map((e) => ({ ...e, name: e.specifier })),
+    ...content.sources.map((s) => ({
+      name: `content source ${s.id}`,
+      licence: s.licence,
+      flag: flagOf(s),
+    })),
+  ];
+}
+
 /** Reads the repository and judges it. Returns the problems and the two generated files. */
 export function buildInventory(root = ROOT) {
   const policy = readJson(root, POLICY);
@@ -238,12 +282,9 @@ export function buildInventory(root = ROOT) {
       ...policy.native.flatMap((n) => n.ids),
       ...policy.internalPods,
     ]),
-    ...policy.native
-      .filter((n) => !allowed(n.licence) && !n.flag)
-      .map((n) => `${n.name}: ${n.licence} needs a flag saying why it may ship`),
     ...checkList(
       'asset',
-      assets,
+      [...assets, ...mediaInSource(root)],
       policy.assets.flatMap((a) => a.files),
     ),
     ...checkList(
@@ -256,15 +297,21 @@ export function buildInventory(root = ROOT) {
       sortedUnique([...content.sources.map((s) => s.id), ...content.named]),
       content.sources.map((s) => s.id),
     ),
-    ...content.sources
-      .filter((s) => !allowed(s.licence))
-      .filter((s) => !policy.data.some((d) => d.id === s.id && d.licence === s.licence && d.flag))
-      .map((s) => `content source ${s.id}: ${s.licence} is not allowed and has no flag`),
     ...checkList(
       'Edge Function module',
       edge.unlocked,
       policy.edgeUnverified.map((e) => e.specifier),
     ),
+    ...claimProblems(claims(policy, content), policy.allowances),
+    ...seedProblems({
+      sql: textsUnder(root, 'supabase', /\.sql$/),
+      app: textsUnder(root, 'apps/mobile/src', /^(?!(?:.*\/)?__tests__\/).*\.(?:tsx?|json)$/),
+      config: existsSync(join(root, 'supabase/config.toml'))
+        ? read(root, 'supabase/config.toml')
+        : '',
+      seedFiles: policy.seedFiles,
+      allowances: policy.allowances,
+    }),
     ...evidenceProblems(root, [...policy.native, ...policy.vendored, ...policy.assets]),
   ];
   const inventory = { policy, packages, content, edge };

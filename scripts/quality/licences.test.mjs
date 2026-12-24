@@ -191,7 +191,7 @@ test('equal texts share a group, and a package with no licence file joins its li
     ],
   );
   assert.equal(groups[0].packages[2].noFile, true);
-  assert.equal(groups[1].text, 'This package ships no licence file.');
+  assert.equal(groups[1].text, '');
 });
 
 test('the bundled packages are read from source maps, and no map is an error', () => {

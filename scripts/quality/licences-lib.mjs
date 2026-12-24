@@ -180,13 +180,17 @@ export function checkList(kind, found, listed) {
   ];
 }
 
+/** The Gradle configurations whose dependencies can reach a release build. Debug and test ones do not. */
+const CONFIGURATIONS =
+  '(?:release)?(?:[Aa]pi|[Ii]mplementation|[Cc]ompileOnly|[Rr]untimeOnly)|fullImplementation|add';
+
 const withoutComments = (text) => text.replace(/^\s*(?:\/\/|#).*$/gm, '');
 
 /** The local files and folders a Gradle file takes dependencies from, with files() and fileTree(). */
 export function nativeFileRefs(gradle) {
   const lines = withoutComments(gradle).split('\n');
   return lines
-    .filter((line) => /^\s*(?:api|implementation|compileOnly|runtimeOnly|add)\b/.test(line))
+    .filter((line) => new RegExp(`^\\s*(?:${CONFIGURATIONS})\\b`).test(line))
     .flatMap((line) => {
       const tree = /\bfileTree\s*\(\s*(?:dir\s*:\s*)?["']([^"']+)["']/.exec(line);
       if (tree) return [{ kind: 'filetree', path: tree[1] }];
@@ -197,8 +201,10 @@ export function nativeFileRefs(gradle) {
 
 /** The `group:artifact` of every dependency a Gradle file declares for a release build. */
 export function nativeCoordinates(gradle) {
-  const declared =
-    /\b(?:api|implementation|compileOnly|runtimeOnly|fullImplementation|add)\b[^"'\n]*["']([A-Za-z][\w.-]*):([\w.-]+)/g;
+  const declared = new RegExp(
+    `\\b(?:${CONFIGURATIONS})\\b[^"'\\n]*["']([A-Za-z][\\w.-]*):([\\w.-]+)`,
+    'g',
+  );
   const mapped = /\bgroup\s*:\s*["']([\w.-]+)["']\s*,\s*name\s*:\s*["']([\w.-]+)["']/g;
   const code = withoutComments(gradle);
   return sortedUnique(

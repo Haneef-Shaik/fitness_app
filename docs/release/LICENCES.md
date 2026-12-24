@@ -10,14 +10,14 @@ No npm package in the lockfile closure is under a GNU licence only (`node-forge`
 
 | Kind | Item | Licence | Shipped | Why it is flagged |
 | --- | --- | --- | --- | --- |
-| npm | @sentry/cli | FSL-1.1-MIT | no | Build-time tool that uploads source maps; in no bundle. FSL forbids a competing use of the tool, which FitLog is not. |
+| npm | @sentry/cli | FSL-1.1-MIT | no | Build-time tool that uploads source maps; in no bundle. |
 | npm | argparse | Python-2.0 | no | Permissive; reached only through build-time tooling and in no bundle. |
 | npm | caniuse-lite | CC-BY-4.0 | no | Browser data read while building; in no bundle. Attribution would be needed if it ever shipped. |
 | npm | lightningcss | MPL-2.0 | no | CSS transformer used by Metro while building; unmodified and in no bundle. |
 | npm | node-forge | (BSD-3-Clause OR GPL-2.0) | no | Dual licensed: FitLog elects BSD-3-Clause. Build-time only (Expo CLI) and in no bundle. |
 | native | AndroidX CameraX core | Apache-2.0 AND BSD-3-Clause | yes | The BSD-3-Clause notice is to be added: its text is not on disk. |
 | native | AndroidX · Compose, Fragment, Transition | UNVERIFIED (expected Apache-2.0) | yes | Licence to confirm. |
-| native | Fresco, Glide, Material, Brotli, Zstd, Commons IO, ShortcutBadger | UNVERIFIED | yes | Licence to confirm. |
+| native | Fresco, Glide, Material, AndroidSVG, Brotli, Zstd, Commons IO, Commons Codec, OkHttp URLConnection, Coroutines Android, Pika, ShortcutBadger | UNVERIFIED | yes | Licence to confirm. |
 | native | glog (iOS) | UNVERIFIED | yes | Licence to confirm. |
 | native | libSQL (prebuilt binaries) | UNVERIFIED | no | Not shipped. |
 | native | OpenSSL (Android) | LicenseRef-OpenSSL-dual | yes | Licence to confirm from the AAR before release. |
@@ -32,8 +32,8 @@ No npm package in the lockfile closure is under a GNU licence only (`node-forge`
 | native | ZXingObjC (iOS) | UNVERIFIED | yes | Licence to confirm. |
 | native | sqlite-vec (prebuilt binary) | UNVERIFIED | no | Not shipped. |
 | native | AndroidX Glance | UNVERIFIED (expected Apache-2.0) | no | Not shipped. |
-| content | fitlog-original | LicenseRef-FitLog-Original | yes | AI-written text: ownership and registrability are a DEC-16 question for the owner and counsel (docs/evidence/CT-1/provenance-and-review.md). |
-| content | open-food-facts | ODbL-1.0 | yes | Share-alike database licence (contents DbCL-1.0). Kept in its own file and table and credited in the app; handling in docs/evidence/G14.data/licence-open-food-facts.md. For counsel under DEC-16. |
+| content | fitlog-original | LicenseRef-FitLog-Original | yes | Project-authored text written with AI assistance; rights record to confirm under DEC-16 (docs/evidence/CT-1/provenance-and-review.md). |
+| content | open-food-facts | ODbL-1.0 | yes | Share-alike database licence (contents DbCL-1.0). Kept in its own file and table and credited in the app; handling to confirm under DEC-16 (docs/evidence/G14.data/licence-open-food-facts.md). |
 | asset | App icons and splash mark | UNVERIFIED | yes | The badge is the Momentum Cookie 12 shape; its origin is to be confirmed (see below). |
 | asset | Store graphics | UNVERIFIED | yes | The badge is the Momentum Cookie 12 shape; its origin is to be confirmed (see below). |
 | asset | Momentum Figma exports (icons and badge shapes) | UNVERIFIED | yes | Origin to confirm in Figma (whether the layers came from a Google Material kit, and its licence). |
@@ -58,6 +58,15 @@ No npm package in the lockfile closure is under a GNU licence only (`node-forge`
 | fitlog-original | FitLog original catalogue text, written for CT-1 | LicenseRef-FitLog-Original |
 | usda-fdc | USDA FoodData Central | CC0-1.0 |
 | open-food-facts | Open Food Facts | ODbL-1.0 |
+
+## Content files outside the registry
+
+| File | Licence | What it is |
+| --- | --- | --- |
+| content/README.md | LicenseRef-FitLog-Original | Describes the content folder. |
+| content/foods/aliases.json | LicenseRef-FitLog-Original | Project-authored food search aliases; the keys point at source records. |
+| content/foods/manual-exclusions.json | LicenseRef-FitLog-Original | Records left out of the food seed, chosen by the project. |
+| content/foods/search-fixtures.json | LicenseRef-FitLog-Original | Test queries for food search. |
 
 ## Seed SQL
 
@@ -103,7 +112,7 @@ Each file is pinned by its hash, so a change needs its sources reviewed again. A
 | AndroidX CameraX core | Apache-2.0 AND BSD-3-Clause | pom | yes | androidx.camera:camera-core | The POM names both. The BSD-3-Clause text is not on disk. |
 | AndroidX · Compose, Fragment, Transition | UNVERIFIED (expected Apache-2.0) | unverified | yes | androidx.annotation:annotation, androidx.biometric:biometric, androidx.browser:browser, androidx.compose.foundation:foundation-android, androidx.compose.material3:material3, androidx.compose.material3:material3-android, androidx.compose.ui:ui-android, androidx.concurrent:concurrent-futures, androidx.coordinatorlayout:coordinatorlayout, androidx.core:core-splashscreen, androidx.documentfile:documentfile, androidx.fragment:fragment-ktx, androidx.graphics:graphics-shapes, androidx.health.connect:connect-client, androidx.lifecycle:lifecycle-runtime, androidx.room:room-ktx, androidx.swiperefreshlayout:swiperefreshlayout, androidx.transition:transition-ktx | No licence text or metadata for it is in node_modules, the repository or a cached POM. Read the artifact's own licence before release. |
 | Kotlin, OkHttp, Okio, Gson, fbjni | Apache-2.0 | pom | yes | org.jetbrains.kotlin:kotlin-reflect, org.jetbrains.kotlin:kotlin-stdlib, org.jetbrains.kotlin:kotlin-stdlib-jdk7, org.jetbrains.kotlinx:kotlinx-coroutines-core, com.squareup.okhttp3:okhttp, com.squareup.okio:okio, com.google.code.gson:gson, com.facebook.fbjni:fbjni | Read from each POM in the local Gradle cache. |
-| Fresco, Glide, Material, Brotli, Zstd, Commons IO, ShortcutBadger | UNVERIFIED | unverified | yes | com.caverock:androidsvg-aar, com.facebook.fresco:fresco, com.facebook.fresco:imagepipeline-okhttp3, com.facebook.fresco:middleware, com.github.bumptech.glide:glide, com.google.android.material:material, com.squareup.okhttp3:okhttp-urlconnection, com.squareup.zstd:zstd-kmp-okio, commons-codec:commons-codec, commons-io:commons-io, io.github.lukmccall.pika:pika-api, me.leolin:ShortcutBadger, org.brotli:dec, org.jetbrains.kotlinx:kotlinx-coroutines-android | No licence text or metadata for it is in node_modules, the repository or a cached POM. Read the artifact's own licence before release. |
+| Fresco, Glide, Material, AndroidSVG, Brotli, Zstd, Commons IO, Commons Codec, OkHttp URLConnection, Coroutines Android, Pika, ShortcutBadger | UNVERIFIED | unverified | yes | com.caverock:androidsvg-aar, com.facebook.fresco:fresco, com.facebook.fresco:imagepipeline-okhttp3, com.facebook.fresco:middleware, com.github.bumptech.glide:glide, com.google.android.material:material, com.squareup.okhttp3:okhttp-urlconnection, com.squareup.zstd:zstd-kmp-okio, commons-codec:commons-codec, commons-io:commons-io, io.github.lukmccall.pika:pika-api, me.leolin:ShortcutBadger, org.brotli:dec, org.jetbrains.kotlinx:kotlinx-coroutines-android | No licence text or metadata for it is in node_modules, the repository or a cached POM. Read the artifact's own licence before release. |
 | React Native | MIT | checked | yes | com.facebook.react:react-android, com.facebook.react:react-native | The react-native package LICENSE. |
 | Hermes | MIT | declared | yes | com.facebook.react:hermes-android, pod:hermes-engine | The hermes-compiler package declares MIT; it ships no licence text. |
 | Boost (iOS) | BSL-1.0 | declared | yes | rnpod:boost | Named by the podspec; the licence file is downloaded at build time and is not on disk. |

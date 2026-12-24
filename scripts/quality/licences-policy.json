@@ -4,7 +4,7 @@
       "name": "@sentry/cli",
       "licence": "FSL-1.1-MIT",
       "ships": false,
-      "reason": "Build-time tool that uploads source maps; in no bundle. FSL forbids a competing use of the tool, which FitLog is not."
+      "reason": "Build-time tool that uploads source maps; in no bundle."
     },
     {
       "name": "argparse",
@@ -120,7 +120,7 @@
       "textFile": "apps/mobile/assets/licenses/material-symbols-Apache-2.0.txt"
     },
     {
-      "name": "Fresco, Glide, Material, Brotli, Zstd, Commons IO, ShortcutBadger",
+      "name": "Fresco, Glide, Material, AndroidSVG, Brotli, Zstd, Commons IO, Commons Codec, OkHttp URLConnection, Coroutines Android, Pika, ShortcutBadger",
       "licence": "UNVERIFIED",
       "ids": [
         "com.caverock:androidsvg-aar",
@@ -677,12 +677,12 @@
     {
       "id": "fitlog-original",
       "licence": "LicenseRef-FitLog-Original",
-      "flag": "AI-written text: ownership and registrability are a DEC-16 question for the owner and counsel (docs/evidence/CT-1/provenance-and-review.md)."
+      "flag": "Project-authored text written with AI assistance; rights record to confirm under DEC-16 (docs/evidence/CT-1/provenance-and-review.md)."
     },
     {
       "id": "open-food-facts",
       "licence": "ODbL-1.0",
-      "flag": "Share-alike database licence (contents DbCL-1.0). Kept in its own file and table and credited in the app; handling in docs/evidence/G14.data/licence-open-food-facts.md. For counsel under DEC-16."
+      "flag": "Share-alike database licence (contents DbCL-1.0). Kept in its own file and table and credited in the app; handling to confirm under DEC-16 (docs/evidence/G14.data/licence-open-food-facts.md)."
     }
   ],
   "edgeUnverified": [
@@ -728,6 +728,28 @@
         }
       ],
       "excluded": "excluded: development only, loaded by `supabase db reset`"
+    }
+  ],
+  "contentFiles": [
+    {
+      "file": "README.md",
+      "licence": "LicenseRef-FitLog-Original",
+      "note": "Describes the content folder."
+    },
+    {
+      "file": "foods/aliases.json",
+      "licence": "LicenseRef-FitLog-Original",
+      "note": "Project-authored food search aliases; the keys point at source records."
+    },
+    {
+      "file": "foods/manual-exclusions.json",
+      "licence": "LicenseRef-FitLog-Original",
+      "note": "Records left out of the food seed, chosen by the project."
+    },
+    {
+      "file": "foods/search-fixtures.json",
+      "licence": "LicenseRef-FitLog-Original",
+      "note": "Test queries for food search."
     }
   ]
 }

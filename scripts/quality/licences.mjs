@@ -224,7 +224,13 @@ function contentSources(root) {
         [...read(root, `content/${file}`).matchAll(/"source":\s*"([^"]+)"/g)].map(([, id]) => id),
       ),
   );
-  return { sources, named };
+  const files = filesUnder(join(root, 'content'));
+  const registered = [
+    'catalogue.json',
+    ...Object.values(registry.files ?? {}).flat(),
+    ...Object.values(registry.foodSources ?? {}).map((source) => source.contentFile),
+  ].filter(Boolean);
+  return { sources, named, files, registered };
 }
 
 /** A licence claim the policy says a file proves must still be in that file. */
@@ -246,6 +252,7 @@ function claims(policy, content) {
     ...policy.native,
     ...policy.assets,
     ...policy.vendored,
+    ...policy.contentFiles.map((c) => ({ ...c, name: `content/${c.file}` })),
     ...policy.edgeUnverified.map((e) => ({ ...e, name: e.specifier })),
     ...content.sources.map((s) => ({
       name: `content source ${s.id}`,
@@ -292,6 +299,10 @@ export function buildInventory(root = ROOT) {
       inlineArt(root),
       policy.vendored.filter((v) => v.art).map((v) => v.path),
     ),
+    ...checkList('content file', content.files, [
+      ...content.registered,
+      ...policy.contentFiles.map((c) => c.file),
+    ]),
     ...checkList(
       'content source',
       sortedUnique([...content.sources.map((s) => s.id), ...content.named]),

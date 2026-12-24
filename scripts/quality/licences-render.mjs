@@ -138,6 +138,11 @@ export function renderMarkdown(inventory) {
       ['Source', 'Title', 'Licence'],
       content.sources.map((s) => [s.id, s.title, s.licence]),
     ),
+    '## Content files outside the registry',
+    table(
+      ['File', 'Licence', 'What it is'],
+      policy.contentFiles.map((c) => [`content/${c.file}`, c.licence, c.note]),
+    ),
     '## Seed SQL',
     'Each file is pinned by its hash, so a change needs its sources reviewed again. A source marked excluded must not be in a migration or the app.',
     table(

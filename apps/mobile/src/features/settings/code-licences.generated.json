@@ -5828,12 +5828,12 @@
   },
   {
    "name": "Google Identity (googleid)",
-   "licence": "LicenseRef-Android-SDK",
+   "licence": "Android Software Development Kit License (proprietary)",
    "text": null
   },
   {
    "name": "Google ML Kit barcode scanning",
-   "licence": "LicenseRef-ML-Kit-Terms",
+   "licence": "Google ML Kit Terms of Service (proprietary)",
    "text": null
   },
   {
@@ -5843,7 +5843,7 @@
   },
   {
    "name": "Google Play services (transitive)",
-   "licence": "LicenseRef-Android-SDK",
+   "licence": "Android Software Development Kit License (proprietary)",
    "text": null
   },
   {
@@ -5858,7 +5858,7 @@
   },
   {
    "name": "OpenSSL (Android, SQLCipher cryptography)",
-   "licence": "LicenseRef-OpenSSL-dual",
+   "licence": "OpenSSL and SSLeay licence, to be confirmed",
    "text": null
   },
   {

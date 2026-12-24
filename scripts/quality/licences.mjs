@@ -97,6 +97,32 @@ function describe(closure, index, section) {
   return { entries: completed, problems };
 }
 
+const BINARY = /\.(?:so|a|aar|jar)$/;
+const NOT_SHIPPED_FOLDERS = ['node_modules', 'local-maven-repo', '.cxx', '.gradle'];
+
+/**
+ * The prebuilt libraries a package carries, found by type, with processor and build variants folded into one `*`.
+ * A Gradle `build` folder is left out: it appears only after a local build, so it would differ between machines.
+ */
+export function vendoredBinaries(dir) {
+  const walk = (folder, prefix) => {
+    const entries = list(folder);
+    const gradle = entries.some((e) => /^build\.gradle(?:\.kts)?$/.test(e.name));
+    return entries.flatMap((e) => {
+      const path = `${prefix}${e.name}`;
+      if (NOT_SHIPPED_FOLDERS.includes(e.name) || (gradle && e.name === 'build')) return [];
+      if (e.name.endsWith('.xcframework')) return [path];
+      if (e.isDirectory()) return walk(join(folder, e.name), `${path}/`);
+      return BINARY.test(e.name) && e.name !== 'gradle-wrapper.jar' ? [path] : [];
+    });
+  };
+  return sortedUnique(
+    walk(dir, '').map((path) =>
+      path.replace(/(^|\/)(?:armeabi-v7a|arm64-v8a|x86_64|x86|debug|release)(?=\/)/g, '$1*'),
+    ),
+  );
+}
+
 /** The native dependencies the app's packages and its own modules declare or carry. */
 function nativeFound(root, entries) {
   const found = [];
@@ -112,13 +138,8 @@ function nativeFound(root, entries) {
         found.push(...pods.map((pod) => `pod:${pod}`));
       }
     }
-    for (const folder of ['vendor', 'prebuilds/spm-deps', 'android/libs', 'android/libsql']) {
-      if (names(join(entry.dir, folder)).length === 0) continue;
-      const inside = folder === 'android/libsql' ? [''] : names(join(entry.dir, folder));
-      found.push(
-        ...inside.map((item) => `vendor:${entry.name}/${folder}${item ? `/${item}` : ''}`),
-      );
-    }
+    found.push(...names(join(entry.dir, 'vendor')).map((n) => `vendor:${entry.name}/vendor/${n}`));
+    found.push(...vendoredBinaries(entry.dir).map((file) => `binary:${entry.name}/${file}`));
     if (entry.name === 'react-native') {
       const specs = names(join(entry.dir, 'third-party-podspecs'));
       found.push(
@@ -151,6 +172,16 @@ function edgeModules(root, lock, policy) {
   });
   const unlocked = specifiers.filter((s) => !locked.some((l) => l.specifier === s));
   return { specifiers, locked, unlocked, policy: policy.edgeUnverified };
+}
+
+const ART = /<svg|<path|<Path\b|\bd="[Mm] ?-?\d|'[Mm] ?-?[\d.]+[ ,]-?[\d.]+ ?[A-Za-z]/;
+
+/** The app source files that carry drawings in the code itself. */
+export function inlineArt(root) {
+  return filesUnder(join(root, 'apps/mobile/src'))
+    .filter((file) => /\.(?:tsx?|json)$/.test(file) && !/\.test\./.test(file))
+    .map((file) => `apps/mobile/src/${file}`)
+    .filter((file) => file !== APP_DATA && ART.test(read(root, file)));
 }
 
 /** The content registry's sources, and every source a content record names. */
@@ -214,6 +245,11 @@ export function buildInventory(root = ROOT) {
       'asset',
       assets,
       policy.assets.flatMap((a) => a.files),
+    ),
+    ...checkList(
+      'inline artwork file',
+      inlineArt(root),
+      policy.vendored.filter((v) => v.art).map((v) => v.path),
     ),
     ...checkList(
       'content source',

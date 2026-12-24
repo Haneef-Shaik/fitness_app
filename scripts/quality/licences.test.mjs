@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -17,7 +17,7 @@ import {
   podDependencies,
 } from './licences-lib.mjs';
 import { licenceGroups } from './licences-render.mjs';
-import { bundledPackages, checkRepository } from './licences.mjs';
+import { bundledPackages, checkRepository, vendoredBinaries } from './licences.mjs';
 
 const LOCK = `lockfileVersion: '9.0'
 
@@ -204,6 +204,30 @@ test('the bundled packages are read from source maps, and no map is an error', (
     ];
     writeFileSync(join(dir, 'i.map'), JSON.stringify({ sources }));
     assert.deepEqual(bundledPackages(dir), ['a', 'c']);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a prebuilt library is found by its type, wherever the package keeps it', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'licences-'));
+  try {
+    for (const folder of ['ios/New.xcframework', 'android/jni/x86', 'android/jni/arm64-v8a'])
+      mkdirSync(join(dir, folder), { recursive: true });
+    mkdirSync(join(dir, 'android/build'), { recursive: true });
+    mkdirSync(join(dir, 'local-maven-repo'), { recursive: true });
+    for (const file of [
+      'android/build.gradle',
+      'android/build/output.aar',
+      'local-maven-repo/own.aar',
+      'gradle-wrapper.jar',
+      'android/jni/x86/a.so',
+      'android/jni/arm64-v8a/a.so',
+    ])
+      writeFileSync(join(dir, file), '');
+    const found = vendoredBinaries(dir);
+    assert.deepEqual(found, ['android/jni/*/a.so', 'ios/New.xcframework']);
+    assert.match(checkList('native dependency', found, [found[0]])[0], /New\.xcframework/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

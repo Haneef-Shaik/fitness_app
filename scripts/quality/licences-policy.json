@@ -86,8 +86,6 @@
         "androidx.core:core-splashscreen",
         "androidx.documentfile:documentfile",
         "androidx.fragment:fragment-ktx",
-        "androidx.glance:glance",
-        "androidx.glance:glance-appwidget",
         "androidx.graphics:graphics-shapes",
         "androidx.health.connect:connect-client",
         "androidx.lifecycle:lifecycle-runtime",
@@ -285,14 +283,15 @@
       }
     },
     {
-      "name": "libSQL (Android binary)",
+      "name": "libSQL (prebuilt binaries)",
       "licence": "UNVERIFIED",
       "ids": [
-        "vendor:expo-sqlite/android/libsql"
+        "binary:expo-sqlite/android/libsql/*/libsql_experimental.so",
+        "binary:expo-sqlite/ios/libsql.xcframework"
       ],
       "status": "unverified",
       "ships": false,
-      "note": "In the package, but built only with useLibSQL, which the app does not set.",
+      "note": "In expo-sqlite, but linked only with useLibSQL, which the app does not set (podspec and build.gradle conditions).",
       "flag": "Not shipped."
     },
     {
@@ -304,7 +303,8 @@
       "status": "pom",
       "ships": true,
       "note": "The POM of 3.3.2-1 says 'Dual OpenSSL and SSLeay License', which does not fit the version number. iOS uses CommonCrypto instead.",
-      "flag": "Licence claim looks wrong; read the licence inside the AAR before release."
+      "flag": "Licence claim looks wrong; read the licence inside the AAR before release.",
+      "label": "OpenSSL and SSLeay licence, to be confirmed"
     },
     {
       "name": "Google ML Kit barcode scanning",
@@ -316,7 +316,8 @@
       "status": "pom",
       "ships": true,
       "note": "Pulled in by expo-camera for the gym QR code and food barcodes.",
-      "flag": "Proprietary, not open source. Use is under Google's ML Kit Terms of Service; the store data-safety forms must allow for it."
+      "flag": "Proprietary, not open source. Use is under Google's ML Kit Terms of Service; the store data-safety forms must allow for it.",
+      "label": "Google ML Kit Terms of Service (proprietary)"
     },
     {
       "name": "Google Identity (googleid)",
@@ -327,7 +328,8 @@
       "status": "pom",
       "ships": true,
       "note": "Declared by apps/mobile/modules/fitlog-google-credential.",
-      "flag": "Proprietary, under the Android Software Development Kit License."
+      "flag": "Proprietary, under the Android Software Development Kit License.",
+      "label": "Android Software Development Kit License (proprietary)"
     },
     {
       "name": "Firebase Cloud Messaging",
@@ -358,7 +360,8 @@
       "status": "pom",
       "ships": true,
       "note": "Not declared directly; arrives with credentials-play-services-auth and Firebase. play-services-base POM names the Android SDK License.",
-      "flag": "Proprietary, under the Android Software Development Kit License."
+      "flag": "Proprietary, under the Android Software Development Kit License.",
+      "label": "Android Software Development Kit License (proprietary)"
     },
     {
       "name": "android-jsc",
@@ -388,7 +391,7 @@
       "name": "Sentry replay stubs",
       "licence": "MIT",
       "ids": [
-        "vendor:@sentry/react-native/android/libs/replay-stubs.jar"
+        "binary:@sentry/react-native/android/libs/replay-stubs.jar"
       ],
       "status": "checked",
       "ships": false,
@@ -403,8 +406,8 @@
       "licence": "UNVERIFIED",
       "ids": [
         "pod:SDWebImageWebPCoder",
-        "vendor:expo-image-manipulator/prebuilds/spm-deps/SDWebImage",
-        "vendor:expo-image-manipulator/prebuilds/spm-deps/SDWebImageWebPCoder"
+        "binary:expo-image-manipulator/prebuilds/spm-deps/SDWebImage/*/SDWebImage.xcframework",
+        "binary:expo-image-manipulator/prebuilds/spm-deps/SDWebImageWebPCoder/*/SDWebImageWebPCoder.xcframework"
       ],
       "status": "unverified",
       "ships": true,
@@ -416,7 +419,7 @@
       "licence": "UNVERIFIED",
       "ids": [
         "pod:ZXingObjC",
-        "vendor:expo-camera/prebuilds/spm-deps/ZXingObjC"
+        "binary:expo-camera/prebuilds/spm-deps/ZXingObjC/*/ZXingObjC.xcframework"
       ],
       "status": "unverified",
       "ships": true,
@@ -437,6 +440,30 @@
         "file": "node_modules/expo-router/vendor/react-helmet-async/LICENSE",
         "contains": "Apache License"
       }
+    },
+    {
+      "name": "sqlite-vec (prebuilt binary)",
+      "licence": "UNVERIFIED",
+      "ids": [
+        "binary:expo-sqlite/android/vec/*/vec.so"
+      ],
+      "status": "unverified",
+      "ships": false,
+      "note": "In expo-sqlite, but added only with withSQLiteVecExtension, which the app does not set. It has no licence file.",
+      "flag": "Not shipped."
+    },
+    {
+      "name": "AndroidX Glance",
+      "licence": "UNVERIFIED",
+      "ids": [
+        "androidx.glance:glance",
+        "androidx.glance:glance-appwidget"
+      ],
+      "status": "unverified",
+      "ships": false,
+      "expected": "Apache-2.0",
+      "note": "Declared only by expo-widgets, which apps/mobile/package.json leaves out of Android autolinking.",
+      "flag": "Not shipped."
     }
   ],
   "internalPods": [
@@ -492,13 +519,10 @@
         "brand/notification-icon.png",
         "splash-mark.png"
       ],
-      "licence": "LicenseRef-FitLog-Original",
-      "status": "checked",
-      "source": "Drawn by apps/mobile/scripts/brand (code and theme tokens; the F is hand-built). The badge polygon is the Momentum Cookie 12, see the Figma shapes below.",
-      "evidence": {
-        "file": "apps/mobile/scripts/brand/brand_art.py",
-        "contains": "Nothing is downloaded"
-      }
+      "licence": "UNVERIFIED",
+      "status": "unverified",
+      "source": "Drawn by apps/mobile/scripts/brand (code and theme tokens; the F is hand-built). Built from the Momentum Cookie 12 polygon (assets/momentum/imgCookie12.svg), a Figma export of unverified origin, so it is no better cleared than that shape.",
+      "flag": "The badge is the Momentum Cookie 12 shape; clear that shape (see below) before release."
     },
     {
       "name": "Store graphics",
@@ -510,13 +534,10 @@
         "store/phone-screenshot-4.png",
         "store/play-icon-512.png"
       ],
-      "licence": "LicenseRef-FitLog-Original",
-      "status": "checked",
-      "source": "Composed by apps/mobile/scripts/brand/store_art.py from the app's own captures and Google Sans Flex (OFL-1.1).",
-      "evidence": {
-        "file": "apps/mobile/scripts/brand/store_art.py",
-        "contains": "google-sans-flex"
-      }
+      "licence": "UNVERIFIED",
+      "status": "unverified",
+      "source": "Composed by apps/mobile/scripts/brand/store_art.py from the brand mark, the app's own captures and Google Sans Flex (OFL-1.1). Built from the Momentum Cookie 12 polygon (assets/momentum/imgCookie12.svg), a Figma export of unverified origin, so it is no better cleared than that shape.",
+      "flag": "The badge is the Momentum Cookie 12 shape; clear that shape (see below) before release."
     },
     {
       "name": "Momentum Figma exports (icons and badge shapes)",
@@ -593,7 +614,8 @@
       "evidence": {
         "file": "apps/mobile/assets/licenses/musclemap-MIT.txt",
         "contains": "Melih Colpan"
-      }
+      },
+      "art": true
     },
     {
       "name": "Icon codepoints: Material Symbols Rounded",
@@ -605,6 +627,44 @@
         "file": "apps/mobile/src/ui/icon-glyphs.ts",
         "contains": "from Material Symbols Rounded"
       }
+    },
+    {
+      "name": "Momentum icons and badge shapes, inlined",
+      "path": "apps/mobile/src/ui/momentum-assets.ts",
+      "licence": "UNVERIFIED",
+      "status": "unverified",
+      "art": true,
+      "source": "The shipped form of the Momentum Figma exports in assets/momentum.",
+      "flag": "Same open question as the Momentum Figma exports: confirm where the layers came from."
+    },
+    {
+      "name": "Google \"G\" sign-in mark",
+      "path": "apps/mobile/src/theme/themes/google-brand.ts",
+      "licence": "LicenseRef-Google-Branding",
+      "status": "declared",
+      "art": true,
+      "source": "Google's published mark, per the Sign in with Google branding guidelines named in the file.",
+      "flag": "Google's trademark, not open-source art: use it only as the branding guidelines allow.",
+      "evidence": {
+        "file": "apps/mobile/src/theme/themes/google-brand.ts",
+        "contains": "branding guidelines"
+      }
+    },
+    {
+      "name": "Body map drawing component",
+      "path": "apps/mobile/src/features/training/body-map/BodyMap.tsx",
+      "licence": "LicenseRef-FitLog-Original",
+      "status": "checked",
+      "art": true,
+      "source": "FitLog's own code; the outlines it draws are listed above."
+    },
+    {
+      "name": "Android widget progress ring",
+      "path": "apps/mobile/src/features/widgets/android/ring.ts",
+      "licence": "LicenseRef-FitLog-Original",
+      "status": "checked",
+      "art": true,
+      "source": "FitLog's own code, drawn from numbers."
     }
   ],
   "data": [
@@ -626,6 +686,8 @@
     }
   ],
   "open": [
+    "Momentum shapes, including the app icon, splash mark and store graphics: origin unverified. Confirm in Figma before release.",
+    "Native entries marked unverified show \"Licence not confirmed yet\" in the app: clear them before the stores.",
     "Google Sans Flex: the licence file its package ships has no copyright line. Confirm it upstream from a primary source (DEC-16).",
     "The transitive Gradle and CocoaPods graphs are not resolved here: only what the packages declare directly is listed. Run a licence report from a release build before the stores.",
     "Shipped or build-only was read from Android and iOS JavaScript bundles exported on 24 December 2026 (node scripts/quality/licences.mjs bundle <export dir>). The check does not export bundles itself, so rerun this when a build tool named in an exception changes how it is used.",

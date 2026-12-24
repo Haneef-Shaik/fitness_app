@@ -133,14 +133,15 @@ export function TrendChart({
               >
                 {p.value !== null && kind === 'line' && (
                   <View
+                    testID={`trend-dot-${p.key}`}
                     style={{
                       position: 'absolute',
                       bottom: y(p.value) - DOT / 2,
-                      width: p.key === selected ? DOT * 1.5 : DOT,
-                      height: p.key === selected ? DOT * 1.5 : DOT,
+                      width: p.key === loud ? DOT * 1.5 : DOT,
+                      height: p.key === loud ? DOT * 1.5 : DOT,
                       borderRadius: theme.radius.full,
                       backgroundColor:
-                        p.key === selected ? theme.colors.primary : theme.colors.onSurfaceVariant,
+                        p.key === loud ? theme.colors.primary : theme.colors.onSurfaceVariant,
                     }}
                   />
                 )}

@@ -120,4 +120,14 @@ describe('the figure shrinks to fit its half of the pad', () => {
     expect((String(loadKg).length - 0.5) * 0.5 * size).toBeLessThanOrEqual(room);
     expect(line).toBeGreaterThanOrEqual(size);
   });
+
+  it('keeps the row its full height, so both tiles’ − and + stay level', async () => {
+    await sizeAt(112.5);
+    const heights = screen
+      .getAllByTestId('figure-row')
+      .map((row) => StyleSheet.flatten(row.props.style).minHeight);
+    expect(heights).toHaveLength(2);
+    expect(new Set(heights).size).toBe(1);
+    expect(heights[0]).toBeGreaterThanOrEqual(80);
+  });
 });

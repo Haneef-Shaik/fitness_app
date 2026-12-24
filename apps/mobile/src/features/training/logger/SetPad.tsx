@@ -192,7 +192,16 @@ function Dial({
       <AppText variant="labelMedium" tone="muted">
         {label.toLocaleUpperCase()}
       </AppText>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: theme.spacing.xs }}>
+      {/* The full figure's height even when it has shrunk, so both tiles' buttons stay level. */}
+      <View
+        testID="figure-row"
+        style={{
+          flexDirection: 'row',
+          alignItems: 'flex-end',
+          gap: theme.spacing.xs,
+          minHeight: figure.lineHeight,
+        }}
+      >
         <TextInput
           testID={testID}
           accessibilityLabel={name}

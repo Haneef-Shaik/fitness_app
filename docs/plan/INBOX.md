@@ -1,74 +1,168 @@
-# Owner inbox · 20 December 2026
+# Owner inbox · 24 December 2026
 
 **DRAFT, for you to review. Not legal or financial advice.**
 
-You are the product owner. You said: never ask you questions, decide for the project. **Nothing is waiting on you right now.** You said yes to staging, and that work is running. This page lists what is running, what was decided for you (you can reverse any of it), and the things only you can do, which stay parked until you choose.
+**Where things stand.** 87 of 144 goals are done. One agent goal is running: QA-12, the security review. Most of the road to launch now runs through your items below, many of which you parked until the app was built.
 
-**Where things stand.** Done: 56 of 131 goals (OW-15 is new). Running: 2 (PL-2 staging, MB-1.google). The first three milestones (MS-0, MS-2, MS-3) are declared. The next gates wait on PL-2, MS-5 and the parked items. Exact counts: `node scripts/plan/status.mjs summary`.
+**Today: do item 1. It takes a few minutes.**
 
-## 1. Running now, no action needed
+## 1. Do these first
 
-### PL-2 · Staging end to end (you said yes on 20 Dec)
+### 1.1 PL-2 · Replace the rejected Supabase token (staging is out of date)
 
-Almost every remaining goal sits behind PL-2 or MS-5. An agent started it on 20 Dec, after your yes.
+Supabase now answers "401 Invalid access token". The token worked on 23 Dec at 11:46 UTC. Staging (the test copy of the server) is stuck at the version from commit `9e3a745d`. It is missing every database change since. **Do not trust any staging test until this is fixed.** Production is untouched.
 
-**What your yes allows**
-- Put the app's back end on the staging Supabase project `fitness_log_staging`.
-- Connect Sentry (crash reports) to it.
-- Build a staging version of the app.
-- Use the accounts and the operator token you created in OW-3.
-- Free plans only. Staging only.
+1. Open https://supabase.com/dashboard/account/tokens, signed in to the Supabase account that shows the project `fitness_log_staging`. Choose **Generate new token**, name it `fitlog-staging`, and copy it.
+2. On your Mac, open `/Users/Adya/personals/fitness_app/.env.ops`. Delete everything after `SUPABASE_ACCESS_TOKEN=` on that line, paste the new token there, and save.
+3. Open https://github.com/Haneef-Shaik/fitness_app/settings/environments. Choose **staging**, then edit the secret `SUPABASE_ACCESS_TOKEN` and paste the token.
+4. If that secret is not there, it is under **Settings > Secrets and variables > Actions** instead. If it is in both places, update both.
+5. Go to **Actions > Staging deploy > Run workflow**, choose branch `main`, and run it.
 
-**What stays off-limits**
-- Production.
-- Any paid plan.
-- The deferred accounts (SMS, WhatsApp, stores, domain and email, AI key).
-- The local test stack on port 55321.
+- Put the token only in those places and your password manager. Never in chat or a document.
+- **Done when:** the "Staging deploy" run is green. Nothing to tick.
+- **If you say "go":** there is no other choice to make. Only you can create the token.
 
-**When it is done:** the agent ticks PL-2 itself. It unblocks PL-3, PL-4, PL-6, AI-1 and G13.
+### 1.2 Then, what holds up the most
 
-### MB-1.google · Sign in with Google on the phone
+"Directly waiting" means goals that name this one as a need. More sit behind those.
 
-Built and tried on the phone. The Google button shows, the Google account picker opens, cancelling leaves you signed out, and picking an account signs you in. Three steps cannot be finished yet: reaching the Today screen, signing out, and linking Google to an email account. The reason is that staging does not have the app's database yet, and account linking is switched off there. PL-2 puts the database on staging. Account linking is a staging setting and is covered by your staging yes. Once both are in place, the agent finishes the phone run. Nothing for you to do.
-
-## 2. Decided for you (you can reverse any)
-
-Taken under your standing instruction. To reverse one, reply with its id.
-
-- **No mobile-number sign-in (D26, your words on 21 and 23 Dec): done, on `main`.** Sign-in is Google, email and password, or an email code. Phone sign-up is off on the server too, not only hidden. Joining a gym without a verified phone goes through the staff confirmation (G18.join). This replaces the phone half of D24.
-- **TalkBack (OD19-TB): closed.** You said on 20 Dec to skip TalkBack. No agent switches it on. The TalkBack checks are recorded as accepted findings. The other accessibility checks still run.
-- **Product name (D10): FitLog.** Decided 19 Dec, risk accepted. Counsel's India trademark register search is still pending in OW-9 (parked), so the name is not fully cleared yet.
-- **Cold start (OD20-CS):** the Today screen missed its 3.5 s speed budget. The budget is restated: drawn p95 4.5 s on the reference phone profile (4.1 s measured directly). On the phone clock, 3.5 s is committed. QA-3.cold is Done on that basis.
-- **Button and line contrast on the light theme:** accepted as a design finding, not a blocker.
-- **Hindi reviewer sign-off:** split out of G14.hi as its own goal, OW-15.
-- **Earlier defaults (18 and 19 Dec)** stand: Mumbai region, iOS 16.4 and Android 10 and later, parked sets are kept not wiped, and the rest of the OD18 and OD19 rows in `docs/09-PROJECT-TRACKER.md`.
-
-## 3. On hold
-
-- **Hindi text (G14.hi) and OW-15:** you said on 20 Dec to do Hindi only when the whole app is ready. Both are on hold. Part of the work is saved on branch `plan/g14-hi`.
-
-## 4. Parked by your choice (not asked)
-
-Only you can do these. They stay parked. Each keeps its short how-to, ready for when you want to start. Packs are under `docs/plan/owner-packs/`. All are DRAFT, for you to review.
-
-| Goal | What it is | Your one thing, later | Waits on it |
+| Order | Goal | Your part | Directly waiting |
 |---|---|---|---|
-| OW-3.later | Deferred accounts (SMS, stores, domain and email, AI key). Google sign-in for staging is already set up (20 Dec) | Create the rest when you choose | The features that need them (PL-3, AI-1) |
-| OW-4 (on hold) | Store accounts | Pay for Play Console and Apple Developer | Store release (OW-7, PL-7, PL-8) |
-| OW-5 (on hold) | DLT and Meta registration | Sign in your name | Real SMS and WhatsApp (G13, OW-11) |
-| OW-8 | Beta testers | Send the invite to 12 to 20 adults in India | QA-6, the 14-day beta |
-| OW-9 | Field validation and counsel (including the India trademark search) | Book counsel; talk to gym owners; get gyms to sign | OW-10, OW-11, the gym pilot (G23) |
-| OW-13 | Exercise text review | Ask a qualified reader to review the exercise texts | QA-5 |
-| G17.app.timed | Timed gym-import run by someone who did not build the app (90 minutes or less) | Name that person | G23 |
+| 1 | OW-3.later | Domain, email sender, AI key | 4 |
+| 2 | PL-4 | One sentence: yes to production (decision 2.1) | 5 |
+| 3 | OW-4 (on hold, section 4) | Pay for the two store accounts | 3 |
+| 4 | OW-5 (on hold, section 4) | SMS and WhatsApp registration | 3 |
 
-## 5. Waiting on the outside world
+### OW-3.later · Domain, email sender and AI key
 
-Nothing has started. These clocks begin only when you act: counsel (2 to 4 weeks), DLT (1 to 2 weeks), Meta (1 to 3 weeks), India trademark search (1 to 2 weeks), beta (14 days), App Review, pilot (10 weeks).
+Google sign-in for staging is already set up.
 
-## 6. Awareness (no action)
+1. Buy a domain from any domain seller, using your own name and card.
+2. Create an account at https://resend.com, add the domain, and copy the DNS records it shows into your domain seller's DNS page.
+3. Create an API key at https://console.anthropic.com and set a low monthly spend limit, plus a spend alert.
+4. Keep passwords and keys in your password manager. Tell an agent the domain name (not the keys), and it will say where each key goes and write `docs/evidence/OW-3/accounts.md`.
 
-- Agents run every phone test, tracker tick, git step and merge.
-- Hosted checks passed on the last full run on 20 Dec, after QA-10 raised the test-coverage bar. Later runs were replaced by newer ones, which is normal.
-- One small security point from MB-1.google's review: linking a Google account does not ask you to sign in again first. The server already limits linking to a 10-minute request made by the account itself. It is noted for MB-1's next database change, and it is not a decision for you now.
-- iOS is untested.
-- Support contact (K-10) has no channel yet. It will be decided when PL-9 starts.
+- Before you tick: an agent checks which Google sign-in clients are still missing. The one for the store version needs OW-4.
+- **Done when:** the domain, sender, AI key and sign-in clients are listed there, with spend alerts. Then `node scripts/plan/status.mjs set OW-3.later done --who You`.
+- **If you say "go":** an agent gives you the screen-by-screen list. You do all payments.
+
+### 1.3 Ready now
+
+**OW-21 · Scan one real food packet (a few minutes)**
+1. Say "go". An agent installs the app on your phone. It uses a throwaway server if staging is not fixed yet.
+2. Open the food scanner and scan any packet with a barcode.
+- **Done when:** the product card appears and the capture is in `docs/evidence/AP-7/`. Then `node scripts/plan/status.mjs set OW-21 done --who You`.
+
+**G17.app.timed · Timed setup of a gym with 150 members (session of 2 to 3 hours)**
+1. Pick one person who has never worked on FitLog.
+2. Say "go". An agent sets up a throwaway gym on your Mac's phone emulator (this does not need staging) and gives you the sign-in and timing sheet.
+3. The person follows `docs/evidence/G17.app/timed-setup-procedure.md`. No help from you or anyone.
+- **Done when:** 90 minutes or less, and the sheet is saved as `docs/evidence/G17.app/timed-setup-record.md`. Then `node scripts/plan/status.mjs set G17.app.timed done --who You`.
+- **If you say "go":** as above. The gym pilot needs it.
+
+**MB-1.google · Real Google sign-in on your phone (after item 1.1)**
+1. Plug the phone into the Mac, unlock it, and tell an agent "finish MB-1.google".
+2. When the Google account list appears, pick your account.
+- An older session has held this goal since 20 Dec. Your "finish" tells the agents to take it over. They also check that staging allows linking a Google account.
+- **Done when:** you reach Today, sign out, sign in again and link Google to an email account. The agent records it and ticks it.
+- **If you say "go":** as above.
+
+**OW-13 · Read the exercise texts**
+1. Say "go". An agent puts all exercise instructions and the three starter programmes into one review sheet.
+2. You, or a qualified reader, mark corrections or write "no changes".
+- **Done when:** the result is filed. Then `node scripts/plan/status.mjs set OW-13 done --who You`.
+
+**OW-8 · Beta testers**
+1. Now: list 12 to 20 adults in India who could test for 14 days. Keep the list private.
+2. Later, when an agent gives you the dates, send this draft: "I am testing my fitness app, FitLog, for 14 days from [date]. Can you use it and tell me what breaks? Reply yes with the email you use for your app store."
+3. Pick one feedback channel, such as a chat group.
+- **Done when:** they have agreed and know the dates. Then `node scripts/plan/status.mjs set OW-8 done --who You`.
+- **If you say "go":** start the list now.
+
+**OW-9 · Gym field work and legal checks (long)**
+1. Say "go". An agent drafts the interview questions, pilot agreement and counsel brief first.
+2. Book counsel, including the India trademark search for "FitLog".
+3. Interview 20 to 30 gym owners and 30 to 50 members, and sign five gyms.
+- **Done when:** records are indexed (no personal data) in `docs/evidence/OW-9/`. Then `node scripts/plan/status.mjs set OW-9 done --who You`.
+
+## 2. Decisions
+
+**Only you can settle these:**
+- **MB-1.google:** a real Google sign-in on your phone. A claim from another session (20 Dec) is still open (section 1.3).
+- **Open Food Facts:** contact email and usage form before store release (2.2).
+- **PL-4:** production needs your explicit yes (2.1).
+- **Refused gym payment (decided, OD23-RESEND):** if refused just after an account is banned, staff can only remove it and enter it again. On purpose, because it is money. You can reverse it.
+- **OW-14 exercise pictures (decided, your 7 Oct instruction):** chosen after everything else.
+
+### 2.1 PL-4 · Set up production?
+
+Production needs your explicit yes. It runs on your own domain, so OW-3.later comes first.
+
+| Option | What happens |
+|---|---|
+| **Not yet (recommended until you have a domain)** | No cost or risk. Backups, legal pages and store builds wait. |
+| Yes | Agents set up production. The backup drill (PL-5) will likely need a paid plan; you approve any payment first. |
+
+- **To say yes, reply:** "Yes, set up production (PL-4)".
+- **If you say only "go" or nothing:** production stays off.
+- **Done when:** the agents tick PL-4.
+
+### 2.2 QA-5 · Open Food Facts contact email (before store release)
+
+The barcode scanner uses this free food database. It asks apps to send a contact email and fill in a short usage form. Nothing has been sent.
+
+| Option | What happens |
+|---|---|
+| **A separate app address on your domain (recommended)** | Your personal email stays private. It can also serve as the app's support contact. Needs the domain. |
+| Your personal email | Can be done now, but your address goes out with each barcode lookup. |
+| Neither | The scanner does not meet their request and could be limited. |
+
+1. Create the address.
+2. Say "go". An agent adds it and drafts the usage form for you to submit.
+- **Done when:** the form is submitted and noted in the store listing record (QA-5).
+- **If you say "go":** the separate address.
+
+## 3. Escalations
+
+No goal has been handed to you by triage. The token (item 1.1) is the one fault that needs you.
+
+## 4. Waiting, on hold and later
+
+### Outside world
+
+| Goal | Waiting on | Since | What you do, and if you say "go" |
+|---|---|---|---|
+| G21.frames | Figma's free monthly quota | 23 Dec | **Default: wait.** An agent retries after the reset. Do not pay. To speed up: in [Figma](https://www.figma.com/design/wukPwvkAsdpqByti0HNdDs/?node-id=112-1267), export frames 112:1267, 112:1284, 112:1301 and 112:1318 as PNG into `docs/evidence/G21.app/figma/`. The agent compares and ticks it. |
+
+Nothing else has started. These clocks begin when you act: counsel 2 to 4 weeks, DLT 1 to 2 weeks, Meta 1 to 3 weeks, trademark search 1 to 2 weeks, beta 14 days, App Review, gym pilot 10 weeks.
+
+### On hold
+
+- **OW-4 (store accounts):** holds up the store builds and the Pro price. **Default: stays parked until you say "start OW-4".** Then: register at https://play.google.com/console and https://developer.apple.com/programs, pay both fees, and an agent guides the app signing key and its two backups. Done when both are active and the backups confirmed; then `node scripts/plan/status.mjs set OW-4 done --who You`.
+- **OW-5 (SMS and WhatsApp):** holds up launch foundations and gym messages. **Default: stays parked until you say "start OW-5".** It still asks for a sign-in SMS although phone sign-in was removed, so an agent must correct the goal before you spend on SMS. Then: start Meta verification at https://business.facebook.com. Done when the proofs are in `docs/evidence/OW-5/`; then `node scripts/plan/status.mjs set OW-5 done --who You`.
+- **G14.hi and OW-15 (Hindi):** your choice of 20 Dec, do Hindi once the whole app is ready. The store launch waits for both. Partial work is kept on branch `plan/g14-hi`. Say "start Hindi" to resume.
+- **G13 (real SMS sign-in):** dropped with phone sign-in.
+
+### Later: each needs something else first
+
+On "go", an agent prepares the steps for that goal. Where the last column says "you tick", run `node scripts/plan/status.mjs set <ID> done --who You`.
+
+| Goal | Comes after | Your steps | Done when (you tick) |
+|---|---|---|---|
+| OW-16 push on a real phone | Item 1.1; Google/Firebase account | 1. Create a Firebase project. 2. An agent sends a test push; confirm it arrives. | Capture in `docs/evidence/PL-6/` |
+| OW-19 live alerts | Item 1.1 | 1. An agent sets up one alert to your email. 2. Confirm you got it. | Alert received and staging dashboard shows the sign-up-to-use steps |
+| OW-18 AI cost | OW-3.later, item 1.1 | An agent runs one text and one photo request; you check the cost. | Cost in `docs/evidence/AI-1/cost.md` |
+| OW-20 real food AI | OW-3.later, item 1.1 | Try a described meal and a photo on your phone. | Screens and timings recorded |
+| OW-22 pick the AI model | OW-3.later | 1. Weigh some real meals as the protocol says. 2. An agent compares two or more models; you pick. | Choice, cost and spend cap logged |
+| OW-7 Pro price | OW-4 | Choose price, trial and who qualifies; create the products in both stores. | Products visible with test users |
+| OW-23 real test purchase | OW-7 | Buy, restore and refund with a store test account. | Recorded in `docs/evidence/G15.app/` |
+| OW-17 iPhone proof | Store account, an iPhone | Record the widgets and the Apple Health sync. | Recordings saved |
+| OW-6 legal pages and review | PL-4 | An agent drafts the pages; a qualified reviewer signs off. | Sign-off in `docs/evidence/OW-6/`, pages live |
+| OW-10 gym go or no-go | OW-9, OW-22 | An agent drafts the memo from your records; you decide. | Signed memo |
+| OW-11 WhatsApp messages | OW-5, OW-10 | Submit the drafted messages to Meta. | Approvals in `docs/evidence/OW-11/` |
+| OW-12 scale, fix or stop | 10-week pilot | Review the results and decide. | Signed memo |
+| OW-14 exercise pictures | Everything else (your 7 Oct instruction) | Pick the licensed source. | Licence saved outside the repo |
+
+## 5. For awareness
+
+- **Optional, later:** today's Supabase token can also reach production. A separate staging-only Supabase account would remove that risk. You do not need it to fix item 1.1.

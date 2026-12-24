@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { loadCatalogue } from '../content/catalogue.mjs';
 import { buildExerciseSeedSql } from '../content/seed.mjs';
 import { readNamed } from './env-file.mjs';
+import { foodSeed } from './food-seed.mjs';
 
 // PL-2 box 1: deploys the repository to the STAGING Supabase project: applies the migrations that are not applied yet, deploys
 // the Edge Functions, sets the one server secret that staging has, and records which migration version is now applied.
@@ -20,8 +21,9 @@ import { readNamed } from './env-file.mjs';
 //     env file, and any message is scrubbed of them);
 //   - push the seed, turn off a function's JWT check, or run against a local or direct database URL.
 // Order: link, migration list, db push --dry-run, db push, functions deploy --use-api (the Edge runtime cannot run under
-// Docker on the owner's Mac, and --use-api needs no Docker anywhere), secrets set, migration list. It fails if the newest
-// migration file is not applied at the end.
+// Docker on the owner's Mac, and --use-api needs no Docker anywhere), secrets set, db query (the exercise catalogue, then the
+// food catalogue in parts), migration list. It fails if the database does not hold the catalogues, or if the newest migration
+// file is not applied at the end.
 
 export const STAGING_NAME = 'fitness_log_staging';
 const REF = /^[a-z]{20}$/;
@@ -192,6 +194,7 @@ export async function deploy({
   exec = spawnExec,
   api,
   seed = () => stagingSeed(root),
+  foods = () => foodSeed(root),
   write = (text) => process.stdout.write(text),
   now = () => new Date(),
 }) {
@@ -225,6 +228,7 @@ export async function deploy({
 
   // Built before anything is written to staging, so content that does not validate stops the deploy first.
   const catalogue = seed();
+  const food = foods();
 
   write('staging deploy: linking the staging project\n');
   supabase(['link', `--project-ref=${ref}`, '--yes']);
@@ -245,6 +249,21 @@ export async function deploy({
   // Last, so a catalogue that cannot be loaded never leaves new migrations running with old functions.
   supabase(['db', 'query', '--linked', '--file', 'PRIVATE'], { sqlText: catalogue.sql });
   write(`staging deploy: exercise catalogue ok, ${catalogue.rows} rows\n`);
+  // One block per call. Each only adds what is missing, so a run that stops part-way is finished by the next one, and each
+  // fails the deploy if the database does not hold its rows.
+  for (const [index, sql] of food.parts.entries()) {
+    try {
+      supabase(['db', 'query', '--linked', '--file', 'PRIVATE'], { sqlText: sql });
+    } catch (error) {
+      throw new Error(
+        `food catalogue part ${index + 1} of ${food.parts.length}: ${error.message}`,
+        { cause: error },
+      );
+    }
+  }
+  write(
+    `staging deploy: food catalogue ok, ${food.records} records, ${food.searchable} searchable in the app\n`,
+  );
   const after = parseMigrationList(supabase(['migration', 'list', '--linked']));
   const latest = [...after.applied].sort().at(-1);
   if (latest !== newestLocal) {
@@ -260,6 +279,8 @@ export async function deploy({
     migrationsApplied: after.applied.length,
     migrationsTotal: after.local.length,
     catalogueExercises: catalogue.rows,
+    catalogueFoods: food.records,
+    searchableFoods: food.searchable,
     functions: readdirSync(join(root, 'supabase/functions'), { withFileTypes: true })
       .filter((entry) => entry.isDirectory() && !entry.name.startsWith('_'))
       .map((entry) => entry.name)

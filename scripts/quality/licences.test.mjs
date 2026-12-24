@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -291,7 +299,15 @@ test('what the report says about the Momentum shapes is what the files show', ()
       `for ${svgs.length - unlisted.length} of the ${svgs.length} SVGs and lists none of the ${unlisted.length} whose names end in Light`,
     ),
   );
-  assert.match(report, /nothing records which source each exported icon came from/);
+  // The design file's own cover frame puts the shapes under Material 3 Expressive: an attribution, not a licence.
+  const cover = 'docs/figma-archive/png/00/14-108__right-column.png';
+  assert.ok(existsSync(new URL(cover, root)));
+  assert.ok(report.includes(cover), 'the report cites the cover frame');
+  assert.ok(report.includes('“M3 Expressive components as Google ships them”'));
+  assert.match(report, /attribute the shapes to the Material 3 Expressive shape library/);
+  assert.match(report, /nothing ties each exported SVG to that set or its licence/);
+  assert.ok(report.includes(`calls ${unlisted.length - 1} of them`));
+  assert.ok(report.includes('imgSunny1Light.svg has no bundled base'));
 });
 
 test('the Momentum groups stay UNVERIFIED and flagged until a licence for them is recorded', () => {

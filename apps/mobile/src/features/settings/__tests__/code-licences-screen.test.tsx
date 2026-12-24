@@ -78,9 +78,19 @@ describe('LicencesScreen code libraries', () => {
     expect(unconfirmed.length).toBeGreaterThan(0);
     expect(screen.getAllByText('Licence not confirmed yet.')).toHaveLength(unconfirmed.length);
     expect(screen.getAllByText('Proprietary licence, not open source.').length).toBeGreaterThan(0);
-    expect(
-      screen.getByText('A BSD-3-Clause notice also applies; its text is not on file yet.'),
-    ).toBeOnTheScreen();
+  });
+
+  it('shows libyuv’s BSD-3-Clause notice with the Apache licence on the CameraX card', async () => {
+    await renderKit(<LicencesScreen />);
+    expect(screen.queryByText(/its text is not on file/)).toBeNull();
+    await act(async () =>
+      fireEvent.press(
+        screen.getByRole('button', { name: 'Show licence text, AndroidX CameraX core' }),
+      ),
+    );
+    const shown = screen.getByText(/Copyright 2011 The LibYuv Project Authors/);
+    expect(shown).toHaveTextContent(/Apache License/);
+    expect(shown).toHaveTextContent(/Redistributions in binary form must reproduce/);
   });
 
   it('keeps engineering notes out of the names and licences it shows', () => {

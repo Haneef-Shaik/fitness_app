@@ -244,6 +244,41 @@ test('the SQLCipher notice the app shows is the one in the source that is built'
   assert.ok(source.includes(read('apps/mobile/assets/licenses/sqlcipher-BSD-3-Clause.txt')));
 });
 
+test('the CameraX notice the app shows carries libyuv’s BSD text, byte for byte as published upstream', () => {
+  const root = new URL('../../', import.meta.url);
+  const read = (file) => readFileSync(new URL(file, root), 'utf8');
+  const notice = read('apps/mobile/assets/licenses/libyuv-BSD-3-Clause.txt');
+  // The bytes fetched from libyuv's LICENSE at the revision the policy note records.
+  assert.equal(
+    createHash('sha256').update(notice).digest('hex'),
+    '2b2cc1180c7e6988328ad2033b04b80117419db9c4c584918bbb3cfec7e9364f',
+  );
+  const { native } = JSON.parse(
+    read('apps/mobile/src/features/settings/code-licences.generated.json'),
+  );
+  const camera = native.find((entry) => entry.name === 'AndroidX CameraX core');
+  assert.ok(camera.text.includes('Apache License'));
+  assert.ok(camera.text.includes(notice));
+  assert.doesNotMatch(read('docs/release/LICENCES.md'), /BSD-3-Clause notice is to be added/);
+});
+
+test('what the report says about the Momentum shapes is what the files show', () => {
+  const root = new URL('../../', import.meta.url);
+  const read = (file) => readFileSync(new URL(file, root), 'utf8');
+  const report = read('docs/release/LICENCES.md');
+  const quoted = '12 shapes from the expressive library';
+  assert.ok(read('docs/22-UI-MOMENTUM.md').includes(quoted));
+  assert.ok(report.includes(quoted), 'the report quotes what docs/22 attributes them to');
+  const [, path] = / d="([^"]+)"/.exec(read('apps/mobile/assets/momentum/imgCookie12.svg'));
+  assert.deepEqual([...new Set(path.match(/[a-z]/gi))].sort(), ['L', 'M', 'Z']);
+  assert.equal(path.match(/L/g).length, 240);
+  assert.ok(report.includes('closed path of 240 straight segments'));
+  assert.ok(
+    read('apps/mobile/scripts/brand/brand_art.py').includes('assets/momentum/imgCookie12.svg'),
+  );
+  assert.doesNotMatch(report, /nothing on disk records/);
+});
+
 const POLICY = {
   allowances: [{ licence: 'LicenseRef-FitLog-Original', reason: 'our own' }],
   exceptions: [],

@@ -18,6 +18,7 @@ export const iconGlyphs = {
   edit: 0xf097,
   error: 0xf8b6,
   expand_more: 0xe5cf,
+  filter_list: 0xe152,
   fitness_center: 0xeb43,
   help: 0xe8fd,
   history: 0xe8b3,

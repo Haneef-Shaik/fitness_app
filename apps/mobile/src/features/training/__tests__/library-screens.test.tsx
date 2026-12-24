@@ -121,19 +121,82 @@ describe('D-01 Exercise library', () => {
     expect(screen.getByText('Bench press')).toBeOnTheScreen();
     expect(screen.queryByText('Squat')).toBeNull();
   });
-  it('combines filters with AND, says nothing matches, and clears', async () => {
+  const openFilters = () => fireEvent.press(screen.getByLabelText(/^Filters/));
+  it('shows one row of body parts, not a wall of every equipment and muscle', async () => {
     await renderKit(<ExerciseLibraryScreen />);
-    fireEvent.press(screen.getByText('Cable'));
+    for (const part of ['All', 'Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core'])
+      expect(screen.getByRole('checkbox', { name: part })).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Barbell')).toBeNull();
+    expect(screen.queryByLabelText('Quads')).toBeNull();
+  });
+  it('narrows by body part, and the same chip or All brings everything back', async () => {
+    await renderKit(<ExerciseLibraryScreen />);
+    fireEvent.press(screen.getByLabelText('Legs'));
+    expect(screen.getByText('Squat')).toBeOnTheScreen();
+    expect(screen.queryByText('Bench press')).toBeNull();
+    fireEvent.press(screen.getByRole('checkbox', { name: 'Back' })); // the header has a Back too
+    expect(screen.getByText('Cable row')).toBeOnTheScreen();
     expect(screen.queryByText('Squat')).toBeNull();
-    fireEvent.press(screen.getByText('Quads'));
+    fireEvent.press(screen.getByRole('checkbox', { name: 'Back' })); // the header has a Back too
+    expect(screen.getByText('Squat')).toBeOnTheScreen();
+    fireEvent.press(screen.getByLabelText('Arms'));
+    fireEvent.press(screen.getByLabelText('All'));
+    expect(screen.getByText('Squat')).toBeOnTheScreen();
+  });
+  it('combines the sheet filters with AND, says nothing matches, and clears', async () => {
+    await renderKit(<ExerciseLibraryScreen />);
+    openFilters();
+    fireEvent.press(screen.getByLabelText('Cable'));
+    fireEvent.press(screen.getByLabelText('Quads'));
+    fireEvent.press(screen.getByLabelText('Close'));
+    expect(screen.queryByText('Squat')).toBeNull();
     expect(screen.getByText('No exercises match your search.')).toBeOnTheScreen();
     fireEvent.press(screen.getByText('Clear filters'));
     expect(screen.getByText('Squat')).toBeOnTheScreen();
   });
+  it('keeps a chosen filter visible beside the body parts, and removes it from there', async () => {
+    await renderKit(<ExerciseLibraryScreen />);
+    openFilters();
+    fireEvent.press(screen.getByLabelText('Cable'));
+    fireEvent.press(screen.getByText('Show 2 exercises'));
+    expect(screen.getByLabelText('Filters, 1 on')).toBeOnTheScreen();
+    expect(screen.queryByText('Squat')).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Remove filter: Cable' }));
+    expect(screen.getByText('Squat')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Remove filter: Cable')).toBeNull();
+  });
+  it('leaves a muscle that a body-part chip already names out of the sheet', async () => {
+    await renderKit(<ExerciseLibraryScreen />);
+    openFilters();
+    expect(screen.getByLabelText('Quads')).toBeOnTheScreen();
+    // One "Chest" and one "Back": the chips in the row, not a second copy among the sheet's muscles.
+    expect(screen.getAllByRole('checkbox', { name: 'Chest' })).toHaveLength(1);
+    expect(screen.getAllByRole('checkbox', { name: 'Back' })).toHaveLength(1);
+  });
+  it('marks All only when nothing narrows the list, and All clears what does', async () => {
+    await renderKit(<ExerciseLibraryScreen />);
+    const all = () => screen.getByRole('checkbox', { name: 'All' });
+    expect(all().props.accessibilityState).toMatchObject({ checked: true });
+    openFilters();
+    fireEvent.press(screen.getByLabelText('Cable'));
+    fireEvent.press(screen.getByLabelText('Close'));
+    expect(all().props.accessibilityState).toMatchObject({ checked: false });
+    fireEvent.press(all());
+    expect(screen.getByText('Squat')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Remove filter: Cable')).toBeNull();
+  });
   it('shows archived exercises on request, so they can be restored', async () => {
     await renderKit(<ExerciseLibraryScreen />);
-    fireEvent.press(screen.getByText('Show archived'));
+    openFilters();
+    fireEvent.press(screen.getByLabelText('Show archived'));
+    fireEvent.press(screen.getByLabelText('Close'));
     expect(screen.getByText('Old curl')).toBeOnTheScreen();
+  });
+  it('adds a custom exercise from the header, not from under a long list', async () => {
+    await renderKit(<ExerciseLibraryScreen />);
+    fireEvent.press(screen.getByLabelText('New'));
+    expect(mockPush).toHaveBeenCalledWith('/exercise-new');
+    expect(screen.queryByText('Custom exercise')).toBeNull();
   });
   it('welcomes an empty library with a way to add one', async () => {
     mockMember = trainMember();

@@ -21,6 +21,8 @@ export const chipColors = {
 export interface ChipProps {
   /** The words on the chip, from `t()`. */
   label: string;
+  /** What a screen reader says in place of the label, when the words alone do not say what pressing does. */
+  accessibilityLabel?: string;
   tone?: ChipTone;
   icon?: IconName;
   /** Makes the chip a control. Without it the chip only shows information. */
@@ -37,6 +39,7 @@ export interface ChipProps {
  */
 export function Chip({
   label,
+  accessibilityLabel = label,
   tone = 'tonal',
   icon,
   onPress,
@@ -83,7 +86,7 @@ export function Chip({
     <Animated.View style={[{ alignSelf: 'flex-start' }, press.style]}>
       <Pressable
         accessibilityRole={selected === undefined ? 'button' : 'checkbox'}
-        accessibilityLabel={label}
+        accessibilityLabel={accessibilityLabel}
         accessibilityState={
           selected === undefined
             ? { disabled: unavailable }

@@ -1,4 +1,4 @@
-import type { PropsWithChildren } from 'react';
+import type { PropsWithChildren, ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReducedMotion } from '@/motion';
@@ -14,10 +14,13 @@ export interface SheetProps {
   closeLabel: string;
   onDismiss: () => void;
   testID?: string;
+  /** Controls kept under the scrolling content, so they never start off screen. */
+  footer?: ReactNode;
 }
 
-/** The share of the window a sheet's content may take before it scrolls. */
+/** The share of the window a sheet's content may take before it scrolls, and less when a footer is under it. */
 const MAX_CONTENT_SHARE = 0.7;
+const MAX_CONTENT_SHARE_WITH_FOOTER = 0.5;
 
 /**
  * A bottom sheet on the 48 dp sheet corner: a handle, a heading with a text close control, and
@@ -31,6 +34,7 @@ export function Sheet({
   closeLabel,
   onDismiss,
   testID = 'sheet',
+  footer,
   children,
 }: PropsWithChildren<SheetProps>) {
   const { theme } = useTheme();
@@ -63,6 +67,8 @@ export function Sheet({
               gap: spacing.md,
               width: '100%',
               maxWidth: dimensions.contentMaxWidth,
+              // Never taller than the window: in landscape the content gives way, not the heading or the footer.
+              maxHeight: height - insets.top,
               alignSelf: 'center',
             }}
           >
@@ -98,11 +104,15 @@ export function Sheet({
               </Pressable>
             </View>
             <ScrollView
-              style={{ maxHeight: height * MAX_CONTENT_SHARE }}
+              style={{
+                flexShrink: 1,
+                maxHeight: height * (footer ? MAX_CONTENT_SHARE_WITH_FOOTER : MAX_CONTENT_SHARE),
+              }}
               keyboardShouldPersistTaps="handled"
             >
               <View style={{ gap: spacing.md }}>{children}</View>
             </ScrollView>
+            {footer && <View style={{ gap: spacing.md }}>{footer}</View>}
           </View>
         </View>
       </Modal>

@@ -18,6 +18,7 @@ export const QUALITY_FILES = [
   'scripts/quality/gate-wiring.test.mjs',
   'scripts/quality/exact-coverage-reporter.mjs',
   'scripts/quality/exact-coverage-reporter.test.mjs',
+  'scripts/quality/licences.test.mjs',
   'scripts/quality/lint-scope.test.mjs',
   'scripts/quality/touched-format.test.mjs',
   'scripts/quality/transform-config.test.mjs',

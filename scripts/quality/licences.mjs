@@ -1,0 +1,293 @@
+// QA-15: the licence and source inventory. `check` (the default, and part of `pnpm check` through licences.test.mjs)
+// fails when a dependency, native library, asset, content source or Edge Function module is unlisted or not allowed, or
+// when the committed files are stale. `write` regenerates them. `bundle <dir>` reads `expo export --source-maps` output
+// and lists what is really in the JavaScript bundles. Needs an installed workspace; no network or database.
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  allowed,
+  byText,
+  checkList,
+  edgeSpecifiers,
+  judgePackages,
+  licenceOf,
+  lockClosure,
+  nativeCoordinates,
+  noticeParts,
+  parseLockfile,
+  podDependencies,
+  sortedUnique,
+} from './licences-lib.mjs';
+import { renderAppData, renderMarkdown } from './licences-render.mjs';
+
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const POLICY = 'scripts/quality/licences-policy.json';
+const REPORT = 'docs/release/LICENCES.md';
+const APP_DATA = 'apps/mobile/src/features/settings/code-licences.generated.json';
+const APP_IMPORTERS = ['apps/mobile', 'packages/domain'];
+const NOTICE_FILE = /^(?:licen[cs]e|copying|notice)(?:[-._].*)?$/i;
+
+const read = (root, file) => readFileSync(join(root, file), 'utf8');
+const readJson = (root, file) => JSON.parse(read(root, file));
+const list = (dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }) : []);
+const names = (dir) =>
+  list(dir)
+    .map((e) => e.name)
+    .sort(byText);
+
+/** Every file under a folder, relative to it, skipping node_modules and test folders. */
+function filesUnder(dir, prefix = '') {
+  return list(join(dir, prefix))
+    .filter((e) => !['node_modules', '__tests__', '.DS_Store'].includes(e.name))
+    .flatMap((e) =>
+      e.isDirectory() ? filesUnder(dir, `${prefix}${e.name}/`) : [`${prefix}${e.name}`],
+    )
+    .sort(byText);
+}
+
+/** name@version of every installed package, to the folder it is in. */
+function installedIndex(root) {
+  const index = new Map();
+  const visitModules = (modules) => {
+    for (const entry of list(modules)) {
+      if (!entry.isDirectory() || entry.name.startsWith('.')) continue;
+      const dir = join(modules, entry.name);
+      if (entry.name.startsWith('@') && !existsSync(join(dir, 'package.json'))) visitModules(dir);
+      else visitPackage(dir);
+    }
+  };
+  const visitPackage = (dir) => {
+    if (existsSync(join(dir, 'package.json'))) {
+      const { name, version } = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
+      if (name && !index.has(`${name}@${version}`)) index.set(`${name}@${version}`, dir);
+    }
+    visitModules(join(dir, 'node_modules'));
+  };
+  for (const base of ['', ...APP_IMPORTERS]) visitModules(join(root, base, 'node_modules'));
+  return index;
+}
+
+/** The closure's packages with their declared licence and notice files; platform binaries are not read from disk. */
+function describe(closure, index, section) {
+  const problems = [];
+  const licences = new Map();
+  const entries = closure.map((pkg) => {
+    const id = `${pkg.name}@${pkg.version}`;
+    if (pkg.platformOf) return { ...pkg, id, section };
+    const dir = index.get(id);
+    if (!dir) {
+      problems.push(`${id} is in the lockfile but not installed: run pnpm install`);
+      return { ...pkg, id, section, dir: null, licence: 'UNKNOWN', files: [], texts: [] };
+    }
+    const licence = licenceOf(JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')));
+    licences.set(id, licence);
+    const files = list(dir)
+      .filter((e) => e.isFile() && NOTICE_FILE.test(e.name))
+      .map((e) => e.name)
+      .sort(byText);
+    const texts = files.map((file) => readFileSync(join(dir, file), 'utf8'));
+    return { ...pkg, id, section, dir, licence, files, texts };
+  });
+  const completed = entries.map((entry) =>
+    entry.platformOf
+      ? { ...entry, licence: licences.get(entry.platformOf) ?? 'UNKNOWN', files: [], texts: [] }
+      : entry,
+  );
+  return { entries: completed, problems };
+}
+
+/** The native dependencies the app's packages and its own modules declare or carry. */
+function nativeFound(root, entries) {
+  const found = [];
+  const gradleIn = (dir) =>
+    ['android/build.gradle', 'android/build.gradle.kts']
+      .filter((file) => existsSync(join(dir, file)))
+      .flatMap((file) => nativeCoordinates(readFileSync(join(dir, file), 'utf8')));
+  for (const entry of entries.filter((e) => e.dir)) {
+    found.push(...gradleIn(entry.dir));
+    for (const folder of ['.', 'ios', 'apple']) {
+      for (const file of names(join(entry.dir, folder)).filter((n) => n.endsWith('.podspec'))) {
+        const pods = podDependencies(readFileSync(join(entry.dir, folder, file), 'utf8'));
+        found.push(...pods.map((pod) => `pod:${pod}`));
+      }
+    }
+    for (const folder of ['vendor', 'prebuilds/spm-deps', 'android/libs', 'android/libsql']) {
+      if (names(join(entry.dir, folder)).length === 0) continue;
+      const inside = folder === 'android/libsql' ? [''] : names(join(entry.dir, folder));
+      found.push(
+        ...inside.map((item) => `vendor:${entry.name}/${folder}${item ? `/${item}` : ''}`),
+      );
+    }
+    if (entry.name === 'react-native') {
+      const specs = names(join(entry.dir, 'third-party-podspecs'));
+      found.push(
+        ...specs.filter((n) => n.endsWith('.podspec')).map((n) => `rnpod:${n.slice(0, -8)}`),
+      );
+    }
+  }
+  const modules = join(root, 'apps/mobile/modules');
+  for (const name of names(modules)) found.push(...gradleIn(join(modules, name)));
+  return sortedUnique(found);
+}
+
+/** Edge Function imports against the lockfile and the policy: npm modules resolved there join the inventory. */
+function edgeModules(root, lock, policy) {
+  const functions = 'supabase/functions';
+  const sources = filesUnder(join(root, functions)).filter(
+    (file) => /\.[cm]?[jt]s$/.test(file) && !/\.test\./.test(file),
+  );
+  const specifiers = sortedUnique(
+    sources.flatMap((file) => edgeSpecifiers(read(root, `${functions}/${file}`))),
+  );
+  const rootDeps = {
+    ...lock.importers['.']?.dependencies,
+    ...lock.importers['.']?.devDependencies,
+  };
+  const locked = specifiers.flatMap((specifier) => {
+    const match = /^npm:((?:@[^/]+\/)?[^@/]+)@([^/]+)/.exec(specifier);
+    const version = match && rootDeps[match[1]]?.version.replace(/\(.*$/, '');
+    return match && version === match[2] ? [{ specifier, name: match[1] }] : [];
+  });
+  const unlocked = specifiers.filter((s) => !locked.some((l) => l.specifier === s));
+  return { specifiers, locked, unlocked, policy: policy.edgeUnverified };
+}
+
+/** The content registry's sources, and every source a content record names. */
+function contentSources(root) {
+  const registry = readJson(root, 'content/catalogue.json');
+  const sources = Object.entries({ ...registry.sources, ...registry.foodSources }).map(
+    ([id, source]) => ({ id, title: source.title, licence: source.licence }),
+  );
+  const named = sortedUnique(
+    filesUnder(join(root, 'content'))
+      .filter((file) => file.endsWith('.json'))
+      .flatMap((file) =>
+        [...read(root, `content/${file}`).matchAll(/"source":\s*"([^"]+)"/g)].map(([, id]) => id),
+      ),
+  );
+  return { sources, named };
+}
+
+/** A licence claim the policy says a file proves must still be in that file. */
+function evidenceProblems(root, claims) {
+  return claims
+    .filter((claim) => claim.evidence)
+    .flatMap(({ name, evidence }) => {
+      const file = join(root, evidence.file);
+      const holds = existsSync(file) && readFileSync(file, 'utf8').includes(evidence.contains);
+      return holds ? [] : [`${name}: ${evidence.file} no longer holds "${evidence.contains}"`];
+    });
+}
+
+/** Reads the repository and judges it. Returns the problems and the two generated files. */
+export function buildInventory(root = ROOT) {
+  const policy = readJson(root, POLICY);
+  const lock = parseLockfile(read(root, 'pnpm-lock.yaml'));
+  const index = installedIndex(root);
+  const app = describe(lockClosure(lock, APP_IMPORTERS), index, 'app');
+  const edge = edgeModules(root, lock, policy);
+  const server = describe(
+    lockClosure(lock, ['.'], {
+      fields: ['dependencies', 'devDependencies'],
+      only: (name) => edge.locked.some((l) => l.name === name),
+    }),
+    index,
+    'edge',
+  );
+  const packages = [...app.entries, ...server.entries];
+  const assets = filesUnder(join(root, 'apps/mobile/assets'));
+  const content = contentSources(root);
+  const native = nativeFound(root, app.entries);
+  const problems = [
+    ...app.problems,
+    ...server.problems,
+    ...judgePackages([...new Map(packages.map((p) => [p.id, p])).values()], policy.exceptions),
+    ...checkList('native dependency', native, [
+      ...policy.native.flatMap((n) => n.ids),
+      ...policy.internalPods,
+    ]),
+    ...policy.native
+      .filter((n) => !allowed(n.licence) && !n.flag)
+      .map((n) => `${n.name}: ${n.licence} needs a flag saying why it may ship`),
+    ...checkList(
+      'asset',
+      assets,
+      policy.assets.flatMap((a) => a.files),
+    ),
+    ...checkList(
+      'content source',
+      sortedUnique([...content.sources.map((s) => s.id), ...content.named]),
+      content.sources.map((s) => s.id),
+    ),
+    ...content.sources
+      .filter((s) => !allowed(s.licence))
+      .filter((s) => !policy.data.some((d) => d.id === s.id && d.licence === s.licence && d.flag))
+      .map((s) => `content source ${s.id}: ${s.licence} is not allowed and has no flag`),
+    ...checkList(
+      'Edge Function module',
+      edge.unlocked,
+      policy.edgeUnverified.map((e) => e.specifier),
+    ),
+    ...evidenceProblems(root, [...policy.native, ...policy.vendored, ...policy.assets]),
+  ];
+  const inventory = { policy, packages, content, edge };
+  const readText = (file) => read(root, file);
+  return {
+    problems,
+    files: {
+      [REPORT]: renderMarkdown(inventory),
+      [APP_DATA]: renderAppData(inventory, readText, noticeParts),
+    },
+  };
+}
+
+/** Every problem, stale generated files included. */
+export function checkRepository(root = ROOT) {
+  const { problems, files } = buildInventory(root);
+  const stale = Object.entries(files)
+    .filter(([file, text]) => !existsSync(join(root, file)) || read(root, file) !== text)
+    .map(([file]) => `${file} is stale: run node scripts/quality/licences.mjs write`);
+  return [...problems, ...stale];
+}
+
+/** The packages whose code is in the exported bundles, from their source maps. */
+export function bundledPackages(dir) {
+  const maps = filesUnder(dir).filter((file) => file.endsWith('.map'));
+  if (maps.length === 0)
+    throw new Error(`no source maps under ${dir}: export with --source-maps first`);
+  return sortedUnique(
+    maps.flatMap((map) =>
+      JSON.parse(readFileSync(join(dir, map), 'utf8')).sources.flatMap((source) => {
+        const at = source.lastIndexOf('node_modules/');
+        if (at < 0) return [];
+        const [first, second] = source.slice(at + 'node_modules/'.length).split('/');
+        return [first.startsWith('@') ? `${first}/${second}` : first];
+      }),
+    ),
+  );
+}
+
+function main([command = 'check', dir]) {
+  if (command === 'write') {
+    const { problems, files } = buildInventory();
+    for (const [file, text] of Object.entries(files)) writeFileSync(join(ROOT, file), text);
+    return problems;
+  }
+  if (command === 'bundle') {
+    const shipped = bundledPackages(dir);
+    const { exceptions } = readJson(ROOT, POLICY);
+    console.log(`${shipped.length} packages in the bundles:\n${shipped.join('\n')}`);
+    return exceptions
+      .filter((e) => !e.ships && shipped.includes(e.name))
+      .map((e) => `${e.name} (${e.licence}) is recorded as not shipped, but is in a bundle`);
+  }
+  return checkRepository();
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const problems = main(process.argv.slice(2));
+  for (const problem of problems) console.error(problem);
+  if (problems.length > 0) process.exitCode = 1;
+  else console.log('licence inventory: ok');
+}

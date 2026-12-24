@@ -1,63 +1,14 @@
-import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { fontLicences, type FontLicence } from '@/theme/font-licences';
 import { ExternalLink } from '@/features/food/barcode/ExternalLink';
 import { t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppText, Card, Header, Icon, Screen } from '@/ui';
+import { AppText, Card, Header, Screen } from '@/ui';
 import { artworkLicences } from './artwork-licences';
+import { CodeLicences } from './CodeLicences';
 import { licenceTexts } from './licence-texts';
+import { NoticeCard } from './NoticeCard';
 import { seedSources, type SeedSource } from './seed-sources';
-
-/** A licence card: a name, its lines, and the full licence text on request. */
-function NoticeCard({
-  name,
-  lines,
-  text,
-}: {
-  name: string;
-  lines: readonly string[];
-  text: string | undefined;
-}) {
-  const { theme } = useTheme();
-  const [open, setOpen] = useState(false);
-  return (
-    <Card>
-      <AppText variant="titleMedium">{name}</AppText>
-      {lines.map((line) => (
-        <AppText key={line} tone="muted">
-          {line}
-        </AppText>
-      ))}
-      {!!text && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={tf(open ? 'setHideLicenceLabel' : 'setShowLicenceLabel', {
-            family: name,
-          })}
-          accessibilityState={{ expanded: open }}
-          onPress={() => setOpen((value) => !value)}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: theme.spacing.sm,
-            minHeight: theme.dimensions.touchTarget,
-          }}
-        >
-          <Icon name="expand_more" role="primary" size={theme.dimensions.icon} />
-          <AppText variant="titleMedium" tone="accent">
-            {open ? t('setHideLicence') : t('setShowLicence')}
-          </AppText>
-        </Pressable>
-      )}
-      {open && !!text && (
-        <AppText variant="caption" selectable>
-          {text}
-        </AppText>
-      )}
-    </Card>
-  );
-}
 
 /** One bundled font: family, licence and package, copyright line, and the full licence text on request. */
 function FontCard({ entry }: { entry: FontLicence }) {
@@ -101,8 +52,8 @@ function SourceCard({ source }: { source: SeedSource }) {
 }
 
 /**
- * K-10 licences: every bundled font and the body diagram with their licence texts, every content seed source, and the
- * database scanned barcodes are looked up in.
+ * K-10 licences: every bundled font and the body diagram with their licence texts, every content seed source, the
+ * database scanned barcodes are looked up in, and the code and native libraries.
  */
 export function LicencesScreen() {
   const { theme } = useTheme();
@@ -153,6 +104,7 @@ export function LicencesScreen() {
           url="https://opendatacommons.org/licenses/odbl/1-0/"
         />
       </Card>
+      <CodeLicences />
     </Screen>
   );
 }

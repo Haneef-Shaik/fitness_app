@@ -32,6 +32,8 @@ const START = 'run: pnpm exec supabase start > /dev/null';
 const RESERVE_RUN = 'sudo sysctl -w net.ipv4.ip_local_reserved_ports=55320-55329';
 const RESERVE = `      - name: Keep the local stack's ports out of the kernel's ephemeral range\n        run: ${RESERVE_RUN}\n`;
 const DIFF = 'run: node scripts/ci/backend-ci.mjs diff';
+const PROVIDER_RUN = 'echo AI_PROVIDER=test > supabase/functions/.env';
+const PROVIDER = `      - name: Give the local stack's functions the test AI provider (there is no default)\n        run: ${PROVIDER_RUN}\n`;
 const PUSH_GROUP =
   "  group: backend-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}\n";
 
@@ -65,6 +67,7 @@ test('the steps run every backend-ci command once, and pnpm backend:test once, i
     'node scripts/ci/backend-ci.mjs local-main',
     RESERVE_RUN,
     'pnpm install --frozen-lockfile --strict-peer-dependencies',
+    PROVIDER_RUN,
     'pnpm exec supabase start > /dev/null',
     'node scripts/ci/backend-ci.mjs replay',
     'node scripts/ci/backend-ci.mjs diff',
@@ -138,7 +141,7 @@ test('each way to skip a step, ignore a failure, move the base or unpin an actio
     [
       'an if on the tests',
       mutate(workflow, TESTS, `${TESTS}        if: false\n`),
-      /step 15 is \{"run":"pnpm backend:test","if":"false"\}, not the reviewed \{"run":"pnpm backend:test"\}/,
+      /step 16 is \{"run":"pnpm backend:test","if":"false"\}, not the reviewed \{"run":"pnpm backend:test"\}/,
     ],
     [
       'an if on the workflow guard step',
@@ -152,12 +155,12 @@ test('each way to skip a step, ignore a failure, move the base or unpin an actio
         `      - name: The three required workflows are as reviewed (checked here and in the ci-guard job)\n${GUARD}`,
         '',
       ),
-      /has 15 steps, not the 16 reviewed/,
+      /has 16 steps, not the 17 reviewed/,
     ],
     [
       'the port reservation removed',
       mutate(workflow, RESERVE, ''),
-      /has 15 steps, not the 16 reviewed/,
+      /has 16 steps, not the 17 reviewed/,
     ],
     [
       'a port reservation that misses part of the range',
@@ -167,13 +170,28 @@ test('each way to skip a step, ignore a failure, move the base or unpin an actio
     [
       'the ports reserved only after the stack has started',
       mutate(mutate(workflow, RESERVE, ''), `${START}\n`, `${START}\n${RESERVE}`),
-      /step 10 is \{"run":"pnpm exec supabase start > \/dev\/null"\}, not the reviewed/,
+      /step 11 is \{"run":"pnpm exec supabase start > \/dev\/null"\}, not the reviewed/,
     ],
-    ['the tests removed', mutate(workflow, TESTS, ''), /has 15 steps, not the 16 reviewed/],
+    [
+      'the test AI provider removed',
+      mutate(workflow, PROVIDER, ''),
+      /has 16 steps, not the 17 reviewed/,
+    ],
+    [
+      'the test AI provider written only after the stack has started',
+      mutate(mutate(workflow, PROVIDER, ''), `${START}\n`, `${START}\n${PROVIDER}`),
+      /step 11 is \{"run":"pnpm exec supabase start > \/dev\/null"\}, not the reviewed \{"run":"echo AI_PROVIDER=test/,
+    ],
+    [
+      'the paid provider on the runner',
+      mutate(workflow, 'AI_PROVIDER=test >', 'AI_PROVIDER=anthropic >'),
+      /step 11 is \{"run":"echo AI_PROVIDER=anthropic > supabase\/functions\/\.env"\}, not the reviewed/,
+    ],
+    ['the tests removed', mutate(workflow, TESTS, ''), /has 16 steps, not the 17 reviewed/],
     [
       'the diff before the stack starts',
       swapped,
-      /step 11 is \{"run":"node scripts\/ci\/backend-ci\.mjs diff"\}/,
+      /step 12 is \{"run":"node scripts\/ci\/backend-ci\.mjs diff"\}/,
     ],
     [
       'the base from the head commit',
@@ -225,7 +243,7 @@ test('each way to skip a step, ignore a failure, move the base or unpin an actio
     [
       'a step shell that exits 0',
       mutate(workflow, TESTS, `${TESTS}        shell: true {0}\n`),
-      /step 15 sets shell; only name, uses, with, run, if are allowed/,
+      /step 16 sets shell; only name, uses, with, run, if are allowed/,
     ],
     [
       'GITHUB_ENV',
@@ -295,7 +313,7 @@ test('each way to skip a step, ignore a failure, move the base or unpin an actio
     [
       'a block scalar',
       mutate(workflow, TESTS, '      - run: |\n          pnpm backend:test\n'),
-      /step 15 is \{"run":"\|"\}/,
+      /step 16 is \{"run":"\|"\}/,
     ],
     [
       'a second job',

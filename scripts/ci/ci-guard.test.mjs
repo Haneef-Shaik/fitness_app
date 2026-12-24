@@ -637,7 +637,7 @@ test('a quote, [ or { left open on its line is refused wherever it sits, so YAML
         ],
         opening: '        name: "The replayed schemas lint clean',
         value: '"The replayed schemas lint clean',
-        step: `${BACKEND} jobs.backend step 14 has "name: \\"The replayed schemas lint clean", a plain key with a value this guard does not read`,
+        step: `${BACKEND} jobs.backend step 15 has "name: \\"The replayed schemas lint clean", a plain key with a value this guard does not read`,
       },
     ],
     [

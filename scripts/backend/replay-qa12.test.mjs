@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { STEPS } from '../ci/workflow-guard.mjs';
 import { REPO_ROOT } from './local-stack.mjs';
 import {
   backendSuites,
   create,
   QA12_PROJECT_ID,
+  QA12_FUNCTION_ENV,
   qa12Config,
   stop,
   verify,
@@ -35,6 +38,20 @@ test('the QA-12 replay sets only the test AI provider, and stop refuses any othe
     create(dir);
     assert.equal(readFileSync(join(dir, 'supabase/functions/.env'), 'utf8'), 'AI_PROVIDER=test\n');
     assert.throws(() => stop(REPO_ROOT, () => ({ status: 0 })), /Not the QA-12 replay project/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the hosted backend job gives its functions the provider the replay does, before the stack starts', () => {
+  const written = STEPS.findIndex((step) => step.run?.endsWith('> supabase/functions/.env'));
+  const started = STEPS.findIndex((step) => step.run?.startsWith('pnpm exec supabase start'));
+  assert.ok(written >= 0 && written < started, `written at ${written}, started at ${started}`);
+  const dir = mkdtempSync(join(tmpdir(), 'qa12-replay-test-'));
+  try {
+    mkdirSync(join(dir, 'supabase/functions'), { recursive: true });
+    execFileSync('bash', ['-c', STEPS[written].run], { cwd: dir });
+    assert.equal(readFileSync(join(dir, 'supabase/functions/.env'), 'utf8'), QA12_FUNCTION_ENV);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

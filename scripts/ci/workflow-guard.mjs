@@ -100,6 +100,9 @@ export const STEPS = [
   { run: 'sudo sysctl -w net.ipv4.ip_local_reserved_ports=55320-55329' },
   PNPM_SETUP,
   INSTALL,
+  // The AI gateway has no default provider. This file is read by the local stack's functions only: the test provider
+  // calls nothing, needs no key and is refused by the gateway anywhere but a local stack. It is never deployed.
+  { run: 'echo AI_PROVIDER=test > supabase/functions/.env' },
   { run: 'pnpm exec supabase start > /dev/null' },
   { run: 'node scripts/ci/backend-ci.mjs replay' },
   { run: 'node scripts/ci/backend-ci.mjs diff' },

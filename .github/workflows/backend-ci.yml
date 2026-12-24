@@ -55,6 +55,9 @@ jobs:
         run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=55320-55329
       - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
       - run: pnpm install --frozen-lockfile --strict-peer-dependencies
+      # Read by this runner's local functions only. The test provider calls nothing and needs no key.
+      - name: Give the local stack's functions the test AI provider (there is no default)
+        run: echo AI_PROVIDER=test > supabase/functions/.env
       - name: Start the local stack, replaying every migration and seed from empty (its key table is not printed)
         run: pnpm exec supabase start > /dev/null
       - name: Every migration file is recorded as applied, and no other

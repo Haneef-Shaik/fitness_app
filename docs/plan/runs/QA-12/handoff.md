@@ -154,3 +154,12 @@ Shared files edited because a fix needed them: `supabase/config.toml`, `docs/PRD
   takes the given target, and `replay-g13-chain.test.mjs` expects it to run on the replay instead of being skipped.
 - Changed test expectations follow the new requirement: mailed codes are the server's length, eight by config.
 - `gitleaks` has no rule for `sb_secret_` keys, so its clean result does not cover that format.
+
+## Hosted CI fix (attempt 2)
+
+- The first hosted `backend` run failed 1 of 184 denial checks: the replays give their functions `AI_PROVIDER=test`, and
+  the hosted job gave none, so one function could not start. `backend-ci.yml` now writes the same line before the stack
+  starts; `workflow-guard.mjs` pins the step, and a test holds it equal to the replay's value.
+- Proof on fresh `fitlog_qa12_replay` projects (OrbStack), running `verify-denials`: without the file, 1 of 184 failed as
+  hosted did; with the file written by the workflow's own line, 184 passed.
+- `journeys.yml` does not run `pnpm backend:test`. Hosted staging is not touched.

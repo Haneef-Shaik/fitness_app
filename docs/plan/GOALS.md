@@ -363,6 +363,7 @@ so backups are proven rather than assumed. The erasure signal moved to PL-11 on 
 **Done when.**
 - [ ] `docs/evidence/PL-5/restore-drill-<date>.md` records a point-in-time restore into an isolated project, the measured RPO and RTO, and yesterday's data found
 - [ ] The object and photo backup policy is in the architecture record: a nightly copy, or an explicitly accepted gap (DEC-09)
+- [ ] The external erased-accounts register is provisioned, and a hosted erasure completes with it (OD23-QA12)
 - [ ] The NF-11 and DEC-09 ledger rows have pass results pointing at the drill
 
 ### PL-11 · Tell an erased account it was erased *(new 23 Dec)*
@@ -1506,19 +1507,20 @@ security or privacy defect.
 **PRD.** §§21.1, 22.1, 23.2. It reviews `main` as it stands; what M4 still adds is reviewed by QA-14 (OD23-QA14).
 
 **Done when.**
-- [ ] `docs/evidence/QA-12/security-review-<date>.md` covers RLS and RPC authorization, storage policies, the AI gateway, webhooks, secrets in history, log redaction and dependencies, and every critical or high finding is fixed
+- [ ] `docs/evidence/QA-12/security-review-<date>.md` covers RLS and RPC authorization, storage policies, the AI gateway, webhooks, secrets in history, log redaction and dependencies, and every critical or high finding is fixed, except those only the owner can close (the erased-accounts register, provisioned under PL-5; the legal notices, OW-6), which QA-14 checks (OD23-QA12)
 - [ ] Every exposed table and RPC has a cross-user denial test (an inventory with test names)
 - [ ] The dependency audit shows no unaccepted high or critical advisory, and a secret scan of the full git history is clean
 
 ### QA-14 · Security review of what M4 added *(new 23 Dec)*
 - **Lane:** S7 Quality · **Size:** S · **Milestone:** M5 · **Label:** security delta
-- **Needs:** MS-4, QA-12
+- **Needs:** MS-4, QA-12, PL-5, OW-6
 
 **Outcome.** The purchase, sign-in and provider code that arrived after QA-12 has no open critical or high defect.
 
 **Done when.**
 - [ ] A review in `docs/evidence/QA-14/` covers everything merged since QA-12 (purchase webhooks, entitlements, sign-in, provider keys), and every critical or high finding is fixed
 - [ ] Every table and RPC exposed since QA-12 has a cross-user denial test, and the dependency audit and history secret scan are clean again
+- [ ] The two findings QA-12 left to the owner are closed: the erased-accounts register (PL-5) and the legal notices (OW-6)
 
 ### QA-15 · Licence and source inventory *(new 24 Dec)*
 - **Lane:** S7 Quality · **Size:** S · **Milestone:** M5 · **Label:** licence inventory

@@ -1223,7 +1223,9 @@
       "owner": "S7 Quality",
       "needs": [
         "MS-4",
-        "QA-12"
+        "QA-12",
+        "PL-5",
+        "OW-6"
       ],
       "size": "S",
       "track": "M5",

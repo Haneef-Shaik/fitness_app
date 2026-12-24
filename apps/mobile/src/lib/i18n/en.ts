@@ -24,6 +24,7 @@ import { barcodeEn } from './barcode-copy';
 import { healthEn } from './health-copy';
 import { importEn } from './import-copy';
 import { widgetEn } from './widget-copy';
+import { reportEn } from './report-copy';
 import { sessionEditEn } from './session-edit-copy';
 import { substitutionEn } from './substitution-copy';
 export const en = {
@@ -55,6 +56,7 @@ export const en = {
   ...healthEn,
   ...importEn,
   ...widgetEn,
+  ...reportEn,
   appearance: 'Appearance',
   appearanceIntro: 'Find your focus. Choose how FitLog looks on your device.',
   colorScheme: 'Color theme',

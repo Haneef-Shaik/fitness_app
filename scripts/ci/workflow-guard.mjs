@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { annotate } from './annotate.mjs';
 import { JOURNEYS_JOB, JOURNEYS_PATH, journeysWorkflowProblems } from './journeys-workflow.mjs';
+import { PLAY_PATH, playWorkflowProblems } from './play-workflow.mjs';
 import { STAGING_JOB, STAGING_PATH, stagingWorkflowProblems } from './staging-workflow.mjs';
 import {
   block,
@@ -31,6 +32,7 @@ import {
 // with the workflows (review 0705 F2; docs/evidence/PL-1/hosted-proof-procedure.md).
 
 export { JOURNEYS_JOB, JOURNEYS_PATH, journeysWorkflowProblems };
+export { PLAY_PATH, playWorkflowProblems };
 export { STAGING_JOB, STAGING_PATH, stagingWorkflowProblems };
 export const WORKFLOW_DIR = '.github/workflows';
 export const WORKFLOW = `${WORKFLOW_DIR}/backend-ci.yml`;
@@ -490,9 +492,8 @@ const label = (path) => (/^[\x21-\x7e]+$/.test(path) ? path : show(path));
 
 /**
  * The workflow folder holds the three reviewed workflows as regular files, and no other workflow but the
- * optional, non-required journeys.yml (QA-11) and staging-deploy.yml (PL-2), judged in journeys-workflow.mjs and
- * staging-workflow.mjs: GitHub
- * matches a required check by name, so another workflow could report a job under one of the three names.
+ * optional, non-required journeys.yml (QA-11), staging-deploy.yml (PL-2) and play-release.yml (the bug loop), judged in
+ * journeys-workflow.mjs, staging-workflow.mjs and play-workflow.mjs: GitHub matches a required check by name, so another workflow could report a job under one of the three names.
  * GitHub loads only the .yml and .yaml files directly in the folder, so other regular files are ignored.
  * `listing` is [{ name, type }] with type file, directory, symbolic link or other; null if unreadable.
  */
@@ -503,7 +504,9 @@ export function inventoryProblems(listing) {
   const reviewed = Object.values(REQUIRED_CHECKS).map((path) =>
     path.slice(WORKFLOW_DIR.length + 1),
   );
-  const optional = [JOURNEYS_PATH, STAGING_PATH].map((path) => path.slice(WORKFLOW_DIR.length + 1));
+  const optional = [JOURNEYS_PATH, STAGING_PATH, PLAY_PATH].map((path) =>
+    path.slice(WORKFLOW_DIR.length + 1),
+  );
   const problems = [];
   for (const { name, type } of listing) {
     const path = label(`${WORKFLOW_DIR}/${name}`);
@@ -531,6 +534,7 @@ function journeysGroupProblems(read) {
     [
       ['journeys-', 'journeys.yml'],
       ['staging-deploy', 'staging-deploy.yml'],
+      ['play-release', 'play-release.yml'],
     ]
       .filter(([prefix]) => new RegExp(`^\\s*group:\\s*['"]?${prefix}`, 'm').test(read(path) ?? ''))
       .map(
@@ -552,6 +556,7 @@ export function ciWorkflowProblems(read, listing) {
       ...mobileWorkflowProblems(mobile),
       ...journeysWorkflowProblems(read(JOURNEYS_PATH)),
       ...stagingWorkflowProblems(read(STAGING_PATH)),
+      ...playWorkflowProblems(read(PLAY_PATH)),
     ]),
   ];
 }
@@ -588,7 +593,7 @@ function readText(root, path) {
 }
 
 const DONE =
-  'CI workflows as reviewed: backend-ci.yml (job backend), ci-guard.yml (job ci-guard) and mobile-ci.yml (job check), each judged from both the backend and the ci-guard job; journeys.yml (optional, not required, on demand and nightly only); staging-deploy.yml (optional, not required, push to main and on demand, staging secrets only); no other workflow file';
+  'CI workflows as reviewed: backend-ci.yml (job backend), ci-guard.yml (job ci-guard) and mobile-ci.yml (job check), each judged from both the backend and the ci-guard job; journeys.yml (optional, not required, on demand and nightly only); staging-deploy.yml (optional, not required, push to main and on demand, staging secrets only); play-release.yml (optional, not required, push to main and on demand, internal testing only); no other workflow file';
 const USAGE = 'usage: node scripts/ci/workflow-guard.mjs';
 /** Inside GitHub Actions a failure is also told as annotations, readable without signing in. */
 const ANNOTATION_TITLE = 'PL-1 workflow-guard';

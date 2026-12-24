@@ -1,4 +1,5 @@
 import {
+  captureError,
   createMonitoring,
   initMonitoring,
   scrubBreadcrumb,
@@ -12,15 +13,20 @@ import {
 const DSN = 'https://publickey@o123.ingest.us.sentry.io/456';
 
 function fakeSdk() {
-  const calls: { init: Record<string, unknown>[]; messages: unknown[][] } = {
+  const calls: { init: Record<string, unknown>[]; messages: unknown[][]; errors: unknown[] } = {
     init: [],
     messages: [],
+    errors: [],
   };
   const sdk: MonitoringSdk = {
     init: (options) => calls.init.push(options as Record<string, unknown>),
     captureMessage: (...args) => {
       calls.messages.push(args);
       return 'event-id-1';
+    },
+    captureException: (error) => {
+      calls.errors.push(error);
+      return 'event-id-2';
     },
   };
   return { sdk, calls };
@@ -278,5 +284,34 @@ describe('what a message may carry (PL-2 review)', () => {
     for (const leak of ['abc.supabase.co', 'weight=81', '10.0.0.5', 'kcal=400']) {
       expect(sent).not.toContain(leak);
     }
+  });
+});
+
+describe('captureError', () => {
+  const failure = new Error('a screen failed');
+  const options = { environment: 'staging', testEvent: false };
+
+  it('passes a recovered failure on once monitoring is running, and nothing before', () => {
+    const { sdk, calls } = fakeSdk();
+    const monitoring = createMonitoring({ ...options, dsn: DSN, load: () => sdk });
+    monitoring.captureError(failure);
+    expect(calls.errors).toEqual([]);
+    monitoring.start();
+    monitoring.captureError(failure);
+    expect(calls.errors).toEqual([failure]);
+  });
+
+  it('never throws, even when the monitor does', () => {
+    const { sdk } = fakeSdk();
+    const broken: MonitoringSdk = {
+      ...sdk,
+      captureException: () => {
+        throw new Error('monitor down');
+      },
+    };
+    const monitoring = createMonitoring({ ...options, dsn: DSN, load: () => broken });
+    monitoring.start();
+    expect(() => monitoring.captureError(failure)).not.toThrow();
+    expect(() => captureError(failure)).not.toThrow();
   });
 });

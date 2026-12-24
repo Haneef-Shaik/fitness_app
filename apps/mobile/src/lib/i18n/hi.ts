@@ -27,6 +27,7 @@ import { sessionEditHi } from './session-edit-copy';
 import { substitutionHi } from './substitution-copy';
 import { importHi } from './import-copy';
 import { widgetHi } from './widget-copy';
+import { reportHi } from './report-copy';
 
 export const hi = {
   ...appHi,
@@ -53,6 +54,7 @@ export const hi = {
   ...substitutionHi,
   ...importHi,
   ...widgetHi,
+  ...reportHi,
   ...relinkHi,
   ...bodyMapHi,
   ...barcodeHi,

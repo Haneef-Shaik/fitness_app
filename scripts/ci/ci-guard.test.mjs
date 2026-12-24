@@ -990,7 +990,7 @@ test('the guard command prints one line and exits 0, or names every problem and 
   const ok = io();
   assert.equal(guard.main([], { root: repoRoot, io: ok.io, env: {} }), 0, ok.err.join(''));
   assert.deepEqual(ok.out, [
-    'CI workflows as reviewed: backend-ci.yml (job backend), ci-guard.yml (job ci-guard) and mobile-ci.yml (job check), each judged from both the backend and the ci-guard job; journeys.yml (optional, not required, on demand and nightly only); staging-deploy.yml (optional, not required, push to main and on demand, staging secrets only); no other workflow file\n',
+    'CI workflows as reviewed: backend-ci.yml (job backend), ci-guard.yml (job ci-guard) and mobile-ci.yml (job check), each judged from both the backend and the ci-guard job; journeys.yml (optional, not required, on demand and nightly only); staging-deploy.yml (optional, not required, push to main and on demand, staging secrets only); play-release.yml (optional, not required, push to main and on demand, internal testing only); no other workflow file\n',
   ]);
   const usage = io();
   assert.equal(guard.main(['extra'], { root: repoRoot, io: usage.io, env: {} }), 2);

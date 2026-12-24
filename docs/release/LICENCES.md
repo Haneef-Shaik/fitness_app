@@ -165,14 +165,14 @@ Server code. It runs on the hosted platform and is never distributed to users.
 | CC0-1.0 | 1 | 0 |
 | FSL-1.1-MIT | 9 | 0 |
 | ISC | 36 | 0 |
-| MIT | 681 | 7 |
+| MIT | 687 | 7 |
 | MIT AND Apache-2.0 | 2 | 0 |
 | MIT AND OFL-1.1 | 3 | 0 |
 | MPL-2.0 | 12 | 0 |
 | Python-2.0 | 1 | 0 |
 | Unlicense | 2 | 1 |
 
-## App packages (803)
+## App packages (809)
 
 Everything the lockfile reaches from the production dependencies of `apps/mobile` and `packages/domain`. Through resolved peer dependencies that includes build and test tools that never reach a phone; the in-app screen lists them too, except those recorded above as not shipped. On 24 December 2026 the exported Android and iOS JavaScript bundles held 111 of these packages.
 
@@ -462,6 +462,7 @@ Everything the lockfile reaches from the production dependencies of `apps/mobile
 | balanced-match | 1.0.2 | MIT | LICENSE.md |
 | balanced-match | 4.0.4 | MIT | LICENSE.md |
 | barcode-detector | 3.2.6 | MIT | LICENSE |
+| base64-arraybuffer | 1.0.2 | MIT | LICENSE |
 | base64-js | 1.5.1 | MIT | LICENSE |
 | baseline-browser-mapping | 2.11.29 | Apache-2.0 | LICENSE.txt |
 | big-integer | 1.6.52 | Unlicense | LICENSE |
@@ -515,6 +516,7 @@ Everything the lockfile reaches from the production dependencies of `apps/mobile
 | cross-fetch | 3.2.0 | MIT | LICENSE |
 | cross-spawn | 7.1.2 | MIT | LICENSE |
 | css-in-js-utils | 3.1.0 | MIT | LICENSE |
+| css-line-break | 2.1.0 | MIT | LICENSE |
 | css-select | 5.2.2 | BSD-2-Clause | LICENSE |
 | css-tree | 1.1.3 | MIT | LICENSE |
 | css-what | 6.2.2 | BSD-2-Clause | LICENSE |
@@ -630,6 +632,7 @@ Everything the lockfile reaches from the production dependencies of `apps/mobile
 | hermes-parser | 0.36.1 | MIT | LICENSE |
 | hosted-git-info | 7.0.2 | ISC | LICENSE |
 | html-escaper | 2.0.2 | MIT | LICENSE.txt |
+| html2canvas | 1.4.1 | MIT | LICENSE |
 | http-errors | 2.0.1 | MIT | LICENSE |
 | https-proxy-agent | 5.0.1 | MIT | no licence file; declared in package.json only |
 | https-proxy-agent | 7.0.6 | MIT | LICENSE |
@@ -848,6 +851,7 @@ Everything the lockfile reaches from the production dependencies of `apps/mobile
 | react-native-safe-area-context | 5.7.0 | MIT | LICENSE |
 | react-native-screens | 4.26.2 | MIT | LICENSE |
 | react-native-svg | 15.15.4 | MIT | LICENSE |
+| react-native-view-shot | 5.1.0 | MIT | LICENSE |
 | react-native-web | 0.21.4 | MIT | LICENSE |
 | react-native-worklets | 0.10.1 | MIT | LICENSE |
 | react-native | 0.86.3 | MIT | LICENSE |
@@ -927,6 +931,7 @@ Everything the lockfile reaches from the production dependencies of `apps/mobile
 | terminal-link | 2.1.1 | MIT | license |
 | terser | 5.51.2 | BSD-2-Clause | LICENSE |
 | test-exclude | 6.0.0 | ISC | LICENSE.txt |
+| text-segmentation | 1.0.3 | MIT | LICENSE |
 | throat | 5.0.0 | MIT | LICENSE |
 | tinyglobby | 0.2.17 | MIT | LICENSE |
 | tmpl | 1.0.5 | BSD-3-Clause | license |
@@ -951,6 +956,7 @@ Everything the lockfile reaches from the production dependencies of `apps/mobile
 | use-latest-callback | 0.2.6 | MIT | LICENSE |
 | use-sidecar | 1.1.3 | MIT | LICENSE |
 | utils-merge | 1.0.1 | MIT | LICENSE |
+| utrie | 1.0.2 | MIT | LICENSE |
 | v8-to-istanbul | 9.3.0 | ISC | LICENSE.txt |
 | validate-npm-package-name | 5.0.1 | ISC | LICENSE |
 | vary | 1.1.2 | MIT | LICENSE |

@@ -21,6 +21,7 @@ const NAMES = [
   'arrow_forward',
   'block',
   'bolt',
+  'bug_report',
   'calendar_month',
   'check',
   'check_box',

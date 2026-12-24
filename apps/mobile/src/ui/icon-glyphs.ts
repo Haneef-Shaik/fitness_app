@@ -6,6 +6,7 @@ export const iconGlyphs = {
   arrow_forward: 0xe5c8,
   block: 0xf08c,
   bolt: 0xea0b,
+  bug_report: 0xe868,
   calendar_month: 0xebcc,
   check: 0xe668,
   check_box: 0xe9de,

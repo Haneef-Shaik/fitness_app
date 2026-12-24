@@ -1,4 +1,5 @@
 import { t, tf, type CopyKey } from '@/lib/i18n';
+import { useReportProblem } from '@/features/report/report-context';
 import { StatePanel } from '@/ui';
 import { supportReference } from './support-reference';
 
@@ -27,6 +28,8 @@ export function ErrorState({ referenceId, error, title, body, onRetry, testID }:
   const fallbackBody: CopyKey = isConnectionProblem(error)
     ? 'errorConnectionBody'
     : 'errorGeneralBody';
+  const reference = supportReference(referenceId);
+  const report = useReportProblem();
   return (
     <StatePanel
       kind="error"
@@ -34,7 +37,10 @@ export function ErrorState({ referenceId, error, title, body, onRetry, testID }:
       title={t(title ?? 'errorTitle')}
       body={t(body ?? fallbackBody)}
       action={{ label: t('tryAgain'), onPress: onRetry }}
-      supportReference={tf('supportReference', { reference: supportReference(referenceId) })}
+      {...(report && {
+        secondaryAction: { label: t('reportThis'), onPress: () => report({ reference }) },
+      })}
+      supportReference={tf('supportReference', { reference })}
     />
   );
 }

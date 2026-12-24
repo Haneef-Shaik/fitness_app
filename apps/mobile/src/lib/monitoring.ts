@@ -8,6 +8,7 @@
 export interface MonitoringSdk {
   init(options: Record<string, unknown>): unknown;
   captureMessage(message: string, level?: string): string | undefined;
+  captureException(error: unknown): string | undefined;
 }
 
 const MAX_TEXT = 200;
@@ -25,13 +26,10 @@ const REDACTIONS: [RegExp, string][] = [
   // An international number, or an Indian mobile as people write it: with 91 or 0 in front, or split five and five.
   [/\+\d[\d ()-]{6,17}\d|(?<!\d)(?:(?:91|0)[ -]?)?[6-9]\d{4}[ -]?\d{5}(?!\d)/g, '[phone]'],
 ];
-const cut = (text: unknown) =>
-  typeof text === 'string'
-    ? REDACTIONS.reduce((out, [pattern, label]) => out.replace(pattern, label), text).slice(
-        0,
-        MAX_TEXT,
-      )
-    : text;
+/** `text` without addresses, emails, ids, tokens or phone numbers, cut to `max` characters. */
+export const redact = (text: string, max: number) =>
+  REDACTIONS.reduce((out, [pattern, label]) => out.replace(pattern, label), text).slice(0, max);
+const cut = (text: unknown) => (typeof text === 'string' ? redact(text, MAX_TEXT) : text);
 
 type Loose = Record<string, unknown>;
 
@@ -78,16 +76,16 @@ export interface MonitoringOptions {
 }
 
 export function createMonitoring({ dsn, environment, testEvent, load }: MonitoringOptions) {
-  let started = false;
+  let sdk: MonitoringSdk | null = null;
   return {
     /** Starts the SDK once. Returns whether monitoring is on; a failure to start never reaches the app. */
     start(): boolean {
-      if (started) return true;
+      if (sdk) return true;
       if (!SENTRY_DSN.test(dsn)) return false;
       try {
-        const sdk = load();
+        const loaded = load();
         // The SDK logs whether the monitor accepted an event (read from logcat) only in the one build that asks for the test event.
-        sdk.init({
+        loaded.init({
           dsn,
           environment,
           sendDefaultPii: false,
@@ -96,23 +94,36 @@ export function createMonitoring({ dsn, environment, testEvent, load }: Monitori
           beforeBreadcrumb: scrubBreadcrumb,
           debug: testEvent,
         });
-        started = true;
-        if (testEvent) sdk.captureMessage('FitLog staging monitoring check (app)', 'info');
+        sdk = loaded;
+        if (testEvent) loaded.captureMessage('FitLog staging monitoring check (app)', 'info');
         return true;
       } catch {
         return false;
       }
     },
+    /** Reports a failure the app caught and recovered from; does nothing while monitoring is off. */
+    captureError(error: unknown): void {
+      try {
+        sdk?.captureException(error);
+      } catch {
+        // The monitor's own failure never reaches the app.
+      }
+    },
   };
 }
 
+let monitoring: ReturnType<typeof createMonitoring> | null = null;
+
 /** Starts monitoring from the build's public values. The names are read in full so the bundler inlines them. */
 export function initMonitoring(): boolean {
-  return createMonitoring({
+  monitoring = createMonitoring({
     dsn: process.env.EXPO_PUBLIC_SENTRY_DSN ?? '',
     environment: process.env.EXPO_PUBLIC_APP_ENV || 'development',
     testEvent: process.env.EXPO_PUBLIC_SENTRY_TEST_EVENT === '1',
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- loaded only when the build has a DSN, so a plain build never starts the SDK
     load: () => require('@sentry/react-native') as MonitoringSdk,
-  }).start();
+  });
+  return monitoring.start();
 }
+
+export const captureError = (error: unknown): void => monitoring?.captureError(error);

@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sha256 } from '../journeys/apk-check.mjs';
 import { stagingBuildEnv } from './build-apk.mjs';
-import { readNamed } from './env-file.mjs';
+import { parseEnvText, readNamed } from './env-file.mjs';
 
 // The Android bundle for Play's internal testing track, pointed at STAGING until production exists (PL-4, PL-7). Its Play
 // package name is PLAY_APP_ID: com.fitlog.app was already taken on Google Play (24 Dec 2026), and the name can never change. It is built unsigned, then signed with the upload key when .env.ops names one.
@@ -21,12 +21,15 @@ const RELEASE_SIGNING =
 const MAX_VERSION_CODE = 2100000000;
 const ABIS = 'arm64-v8a,armeabi-v7a,x86_64';
 const GOOGLE = 'EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID';
-const PUBLIC_NAMES = [
+export const PUBLIC_NAMES = [
   'EXPO_PUBLIC_SUPABASE_URL',
   'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
   'EXPO_PUBLIC_SENTRY_DSN',
   GOOGLE,
 ];
+/** Where the testers' problem reports go (docs/operations/BUG-LOOP.md). A build without it has no report button. */
+export const REPORT_URL = 'EXPO_PUBLIC_REPORT_URL';
+const REPORT_ADDRESS = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
 const SIGN_NAMES = [
   'ANDROID_UPLOAD_KEYSTORE_PATH',
   'ANDROID_UPLOAD_KEY_ALIAS',
@@ -53,10 +56,23 @@ export function patchBundleGradle(text, versionCode) {
     .replace(PACKAGER_LINE, 'extraPackagerArgs = ["--reset-cache"]');
 }
 
-/** The staging build environment plus the public Google marker, without which the app hides the Google button. */
-export function bundleBuildEnv(base, values) {
+/**
+ * The staging build environment plus the public Google marker, without which the app hides the Google button, and the report
+ * address and build name when there are any.
+ */
+export function bundleBuildEnv(base, values, buildId = '') {
   if (!values[GOOGLE]) throw new Error(`the tester build needs ${GOOGLE}`);
-  return { ...stagingBuildEnv(base, values), [GOOGLE]: values[GOOGLE] };
+  const report = values[REPORT_URL];
+  if (report && !REPORT_ADDRESS.test(report))
+    throw new Error(
+      `${REPORT_URL} must be an Apps Script web app address (https://script.google.com/macros/s/.../exec)`,
+    );
+  return {
+    ...stagingBuildEnv(base, values),
+    [GOOGLE]: values[GOOGLE],
+    ...(report ? { [REPORT_URL]: report } : {}),
+    ...(buildId ? { EXPO_PUBLIC_BUILD_ID: buildId } : {}),
+  };
 }
 
 /** jarsigner's arguments. The password stays in the environment, never on the command line. */
@@ -85,9 +101,10 @@ function step(command, args, options) {
     throw new Error(`${command} ${args[0]} failed (${run.error?.message ?? `exit ${run.status}`})`);
 }
 
-export function sign(input, signEnvFile, env = process.env) {
+/** Signs with the three ANDROID_UPLOAD_ values given; no other value reaches jarsigner. */
+export function signBundle(input, all, env = process.env) {
   if (!env.JAVA_HOME) throw new Error('JAVA_HOME must be set to sign');
-  const values = readNamed(signEnvFile, SIGN_NAMES);
+  const values = Object.fromEntries(SIGN_NAMES.map((name) => [name, all[name]]));
   const output = input.replace(/-unsigned\.aab$/, '.aab');
   if (output === input) throw new Error('the bundle to sign must end in -unsigned.aab');
   step(join(env.JAVA_HOME, 'bin/jarsigner'), signArgs(values, input, output), {
@@ -96,13 +113,16 @@ export function sign(input, signEnvFile, env = process.env) {
   return output;
 }
 
+export const sign = (input, signEnvFile, env = process.env) =>
+  signBundle(input, readNamed(signEnvFile, SIGN_NAMES), env);
+
 export function build({ out, values, versionCode, env = process.env }) {
   if (!env.JAVA_HOME || !env.ANDROID_HOME)
     throw new Error('JAVA_HOME and ANDROID_HOME must be set for a local Android build');
-  const buildEnvironment = bundleBuildEnv(env, values);
   const git = (...args) =>
     spawnSync('git', args, { cwd: REPO_ROOT, encoding: 'utf8' }).stdout.trim();
   const commit = git('rev-parse', 'HEAD');
+  const buildEnvironment = bundleBuildEnv(env, values, `${versionCode}-${commit.slice(0, 8)}`);
   const dirty = git('status', '--porcelain', '--', 'apps/mobile', 'packages') !== '';
   const packageJson = join(MOBILE, 'package.json');
   const original = readFileSync(packageJson);
@@ -139,7 +159,10 @@ export function main(argv) {
   if (!out || !file) throw new Error('usage: see the header of scripts/staging/build-aab.mjs');
   const meta = build({
     out,
-    values: readNamed(file, PUBLIC_NAMES),
+    values: {
+      ...readNamed(file, PUBLIC_NAMES),
+      [REPORT_URL]: parseEnvText(readFileSync(file, 'utf8'))[REPORT_URL],
+    },
     versionCode: Number(option(argv, '--version-code')),
   });
   const built = `built ${meta.aab} (${meta.bytes} bytes) from ${meta.commit}`;

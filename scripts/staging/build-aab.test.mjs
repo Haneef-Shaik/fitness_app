@@ -96,3 +96,16 @@ test('the tester build offers Google sign-in and carries no QA or pilot switch',
     /EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID/,
   );
 });
+
+test('the report button is built in only with an Apps Script address, and the build says which it is', () => {
+  const url = 'https://script.google.com/macros/s/AKfy-test_1/exec';
+  const env = bundleBuildEnv({}, { ...VALUES, EXPO_PUBLIC_REPORT_URL: url }, '301-e79987f5');
+  assert.equal(env.EXPO_PUBLIC_REPORT_URL, url);
+  assert.equal(env.EXPO_PUBLIC_BUILD_ID, '301-e79987f5');
+  assert.equal(bundleBuildEnv({}, VALUES).EXPO_PUBLIC_REPORT_URL, undefined);
+  for (const bad of ['http://127.0.0.1:1', 'https://evil.test/macros/s/x/exec', `${url}?x=1`])
+    assert.throws(
+      () => bundleBuildEnv({}, { ...VALUES, EXPO_PUBLIC_REPORT_URL: bad }),
+      /EXPO_PUBLIC_REPORT_URL/,
+    );
+});

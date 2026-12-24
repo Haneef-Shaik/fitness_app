@@ -16,6 +16,7 @@ implementation evidence.
 | Expanded project plan | [23 — Master plan](23-MASTER-PLAN.md) |
 | Goal cards, dependencies and each goal's definition of done | [plan/GOALS.md](plan/GOALS.md) |
 | Acceptance ledger: every PRD scenario, budget, decision and deliverable, with its goals and gate | [plan/ACCEPTANCE.md](plan/ACCEPTANCE.md) |
+| How a tester's report becomes a released fix, and how to set that up | [The bug loop](operations/BUG-LOOP.md) |
 | Local planner and live status | [plan/README.md](plan/README.md) |
 | Decisions, goal handoffs and milestone declarations (the board owns status; ACCEPTANCE.md owns results) | [09 — Project tracker](09-PROJECT-TRACKER.md) |
 | Momentum reference and current-vs-historical Figma scope delta | [22 — Momentum](22-UI-MOMENTUM.md) |

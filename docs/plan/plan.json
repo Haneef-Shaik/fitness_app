@@ -1231,6 +1231,18 @@
       "doc": "docs/plan/GOALS.md#qa-14--security-review-of-what-m4-added-new-23-dec"
     },
     {
+      "id": "QA-15",
+      "title": "Licence and source inventory *(new 24 Dec)*",
+      "owner": "S7 Quality",
+      "needs": [
+        "MS-3"
+      ],
+      "size": "S",
+      "track": "M5",
+      "label": "licence inventory",
+      "doc": "docs/plan/GOALS.md#qa-15--licence-and-source-inventory-new-24-dec"
+    },
+    {
       "id": "QA-4",
       "title": "Release builds on both platforms: acceptance and accessibility",
       "owner": "S7 Quality",
@@ -1255,7 +1267,8 @@
         "PL-7",
         "PL-8",
         "MS-3",
-        "MS-4"
+        "MS-4",
+        "QA-15"
       ],
       "size": "M",
       "track": "M5",

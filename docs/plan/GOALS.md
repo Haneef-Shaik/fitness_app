@@ -1520,6 +1520,15 @@ security or privacy defect.
 - [ ] A review in `docs/evidence/QA-14/` covers everything merged since QA-12 (purchase webhooks, entitlements, sign-in, provider keys), and every critical or high finding is fixed
 - [ ] Every table and RPC exposed since QA-12 has a cross-user denial test, and the dependency audit and history secret scan are clean again
 
+### QA-15 · Licence and source inventory *(new 24 Dec)*
+- **Lane:** S7 Quality · **Size:** S · **Milestone:** M5 · **Label:** licence inventory
+- **Needs:** MS-3
+
+**Outcome.** Everything FitLog ships is listed with its licence before the store forms are filled. Split from QA-5.
+
+**Done when.**
+- [ ] The licence inventory covers every dependency, font and seed source, checked by a script that fails when a new one is unlisted, with every licence compatible with a closed paid app or flagged (`docs/release/LICENCES.md`)
+
 ### QA-4 · Release builds on both platforms: acceptance and accessibility
 - **Lane:** S7 Quality · **Size:** M · **Milestone:** M5 · **Label:** both platforms
 - **Needs:** PL-7, PL-8, MS-3, MS-4
@@ -1539,7 +1548,7 @@ staging, including with the screen readers.
 
 ### QA-5 · Store listings and compliance forms
 - **Lane:** S7 Quality · **Size:** M · **Milestone:** M5 · **Label:** listings + forms
-- **Needs:** OW-6, OW-13, PL-7, PL-8, MS-3, MS-4
+- **Needs:** OW-6, OW-13, PL-7, PL-8, MS-3, MS-4, QA-15
 
 **Outcome.** Every store form is filled in from the app that ships and matches its real data flows.
 

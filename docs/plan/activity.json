@@ -3965,5 +3965,17 @@
     "by": "session:orchestrator",
     "at": "2026-12-24T00:42:44.564Z",
     "id": "a-1798072964564-ndcw7v"
+  },
+  {
+    "kind": "update",
+    "goal": "QA-15",
+    "from": "not started",
+    "to": "claimed",
+    "who": "orchestrator",
+    "ref": "plan/qa-15",
+    "note": "",
+    "by": "session:orchestrator",
+    "at": "2026-12-24T00:49:52.406Z",
+    "id": "a-1798073392406-nb63mi"
   }
 ]

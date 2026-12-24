@@ -776,6 +776,14 @@
       "note": "attempt 1",
       "by": "session:orchestrator",
       "at": "2026-12-23T23:01:42.408Z"
+    },
+    "QA-15": {
+      "status": "claimed",
+      "who": "orchestrator",
+      "ref": "plan/qa-15",
+      "note": "",
+      "by": "session:orchestrator",
+      "at": "2026-12-24T00:49:52.406Z"
     }
   }
 }

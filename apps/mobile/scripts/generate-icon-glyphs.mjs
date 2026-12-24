@@ -34,6 +34,7 @@ const NAMES = [
   'edit',
   'error',
   'expand_more',
+  'filter_list',
   'fitness_center',
   'help',
   'history',

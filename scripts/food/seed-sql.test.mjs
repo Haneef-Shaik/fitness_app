@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { foodId, seedRows, seedSql } from './seed-sql.mjs';
+import { foodId, runs, seedRows, seedSql } from './seed-sql.mjs';
 
 const usda = {
   source: 'usda-fdc',
@@ -143,4 +143,16 @@ test('null stays null and a stated zero stays zero in every nutrient position; a
 test('a missing USDA retrieval date stops the seed rather than inventing one', () => {
   const { retrievedOn, ...bare } = usda;
   assert.throws(() => seedRows({ usda: bare, off, aliases }), /retrieval date/);
+});
+
+test('rows split into runs by size without losing one; a row larger than the limit goes alone', () => {
+  const list = [{ a: 'x'.repeat(10) }, { a: 'y'.repeat(10) }, { a: 'z'.repeat(100) }, { a: '' }];
+  assert.deepEqual(runs(list, Infinity), [list]);
+  assert.deepEqual(runs([], 10), [[]]);
+  const split = runs(list, 40);
+  assert.deepEqual(split.flat(), list);
+  assert.deepEqual(
+    split.map((run) => run.length),
+    [2, 1, 1],
+  );
 });

@@ -78,7 +78,8 @@ function fixture({
   });
   const out = [];
   const seed = () => ({ sql: '-- seed sql', rows: 3 });
-  return { root, calls, exec, api, seed, out, write: (text) => out.push(text), newest };
+  const foods = () => ({ parts: ['-- food part 1', '-- food part 2'], records: 7, searchable: 4 });
+  return { root, calls, exec, api, seed, foods, out, write: (text) => out.push(text), newest };
 }
 const cleanup = (f) => rmSync(f.root, { recursive: true, force: true });
 const verbs = (f) =>
@@ -151,6 +152,7 @@ test('a deploy runs the steps in order and records the migration version', async
       exec: f.exec,
       api: f.api,
       seed: f.seed,
+      foods: f.foods,
       write: f.write,
       now: () => new Date('2026-12-20T10:00:00Z'),
     });
@@ -161,6 +163,8 @@ test('a deploy runs the steps in order and records the migration version', async
       'db push',
       'functions deploy',
       'secrets set',
+      'db query',
+      'db query',
       'db query',
       'migration list',
     ]);
@@ -187,6 +191,7 @@ test('no secret is ever in a command line, a record or the output; the access to
       exec: f.exec,
       api: f.api,
       seed: f.seed,
+      foods: f.foods,
       write: f.write,
     });
     for (const call of f.calls) {
@@ -213,6 +218,7 @@ test('the server DSN is passed to `secrets set` through an env file that holds o
       exec: f.exec,
       api: f.api,
       seed: f.seed,
+      foods: f.foods,
       write: f.write,
     });
     const call = f.calls.find((c) => c.args.includes('secrets'));
@@ -233,6 +239,7 @@ test('without a server DSN the secrets step is skipped by name, not silently', a
       exec: f.exec,
       api: f.api,
       seed: f.seed,
+      foods: f.foods,
       write: f.write,
     });
     assert.ok(!verbs(f).includes('secrets set'));
@@ -250,7 +257,16 @@ test('GUARD: a target that is not the staging project runs nothing', async () =>
     const f = fixture({ nameOverride: api === 'name' ? 'fitness_log_production' : undefined });
     try {
       await assert.rejects(
-        () => deploy({ root: f.root, env, exec: f.exec, api: f.api, seed: f.seed, write: f.write }),
+        () =>
+          deploy({
+            root: f.root,
+            env,
+            exec: f.exec,
+            api: f.api,
+            seed: f.seed,
+            foods: f.foods,
+            write: f.write,
+          }),
         pattern,
         what,
       );
@@ -269,7 +285,16 @@ test('a failing dry run stops before the real push', async () => {
       : f.exec(command, args, options);
   try {
     await assert.rejects(
-      () => deploy({ root: f.root, env: ENV, exec, api: f.api, seed: f.seed, write: f.write }),
+      () =>
+        deploy({
+          root: f.root,
+          env: ENV,
+          exec,
+          api: f.api,
+          seed: f.seed,
+          foods: f.foods,
+          write: f.write,
+        }),
       /db push --dry-run failed/,
     );
     assert.deepEqual(verbs(f), ['link', 'migration list']);
@@ -283,7 +308,15 @@ test('GUARD: the deploy fails when the newest migration is not applied afterward
   try {
     await assert.rejects(
       () =>
-        deploy({ root: f.root, env: ENV, exec: f.exec, api: f.api, seed: f.seed, write: f.write }),
+        deploy({
+          root: f.root,
+          env: ENV,
+          exec: f.exec,
+          api: f.api,
+          seed: f.seed,
+          foods: f.foods,
+          write: f.write,
+        }),
       /newest migration 20261002000000 is not applied/,
     );
   } finally {
@@ -299,7 +332,16 @@ test('a command that fails is named, with its stderr and without any secret', as
       : f.exec(command, args, options);
   try {
     await assert.rejects(
-      () => deploy({ root: f.root, env: ENV, exec, api: f.api, seed: f.seed, write: f.write }),
+      () =>
+        deploy({
+          root: f.root,
+          env: ENV,
+          exec,
+          api: f.api,
+          seed: f.seed,
+          foods: f.foods,
+          write: f.write,
+        }),
       (error) => {
         assert.match(error.message, /functions deploy failed/);
         assert.ok(!error.message.includes(TOKEN));
@@ -320,6 +362,7 @@ test('the seed is never pushed and function JWT checks are never turned off', as
       exec: f.exec,
       api: f.api,
       seed: f.seed,
+      foods: f.foods,
       write: f.write,
     });
     const all = f.calls.flatMap((c) => c.args).join(' ');
@@ -354,6 +397,7 @@ test('the exercise catalogue is loaded after the migrations and functions, from 
       exec: f.exec,
       api: f.api,
       seed: f.seed,
+      foods: f.foods,
       write: f.write,
     });
     const call = f.calls.find((c) => c.args.includes('query'));
@@ -375,7 +419,15 @@ test('a catalogue that cannot be loaded fails the deploy', async () => {
         ? { status: 1, stdout: '', stderr: 'catalogue row differs' }
         : f.exec(command, args, options);
     await assert.rejects(
-      deploy({ root: f.root, env: ENV, exec, api: f.api, seed: f.seed, write: f.write }),
+      deploy({
+        root: f.root,
+        env: ENV,
+        exec,
+        api: f.api,
+        seed: f.seed,
+        foods: f.foods,
+        write: f.write,
+      }),
       /db query failed \(exit 1\): catalogue row differs/,
     );
   } finally {
@@ -410,4 +462,77 @@ test('the staging seed is the launch catalogue without the band records, which w
     seed.sql,
     /raise exception 'the database does not hold all 221 catalogue exercises'/,
   );
+});
+
+test('the food catalogue is loaded after the exercises, one call per part, and its counts are recorded', async () => {
+  const f = fixture();
+  try {
+    const record = await deploy({
+      root: f.root,
+      env: ENV,
+      exec: f.exec,
+      api: f.api,
+      seed: f.seed,
+      foods: f.foods,
+      write: f.write,
+    });
+    const queries = f.calls.filter((c) => c.args.includes('query'));
+    assert.deepEqual(
+      queries.map((c) => c.sql),
+      ['-- seed sql', '-- food part 1', '-- food part 2'],
+    );
+    for (const call of queries) assert.ok(call.args.includes('--linked'));
+    assert.equal(record.catalogueFoods, 7);
+    assert.equal(record.searchableFoods, 4);
+    assert.match(f.out.join(''), /food catalogue ok, 7 records, 4 searchable in the app/);
+  } finally {
+    cleanup(f);
+  }
+});
+
+test('a food part that cannot be loaded fails the deploy and names the food catalogue', async () => {
+  const f = fixture();
+  try {
+    const exec = (command, args, options) =>
+      options?.sqlText === '-- food part 2'
+        ? { status: 1, stdout: '', stderr: 'rows are missing' }
+        : f.exec(command, args, options);
+    await assert.rejects(
+      deploy({
+        root: f.root,
+        env: ENV,
+        exec,
+        api: f.api,
+        seed: f.seed,
+        foods: f.foods,
+        write: f.write,
+      }),
+      /food catalogue part 2 of 2: db query failed \(exit 1\): rows are missing/,
+    );
+  } finally {
+    cleanup(f);
+  }
+});
+
+test('food content that cannot be built stops the deploy before anything is written to staging', async () => {
+  const f = fixture();
+  try {
+    await assert.rejects(
+      deploy({
+        root: f.root,
+        env: ENV,
+        exec: f.exec,
+        api: f.api,
+        seed: f.seed,
+        foods: () => {
+          throw new Error('bad food content');
+        },
+        write: f.write,
+      }),
+      /bad food content/,
+    );
+    assert.equal(f.calls.length, 0);
+  } finally {
+    cleanup(f);
+  }
 });

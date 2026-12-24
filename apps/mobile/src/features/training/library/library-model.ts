@@ -10,14 +10,57 @@ export function latestVersions(exercises: readonly Exercise[]): Exercise[] {
   return [...latest.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/**
+ * The body parts of the library's one row of chips (D-01), and the muscle names each covers, in lower case: the
+ * catalogue's, the custom exercise editor's, and the part names that imports and older records store. Hips count as legs,
+ * so the row stays short. A full-body exercise is found under All.
+ */
+export const REGIONS = [
+  { id: 'chest', muscles: ['chest'] },
+  { id: 'back', muscles: ['back', 'lats', 'upper back', 'traps', 'lower back'] },
+  {
+    id: 'legs',
+    muscles: [
+      'legs',
+      'quads',
+      'quadriceps',
+      'hamstrings',
+      'calves',
+      'hips',
+      'glutes',
+      'outer hips',
+      'inner thighs',
+      'hip flexors',
+      'posterior chain',
+    ],
+  },
+  {
+    id: 'shoulders',
+    muscles: ['shoulders', 'front delts', 'side delts', 'rear delts', 'rotator cuff'],
+  },
+  { id: 'arms', muscles: ['arms', 'biceps', 'triceps', 'forearms'] },
+  { id: 'core', muscles: ['core', 'abs', 'obliques'] },
+] as const;
+export type RegionId = (typeof REGIONS)[number]['id'];
+
+/** A stored muscle name as the lists above write it: names come from the catalogue, the editor and imports. */
+export const muscleKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
+
+export const inRegion = (e: Exercise, region: RegionId) => {
+  const names: readonly string[] = REGIONS.find((r) => r.id === region)!.muscles;
+  return e.primaryMuscles.some((m) => names.includes(muscleKey(m)));
+};
+
 export interface LibraryFilter {
   search: string;
+  region: RegionId | null;
   equipment: readonly string[];
   muscles: readonly string[];
   showArchived: boolean;
 }
 export const noFilter: LibraryFilter = {
   search: '',
+  region: null,
   equipment: [],
   muscles: [],
   showArchived: false,
@@ -30,12 +73,13 @@ export function filterExercises(all: readonly Exercise[], f: LibraryFilter): Exe
     (e) =>
       (f.showArchived || !e.archived) &&
       (q === '' || [e.name, ...e.aliases].some((v) => v.toLocaleLowerCase().includes(q))) &&
+      (f.region === null || inRegion(e, f.region)) &&
       (!f.equipment.length || f.equipment.includes(e.equipment)) &&
       (!f.muscles.length || e.primaryMuscles.some((m) => f.muscles.includes(m))),
   );
 }
 export const isFiltering = (f: LibraryFilter) =>
-  f.search.trim() !== '' || f.equipment.length > 0 || f.muscles.length > 0;
+  f.search.trim() !== '' || f.region !== null || f.equipment.length > 0 || f.muscles.length > 0;
 
 /**
  * Swap (PRD 7.1): performed sets stay under the old exercise, which is then skipped for the rest of the workout, and a new

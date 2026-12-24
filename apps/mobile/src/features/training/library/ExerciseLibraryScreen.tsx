@@ -1,15 +1,14 @@
 import { useMemo, useRef, useState } from 'react';
-import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 import type { Exercise } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { t, tf } from '@/lib/i18n';
-import { useTheme } from '@/theme';
-import { AppButton, Chip, Field, ListRow, StatePanel } from '@/ui';
+import { AppButton, ListRow, StatePanel } from '@/ui';
 import { TrainFrame } from '../parts/TrainFrame';
 import { ActionFailure, useAction } from '../parts/use-action';
 import { SubstitutionPanel } from '../substitution/SubstitutionPanel';
+import { LibraryFilters } from './LibraryFilters';
 import {
   addInstance,
   filterExercises,
@@ -18,9 +17,6 @@ import {
   swapInstance,
   type LibraryFilter,
 } from './library-model';
-
-const toggle = (list: readonly string[], v: string) =>
-  list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
 
 /**
  * D-01 exercise library. The same list serves three jobs by its route parameters: browsing (opens D-02), adding to the
@@ -34,7 +30,6 @@ export function ExerciseLibraryScreen() {
   }>();
   const { data, store, profile } = useMember();
   const router = useRouter();
-  const { theme } = useTheme();
   const { run, failure } = useAction();
   const [filter, setFilter] = useState<LibraryFilter>(noFilter);
   const [browsing, setBrowsing] = useState(false);
@@ -80,7 +75,11 @@ export function ExerciseLibraryScreen() {
     });
   };
   return (
-    <TrainFrame title={title}>
+    <TrainFrame
+      title={title}
+      action={all.length > 0 ? t('trainLibNew') : undefined}
+      onAction={() => router.push('/exercise-new')}
+    >
       {replaced && (
         <>
           <SubstitutionPanel
@@ -108,42 +107,14 @@ export function ExerciseLibraryScreen() {
         <StatePanel kind="empty" title={t('trainLibEmptyTitle')} body={t('trainLibEmptyBody')} />
       ) : (
         <>
-          <Field
-            label={t('trainLibSearch')}
-            value={filter.search}
-            onChangeText={(search) => setFilter({ ...filter, search })}
-            autoCapitalize="none"
+          <LibraryFilters
+            filter={filter}
+            onChange={setFilter}
+            equipment={options.equipment}
+            muscles={options.muscles}
+            archivedOffered={!picking}
+            count={shown.length}
           />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-            {options.equipment.map((e) => (
-              <Chip
-                key={`e-${e}`}
-                label={e}
-                tone="neutral"
-                selected={filter.equipment.includes(e)}
-                onPress={() => setFilter({ ...filter, equipment: toggle(filter.equipment, e) })}
-              />
-            ))}
-          </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-            {options.muscles.map((m) => (
-              <Chip
-                key={`m-${m}`}
-                label={m}
-                tone="neutral"
-                selected={filter.muscles.includes(m)}
-                onPress={() => setFilter({ ...filter, muscles: toggle(filter.muscles, m) })}
-              />
-            ))}
-            {!picking && (
-              <Chip
-                label={t('trainLibShowArchived')}
-                tone="streak"
-                selected={filter.showArchived}
-                onPress={() => setFilter({ ...filter, showArchived: !filter.showArchived })}
-              />
-            )}
-          </View>
           {shown.length === 0 ? (
             <StatePanel
               kind="filteredEmpty"
@@ -167,12 +138,14 @@ export function ExerciseLibraryScreen() {
         </>
       )}
       <ActionFailure failure={failure} />
-      <AppButton
-        label={t('customExercise')}
-        variant="secondary"
-        icon="add"
-        onPress={() => router.push('/exercise-new')}
-      />
+      {all.length === 0 && (
+        <AppButton
+          label={t('customExercise')}
+          variant="secondary"
+          icon="add"
+          onPress={() => router.push('/exercise-new')}
+        />
+      )}
     </TrainFrame>
   );
 }

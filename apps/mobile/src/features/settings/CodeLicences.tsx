@@ -50,7 +50,6 @@ export function CodeLicences() {
                 ? tf('setArtworkLicence', { licence: entry.licence })
                 : t('setLicenceUnconfirmed'),
               ...(entry.proprietary ? [t('setProprietary')] : []),
-              ...(entry.bsdPending ? [t('setBsdPending')] : []),
               ...(entry.text ? [] : [t('setNoLicenceText')]),
             ]}
             text={entry.text ?? undefined}

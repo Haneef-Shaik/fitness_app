@@ -67,10 +67,15 @@
       ],
       "status": "pom",
       "ships": true,
-      "note": "The POM names both. The BSD-3-Clause text is not on disk.",
-      "textFile": "apps/mobile/assets/licenses/material-symbols-Apache-2.0.txt",
-      "bsdPending": true,
-      "flag": "The BSD-3-Clause notice is to be added: its text is not on disk."
+      "note": "The camera-core 1.6.0 POM names both and says the BSD-3-Clause code is libyuv’s. The LICENSE.txt inside its AAR holds Apache-2.0 only, so the BSD notice is libyuv’s own LICENSE, fetched on 24 December 2026 from https://chromium.googlesource.com/libyuv/libyuv/+/df421b2dbd71fc5705182bcb066590ee47f5f9be/LICENSE. Which libyuv revision is built into camera-core 1.6.0 was not identified.",
+      "textFile": [
+        "apps/mobile/assets/licenses/material-symbols-Apache-2.0.txt",
+        "apps/mobile/assets/licenses/libyuv-BSD-3-Clause.txt"
+      ],
+      "evidence": {
+        "file": "apps/mobile/assets/licenses/libyuv-BSD-3-Clause.txt",
+        "contains": "The LibYuv Project Authors"
+      }
     },
     {
       "name": "AndroidX · Compose, Fragment, Transition",
@@ -527,8 +532,8 @@
       ],
       "licence": "UNVERIFIED",
       "status": "unverified",
-      "source": "Drawn by apps/mobile/scripts/brand (code and theme tokens; the F is hand-built). Built from the Momentum Cookie 12 polygon (assets/momentum/imgCookie12.svg), a Figma export whose origin is to be confirmed.",
-      "flag": "The badge is the Momentum Cookie 12 shape; its origin is to be confirmed (see below)."
+      "source": "Drawn by apps/mobile/scripts/brand/brand_art.py: the F, the log dot, the rings and the colours come from numbers and theme tokens. The script does not construct the badge outline; it reads it from assets/momentum/imgCookie12.svg, one of the Momentum Figma exports below. brand/adaptive-background.png is rings only, with no badge.",
+      "flag": "Carries Momentum shapes, whose origin and licence are not established (see the Momentum Figma exports)."
     },
     {
       "name": "Store graphics",
@@ -542,8 +547,8 @@
       ],
       "licence": "UNVERIFIED",
       "status": "unverified",
-      "source": "Composed by apps/mobile/scripts/brand/store_art.py from the brand mark, the app's own captures and Google Sans Flex (OFL-1.1). Built from the Momentum Cookie 12 polygon (assets/momentum/imgCookie12.svg), a Figma export whose origin is to be confirmed.",
-      "flag": "The badge is the Momentum Cookie 12 shape; its origin is to be confirmed (see below)."
+      "source": "Composed by apps/mobile/scripts/brand/store_art.py from the brand mark, the app's own captures and Google Sans Flex (OFL-1.1). The Play icon and the feature graphic draw the badge outline read from assets/momentum/imgCookie12.svg; three of the four phone screenshots show Momentum shapes inside the app captures.",
+      "flag": "Carries Momentum shapes, whose origin and licence are not established (see the Momentum Figma exports)."
     },
     {
       "name": "Momentum Figma exports (icons and badge shapes)",
@@ -586,8 +591,8 @@
       ],
       "licence": "UNVERIFIED",
       "status": "unverified",
-      "source": "SVGs exported from the owner's Momentum Figma file (momentum/manifest.json). The icon names match Material Symbols (Apache-2.0) and the cookie, clover and sunny shapes match the Material 3 Expressive set, but nothing on disk records where the Figma layers came from.",
-      "flag": "Origin to confirm in Figma (whether the layers came from a Google Material kit, and its licence).",
+      "source": "SVGs exported from the owner's Momentum Figma file: momentum/manifest.json records a Figma asset address for each, and they entered the repository in commit a8d8f31b. docs/22 says the file holds 12 shape components and Material Symbols Rounded icon components, and describes the shapes as “12 shapes from the expressive library (cookie, clover, sunny, soft burst, burst, flower, puffy)”, in its Material 3 Expressive direction. It names no kit, library file, version or licence for the shapes, and does not say whether they were imported, traced or generated. The Cookie 12 outline is a closed path of 240 straight segments. A search of the repository and its history found no script that constructs these outlines. The SVG files carry no notice.",
+      "flag": "Origin and licence not established: docs/22 attributes the shapes to an “expressive library” and names no source or licence. The owner or a primary source has to settle it before release.",
       "evidence": {
         "file": "apps/mobile/assets/momentum/manifest.json",
         "contains": "Momentum Figma"
@@ -597,6 +602,7 @@
       "name": "Licence texts",
       "files": [
         "licenses/google-sans-flex-OFL.txt",
+        "licenses/libyuv-BSD-3-Clause.txt",
         "licenses/material-symbols-Apache-2.0.txt",
         "licenses/material-symbols-rounded-Apache-2.0.txt",
         "licenses/musclemap-MIT.txt",
@@ -641,7 +647,7 @@
       "status": "unverified",
       "art": true,
       "source": "The shipped form of the Momentum Figma exports in assets/momentum.",
-      "flag": "Same open question as the Momentum Figma exports: confirm where the layers came from."
+      "flag": "Same open question as the Momentum Figma exports: where the layers came from, and under what licence."
     },
     {
       "name": "Google \"G\" sign-in mark",
@@ -694,13 +700,12 @@
     }
   ],
   "open": [
-    "Momentum shapes, including the app icon, splash mark and store graphics: origin to confirm in Figma before release.",
+    "Momentum shapes, including the app icon, splash mark and store graphics: origin and licence not established from the repository. docs/22 attributes them to an “expressive library” and names no kit or licence; the owner or a primary source has to settle it before release.",
     "Native entries marked unverified show \"Licence not confirmed yet\" in the app: confirm them before the stores.",
     "Google Sans Flex: the licence file its package ships has no copyright line. Confirm it upstream from a primary source (DEC-16).",
     "The transitive Gradle and CocoaPods graphs are not resolved here: only what the packages declare directly is listed. Run a licence report from a release build before the stores.",
     "Shipped or build-only was read from Android and iOS JavaScript bundles exported on 24 December 2026 (node scripts/quality/licences.mjs bundle <export dir>). The check does not export bundles itself, so rerun this when a build tool named in an exception changes how it is used.",
-    "Packages with no licence file are shown with the standard text of their declared licence; their copyright lines are unverified.",
-    "AndroidX CameraX core: add its BSD-3-Clause notice."
+    "Packages with no licence file are shown with the standard text of their declared licence; their copyright lines are unverified."
   ],
   "allowances": [
     {

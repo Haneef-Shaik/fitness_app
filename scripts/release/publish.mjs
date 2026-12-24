@@ -1,15 +1,16 @@
 import { createSign } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PLAY_APP_ID, signBundle } from '../staging/build-aab.mjs';
-import { OUT, versionCode } from './build.mjs';
-import { PLAN_FILE } from './plan.mjs';
+import { SEALED } from './build.mjs';
+import { unseal } from './sealed.mjs';
 
 // Play release, step 4: signs the bundle with the upload key, publishes it to the INTERNAL TESTING track and tells the report
 // Sheet which bugs it fixes. It never touches another track: the tester bundle talks to staging, so it must not reach the public.
-//   node scripts/release/publish.mjs    (every value comes from the "play" environment's secrets)
+//   PLAN=<plan.mjs's output> node scripts/release/publish.mjs    (every value comes from the "play" environment's secrets)
+// It runs in a job of its own on a clean checkout with no package installed, so no dependency's code runs beside the signing key.
 
 const TRACK = 'internal';
 const HOST = 'https://androidpublisher.googleapis.com';
@@ -21,6 +22,7 @@ const SECRETS = [
   'ANDROID_UPLOAD_KEY_ALIAS',
   'ANDROID_UPLOAD_KEYSTORE_PASSWORD',
   'PLAY_SERVICE_ACCOUNT_JSON',
+  'EXPO_PUBLIC_REPORT_URL',
 ];
 
 const base64url = (value) => Buffer.from(value).toString('base64url');
@@ -104,9 +106,8 @@ export async function publish({ account, bundle, code, notes, fetcher = fetch })
   }
 }
 
-/** Marks the fixed bugs in the Sheet. The release is already out, so a failure here is a warning, not a failed release. */
+/** Marks the fixed bugs in the Sheet, and any that waited in a draft before this release. The release is already out, so a failure here is a warning, not a failed release. */
 export async function tellSheet({ url, key, refs, code, draft, fetcher = fetch }) {
-  if (!refs.length) return 'no report named in this release';
   try {
     const response = await fetcher(url, {
       method: 'POST',
@@ -115,9 +116,9 @@ export async function tellSheet({ url, key, refs, code, draft, fetcher = fetch }
     });
     const body = await response.json();
     if (body.ok !== true) throw new Error('refused');
-    return `the Sheet has ${refs.join(', ')} in build ${code}`;
+    return `the Sheet has ${body.released?.join(', ') || 'no report'} in build ${code}`;
   } catch {
-    return `::warning::the Sheet was not updated: set ${refs.join(', ')} to released in build ${code} by hand`;
+    return `::warning::the Sheet was not updated: set ${refs.join(', ') || 'any uploaded report'} to released in build ${code} by hand`;
   }
 }
 
@@ -128,7 +129,8 @@ function signed(env, code) {
     writeFileSync(keystore, Buffer.from(env.ANDROID_UPLOAD_KEYSTORE_BASE64, 'base64'), {
       mode: 0o600,
     });
-    const input = resolve(OUT, `fitlog-testing-${code}-unsigned.aab`);
+    const input = join(folder, `fitlog-testing-${code}-unsigned.aab`);
+    writeFileSync(input, unseal(readFileSync(SEALED), env.EXPO_PUBLIC_REPORT_URL));
     return readFileSync(signBundle(input, { ...env, ANDROID_UPLOAD_KEYSTORE_PATH: keystore }, env));
   } finally {
     rmSync(folder, { recursive: true, force: true });
@@ -140,8 +142,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const { env } = process;
     const missing = SECRETS.filter((name) => !env[name]);
     if (missing.length) throw new Error(`the play environment has no ${missing.join(', ')}`);
-    const code = versionCode(env);
-    const { refs, notes } = JSON.parse(readFileSync(PLAN_FILE, 'utf8'));
+    const { code, refs, notes } = JSON.parse(env.PLAN);
     const { draft } = await publish({
       account: JSON.parse(env.PLAY_SERVICE_ACCOUNT_JSON),
       bundle: signed(env, code),

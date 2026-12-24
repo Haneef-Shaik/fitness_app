@@ -16,7 +16,10 @@ const whole = (text) =>
 
 test('the reviewed release workflow is admitted, and any edit to it is refused', () => {
   assert.equal(whole(play), '');
-  assert.match(whole(play.replace('environment: play', 'environment: staging')), /not as reviewed/);
+  assert.match(
+    whole(play.replace('environment: play\n', 'environment: staging\n')),
+    /not as reviewed/,
+  );
   assert.match(whole(`${play}\n`), /not as reviewed/);
   assert.deepEqual(guard.playWorkflowProblems(null), []);
 });
@@ -27,6 +30,14 @@ test('it runs for main alone, never for a pull request, and takes no required ch
   for (const name of Object.keys(REQUIRED_CHECKS))
     assert.doesNotMatch(play, new RegExp(`^  ${name}:`, 'm'));
   assert.doesNotMatch(play, /: write/);
+});
+
+test('no dependency runs beside the signing key: the publishing job installs and builds nothing', () => {
+  const [build, publish] = play.split(/^  publish:$/m);
+  assert.match(build, /environment: play-build/);
+  assert.doesNotMatch(build, /secrets\.(?!EXPO_PUBLIC_REPORT_URL)/);
+  assert.match(publish, /environment: play$/m);
+  assert.doesNotMatch(publish, /pnpm|npm|gradle|build\.mjs/);
 });
 
 test('signing and store secrets reach the publishing step only', () => {

@@ -156,6 +156,43 @@ describe('ReportProvider', () => {
     expect(second.id).toBe(first.id);
   });
 
+  it('cannot be closed while it is being sent, so a failure is always seen', async () => {
+    let fail = (_reason: Error) => {};
+    fetcher.mockImplementationOnce(
+      () =>
+        new Promise((_done, reject) => {
+          fail = reject;
+        }),
+    );
+    await renderKit(
+      <ReportProvider>
+        <Text>Home</Text>
+      </ReportProvider>,
+    );
+    await openReport();
+    write('Slow network');
+    send();
+    fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByTestId('report-comment')).toBeOnTheScreen();
+    await act(async () => fail(new Error('offline')));
+    await screen.findByText(/That didn’t send/);
+    fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByTestId('report-comment')).toBeNull();
+  });
+
+  it('says where a report goes and who reads it, with and without a screenshot', async () => {
+    await renderKit(
+      <ReportProvider>
+        <Text>Home</Text>
+      </ReportProvider>,
+    );
+    await openReport();
+    const notice = /Google Sheets.*90 days.*AI assistant/;
+    expect(screen.getByText(notice)).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('button', { name: 'Remove the screenshot' }));
+    expect(screen.getByText(notice)).toBeOnTheScreen();
+  });
+
   it('offers the report on an error state, with its support reference', async () => {
     await renderKit(
       <ReportProvider>
@@ -183,6 +220,7 @@ describe('ReportProvider', () => {
     );
     expect(screen.getByText('This screen stopped working')).toBeOnTheScreen();
     expect(captureError).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('report-button')).toBeNull();
     await openReport('Report this problem');
     write('Crashed');
     send();

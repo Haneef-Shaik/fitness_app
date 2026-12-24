@@ -26,6 +26,11 @@ export function ReportSheet({ draft, onSend, onClose }: ReportSheetProps) {
   const [phase, setPhase] = useState<Phase>('writing');
   const sending = phase === 'sending';
 
+  /** Not while it is being sent: a send that then failed would lose the report without a word. */
+  const close = () => {
+    if (!sending) onClose();
+  };
+
   async function send() {
     setPhase('sending');
     try {
@@ -44,7 +49,7 @@ export function ReportSheet({ draft, onSend, onClose }: ReportSheetProps) {
     );
   }
   return (
-    <Sheet visible title={t('reportTitle')} closeLabel={t('reportCancel')} onDismiss={onClose}>
+    <Sheet visible title={t('reportTitle')} closeLabel={t('reportCancel')} onDismiss={close}>
       <Field
         testID="report-comment"
         label={t('reportCommentLabel')}

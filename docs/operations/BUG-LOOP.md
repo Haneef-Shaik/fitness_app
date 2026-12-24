@@ -1,7 +1,7 @@
 # The bug loop
 
-A tester reports a problem inside the app. A Claude session finds the cause and opens a pull request. You merge it. The fix is
-published to Google Play's internal testing track, and the report closes itself.
+A tester reports a problem inside the app. A Claude session finds the cause and opens a pull request. You merge it, and approve
+the release when GitHub asks. The fix goes to Google Play's internal testing track, and the report closes itself.
 
 ```mermaid
 flowchart LR
@@ -9,8 +9,8 @@ flowchart LR
   F[Google Form] --> B
   B -->|every 5 min, daily limit| C[Private Claude session]
   C -->|test, fix, pull request| D[You review and merge]
-  D --> E[Checks and staging deploy]
-  E --> G[Play internal testing]
+  D --> E[Checks, staging deploy, build]
+  E -->|you approve| G[Play internal testing]
   G -->|report marked released| B
 ```
 
@@ -38,23 +38,36 @@ The Sheet's **Reports** tab is the control panel. **Status** says where each rep
 | `needs you` | The session could not reproduce or safely fix it; **Note** says why |
 | `duplicate` | Already fixed or in another pull request |
 | `check` | Claude's answer was lost. Look at claude.ai/code before setting it back to `new`, or two sessions may start. |
+| `uploaded` | On Play as a draft. Roll it out in Play Console and set this to `released`; the next full release also does that. |
+| `expired` | Nobody took it up in 90 days, so its words and screenshot were cleared |
 | `released` | Out, in the build under **Released in** |
 
 - To stop a report being worked on, set its status to anything else, such as `held`.
 - To stop all new sessions, set the script property `AGENT_ON` to `no`.
 - To stop publishing, set the repository variable `PLAY_RELEASE` to `off`.
+- The button is not reachable while one of the app's own sheets is open, because the sheet is a window above it. Close the sheet
+  and describe it, or use the form with a screenshot taken on the phone.
 - A squash merge must keep the `Fixes-report: BUG-0001` line in its message. GitHub does this by default.
 
 ## What protects it
 
 - **Reports are private; the repository is public.** Words and screenshots stay in your Sheet and Drive. The pull request holds
   only the report's number. The session is told to keep it that way; check it when you review.
-- **Anyone who takes the app apart can post a report.** So report text is never an instruction or a formula, 200 reports a day
-  are accepted, and at most `DAILY_LIMIT` sessions (5) start a day.
+- **Testers are told.** The app says what is sent, that it is kept in Google Sheets and Drive for up to 90 days, and that an AI
+  assistant may read it. The script's daily `tidy` keeps that promise. It does not clear the form's own response tab.
+- **Anyone who takes the app apart can post a report.** So report text is never an instruction or a formula. Each day the script
+  takes 200 reports and about 75 MB of screenshots from the app, 100 answers from the form, and starts `DAILY_LIMIT` sessions
+  (5 unless you set it).
 - **A session is given one report's key**, which opens that report only and stops working after 7 days. It has no store, signing
   or Supabase secret.
 - **Nothing merges itself.** Do not turn on auto-merge for these pull requests: your review is what stands between a stranger's
   text and the app.
+- **Nothing is published without you.** The session works under your GitHub account, so GitHub cannot tell its merge from yours;
+  only its instructions forbid one. The `play` environment therefore asks for your approval before each release.
+- **What is left:** a report that did steer the session could still make it merge a change that passes every check, which would
+  reach staging but not Google Play, or send that one report to another Apps Script address, since the network limit works by
+  domain. Look at any merge you did not make, and set `AGENT_ON` to `no`.
+- **The signing key runs alone.** The job that has it installs no package and builds nothing.
 - **Only internal testing is published.** The tester build talks to staging. A public release needs the production project first.
 
 ## Setting it up
@@ -86,8 +99,8 @@ Build and upload one bundle as before (`scripts/staging/build-aab.mjs`), or fini
 ### 4. Protect `main` before any session starts
 
 A session pushes as you, and the `main protection` ruleset lets repository admins bypass it. In **GitHub → Settings → Rules →
-main protection → Bypass list**, change *Repository admin* from **Always allow** to **For pull requests only**. From then on
-every change to `main` goes through a pull request with green checks, yours included.
+main protection → Bypass list**, remove *Repository admin*. From then on every change to `main` goes through a pull request with
+green checks, yours included. (*For pull requests only* is not enough: it still allows merging one whose checks failed.)
 
 ### 5. The Claude scheduled task
 
@@ -118,13 +131,18 @@ writes the reason in the row's **Note**.
 FITLOG_MAIN_CHECKOUT="$PWD" node scripts/release/ci-values.mjs --repo Haneef-Shaik/fitness_app
 ```
 
-This makes the `play` environment, lets only `main` use it, and copies the values in without printing them. Then:
+This makes the environments `play-build` and `play`, lets only `main` use them, and copies the values in without printing them.
+It also makes you the reviewer of `play`. Then:
 
 ```bash
 gh variable set PLAY_RELEASE --body on --repo Haneef-Shaik/fitness_app
 ```
 
-The next merge that changes the app is published. While Google still counts FitLog itself as a draft app, it may accept only
+The next merge that changes the app is built, and once its checks pass GitHub asks you to approve it (**Review deployments** on
+the run, or a notification in the GitHub app). To publish on merge alone, remove the reviewer in **Settings → Environments →
+play**. Do that only while `AGENT_ON` is `no`.
+
+While Google still counts FitLog itself as a draft app, it may accept only
 draft releases: the run then says so, and you press **Roll out** in Play Console, Internal testing.
 
 ## When it goes wrong
@@ -136,4 +154,5 @@ draft releases: the run then says so, and you press **Roll out** in Play Console
 | A row stays `fixing` | The session stopped before it reported. Open **Session**. |
 | The release run says a check was cancelled | A newer push overtook it and publishes both |
 | The release run fails elsewhere | Fix the cause and run it again. Nothing is lost: each run covers everything since the last one that finished. |
+| The release run waits for, or refuses over, the staging deploy | A backend change in this release is not on staging. Fix and run **Staging deploy**, then run the release again. |
 | Deploys fail with "project API did not answer" | The Supabase access token has probably expired |

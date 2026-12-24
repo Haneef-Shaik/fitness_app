@@ -51,6 +51,7 @@ test('setup can run twice, and leaves the agent off', () => {
   assert.deepEqual(hub.triggers.map((t) => t.getHandlerFunction()).sort(), [
     'dispatch',
     'onFormSubmitted',
+    'tidy',
   ]);
 });
 
@@ -84,6 +85,15 @@ test('text that looks like a formula stays text, wherever it comes from', () => 
   assert.equal(hub.reports()[0].Comment, '=IMPORTXML("https://evil.test")');
 });
 
+test('words that look like a date, a number or a truth value stay the words', () => {
+  const hub = ready();
+  for (const comment of ['1/2', '0012', 'TRUE', "'quoted"]) hub.post(report({ comment }));
+  assert.deepEqual(
+    hub.reports().map(({ Comment }) => Comment),
+    ['1/2', '0012', 'TRUE', "'quoted"],
+  );
+});
+
 test('refuses what is not a report', () => {
   const hub = ready();
   for (const bad of [
@@ -105,8 +115,20 @@ test('a flood stops at the daily intake limit and opens again the next day', () 
   const hub = ready({ now: () => now });
   for (let i = 0; i < 200; i += 1) assert.equal(hub.post(report({ screenshot: null })).ok, true);
   assert.deepEqual(hub.post(report()), { ok: false, error: 'FULL' });
+  hub.script.onFormSubmitted({ namedValues: { What: ['Still heard'] } });
+  assert.equal(hub.reports().at(-1).Comment, 'What: Still heard');
   now += 86400000;
   assert.equal(hub.post(report()).ok, true);
+});
+
+test('once the day has used up its space for screenshots, reports are kept without theirs', () => {
+  const hub = ready();
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+  hub.props.PICTURES = `${today}|${100 * 1024 * 1024}`;
+  hub.post(report());
+  const [row] = hub.reports();
+  assert.deepEqual([row.Comment, row.Screenshot], ['The total is wrong', '']);
+  assert.match(row.Note, /space/);
 });
 
 test('a form response joins the same queue, without the email address', () => {
@@ -161,6 +183,11 @@ test('stops at the daily session limit', () => {
   for (let i = 0; i < 4; i += 1) hub.script.dispatch();
   assert.equal(hub.fetched.length, 2);
   assert.equal(hub.reports()[2].Status, 'new');
+  const typo = ready();
+  typo.props.DAILY_LIMIT = 'five';
+  for (let i = 0; i < 7; i += 1) typo.post(report());
+  for (let i = 0; i < 7; i += 1) typo.script.dispatch();
+  assert.equal(typo.fetched.length, 5);
 });
 
 test('never repeats a start whose answer was lost, since a repeat would start a second session', () => {
@@ -177,6 +204,25 @@ test('never repeats a start whose answer was lost, since a repeat would start a 
     assert.equal(hub.fetched.length, 1);
     assert.equal(hub.reports()[0].Status, 'check');
   }
+});
+
+test('a start that stopped half way is handed to a person, and an unreadable answer still counts as started', () => {
+  let now = Date.parse('2026-12-25T06:00:00Z');
+  const hub = ready({ now: () => now });
+  hub.post(report());
+  hub.script.dispatch();
+  hub.script.set_(2, { Status: 'starting', Session: '' });
+  now += 5 * 60000;
+  hub.script.dispatch();
+  assert.equal(hub.reports()[0].Status, 'starting');
+  now += 6 * 60000;
+  hub.script.dispatch();
+  assert.equal(hub.reports()[0].Status, 'check');
+  assert.equal(hub.fetched.length, 1);
+  const odd = ready({ fetch: () => ({ code: 200, body: undefined }) });
+  odd.post(report());
+  odd.script.dispatch();
+  assert.equal(odd.reports()[0].Status, 'fixing');
 });
 
 test('tries again after 429, and turns itself off when Claude refuses the token', () => {
@@ -222,6 +268,41 @@ test('a report without a readable picture still opens', () => {
   assert.equal(hub.get({ ref: 'BUG-0001', key }).screenshot, null);
 });
 
+test('a session sees a file the form took in, and no other file a form answer names', () => {
+  const image = (hub, folder) =>
+    hub.addFile(hub.blob(Buffer.from('x'), 'image/png'), { id: 'other', name: folder }).getUrl();
+  for (const [folder, seen] of [
+    ['Screenshot (File responses)', true],
+    ['Family photos', false],
+  ]) {
+    const hub = ready();
+    hub.script.onFormSubmitted({ namedValues: { What: ['Broken'], File: [image(hub, folder)] } });
+    hub.script.dispatch();
+    const [{ Key: key }] = hub.reports();
+    assert.equal(hub.get({ ref: 'BUG-0001', key }).screenshot !== null, seen, folder);
+  }
+});
+
+test('words and screenshots go after 90 days, and the row with its number stays', () => {
+  let now = Date.parse('2026-12-25T06:00:00Z');
+  const hub = ready({ now: () => now });
+  hub.post(report());
+  now += 89 * 86400000;
+  hub.post(report({ comment: 'Recent' }));
+  hub.script.tidy();
+  assert.equal(hub.reports()[0].Comment, 'The total is wrong');
+  now += 2 * 86400000;
+  hub.script.tidy();
+  hub.script.tidy();
+  const [old, recent] = hub.reports();
+  assert.deepEqual(
+    [old.Ref, old.Status, old.Comment, old.Screenshot, old.Key],
+    ['BUG-0001', 'expired', '', '', ''],
+  );
+  assert.equal(hub.trashed.length, 1);
+  assert.equal(recent.Comment, 'Recent');
+});
+
 test('a session can report only on its own bug, and only link this repository', () => {
   const hub = ready();
   hub.post(report());
@@ -258,9 +339,9 @@ test('a release needs its key and marks only the bugs it names', () => {
     });
   assert.equal(release({ key: 'x' }).ok, false);
   assert.equal(release({ draft: true }).ok, true);
-  assert.equal(hub.reports()[0].Status, 'new');
+  assert.equal(hub.reports()[0].Status, 'uploaded');
   assert.match(hub.reports()[0].Note, /draft/);
-  assert.deepEqual(release(), { ok: true, released: ['BUG-0001'] });
+  assert.deepEqual(release({ refs: [] }), { ok: true, released: ['BUG-0001'] });
   assert.deepEqual(release(), { ok: true, released: [] });
   const [first, second] = hub.reports();
   assert.deepEqual([first.Status, first['Released in'], second.Status], ['released', '42', 'new']);

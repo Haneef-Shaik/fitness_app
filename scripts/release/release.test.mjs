@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { createVerify, generateKeyPairSync } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { versionCode } from './build.mjs';
 import { playValues, setPlayValues } from './ci-values.mjs';
-import { makePlan, releaseNotes, reportRefs } from './plan.mjs';
+import { STAGING_PATHS, makePlan, releaseNotes, reportRefs, versionCode } from './plan.mjs';
 import { assertion, publish, tellSheet } from './publish.mjs';
-import { judgeChecks, waitForChecks } from './wait-for-checks.mjs';
+import { seal, unseal } from './sealed.mjs';
+import { both, judgeChecks, judgeStaging, waitForChecks } from './wait-for-checks.mjs';
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', {
   modulusLength: 2048,
@@ -15,12 +16,21 @@ const { privateKey, publicKey } = generateKeyPairSync('rsa', {
 const account = { client_email: 'play@fitlog.test', private_key: privateKey };
 const reply = (status, body = {}) => new Response(JSON.stringify(body), { status });
 
-function fakeGit({ ancestor = true, diff = '', bodies = '', subjects = '' }) {
+function fakeGit({
+  ancestor = true,
+  behind = false,
+  diff = '',
+  bodies = '',
+  subjects = '',
+  backend = '',
+}) {
   const calls = [];
   const git = (...args) => {
     calls.push(args);
-    if (args[0] === 'merge-base') return { status: ancestor ? 0 : 1, stdout: '' };
+    if (args[0] === 'merge-base')
+      return { status: (args[2] === 'HEAD' ? behind : ancestor) ? 0 : 1, stdout: '' };
     if (args[0] === 'diff') return { status: 0, stdout: diff };
+    if (args.includes('--format=%H')) return { status: 0, stdout: backend };
     return { status: 0, stdout: args.includes('--format=%B') ? bodies : subjects };
   };
   return { git, calls };
@@ -75,6 +85,24 @@ test('compares with the last finished release, and publishes when there is none 
   );
 });
 
+test('an old run started again after a newer release publishes nothing, even by hand', () => {
+  const { git } = fakeGit({ ancestor: false, behind: true, diff: 'apps/mobile/a.ts\n' });
+  assert.equal(makePlan({ base: 'newer', manual: true, git }).build, false);
+});
+
+test('a release names its newest backend change, and staging paths are the ones that start a deploy', () => {
+  const { git, calls } = fakeGit({ backend: 'c0ffee\n' });
+  assert.equal(makePlan({ base: 'abc', manual: false, git }).backend, 'c0ffee');
+  assert.ok(calls.some((args) => args.includes('abc..HEAD') && args.includes('supabase')));
+  const workflow = readFileSync(
+    new URL('../../.github/workflows/staging-deploy.yml', import.meta.url),
+    'utf8',
+  );
+  const [, block] = /\n {4}paths:\n((?: {6}- .+\n)+)/.exec(workflow);
+  const paths = [...block.matchAll(/'(.+)'/g)].map(([, path]) => path.replace(/\/\*\*$/, ''));
+  assert.deepEqual(paths, STAGING_PATHS);
+});
+
 test('the version code is new for every run and every retry, and above the builds uploaded by hand', () => {
   const code = (run, attempt) =>
     versionCode({ GITHUB_RUN_NUMBER: run, GITHUB_RUN_ATTEMPT: attempt });
@@ -98,15 +126,14 @@ const check = (name, conclusion = 'success', status = 'completed') => ({
 });
 const GREEN = [check('check'), check('backend'), check('ci-guard')];
 
-test('publishes only when every required check, and a staging deploy if there is one, succeeded', () => {
+test('publishes only when every required check succeeded', () => {
   assert.deepEqual(judgeChecks(GREEN), { done: true });
   assert.deepEqual(judgeChecks(GREEN.slice(1)), { waiting: ['check'] });
-  assert.deepEqual(judgeChecks([...GREEN, check('staging', null, 'in_progress')]), {
-    waiting: ['staging'],
+  assert.deepEqual(judgeChecks([...GREEN.slice(1), check('check', null, 'in_progress')]), {
+    waiting: ['check'],
   });
   for (const bad of ['failure', 'skipped', 'timed_out', 'neutral'])
     assert.match(judgeChecks([...GREEN.slice(1), check('check', bad)]).failed, new RegExp(bad));
-  assert.match(judgeChecks([...GREEN, check('staging', 'failure')]).failed, /staging/);
   assert.match(judgeChecks([...GREEN.slice(1), check('check', 'cancelled')]).failed, /newer push/);
   assert.deepEqual(
     judgeChecks([...GREEN.slice(1), { ...check('check'), app: { slug: 'other' } }]),
@@ -116,13 +143,40 @@ test('publishes only when every required check, and a staging deploy if there is
   );
 });
 
+test('a backend change must be on staging, whichever commit of the release brought it', () => {
+  const deploy = (sha, conclusion, status = 'completed') => ({ head_sha: sha, conclusion, status });
+  const holds = (sha) => sha !== 'before';
+  const judge = (...runs) => judgeStaging(runs, holds);
+  assert.deepEqual(judge(deploy('at', 'success')), { done: true });
+  assert.deepEqual(judge(deploy('later', 'success'), deploy('at', 'failure')), { done: true });
+  assert.ok(judge(deploy('before', 'success')).waiting);
+  assert.ok(judge(deploy('later', null, 'queued'), deploy('at', 'failure')).waiting);
+  assert.match(judge(deploy('at', 'failure')).failed, /staging deploy/);
+  assert.deepEqual(both({ done: true }, { done: true }), { done: true });
+  assert.deepEqual(both({ waiting: ['a'] }, { waiting: ['b'] }), { waiting: ['a', 'b'] });
+  assert.deepEqual(both({ waiting: ['a'] }, { failed: 'b' }), { failed: 'b' });
+});
+
+test('the bundle travels sealed: only the same secret opens it, and only unchanged', () => {
+  const sealed = seal(Buffer.from('bundle'), 'secret');
+  assert.ok(!sealed.includes('bundle'));
+  assert.equal(unseal(sealed, 'secret').toString(), 'bundle');
+  assert.throws(() => unseal(sealed, 'other'));
+  assert.throws(() => unseal(Buffer.concat([sealed, Buffer.from('x')]), 'secret'));
+  assert.throws(() => seal(Buffer.from('bundle'), ''), /no secret/);
+});
+
 test('waits for the checks, but not for ever', async () => {
   const answers = [[], GREEN];
-  await waitForChecks({ read: async () => answers.shift(), wait: async () => {}, log() {} });
+  await waitForChecks({
+    judge: async () => judgeChecks(answers.shift()),
+    wait: async () => {},
+    log() {},
+  });
   let time = 0;
   await assert.rejects(
     waitForChecks({
-      read: async () => [],
+      judge: async () => judgeChecks([]),
       wait: async (ms) => {
         time += ms;
       },
@@ -222,7 +276,7 @@ test('tells the Sheet which bugs are out, and a Sheet that does not answer never
     ...options,
     fetcher: async (_url, { body }) => {
       sent = JSON.parse(body);
-      return reply(200, { ok: true });
+      return reply(200, { ok: true, released: ['BUG-0001'] });
     },
   });
   assert.deepEqual(sent, {
@@ -238,7 +292,8 @@ test('tells the Sheet which bugs are out, and a Sheet that does not answer never
     async () => Promise.reject(new Error('down')),
   ])
     assert.match(await tellSheet({ ...options, fetcher }), /^::warning::/);
-  assert.match(await tellSheet({ ...options, refs: [], fetcher: assert.fail }), /no report/);
+  const quiet = async () => reply(200, { ok: true, released: [] });
+  assert.match(await tellSheet({ ...options, refs: [], fetcher: quiet }), /no report/);
 });
 
 const OPS = {
@@ -257,11 +312,12 @@ const APP = {
 };
 const readFile = (path, encoding) => `${path}:${encoding}`;
 
-test('the play environment gets every value it needs, or is told which are missing', () => {
+test('each environment gets every value it needs, or is told which are missing', () => {
   const values = playValues({ ops: OPS, app: APP, readFile });
-  assert.equal(values.secrets.ANDROID_UPLOAD_KEYSTORE_BASE64, '/k.jks:base64');
-  assert.equal(values.secrets.EXPO_PUBLIC_REPORT_URL, 'hidden-3');
-  assert.equal(values.variables.EXPO_PUBLIC_REPORT_URL, undefined);
+  assert.equal(values.play.secrets.ANDROID_UPLOAD_KEYSTORE_BASE64, '/k.jks:base64');
+  assert.equal(values.play.secrets.EXPO_PUBLIC_REPORT_URL, 'hidden-3');
+  assert.deepEqual(values['play-build'].secrets, { EXPO_PUBLIC_REPORT_URL: 'hidden-3' });
+  assert.equal(values['play-build'].variables.EXPO_PUBLIC_REPORT_URL, undefined);
   assert.throws(
     () =>
       playValues({
@@ -280,6 +336,7 @@ test('values go in on stdin, never on a command line or in the output, and only 
     const logs = [];
     const exec = (_command, args, { input }) => {
       calls.push({ args, input });
+      if (args[1] === 'user') return { status: 0, stdout: '42\n' };
       return { status: 0, stdout: branches };
     };
     setPlayValues({ repo: 'o/r', values, exec, log: (line) => logs.push(line) });
@@ -290,5 +347,13 @@ test('values go in on stdin, never on a command line or in the output, and only 
   assert.ok(calls.some(({ input }) => input === 'hidden-1'));
   assert.ok(calls.some(({ args }) => args.includes('name=main')));
   assert.ok(!run('main\n').calls.some(({ args }) => args.includes('name=main')));
+  const made = calls.filter(({ args }) => args.includes('PUT'));
+  assert.deepEqual(
+    made.map(({ args, input }) => [args[3].split('/').at(-1), JSON.parse(input).reviewers]),
+    [
+      ['play-build', []],
+      ['play', [{ type: 'User', id: 42 }]],
+    ],
+  );
   assert.throws(() => run('main\ndev\n'), /it may admit main only/);
 });

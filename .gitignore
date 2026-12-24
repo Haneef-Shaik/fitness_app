@@ -12,7 +12,6 @@ __pycache__/
 artifacts/journeys/
 # Play release working files (scripts/release)
 artifacts/play/
-release-plan.json
 # Demo videos rendered by scripts/demo (large binaries, never committed)
 artifacts/videos/
 dist/

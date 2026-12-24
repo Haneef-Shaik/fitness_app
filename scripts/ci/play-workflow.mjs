@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 //   node -e "import('./scripts/ci/play-workflow.mjs').then((g) => console.log(g.digest(require('fs').readFileSync(g.PLAY_PATH,'utf8'))))"
 
 export const PLAY_PATH = '.github/workflows/play-release.yml';
-export const PLAY_SHA256 = '93b86c0e20a08bdaa4f8f64b17459fb10a957a3e2f549a3fdc1baca41f1fe904';
+export const PLAY_SHA256 = 'e379a9772e29d932b672891eb670951b3cdf4b4e4a195519ab8a71c11975c766';
 
 export const digest = (text) => createHash('sha256').update(text).digest('hex');
 

@@ -68,8 +68,11 @@ function Reporter({ url, children }: PropsWithChildren<{ url: string }>) {
 
   return (
     <ReportContext.Provider value={open}>
-      <ReportBoundary onReport={(subject) => void open(subject)}>{children}</ReportBoundary>
-      {!capturing && !draft && <ReportButton onPress={() => void open()} />}
+      {/* The button is inside, so a screen that crashes offers only the report that carries the crash. */}
+      <ReportBoundary onReport={(subject) => void open(subject)}>
+        {children}
+        {!capturing && !draft && <ReportButton onPress={() => void open()} />}
+      </ReportBoundary>
       {draft && (
         <ReportSheet key={draft.id} draft={draft} onSend={send} onClose={() => setDraft(null)} />
       )}

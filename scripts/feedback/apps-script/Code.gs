@@ -5,7 +5,8 @@
  *     screenshot in a private Drive folder;
  *   - starts one Claude Code routine session per new report (dispatch, every 5 minutes), up to DAILY_LIMIT a day;
  *   - gives that session its report and takes its result back, for that one report's key only;
- *   - marks reports released when the Play workflow says their fix is out.
+ *   - marks reports released when the Play workflow says their fix is out;
+ *   - clears a report's words and screenshot after KEEP_DAYS (tidy, every day), as the app promises the tester.
  *
  * The web address ships inside the app, so anyone who takes the app apart can post here. A report is therefore untrusted text:
  * it is never a formula, never an instruction, and the daily limits bound what a flood can cost.
@@ -39,7 +40,14 @@ const PULL_REQUEST = /^https:\/\/github\.com\/Haneef-Shaik\/fitness_app\/pull\/\
 const FIRE = 'https://api.anthropic.com/v1/claude_code/routines/';
 const MAX_BODY = 6 * 1024 * 1024;
 const MAX_PICTURE = 5 * 1024 * 1024;
-const MAX_REPORTS_A_DAY = 200;
+/** Counted apart, so a flood of posts cannot shut out the form. */
+const MAX_A_DAY = { app: 200, form: 100 };
+/** Base64 characters of app screenshots a day: later reports are kept without theirs. */
+const MAX_PICTURES_A_DAY = 100 * 1024 * 1024;
+const KEEP_DAYS = 90;
+const STUCK_MS = 10 * 60000;
+/** Google Forms puts each upload in a folder it names this way. */
+const FORM_FOLDER = /\(File responses\)$/;
 const KEY_DAYS = 7;
 const LOCK_MS = 20000;
 /** What a session may say about its report, and the status the Sheet shows for it. */
@@ -48,8 +56,8 @@ const OUTCOMES = { pr: 'PR open', duplicate: 'duplicate', 'no-fix': 'needs you' 
 const props_ = () => PropertiesService.getScriptProperties();
 const tab_ = () => SpreadsheetApp.getActive().getSheetByName(TAB);
 const text_ = (value, max) => (typeof value === 'string' ? value : '').slice(0, max);
-/** Text a Sheet cannot run as a formula. */
-const cell_ = (value) => (/^[=+\-@\t\r]/.test(value) ? `'${value}` : value);
+/** Text a Sheet keeps as it is: without the apostrophe it runs "=1" as a formula and turns "1/2" into a date. */
+const cell_ = (value) => (typeof value === 'string' && value ? `'${value}` : value);
 const json_ = (body) =>
   ContentService.createTextOutput(JSON.stringify(body)).setMimeType(ContentService.MimeType.JSON);
 const refuse_ = (error) => json_({ ok: false, error });
@@ -79,7 +87,7 @@ function set_(row, changes) {
   for (const [name, value] of Object.entries(changes))
     tab_()
       .getRange(row, COLUMNS.indexOf(name) + 1)
-      .setValue(typeof value === 'string' ? cell_(value) : value);
+      .setValue(cell_(value));
 }
 
 /** Run once from the editor, and again after a change to this file: safe to repeat. */
@@ -96,21 +104,22 @@ function setup() {
   if (!props.getProperty('FOLDER_ID'))
     props.setProperty('FOLDER_ID', DriveApp.createFolder('FitLog report screenshots').getId());
   if (!props.getProperty('AGENT_ON')) props.setProperty('AGENT_ON', 'no');
-  const wanted = ['dispatch', 'onFormSubmitted'];
+  const wanted = ['dispatch', 'onFormSubmitted', 'tidy'];
   ScriptApp.getProjectTriggers()
     .filter((trigger) => wanted.includes(trigger.getHandlerFunction()))
     .forEach((trigger) => ScriptApp.deleteTrigger(trigger));
   ScriptApp.newTrigger('dispatch').timeBased().everyMinutes(5).create();
+  ScriptApp.newTrigger('tidy').timeBased().everyDays(1).create();
   ScriptApp.newTrigger('onFormSubmitted').forSpreadsheet(book).onFormSubmit().create();
 }
 
-/** Counts today's reports; false once the day is full. */
-function admit_() {
+/** Adds to today's total under this name; false, adding nothing, once that would pass the limit. */
+function admit_(name, amount, limit) {
   const today = day_(new Date());
-  const [day, count] = (props_().getProperty('INTAKE') || '').split('|');
-  const next = day === today ? Number(count) + 1 : 1;
-  if (next > MAX_REPORTS_A_DAY) return false;
-  props_().setProperty('INTAKE', `${today}|${next}`);
+  const [day, total] = (props_().getProperty(name) || '').split('|');
+  const next = (day === today ? Number(total) : 0) + amount;
+  if (next > limit) return false;
+  props_().setProperty(name, `${today}|${next}`);
   return true;
 }
 
@@ -126,12 +135,7 @@ function store_(report) {
     ...report,
     Screenshot: report.picture ? save_(ref, report.picture) : report.Screenshot || '',
   };
-  tab_().appendRow(
-    COLUMNS.map((name) => {
-      const value = values[name] === undefined ? '' : values[name];
-      return typeof value === 'string' ? cell_(value) : value;
-    }),
-  );
+  tab_().appendRow(COLUMNS.map((name) => cell_(values[name] === undefined ? '' : values[name])));
   return ref;
 }
 
@@ -169,13 +173,16 @@ function receive_(body) {
   if (picture && (picture.length > MAX_PICTURE || !/^\/9j\/[A-Za-z0-9+/]+=*$/.test(picture)))
     return refuse_('INVALID');
   if (reports_().some((report) => report['Report id'] === id)) return json_({ ok: true });
-  if (!admit_()) return refuse_('FULL');
+  if (!admit_('INTAKE_APP', 1, MAX_A_DAY.app)) return refuse_('FULL');
+  const keepPicture = picture && admit_('PICTURES', picture.length, MAX_PICTURES_A_DAY);
   const device = body.device && typeof body.device === 'object' ? body.device : {};
   store_({
     Source: 'app',
     'Report id': id,
     Comment: comment,
-    picture,
+    picture: keepPicture ? picture : '',
+    Note:
+      picture && !keepPicture ? "Sent with a screenshot; today's space for them was used up." : '',
     Screen: text_(body.screen, 200),
     'Support reference': text_(body.reference, 20),
     Failure: text_(body.failure, 1500),
@@ -202,7 +209,9 @@ function onFormSubmitted(e) {
   const isFile = (answer) => /^https:\/\/drive\.google\.com\//.test(answer);
   const file = answers.find(([, answer]) => isFile(answer));
   locked_(() => {
-    if (!admit_()) return;
+    // The answer is still in the form's own tab.
+    if (!admit_('INTAKE_FORM', 1, MAX_A_DAY.form))
+      return console.warn('Form answer not queued: full');
     store_({
       Source: 'form',
       'Report id': Utilities.getUuid(),
@@ -222,11 +231,18 @@ function dispatch() {
   if (props.getProperty('AGENT_ON') !== 'yes') return;
   const report = locked_(() => {
     const all = reports_();
+    all
+      .filter(
+        ({ Status, Started }) =>
+          Status === 'starting' && Date.now() - new Date(Started).getTime() > STUCK_MS,
+      )
+      .forEach(({ row }) => set_(row, unsure_('The script stopped while starting the session.')));
     const today = day_(new Date());
     const started = all.filter(
       ({ Started }) => Started && day_(new Date(Started)) === today,
     ).length;
-    if (started >= Number(props.getProperty('DAILY_LIMIT') || 5)) return null;
+    const limit = Number(props.getProperty('DAILY_LIMIT') || 5);
+    if (started >= (Number.isInteger(limit) ? limit : 5)) return null;
     const next = all.find(({ Status }) => Status === 'new');
     // Marked first: the routine has no way to refuse a repeat, so a call whose answer is lost must not be made again.
     if (next) set_(next.row, { Status: 'starting', Started: new Date(), Note: '' });
@@ -239,6 +255,12 @@ function dispatch() {
     if (row) set_(row.row, outcome);
   });
 }
+
+/** A session may or may not have started, so only a person can say whether to try again. */
+const unsure_ = (what) => ({
+  Status: 'check',
+  Note: `${what} If claude.ai/code shows no session for it, set Status to new.`,
+});
 
 function fire_(props, report) {
   let response;
@@ -254,23 +276,20 @@ function fire_(props, report) {
       muteHttpExceptions: true,
     });
   } catch (error) {
-    return {
-      Status: 'check',
-      Note: 'No answer when starting the session. If claude.ai/code shows none, set Status to new.',
-    };
+    return unsure_('Claude did not answer.');
   }
   const code = response.getResponseCode();
-  if (code === 200)
-    return {
-      Status: 'fixing',
-      Session: text_(JSON.parse(response.getContentText()).claude_code_session_url, 300),
-    };
+  if (code === 200) {
+    let session = '';
+    try {
+      session = text_(JSON.parse(response.getContentText()).claude_code_session_url, 300);
+    } catch (error) {
+      console.error(error);
+    }
+    return { Status: 'fixing', Session: session };
+  }
   if (code === 429) return { Status: 'new', Started: '', Note: 'Claude was busy; trying again.' };
-  if (code >= 500)
-    return {
-      Status: 'check',
-      Note: `Claude answered ${code}. If claude.ai/code shows no session, set Status to new.`,
-    };
+  if (code >= 500) return unsure_(`Claude answered ${code}.`);
   // A wrong id or an expired token fails every report the same way, so stop until it is put right.
   props.setProperty('AGENT_ON', 'no');
   return {
@@ -311,11 +330,24 @@ function doGet(e) {
   });
 }
 
+/** Only a file the app or the form put in Drive: a form answer is free text, and may name any other file of the owner's. */
+function ours_(file) {
+  const folders = file.getParents();
+  while (folders.hasNext()) {
+    const folder = folders.next();
+    if (folder.getId() === props_().getProperty('FOLDER_ID') || FORM_FOLDER.test(folder.getName()))
+      return true;
+  }
+  return false;
+}
+
 function picture_(url) {
   const id = (/[-\w]{25,}/.exec(url || '') || [])[0];
   if (!id) return null;
   try {
-    const blob = DriveApp.getFileById(id).getBlob();
+    const file = DriveApp.getFileById(id);
+    if (!ours_(file)) return null;
+    const blob = file.getBlob();
     if (!/^image\/(jpeg|png|webp)$/.test(blob.getContentType())) return null;
     const bytes = blob.getBytes();
     return bytes.length > MAX_PICTURE
@@ -346,19 +378,55 @@ function release_(body) {
   const key = props_().getProperty('RELEASE_KEY');
   if (!key || body.key !== key || !Array.isArray(body.refs)) return refuse_('NOT_FOUND');
   const build = text_(String(body.build), 20);
+  const draft = body.draft === true;
+  // A build that is out also holds the fixes of every draft before it.
   const released = reports_().filter(
-    ({ Ref, Status }) => body.refs.includes(Ref) && Status !== 'released',
+    ({ Ref, Status }) =>
+      Status !== 'released' && (body.refs.includes(Ref) || (!draft && Status === 'uploaded')),
   );
   released.forEach(({ row }) =>
     set_(
       row,
-      body.draft === true
+      draft
         ? {
+            Status: 'uploaded',
             'Released in': build,
-            Note: 'Uploaded to Play as a draft: roll it out in Play Console.',
+            Note: 'Uploaded to Play as a draft: roll it out in Play Console, then set Status to released.',
           }
         : { Status: 'released', 'Released in': build, Note: '' },
     ),
   );
   return json_({ ok: true, released: released.map(({ Ref }) => Ref) });
+}
+
+/** Clears what a tester said and showed once it is KEEP_DAYS old. The row stays, so its number still means something. */
+function tidy() {
+  const before = Date.now() - KEEP_DAYS * 86400000;
+  locked_(() => {
+    reports_()
+      .filter(({ Received, Key }) => Key && new Date(Received).getTime() < before)
+      .forEach((report) => {
+        trash_(report.Screenshot);
+        set_(report.row, {
+          Comment: '',
+          Failure: '',
+          Device: '',
+          Screenshot: '',
+          Note: '',
+          Key: '',
+          Status: report.Status === 'new' ? 'expired' : report.Status,
+        });
+      });
+  });
+}
+
+function trash_(url) {
+  const id = (/[-\w]{25,}/.exec(url || '') || [])[0];
+  if (!id) return;
+  try {
+    const file = DriveApp.getFileById(id);
+    if (ours_(file)) file.setTrashed(true);
+  } catch (error) {
+    console.error(error);
+  }
 }

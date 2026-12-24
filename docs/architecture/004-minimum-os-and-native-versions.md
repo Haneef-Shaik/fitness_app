@@ -79,6 +79,7 @@ Expo SDK package `expo` 57.0.34; React Native 0.86.3.
 | `react-native-safe-area-context` | 5.7.0 | 12.4 | 16 |
 | `react-native-screens` | 4.26.2 | 15.1 | 21 |
 | `react-native-svg` | 15.15.4 | 12.4 | 16 |
+| `react-native-view-shot` | 5.1.0 | RN helper | 21 |
 | `react-native-worklets` | 0.10.1 | 13.4 | app |
 
 iOS floor of the stack: 16.4. Android minSdk React Native sets for the app: 24.

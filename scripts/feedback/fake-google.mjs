@@ -3,13 +3,17 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 // The Google services Code.gs uses, in memory, so its real source runs under Node for the tests. Like a real Sheet, a cell
-// drops one leading apostrophe and would run text that starts with "=" as a formula (kept here as { formula }).
+// drops one leading apostrophe, would run text that starts with "=" as a formula (kept here as { formula }), and turns text
+// that looks like a number, a date or a truth value into one.
 const SOURCE = new URL('./apps-script/Code.gs', import.meta.url);
 
 const typed = (value) => {
   if (typeof value !== 'string') return value;
   if (value.startsWith("'")) return value.slice(1);
-  return /^[=+]/.test(value) ? { formula: value } : value;
+  if (/^[=+]/.test(value)) return { formula: value };
+  if (/^\d+\/\d+$/.test(value)) return new Date(0);
+  if (/^(true|false)$/i.test(value)) return value.toLowerCase() === 'true';
+  return /^[\d.]+$/.test(value) ? Number(value) : value;
 };
 
 export function loadScript({ fetch = () => ({ code: 200, body: {} }), now = Date.now } = {}) {
@@ -37,15 +41,17 @@ export function loadScript({ fetch = () => ({ code: 200, body: {} }), now = Date
     insertSheet: (name) => (sheets[name] = sheet()),
   };
   const blob = (bytes, type) => ({ getBytes: () => bytes, getContentType: () => type });
-  const addFile = (content) => {
+  const trashed = [];
+  const addFile = (content, folder = { id: 'folder', name: 'FitLog report screenshots' }) => {
     const id = `file_${randomUUID()}`;
-    files[id] = content;
+    files[id] = { content, folder };
     return { getUrl: () => `https://drive.google.com/file/d/${id}/view` };
   };
   const trigger = (name) => {
     const chain = {
       timeBased: () => chain,
       everyMinutes: () => chain,
+      everyDays: () => chain,
       forSpreadsheet: () => chain,
       onFormSubmit: () => chain,
       create: () => triggers.push({ getHandlerFunction: () => name }),
@@ -60,7 +66,7 @@ export function loadScript({ fetch = () => ({ code: 200, body: {} }), now = Date
   }
   const context = vm.createContext({
     Date: FakeDate,
-    console: { error() {} },
+    console: { error() {}, warn() {} },
     PropertiesService: {
       getScriptProperties: () => ({
         getProperty: (name) => props[name] ?? null,
@@ -85,10 +91,16 @@ export function loadScript({ fetch = () => ({ code: 200, body: {} }), now = Date
     },
     DriveApp: {
       createFolder: () => ({ getId: () => 'folder' }),
-      getFolderById: () => ({ createFile: addFile }),
+      getFolderById: () => ({ createFile: (content) => addFile(content) }),
       getFileById: (id) => {
         if (!files[id]) throw new Error('no such file');
-        return { getBlob: () => files[id] };
+        const { content, folder } = files[id];
+        const parents = [{ getId: () => folder.id, getName: () => folder.name }];
+        return {
+          getBlob: () => content,
+          getParents: () => ({ hasNext: () => parents.length > 0, next: () => parents.shift() }),
+          setTrashed: () => trashed.push(id),
+        };
       },
     },
     ScriptApp: {
@@ -116,5 +128,5 @@ export function loadScript({ fetch = () => ({ code: 200, body: {} }), now = Date
     const [names, ...rows] = sheets.Reports.rows;
     return rows.map((row) => Object.fromEntries(names.map((name, i) => [name, row[i]])));
   };
-  return { script: context, props, triggers, fetched, post, get, reports, addFile, blob };
+  return { script: context, props, triggers, fetched, trashed, post, get, reports, addFile, blob };
 }

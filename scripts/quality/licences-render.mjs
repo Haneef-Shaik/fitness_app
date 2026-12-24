@@ -65,8 +65,7 @@ export function renderAppData({ policy, packages }, readText, noticeParts) {
       licence:
         entry.licence === UNVERIFIED || entry.unconfirmed ? null : (entry.label ?? entry.licence),
       proprietary: Boolean(entry.proprietary),
-      bsdPending: Boolean(entry.bsdPending),
-      text: entry.textFile ? readText(entry.textFile) : null,
+      text: entry.textFile ? [entry.textFile].flat().map(readText).join('\n\n') : null,
     }))
     .sort((a, b) => byText(a.name, b.name));
   return `${JSON.stringify({ groups: licenceGroups(shipped, noticeParts), native }, null, 1)}\n`;

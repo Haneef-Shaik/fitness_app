@@ -4,7 +4,7 @@
 
 **Where things stand.** 87 of 144 goals are done. One agent goal is running: QA-12, the security review. Most of the road to launch now runs through your items below, many of which you parked until the app was built.
 
-**Today: do item 1. It takes a few minutes.**
+**Today: do item 1.1. It takes a few minutes.**
 
 ## 1. Do these first
 
@@ -19,6 +19,7 @@ Supabase now answers "401 Invalid access token". The token worked on 23 Dec at 1
 5. Go to **Actions > Staging deploy > Run workflow**, choose branch `main`, and run it.
 
 - Put the token only in those places and your password manager. Never in chat or a document.
+- **Then:** the next agent session applies the new sign-in settings to the hosted server. Nothing for you to do there.
 - **Done when:** the "Staging deploy" run is green. Nothing to tick.
 - **If you say "go":** there is no other choice to make. Only you can create the token.
 
@@ -47,6 +48,15 @@ Google sign-in for staging is already set up.
 - **If you say "go":** an agent gives you the screen-by-screen list. You do all payments.
 
 ### 1.3 Ready now
+
+**OW-6 · Legal notices (start early)**
+
+The legal notices in the app are still placeholders. They need your text, checked by a qualified reviewer.
+1. Say "go". An agent drafts the terms, privacy notice and gym notices, and marks the blanks only you can fill.
+2. Fill the blanks, such as your legal name and contact address.
+3. Send the drafts to a qualified reviewer and give the agent the approved text.
+- **Done when:** the reviewed text is in the app and online, and the sign-off is in `docs/evidence/OW-6/`. Going online needs production (PL-4) first. Then `node scripts/plan/status.mjs set OW-6 done --who You`.
+- **If you say "go":** the agent drafts. Nothing is published or paid.
 
 **OW-21 · Scan one real food packet (a few minutes)**
 1. Say "go". An agent installs the app on your phone. It uses a throwaway server if staging is not fixed yet.
@@ -91,7 +101,9 @@ Google sign-in for staging is already set up.
 - **MB-1.google:** a real Google sign-in on your phone. A claim from another session (20 Dec) is still open (section 1.3).
 - **Open Food Facts:** contact email and usage form before store release (2.2).
 - **PL-4:** production needs your explicit yes (2.1).
-- **Refused gym payment (decided, OD23-RESEND):** if refused just after an account is banned, staff can only remove it and enter it again. On purpose, because it is money. You can reverse it.
+- **PL-4 and PL-5, erased-accounts register:** needs your cloud account before launch (2.1).
+- **OW-6, legal notices:** your text and a qualified reviewer's (section 1.3).
+- **Refused gym payment (decided, OD23-RESEND):** in one rare case a refused payment can only be removed and entered again. On purpose, because it is money. You can reverse it.
 - **OW-14 exercise pictures (decided, your 7 Oct instruction):** chosen after everything else.
 
 ### 2.1 PL-4 · Set up production?
@@ -100,12 +112,13 @@ Production needs your explicit yes. It runs on your own domain, so OW-3.later co
 
 | Option | What happens |
 |---|---|
-| **Not yet (recommended until you have a domain)** | No cost or risk. Backups, legal pages and store builds wait. |
+| **Not yet (recommended until you have a domain)** | No cost or risk. Backups, the online legal pages and store builds wait. |
 | Yes | Agents set up production. The backup drill (PL-5) will likely need a paid plan; you approve any payment first. |
 
+- **Also needed before launch (PL-4, PL-5):** a separate register of erased accounts, kept outside the hosted server, in a cloud account of yours. When you say yes, an agent recommends the service and lists the sign-up steps. You create the account; agents do the rest.
 - **To say yes, reply:** "Yes, set up production (PL-4)".
 - **If you say only "go" or nothing:** production stays off.
-- **Done when:** the agents tick PL-4.
+- **Done when:** the agents tick PL-4 and PL-5.
 
 ### 2.2 QA-5 · Open Food Facts contact email (before store release)
 
@@ -141,7 +154,7 @@ Nothing else has started. These clocks begin when you act: counsel 2 to 4 weeks,
 - **OW-4 (store accounts):** holds up the store builds and the Pro price. **Default: stays parked until you say "start OW-4".** Then: register at https://play.google.com/console and https://developer.apple.com/programs, pay both fees, and an agent guides the app signing key and its two backups. Done when both are active and the backups confirmed; then `node scripts/plan/status.mjs set OW-4 done --who You`.
 - **OW-5 (SMS and WhatsApp):** holds up launch foundations and gym messages. **Default: stays parked until you say "start OW-5".** It still asks for a sign-in SMS although phone sign-in was removed, so an agent must correct the goal before you spend on SMS. Then: start Meta verification at https://business.facebook.com. Done when the proofs are in `docs/evidence/OW-5/`; then `node scripts/plan/status.mjs set OW-5 done --who You`.
 - **G14.hi and OW-15 (Hindi):** your choice of 20 Dec, do Hindi once the whole app is ready. The store launch waits for both. Partial work is kept on branch `plan/g14-hi`. Say "start Hindi" to resume.
-- **G13 (real SMS sign-in):** dropped with phone sign-in.
+- **G13 (real SMS sign-in):** dropped with phone sign-in. Nothing to do.
 
 ### Later: each needs something else first
 
@@ -157,12 +170,7 @@ On "go", an agent prepares the steps for that goal. Where the last column says "
 | OW-7 Pro price | OW-4 | Choose price, trial and who qualifies; create the products in both stores. | Products visible with test users |
 | OW-23 real test purchase | OW-7 | Buy, restore and refund with a store test account. | Recorded in `docs/evidence/G15.app/` |
 | OW-17 iPhone proof | Store account, an iPhone | Record the widgets and the Apple Health sync. | Recordings saved |
-| OW-6 legal pages and review | PL-4 | An agent drafts the pages; a qualified reviewer signs off. | Sign-off in `docs/evidence/OW-6/`, pages live |
 | OW-10 gym go or no-go | OW-9, OW-22 | An agent drafts the memo from your records; you decide. | Signed memo |
 | OW-11 WhatsApp messages | OW-5, OW-10 | Submit the drafted messages to Meta. | Approvals in `docs/evidence/OW-11/` |
 | OW-12 scale, fix or stop | 10-week pilot | Review the results and decide. | Signed memo |
-| OW-14 exercise pictures | Everything else (your 7 Oct instruction) | Pick the licensed source. | Licence saved outside the repo |
-
-## 5. For awareness
-
-- **Optional, later:** today's Supabase token can also reach production. A separate staging-only Supabase account would remove that risk. You do not need it to fix item 1.1.
+| OW-14 exercise pictures | Everything else | Pick the licensed source. | Licence saved outside the repo |

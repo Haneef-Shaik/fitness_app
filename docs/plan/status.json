@@ -778,12 +778,12 @@
       "at": "2026-12-23T23:01:42.408Z"
     },
     "QA-15": {
-      "status": "claimed",
-      "who": "orchestrator",
-      "ref": "plan/qa-15",
+      "status": "done",
+      "who": "integrator",
+      "ref": "e51ca853",
       "note": "",
-      "by": "session:orchestrator",
-      "at": "2026-12-24T00:49:52.406Z"
+      "by": "session:integrator",
+      "at": "2026-12-24T01:17:13.923Z"
     }
   }
 }

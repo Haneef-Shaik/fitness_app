@@ -254,6 +254,7 @@ const POLICY = {
   data: [],
   edgeUnverified: [],
   seedFiles: [],
+  contentFiles: [],
   open: [],
 };
 
@@ -321,6 +322,9 @@ test('a local module’s pods, binaries and file dependencies must be listed', (
         "implementation files('libs/x.jar')",
         'implementation fileTree(dir: "more", include: ["*.jar"])',
         "implementation group: 'g.h', name: 'art', version: '1'",
+        "releaseImplementation 'r.i:one:1'",
+        "releaseApi 'r.a:two:1'",
+        "releaseRuntimeOnly files('libs/release.jar')",
       ].join('\n'),
     },
   );
@@ -330,6 +334,9 @@ test('a local module’s pods, binaries and file dependencies must be listed', (
     'file:modules/m/libs/x.jar',
     'filetree:modules/m/more',
     'g.h:art',
+    'r.i:one',
+    'r.a:two',
+    'file:modules/m/libs/release.jar',
   ])
     assert.ok(problems.includes(`unlisted native dependency: ${id}`), id);
 });
@@ -388,9 +395,21 @@ test('an image or font in the app source must be listed; test fixtures are not s
   assert.doesNotMatch(problems, /fixture/);
 });
 
+test('a new content file must be in the registry or the policy, with or without a source key', () => {
+  const extra = { 'content/foods/x.json': '{"licence":"GPL-3.0"}' };
+  assert.match(problemsOf({}, extra), /unlisted content file: foods\/x\.json/);
+  const listed = {
+    contentFiles: [{ file: 'foods/x.json', licence: 'LicenseRef-FitLog-Original' }],
+  };
+  assert.equal(problemsOf(listed, extra), '');
+});
+
 test('the published report keeps its legal remarks neutral', () => {
   const report = readFileSync(new URL('../../docs/release/LICENCES.md', import.meta.url), 'utf8');
-  assert.doesNotMatch(report, /looks wrong|cleared|does not fit/i);
+  assert.doesNotMatch(
+    report,
+    /looks wrong|cleared|does not fit|counsel|registrability|which FitLog is not/i,
+  );
 });
 
 test('the repository inventory is complete, allowed and matches the committed files', () => {

@@ -10,6 +10,8 @@ __pycache__/
 # builds & caches
 # QA-11 journey runs: APKs, Maestro output and dated results (CI keeps them as run artifacts)
 artifacts/journeys/
+# Demo videos rendered by scripts/demo (large binaries, never committed)
+artifacts/videos/
 dist/
 dist-native/
 dist-verified/

@@ -11467,3 +11467,10 @@ should know:
 - A secondary button on a lime card reads as disabled on the phone; the product card is plain.
 - The phone's `com.fitlog.app.journeys` install is the stand-in build of `03113c07` (it needs `adb reverse` to reach any
   server). The next run should install its own build.
+
+## MB-1.google · Google sign-in · Done 24 December 2026
+
+Verified on `main` at a70c4be7 (verdict: `docs/plan/runs/MB-1.google/verdict-attempt1.md`). Sign-in uses Supabase OAuth; the
+native credential source only links Google from Security settings. The phone walk with a real account is OW-24. Before it:
+turn manual linking on in staging, build a current APK, remove `com.fitlog.app.staging` from the phone (both apps claim
+`fitlog://`), bring staging's migrations up to date, and use a Google account that has no FitLog account on staging yet.

@@ -466,12 +466,12 @@
       "at": "2026-12-20T07:12:45.846Z"
     },
     "MB-1.google": {
-      "status": "claimed",
-      "who": "S4",
-      "ref": "plan/mb-1-google",
-      "note": "",
-      "by": "session:S4",
-      "at": "2026-12-20T07:20:26.750Z"
+      "status": "done",
+      "who": "orchestrator",
+      "ref": "a70c4be7",
+      "note": "Verified on main; phone walk is OW-24 (OD23-GOOGLE)",
+      "by": "session:orchestrator",
+      "at": "2026-12-24T00:42:44.564Z"
     },
     "QA-3.cold": {
       "status": "done",

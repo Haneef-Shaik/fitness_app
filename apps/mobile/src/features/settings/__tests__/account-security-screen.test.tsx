@@ -36,6 +36,8 @@ const mockRevoke = jest.fn();
 const mockOthers = jest.fn();
 const mockPassword = jest.fn();
 const mockReauth = jest.fn();
+const mockSendCode = jest.fn();
+const mockVerifyCode = jest.fn();
 jest.mock('../account-api', () => ({
   ...jest.requireActual('../account-api'),
   currentIdentity: (...args: unknown[]) => mockIdentity(...args),
@@ -44,6 +46,8 @@ jest.mock('../account-api', () => ({
   signOutOtherDevices: (...args: unknown[]) => mockOthers(...args),
   changePassword: (...args: unknown[]) => mockPassword(...args),
   reauthenticate: (...args: unknown[]) => mockReauth(...args),
+  sendOwnCode: (...args: unknown[]) => mockSendCode(...args),
+  verifyOwnCode: (...args: unknown[]) => mockVerifyCode(...args),
 }));
 const mockLink = jest.fn();
 const mockOffered: { google: boolean } = { google: true };
@@ -72,9 +76,19 @@ const session = (n: number, over: Partial<MemberSession> = {}): MemberSession =>
 
 beforeEach(() => {
   mockMember = memberFixture();
-  [mockIdentity, mockSessions, mockRevoke, mockOthers, mockPassword, mockReauth, mockLink].forEach(
-    (m) => m.mockReset(),
-  );
+  [
+    mockIdentity,
+    mockSessions,
+    mockRevoke,
+    mockOthers,
+    mockPassword,
+    mockReauth,
+    mockLink,
+    mockSendCode,
+    mockVerifyCode,
+  ].forEach((m) => m.mockReset());
+  mockSendCode.mockResolvedValue(undefined);
+  mockVerifyCode.mockResolvedValue(undefined);
   mockOffered.google = true;
   mockIdentity.mockResolvedValue(identity);
 });
@@ -324,5 +338,92 @@ describe('linking Google from Security settings (MB-1.google)', () => {
     await press('Link Google');
     expect(screen.getByText(/That didn’t work/)).toBeOnTheScreen();
     expect(screen.queryByText(/raw play text|ERR_PLAY_SERVICES/)).toBeNull();
+  });
+});
+
+describe('AccountSecurityScreen: confirming with an emailed code', () => {
+  const missing = { ...identity, hasPassword: false, passwordMissing: true };
+  const NEW = 'a much longer passphrase';
+  const confirm = async () => {
+    await press('Email me a code');
+    fireEvent.changeText(screen.getByLabelText('Code'), '12345678');
+    await press('Verify');
+  };
+  beforeEach(() => {
+    mockSessions.mockResolvedValue([session(2, { current: true })]);
+    mockPassword.mockResolvedValue(undefined);
+  });
+
+  it('an account with no stored password says so, and sets one only after the code', async () => {
+    mockIdentity.mockResolvedValue(missing);
+    await renderKit(<AccountSecurityScreen />);
+    await flush();
+    expect(screen.getByText(/it was not kept/)).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Current password')).toBeNull();
+    expect(screen.queryByLabelText('New password')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Change password' })).toBeNull();
+    await confirm();
+    expect(mockSendCode).toHaveBeenCalledWith('asha@example.test');
+    fireEvent.changeText(screen.getByLabelText('New password'), NEW);
+    await press('Change password');
+    expect(mockPassword).toHaveBeenCalledWith(NEW);
+    expect(mockReauth).not.toHaveBeenCalled();
+    expect(screen.getByText('Password changed.')).toBeOnTheScreen();
+  });
+
+  it('a member who forgot the current password may confirm by code instead', async () => {
+    await renderKit(<AccountSecurityScreen />);
+    await flush();
+    fireEvent.changeText(screen.getByLabelText('New password'), NEW);
+    await press('Change password');
+    expect(screen.getByText('Enter your current password.')).toBeOnTheScreen();
+    expect(mockPassword).not.toHaveBeenCalled();
+    await confirm();
+    expect(screen.queryByLabelText('Current password')).toBeNull();
+    await press('Change password');
+    expect(mockPassword).toHaveBeenCalledWith(NEW);
+    expect(mockReauth).not.toHaveBeenCalled();
+  });
+
+  it('a wrong code unlocks nothing', async () => {
+    mockIdentity.mockResolvedValue(missing);
+    mockVerifyCode.mockRejectedValueOnce(new SettingsFailure('invalid'));
+    await renderKit(<AccountSecurityScreen />);
+    await flush();
+    await confirm();
+    expect(screen.getByText(/That code is wrong or has expired/)).toBeOnTheScreen();
+    expect(screen.queryByLabelText('New password')).toBeNull();
+    expect(mockPassword).not.toHaveBeenCalled();
+  });
+
+  it('one confirmation changes the password once; the next change asks again', async () => {
+    mockIdentity.mockResolvedValue(missing);
+    await renderKit(<AccountSecurityScreen />);
+    await flush();
+    await confirm();
+    fireEvent.changeText(screen.getByLabelText('New password'), NEW);
+    await press('Change password');
+    expect(screen.getByText('Password changed.')).toBeOnTheScreen();
+    expect(screen.queryByText(/it was not kept/)).toBeNull();
+    fireEvent.changeText(screen.getByLabelText('New password'), `${NEW} again`);
+    await press('Change password');
+    expect(screen.getByText('Enter your current password.')).toBeOnTheScreen();
+    expect(mockPassword).toHaveBeenCalledTimes(1);
+  });
+
+  it('a confirmation older than ten minutes unlocks nothing', async () => {
+    mockIdentity.mockResolvedValue(missing);
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    await renderKit(<AccountSecurityScreen />);
+    await flush();
+    await confirm();
+    now.mockReturnValue(1_000_000 + 10 * 60_000);
+    fireEvent.changeText(screen.getByLabelText('New password'), NEW);
+    await press('Change password');
+    expect(mockPassword).not.toHaveBeenCalled();
+    expect(screen.getByText(/Confirm again with a new code/)).toBeOnTheScreen();
+    expect(screen.queryByLabelText('New password')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Email me a code' })).toBeOnTheScreen();
+    now.mockRestore();
   });
 });

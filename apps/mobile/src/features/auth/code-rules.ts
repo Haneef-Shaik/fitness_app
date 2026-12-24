@@ -4,18 +4,26 @@ import type { CopyKey } from '@/lib/i18n';
 // copy key the screen passes to t(). The server does not cap wrong codes locally and Auth does not tell a wrong code from an
 // old one, so the five-attempt cap and the five-minute life are kept here, by the app, in front of the server's answer.
 
-export const CODE_LENGTH = 6;
+/**
+ * PRD 5.1: six to eight digits. The server decides the length (supabase/config.toml says eight), so the app accepts any of
+ * them and a server set differently needs no app release.
+ */
+export const CODE_MIN_LENGTH = 6;
+export const CODE_MAX_LENGTH = 8;
 /** PRD 5.1: a code works for five minutes. */
 export const CODE_LIFE_SECONDS = 300;
 /** PRD 5.1: five verification attempts per challenge. */
 export const MAX_CODE_ATTEMPTS = 5;
 /** PRD 5.1: a new code can be asked for after 60 seconds. */
 export const RESEND_SECONDS = 60;
-/** What a code field keeps: digits only, at most six, so a pasted "123 456" or an autofilled code works. */
-export const codeDigits = (input: string): string => input.replace(/\D/g, '').slice(0, CODE_LENGTH);
+/** What a code field keeps: digits only, at most eight, so a pasted "1234 5678" or an autofilled code works. */
+export const codeDigits = (input: string): string =>
+  input.replace(/\D/g, '').slice(0, CODE_MAX_LENGTH);
 
 export const codeProblem = (input: string): CopyKey | null =>
-  new RegExp(`^\\d{${CODE_LENGTH}}$`).test(input) ? null : 'authErrCodeFormat';
+  new RegExp(`^\\d{${CODE_MIN_LENGTH},${CODE_MAX_LENGTH}}$`).test(input)
+    ? null
+    : 'authErrCodeFormat';
 
 /** One code that was sent: when, and how many wrong codes have been tried against it. Never mutated. */
 export interface Challenge {

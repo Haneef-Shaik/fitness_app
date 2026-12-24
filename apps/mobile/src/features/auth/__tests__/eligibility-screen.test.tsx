@@ -14,6 +14,10 @@ const mockDrafts = {
   clear: jest.fn(),
 };
 const mockSignOut = jest.fn();
+const mockNotKept = jest.fn();
+jest.mock('../password-notice', () => ({
+  passwordNotKept: (...args: unknown[]) => mockNotKept(...args),
+}));
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -56,6 +60,7 @@ beforeEach(() => {
   mockDrafts.save.mockImplementation(async (_id: string, draft: object) => draft);
   mockDrafts.clear.mockResolvedValue(undefined);
   mockSignOut.mockResolvedValue(undefined);
+  mockNotKept.mockResolvedValue(false);
 });
 afterEach(() => setCurrentLocale(undefined));
 
@@ -322,5 +327,23 @@ describe('notices that cannot be loaded', () => {
     fireEvent.press(screen.getByLabelText(t('authRetry')));
     await settle();
     expect(screen.getByLabelText(t('authName'))).toBeTruthy();
+  });
+});
+
+describe('A-14: a password that was not kept', () => {
+  it.each([
+    ['en', 'Your password was not kept'],
+    ['hi', 'आपका पासवर्ड नहीं रखा गया'],
+  ] as const)('is said in %s, without stopping the form', async (locale, title) => {
+    setCurrentLocale(locale);
+    mockNotKept.mockResolvedValue(true);
+    await open();
+    expect(screen.getByText(title)).toBeTruthy();
+    expect(screen.getByLabelText(t('authName'))).toBeTruthy();
+  });
+
+  it('is not mentioned to anyone else', async () => {
+    await open();
+    expect(screen.queryByText('Your password was not kept')).toBeNull();
   });
 });

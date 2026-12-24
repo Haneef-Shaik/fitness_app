@@ -1,6 +1,7 @@
 import {
-  CODE_LENGTH,
   CODE_LIFE_SECONDS,
+  CODE_MAX_LENGTH,
+  CODE_MIN_LENGTH,
   MAX_CODE_ATTEMPTS,
   afterWrongCode,
   attemptsLeft,
@@ -11,23 +12,27 @@ import {
 } from '../code-rules';
 import { authFailureKey } from '../auth-rules';
 
-describe('the one-time code (PRD 5.1: six digits, five minutes, five attempts)', () => {
+// PRD 5.1: six to eight digits. The server decides the length, so the app accepts either and needs no release to follow it.
+describe('the one-time code (six to eight digits; PRD 5.1: five minutes, five attempts)', () => {
   it('uses the specified defaults', () => {
-    expect([CODE_LENGTH, CODE_LIFE_SECONDS, MAX_CODE_ATTEMPTS]).toEqual([6, 300, 5]);
+    expect([CODE_MIN_LENGTH, CODE_MAX_LENGTH, CODE_LIFE_SECONDS, MAX_CODE_ATTEMPTS]).toEqual([
+      6, 8, 300, 5,
+    ]);
   });
 
-  it('keeps only digits, at most six, so a pasted "123 456" or an autofilled code works', () => {
-    expect(codeDigits('123 456')).toBe('123456');
+  it('keeps only digits, at most eight, so a pasted "1234 5678" or an autofilled code works', () => {
+    expect(codeDigits('1234 5678')).toBe('12345678');
     expect(codeDigits('12-34')).toBe('1234');
-    expect(codeDigits('1234567890')).toBe('123456');
+    expect(codeDigits('1234567890')).toBe('12345678');
     expect(codeDigits('abc')).toBe('');
   });
 
-  it('asks for exactly six digits', () => {
-    expect(codeProblem('123456')).toBeNull();
+  it('takes a code of six, seven or eight digits and nothing shorter or longer', () => {
+    for (const code of ['123456', '1234567', '12345678']) expect(codeProblem(code)).toBeNull();
     expect(codeProblem('12345')).toBe('authErrCodeFormat');
+    expect(codeProblem('123456789')).toBe('authErrCodeFormat');
     expect(codeProblem('')).toBe('authErrCodeFormat');
-    expect(codeProblem('12345a')).toBe('authErrCodeFormat');
+    expect(codeProblem('1234567a')).toBe('authErrCodeFormat');
   });
 
   it('counts wrong codes without changing the challenge it started from, and locks at five', () => {

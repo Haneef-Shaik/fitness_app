@@ -82,11 +82,13 @@ test('runChain runs every step, keeps going after a failure and returns the fail
   assert.equal(result.passed, 1);
 });
 
-test('a suite whose source is fixed to the shared stack is skipped by name, never run on the replay', () => {
+// verify.mjs used to read `supabase status` itself; QA-12 gave it a target, so the planner binds it. A suite that is
+// still fixed to the shared stack is skipped: see the synthetic suites in 'chainPlan refuses to bind' below.
+test('the first verify suite is bound to the replay, not left on the shared stack', () => {
   const plan = chainPlan(chain, DIR, URL);
   const verify = plan.find((step) => step.name === 'verify');
-  assert.equal(verify.kind, 'skip');
-  assert.match(verify.reason, /55321/);
+  assert.equal(verify.kind, 'run');
+  assert.deepEqual(verify.argv, ['scripts/backend/verify.mjs', DIR, URL]);
 });
 
 test('every planned suite reads its target from its arguments and none names the shared stack', () => {

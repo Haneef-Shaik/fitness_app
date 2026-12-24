@@ -13,6 +13,7 @@ import {
 } from '@fitlog/domain';
 import { z } from 'zod';
 import { isNetworkFailure } from '@/features/auth/auth-rules';
+import { storedPassword } from '@/features/auth/password-notice';
 import { requireBackend } from '@/lib/supabase';
 
 /**
@@ -332,12 +333,35 @@ export async function reauthenticate(
   throw new SettingsFailure(code === 'invalid_credentials' ? 'invalid' : failureKind(error), error);
 }
 
+/** A code to the account's own address, to confirm it is the member. It never creates an account. */
+export async function sendOwnCode(email: string, backend: Backend = requireBackend()) {
+  const { error } = await backend.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: false },
+  });
+  if (error) fail(error);
+}
+
+/** Checks that code with Auth. A right one is a new sign-in on this phone. */
+export async function verifyOwnCode(
+  email: string,
+  token: string,
+  backend: Backend = requireBackend(),
+): Promise<void> {
+  const { error } = await backend.auth.verifyOtp({ email, token, type: 'email' });
+  if (!error) return;
+  const code = (error as Raw).code;
+  throw new SettingsFailure(code === 'otp_expired' ? 'invalid' : failureKind(error), error);
+}
+
 export interface Identity {
   readonly email: string | null;
   readonly emailVerified: boolean;
   /** E.164 with the plus sign, as the member reads it. */
   /** An email identity means the account has a password (PRD 5.1). */
   readonly hasPassword: boolean;
+  /** An email account that stores no password: none is asked for, and an emailed code stands in (QA-12). */
+  readonly passwordMissing?: true;
   readonly provider: string;
   /** Every sign-in method linked to the account (email, google, apple), in Auth's order. */
   readonly providers: readonly string[];
@@ -356,10 +380,13 @@ export async function currentIdentity(backend: Backend = requireBackend()): Prom
   if (error) fail(error);
   const user = (data?.user ?? null) as AuthUser | null;
   if (!user) throw new SettingsFailure('denied');
+  const byEmail = (user.identities ?? []).some((identity) => identity.provider === 'email');
+  const missing = byEmail && (await storedPassword(backend)) === false;
   return {
     email: user.email || null,
     emailVerified: Boolean(user.email && user.email_confirmed_at),
-    hasPassword: (user.identities ?? []).some((identity) => identity.provider === 'email'),
+    hasPassword: byEmail && !missing,
+    ...(missing ? { passwordMissing: true as const } : {}),
     provider: user.app_metadata?.provider ?? 'email',
     providers: (user.identities ?? []).flatMap((identity) =>
       typeof identity.provider === 'string' ? [identity.provider] : [],

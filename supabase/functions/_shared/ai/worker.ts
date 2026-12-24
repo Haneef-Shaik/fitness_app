@@ -247,6 +247,8 @@ export interface WorkerPorts {
   report?: (error: unknown) => Promise<unknown>;
   sleep?: (ms: number) => Promise<unknown>;
   log?: Log;
+  /** Other due work of this wake (the account jobs); its failure never stops the AI jobs, and theirs never stops it. */
+  alongside?: () => Promise<unknown>;
 }
 
 export async function handleAiWorker(request: Request, ports: WorkerPorts): Promise<Response> {
@@ -257,13 +259,18 @@ export async function handleAiWorker(request: Request, ports: WorkerPorts): Prom
     report = async () => undefined,
     sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms)),
     log = () => undefined,
+    alongside,
     ...rest
   } = ports;
+  const other = alongside?.().catch(() => report(new Error('account jobs failed')));
   try {
     return json(200, await runJobs({ ...rest, sleep, log }));
   } catch {
     // The cause is not passed on: a database error can quote a row, and a row holds what the member wrote.
     await report(new Error('ai worker failed'));
     return json(500, { code: 'WORKER_FAILED', message: 'The worker could not run' });
+  } finally {
+    // Awaited before the response: the runtime may stop a function that has answered.
+    await other;
   }
 }

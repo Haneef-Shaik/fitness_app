@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  accountPasswordSetSchema,
   accountStatusSchema,
   activationSchema,
   preferencesUpdateSchema,
@@ -58,6 +59,13 @@ test('account status is one of the values account_status_v1 returns', () => {
   for (const status of ['none', 'active', 'disabled', 'deletion_pending'])
     assert.equal(accountStatusSchema.parse(status), status);
   assert.equal(accountStatusSchema.safeParse('banned').success, false);
+});
+
+test('account_password_set_v1 answers yes or no and nothing else', () => {
+  assert.equal(accountPasswordSetSchema.parse(true), true);
+  assert.equal(accountPasswordSetSchema.parse(false), false);
+  for (const other of [null, 'true', 0, { set: true }])
+    assert.equal(accountPasswordSetSchema.safeParse(other).success, false, JSON.stringify(other));
 });
 
 test('activation needs every eligibility answer', () => {

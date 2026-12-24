@@ -8,6 +8,7 @@ import { AppButton, AppText, Field, StatePanel } from '@/ui';
 import { AuthFrame, ErrorLine, FieldIcon, NoteCard, ProgressBar } from './AuthParts';
 import { ageCheck, authFailureKey } from './auth-rules';
 import { activateMember, loadCurrentNotices, type CurrentNotices } from './onboarding-api';
+import { passwordNotKept } from './password-notice';
 import { eligibilityDrafts, signOutAndForget } from './session-actions';
 
 type View_ = 'form' | 'under18' | 'declined';
@@ -39,6 +40,16 @@ export function EligibilityScreen({
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  // Said here because a newly confirmed account lands here; asked beside the form, which never waits for it.
+  const [notKept, setNotKept] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void passwordNotKept().then((answer) => active && setNotKept(answer));
+    return () => {
+      active = false;
+    };
+  }, [userId]);
 
   const [attempt, setAttempt] = useState(0);
   const loadNotices = useCallback(() => {
@@ -202,6 +213,9 @@ export function EligibilityScreen({
         </View>
       }
     >
+      {notKept && (
+        <NoteCard title={t('authPasswordNotKeptTitle')} body={t('authPasswordNotKeptBody')} />
+      )}
       <Field
         label={t('authName')}
         value={name}

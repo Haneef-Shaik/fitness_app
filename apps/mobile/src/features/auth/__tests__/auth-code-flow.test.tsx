@@ -40,7 +40,7 @@ jest.mock('../provider-sign-in', () => ({
 }));
 
 const EMAIL = 'arjun@example.com';
-const CODE = '654321';
+const CODE = '87654321';
 const ok = { data: {}, error: null };
 const fail = (code: string, status = 400) => ({
   data: {},
@@ -141,10 +141,10 @@ describe('email and code (A-12): sign up and sign in are one call, as the server
 
   it('accepts a code typed or pasted with a space, and refuses a short one without asking the server', async () => {
     await toCodeScreen();
-    type(t('authCodeLabel'), '654 321');
+    type(t('authCodeLabel'), '8765 4321');
     press(t('authCodeVerify'));
     await settle();
-    expect(mockAuth.verifyOtp).toHaveBeenCalledWith(expect.objectContaining({ token: '654321' }));
+    expect(mockAuth.verifyOtp).toHaveBeenCalledWith(expect.objectContaining({ token: '87654321' }));
     mockAuth.verifyOtp.mockClear();
     await submitCode('123');
     expect(mockAuth.verifyOtp).not.toHaveBeenCalled();

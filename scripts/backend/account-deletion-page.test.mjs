@@ -198,3 +198,11 @@ test('sending a code says the same thing whether or not the account exists', asy
     );
   }
 });
+
+test('the code box takes a whole code of the length Auth sends', () => {
+  const config = readFileSync(`${REPO_ROOT}supabase/config.toml`, 'utf8');
+  const length = /\[auth\.email\][\s\S]*?^otp_length = (\d+)$/m.exec(config)?.[1];
+  assert.ok(length, 'config.toml sets no email otp_length');
+  const box = /<input id="code"[^>]*>/.exec(html)?.[0] ?? '';
+  assert.match(box, new RegExp(`maxlength="${length}"`));
+});

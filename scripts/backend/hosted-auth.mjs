@@ -19,7 +19,10 @@ const common = (templates) => ({
   sms_autoconfirm: false,
   mailer_autoconfirm: false,
   password_min_length: 12,
-  mailer_otp_length: 6,
+  // QA-12: eight digits and half an hour, as in supabase/config.toml.
+  mailer_otp_length: 8,
+  mailer_otp_exp: 1800,
+  mailer_secure_email_change_enabled: true,
   ...(templates ?? {}),
 });
 

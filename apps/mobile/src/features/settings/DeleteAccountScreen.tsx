@@ -19,6 +19,7 @@ import {
   type DeletionReceipt,
   type Identity,
 } from './account-api';
+import { ConfirmByCode } from './ConfirmByCode';
 import { forgetAccountOnDevice } from './account-device';
 import {
   Eyebrow,
@@ -187,7 +188,13 @@ function Review({
       {needsReauth && (
         <Card tone="high">
           <AppText variant="titleMedium">{t('setReauthTitle')}</AppText>
-          {identity.hasPassword && identity.email ? (
+          {identity.passwordMissing && identity.email ? (
+            <ConfirmByCode
+              email={identity.email}
+              intro={t('setPasswordMissing')}
+              onConfirmed={onReload}
+            />
+          ) : identity.hasPassword && identity.email ? (
             <>
               <AppText tone="muted">{t('setReauthBody')}</AppText>
               <Field
@@ -209,6 +216,11 @@ function Review({
                 loading={busy}
                 disabled={!password}
                 onPress={() => void confirmIdentity()}
+              />
+              <ConfirmByCode
+                email={identity.email}
+                intro={t('setCodeConfirmInstead')}
+                onConfirmed={onReload}
               />
             </>
           ) : (

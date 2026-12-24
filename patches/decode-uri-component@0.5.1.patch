@@ -1,0 +1,44 @@
+diff --git a/index.js b/index.js
+index 4dfca40730089d0b7a8ad9818bc918240ca8cb89..3414d55b6294a65a7a4c0fa5a5b1621556a3a542 100644
+--- a/index.js
++++ b/index.js
+@@ -136,7 +136,7 @@ function customDecodeURIComponent(input) {
+ 	return input.replace(multiMatcher, run => decode(run));
+ }
+ 
+-export default function decodeUriComponent(encodedURI) {
++function decodeUriComponent(encodedURI) {
+ 	if (typeof encodedURI !== 'string') {
+ 		throw new TypeError(`Expected \`encodedURI\` to be of type \`string\`, got \`${typeof encodedURI}\``);
+ 	}
+@@ -149,3 +149,6 @@ export default function decodeUriComponent(encodedURI) {
+ 		return customDecodeURIComponent(encodedURI);
+ 	}
+ }
++
++// FitLog (QA-12): CommonJS, so that query-string 7 can require() this fixed release.
++module.exports = decodeUriComponent;
+diff --git a/package.json b/package.json
+index 5991062db5af96559ed102a22431f2edf29595a0..94af42b77119f450fc3fbedc7ad8128f21ceda70 100644
+--- a/package.json
++++ b/package.json
+@@ -10,11 +10,6 @@
+ 		"email": "sam.verschueren@gmail.com",
+ 		"url": "github.com/SamVerschueren"
+ 	},
+-	"type": "module",
+-	"exports": {
+-		"types": "./index.d.ts",
+-		"default": "./index.js"
+-	},
+ 	"engines": {
+ 		"node": ">=14.16"
+ 	},
+@@ -49,5 +44,6 @@
+ 		"compilerOptions": {
+ 			"module": "node16"
+ 		}
+-	}
++	},
++	"main": "index.js"
+ }

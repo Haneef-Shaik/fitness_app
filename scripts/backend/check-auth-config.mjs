@@ -1,19 +1,20 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { localConfigProblems, phoneSignInProblems } from './auth-config.mjs';
+import { emailCodeProblems, localConfigProblems, phoneSignInProblems } from './auth-config.mjs';
 import { hostedAuthSettings } from './hosted-auth.mjs';
 import { invokedDirectly, REPO_ROOT } from './local-stack.mjs';
 
 // The CI check that keeps sign-in by mobile number off (OD23-PH), in supabase/config.toml and in the hosted production
-// settings. No stack, no network.
+// settings, and the length and life of the email code (QA-12). No stack, no network.
 //   node scripts/backend/check-auth-config.mjs
 
 export const repoFiles = { read: (path) => readFileSync(join(REPO_ROOT, path), 'utf8') };
 
 /** Every problem in the repository's local config and production settings. */
 export function checkAuthConfig({ read }) {
+  const config = read('supabase/config.toml');
   return [
-    ...localConfigProblems(read('supabase/config.toml')).map(
+    ...[...localConfigProblems(config), ...emailCodeProblems(config)].map(
       (line) => `supabase/config.toml: ${line}`,
     ),
     ...phoneSignInProblems(hostedAuthSettings('production')).map(

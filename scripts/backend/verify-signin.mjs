@@ -6,6 +6,7 @@ import {
   containerLogs,
   database,
   logContainers,
+  mailedCodeLength,
   secretRegistry,
 } from './signin-harness.mjs';
 
@@ -122,7 +123,7 @@ export async function suite({ target, h, check, io, options }) {
   const codeEmail = h.email('code');
   let emailToken;
   await check(
-    'email + code (sign-up): asking for a code for a new address mails a six-digit code and creates no session',
+    'email + code (sign-up): asking for a code for a new address mails a code and creates no session',
     async () => {
       const asked = await h.call('/auth/v1/otp', {
         method: 'POST',
@@ -133,14 +134,18 @@ export async function suite({ target, h, check, io, options }) {
       const mail = await nextMail(target.mailUrl, codeEmail, { seen });
       emailToken = codeFromMail(mail.text);
       secrets.add(emailToken);
-      assert.match(emailToken, /^\d{6}$/);
+      assert.match(emailToken, /^\d+$/);
+      assert.equal(emailToken.length, mailedCodeLength(database_.container));
       assert.match(mail.subject, /FitLog/);
     },
   );
   await check(
     'email + code: a wrong code is refused (403 otp_expired) and the member is not signed in',
     async () => {
-      const wrong = await verifyEmail(codeEmail, emailToken === '000000' ? '111111' : '000000');
+      const wrong = await verifyEmail(
+        codeEmail,
+        emailToken === '00000000' ? '11111111' : '00000000',
+      );
       assert.equal(wrong.status, 403, brief(wrong));
       assert.equal(wrong.data?.error_code, 'otp_expired');
       assert.equal(wrong.data?.access_token, undefined);
@@ -210,7 +215,8 @@ export async function suite({ target, h, check, io, options }) {
     secrets.add(token);
     const id = await h.userIdByEmail(expiring);
     h.track(id);
-    database_.ageCodes(id, '3 hours');
+    // Just past the half hour that PRD 5.1 gives a reset link; the app itself stops at five minutes.
+    database_.ageCodes(id, '31 minutes');
     const late = await verifyEmail(expiring, token);
     assert.equal(late.status, 403, brief(late));
     assert.equal(late.data?.error_code, 'otp_expired');
@@ -224,7 +230,7 @@ export async function suite({ target, h, check, io, options }) {
       const mail = await nextMail(target.mailUrl, other, { seen });
       h.track(await h.userIdByEmail(other));
       assert.doesNotMatch(mail.text, /password/i);
-      assert.match(mail.text, /\*\d{6}\*|<strong>\d{6}<\/strong>/);
+      assert.equal(codeFromMail(mail.text).length, mailedCodeLength(database_.container));
     },
   );
 

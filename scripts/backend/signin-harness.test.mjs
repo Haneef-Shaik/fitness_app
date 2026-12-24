@@ -8,6 +8,7 @@ import {
   containerLogs,
   database,
   logContainers,
+  mailedCodeLength,
   secretRegistry,
 } from './signin-harness.mjs';
 
@@ -29,9 +30,11 @@ test('the secret registry keeps distinct non-empty values', () => {
 });
 
 test('a code is read from the text or the HTML of a mail, and a mail without one is an error', () => {
-  assert.equal(codeFromMail('Your code\n\n*064835*\n'), '064835');
-  assert.equal(codeFromMail('<p><strong>123456</strong></p>'), '123456');
-  assert.throws(() => codeFromMail('no code here 12345'), /No six-digit code/);
+  assert.equal(codeFromMail('Your code\n\n*06483512*\n'), '06483512');
+  assert.equal(codeFromMail('<p><strong>12345678</strong></p>'), '12345678');
+  assert.equal(codeFromMail('a code from a server set to six *123456*'), '123456');
+  assert.throws(() => codeFromMail('too short *12345*'), /No sign-in code/);
+  assert.throws(() => codeFromMail('too long *123456789*'), /No sign-in code/);
 });
 
 test('ageing codes refuses anything but a uuid and a plain interval, so no text reaches the SQL', () => {
@@ -75,4 +78,26 @@ test('log containers are named from the database container, and unreadable logs 
     containerLogs('c', 'now', () => ({ status: 0, stdout: 'out', stderr: 'err' })),
     /out\nerr/,
   );
+});
+
+test('the length of a mailed code is the one the running Auth is set to, and only one the app accepts', () => {
+  const asked = [];
+  const answering =
+    (stdout, status = 0) =>
+    (command, args) => {
+      asked.push([command, ...args]);
+      return { status, stdout, stderr: '' };
+    };
+  const container = 'supabase_db_fitlog_x';
+  for (const length of [6, 8])
+    assert.equal(mailedCodeLength(container, answering(`${length}\n`)), length);
+  assert.deepEqual(asked[0], [
+    'docker',
+    'exec',
+    'supabase_auth_fitlog_x',
+    'printenv',
+    'GOTRUE_MAILER_OTP_LENGTH',
+  ]);
+  for (const bad of [answering('4\n'), answering('10\n'), answering(''), answering('8', 1)])
+    assert.throws(() => mailedCodeLength(container, bad), /code length/);
 });

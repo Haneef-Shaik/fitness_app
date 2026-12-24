@@ -37,6 +37,8 @@ const mockRequest = jest.fn();
 const mockReauth = jest.fn();
 const mockIdentity = jest.fn();
 const mockSignOutLocal = jest.fn();
+const mockSendCode = jest.fn();
+const mockVerifyCode = jest.fn();
 jest.mock('../account-api', () => ({
   ...jest.requireActual('../account-api'),
   deletionPreview: (...args: unknown[]) => mockPreview(...args),
@@ -44,6 +46,8 @@ jest.mock('../account-api', () => ({
   reauthenticate: (...args: unknown[]) => mockReauth(...args),
   currentIdentity: (...args: unknown[]) => mockIdentity(...args),
   signOutThisDevice: (...args: unknown[]) => mockSignOutLocal(...args),
+  sendOwnCode: (...args: unknown[]) => mockSendCode(...args),
+  verifyOwnCode: (...args: unknown[]) => mockVerifyCode(...args),
 }));
 const mockForget = jest.fn();
 jest.mock('../account-device', () => ({
@@ -96,7 +100,11 @@ beforeEach(() => {
     mockIdentity,
     mockSignOutLocal,
     mockForget,
+    mockSendCode,
+    mockVerifyCode,
   ].forEach((m) => m.mockReset());
+  mockSendCode.mockResolvedValue(undefined);
+  mockVerifyCode.mockResolvedValue(undefined);
   mockIdentity.mockResolvedValue(identity);
   mockSignOutLocal.mockResolvedValue(undefined);
   mockForget.mockResolvedValue(undefined);
@@ -340,5 +348,59 @@ describe('DeleteAccountScreen (K-07b)', () => {
     await flush();
     typeWord('DELETE');
     expect(deleteButton()).toBeEnabled();
+  });
+});
+
+describe('DeleteAccountScreen: confirming with an emailed code', () => {
+  const missing = { ...identity, hasPassword: false, passwordMissing: true };
+  const enterCode = async (code: string) => {
+    await press('Email me a code');
+    fireEvent.changeText(screen.getByLabelText('Code'), code);
+    await press('Verify');
+  };
+
+  it('an account with no stored password is not asked for one, and can still be deleted', async () => {
+    mockIdentity.mockResolvedValue(missing);
+    mockPreview
+      .mockResolvedValueOnce(preview({ reauthenticationRequired: true }))
+      .mockResolvedValueOnce(preview());
+    mockRequest.mockResolvedValueOnce(RECEIPT);
+    await renderKit(<DeleteAccountScreen />);
+    await flush();
+    expect(screen.queryByLabelText('Password')).toBeNull();
+    expect(screen.getByText(/it was not kept/)).toBeOnTheScreen();
+    await enterCode('1234 5678');
+    expect(mockSendCode).toHaveBeenCalledWith('asha@example.test');
+    expect(mockVerifyCode).toHaveBeenCalledWith('asha@example.test', '12345678');
+    await flush();
+    typeWord('DELETE');
+    await press(/^Delete account/);
+    expect(mockRequest).toHaveBeenCalledTimes(1);
+  });
+
+  it('a member with a password may confirm by code instead, and a wrong code changes nothing', async () => {
+    mockPreview.mockResolvedValue(preview({ reauthenticationRequired: true }));
+    mockVerifyCode.mockRejectedValueOnce(new SettingsFailure('invalid'));
+    await renderKit(<DeleteAccountScreen />);
+    await flush();
+    expect(screen.getByLabelText('Password')).toBeOnTheScreen();
+    await enterCode('123456');
+    expect(screen.getByText(/That code is wrong or has expired/)).toBeOnTheScreen();
+    expect(mockPreview).toHaveBeenCalledTimes(1);
+    expect(mockReauth).not.toHaveBeenCalled();
+  });
+
+  it('a code of the wrong length is not sent, and a send that fails says so', async () => {
+    mockIdentity.mockResolvedValue(missing);
+    mockPreview.mockResolvedValue(preview({ reauthenticationRequired: true }));
+    mockSendCode.mockRejectedValueOnce(new SettingsFailure('offline'));
+    await renderKit(<DeleteAccountScreen />);
+    await flush();
+    await press('Email me a code');
+    expect(screen.queryByLabelText('Code')).toBeNull();
+    expectSupportReference();
+    await enterCode('123');
+    expect(screen.getByText('Enter all the digits of the code from the email.')).toBeOnTheScreen();
+    expect(mockVerifyCode).not.toHaveBeenCalled();
   });
 });

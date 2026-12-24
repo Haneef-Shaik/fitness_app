@@ -5,10 +5,16 @@ import { projectId, REPO_ROOT } from './local-stack.mjs';
 
 // G13.test: the steps of `pnpm backend:test`, bound to a disposable replay instead of the shared stack at 55321. The plan is read
 // from package.json, so it cannot drift from the chain: every verify step gets `<project directory> <API URL>`, which makes the
-// suite refuse any other target, and the three fixture checks are called with the same target. Two suites need the Storage API and
+// suite refuse any other target, and the three fixture checks are called with the same target. Some suites need the Storage API or
 // the Edge runtime, which this replay does not start; they are named, skipped and counted, never silently dropped.
 
-export const NEEDS_SERVICES = ['verify-photos.mjs', 'verify-inbox.mjs'];
+export const NEEDS_SERVICES = [
+  'verify-photos.mjs',
+  'verify-inbox.mjs',
+  'verify-account-worker.mjs',
+  'verify-erasure-register.mjs',
+  'verify-denials.mjs',
+];
 const INLINE = {
   'verify-contracts.mjs': ['./verify-contracts.mjs', 'verifyContracts'],
   'verify-fixtures.mjs': ['./verify-fixtures.mjs', 'verifyFixtures'],

@@ -1,16 +1,11 @@
 import assert from 'node:assert/strict';
 import { memberCommand, MEMBER_COMMAND_PATH } from './member-writes.mjs';
 import { randomUUID } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
+import { gymTarget } from './gym-harness.mjs';
 
-// Integration tests run against this project's isolated LOCAL stack only.
-const status = JSON.parse(
-  execFileSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'ignore'],
-  }),
-);
-assert.equal(status.API_URL, 'http://127.0.0.1:55321', 'Refusing to run against any other backend');
+// Integration tests run against a checked LOCAL stack only: this repository's own, or the disposable replay named by
+// `<project directory> <API URL>` (QA-12, so the suite never needs the shared stack).
+const status = await gymTarget();
 const users = [];
 const today = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Kolkata',

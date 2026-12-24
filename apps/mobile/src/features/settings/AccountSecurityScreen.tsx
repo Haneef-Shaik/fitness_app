@@ -17,6 +17,7 @@ import {
   signOutOtherDevices,
   type Identity,
 } from './account-api';
+import { ConfirmByCode } from './ConfirmByCode';
 import {
   NO_STATUS,
   RemoteView,
@@ -109,6 +110,9 @@ function VerifiedRow({
   );
 }
 
+/** As long as the server takes a sign-in as recent (private.recent_sign_in). */
+const CONFIRMATION_LASTS_MS = 10 * 60_000;
+
 function AccountBody({
   loaded: { identity, sessions },
   timeZone,
@@ -120,6 +124,13 @@ function AccountBody({
 }) {
   const { theme } = useTheme();
   const [current, setCurrent] = useState('');
+  // An emailed code checked here stands in for the current password, once and for CONFIRMATION_LASTS_MS.
+  const [confirmedAt, setConfirmedAt] = useState<number | null>(null);
+  const confirmed = confirmedAt !== null;
+  // A password set on this screen counts from then on, whatever was loaded.
+  const [saved, setSaved] = useState(false);
+  const hasPassword = identity.hasPassword || saved;
+  const passwordMissing = identity.passwordMissing === true && !saved;
   const [password, setPassword] = useState('');
   const [passwordStatus, setPasswordStatus] = useState<ActionStatus>(NO_STATUS);
   const [deviceStatus, setDeviceStatus] = useState<ActionStatus>(NO_STATUS);
@@ -132,26 +143,35 @@ function AccountBody({
       setPasswordStatus({ text: t(problem), tone: 'error' });
       return;
     }
+    if (confirmedAt !== null && Date.now() - confirmedAt >= CONFIRMATION_LASTS_MS) {
+      setConfirmedAt(null);
+      setPasswordStatus({ text: t('setCodeConfirmLapsed'), tone: 'error' });
+      return;
+    }
     // A session alone must not be enough to set a new password: it would also pass the deletion reauthentication.
-    if (!current || !identity.email) {
+    if (!confirmed && (!current || !identity.email)) {
       setPasswordStatus({ text: t('setCurrentPasswordNeeded'), tone: 'error' });
       return;
     }
     setBusy('password');
     try {
-      try {
-        await reauthenticate(identity.email, current);
-      } catch (failure) {
-        setPasswordStatus(
-          failedStatus(
-            failureKind(failure) === 'invalid' ? t('setReauthWrong') : t('setActionFailed'),
-          ),
-        );
-        return;
+      if (!confirmed && identity.email) {
+        try {
+          await reauthenticate(identity.email, current);
+        } catch (failure) {
+          setPasswordStatus(
+            failedStatus(
+              failureKind(failure) === 'invalid' ? t('setReauthWrong') : t('setActionFailed'),
+            ),
+          );
+          return;
+        }
       }
       await changePassword(password);
       setCurrent('');
       setPassword('');
+      setSaved(true);
+      setConfirmedAt(null);
       setPasswordStatus({ text: t('setPasswordChanged'), tone: 'default' });
     } catch (failure) {
       setPasswordStatus(
@@ -198,36 +218,56 @@ function AccountBody({
       </Card>
       <Card>
         <AppText variant="titleMedium">{t('setPassword')}</AppText>
-        {identity.hasPassword ? (
+        {hasPassword || passwordMissing ? (
           <>
-            <AppText tone="muted">{t('setPasswordSub')}</AppText>
-            <Field
-              label={t('setCurrentPassword')}
-              value={current}
-              onChangeText={setCurrent}
-              secureTextEntry
-              autoCapitalize="none"
-              autoComplete="current-password"
-            />
-            <Field
-              label={t('setNewPassword')}
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-              autoCapitalize="none"
-              autoComplete="new-password"
-            />
+            {!passwordMissing && <AppText tone="muted">{t('setPasswordSub')}</AppText>}
+            {hasPassword && !confirmed && (
+              <Field
+                label={t('setCurrentPassword')}
+                value={current}
+                onChangeText={setCurrent}
+                secureTextEntry
+                autoCapitalize="none"
+                autoComplete="current-password"
+              />
+            )}
+            {(hasPassword || confirmed) && (
+              <>
+                <Field
+                  label={t('setNewPassword')}
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry
+                  autoCapitalize="none"
+                  autoComplete="new-password"
+                />
+                <AppButton
+                  label={t('setChangePassword')}
+                  variant="secondary"
+                  loading={busy === 'password'}
+                  onPress={() => void savePassword()}
+                />
+              </>
+            )}
             <StatusLine
               text={passwordStatus.text}
               tone={passwordStatus.tone}
               reference={passwordStatus.reference}
             />
-            <AppButton
-              label={t('setChangePassword')}
-              variant="secondary"
-              loading={busy === 'password'}
-              onPress={() => void savePassword()}
-            />
+            {confirmed ? (
+              <AppText tone="muted">{t('setCodeConfirmDone')}</AppText>
+            ) : (
+              identity.email && (
+                <ConfirmByCode
+                  email={identity.email}
+                  intro={t(passwordMissing ? 'setPasswordMissing' : 'setCodeConfirmInstead')}
+                  onConfirmed={() => {
+                    setPasswordStatus(NO_STATUS);
+                    setConfirmedAt(Date.now());
+                  }}
+                />
+              )
+            )}
           </>
         ) : (
           <AppText tone="muted">

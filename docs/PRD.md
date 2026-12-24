@@ -208,7 +208,7 @@ the gym confirms the person (G18.join). Phone numbers the gym keeps on its regis
 E.164. Never automatically merge accounts because names/emails match. Linking identity methods requires authentication of the existing account
 and verification of the new identity.
 
-Specified auth defaults: six-digit OTP, five-minute expiry, 60-second resend delay, five verification
+Specified auth defaults: OTP of six to eight digits (hosted and config use eight), five-minute expiry, 60-second resend delay, five verification
 attempts per challenge and five sends per address/hour, plus IP/device limits. Resend invalidates old
 code. Show wrong/expired/delivery-failed/rate-limited states; never log codes. Provider contract must
 meet or explicitly replace these defaults. Email signup verifies email before cloud writes; passwords

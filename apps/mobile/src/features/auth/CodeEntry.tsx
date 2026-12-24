@@ -5,6 +5,7 @@ import { AuthFrame, ErrorLine } from './AuthParts';
 import { authFailureKey } from './auth-rules';
 import { confirmCode, sendCode, type CodeTarget } from './auth-requests';
 import {
+  CODE_MAX_LENGTH,
   RESEND_SECONDS,
   afterWrongCode,
   attemptsLeft,
@@ -15,7 +16,7 @@ import {
 } from './code-rules';
 
 /**
- * A-12: type the six-digit code sent to an address. The app keeps the five-minute life and the five-attempt cap
+ * A-12: type the code sent to an address. The app keeps the five-minute life and the five-attempt cap
  * (code-rules.ts), because Auth tells a wrong code from an old one by neither and caps no attempts. A wrong code costs a try; a
  * lost connection or a server error does not. Nothing typed or received is logged.
  */
@@ -93,7 +94,8 @@ export function CodeEntry({ target, onChange }: { target: CodeTarget; onChange: 
         keyboardType="number-pad"
         autoComplete="one-time-code"
         textContentType="oneTimeCode"
-        maxLength={7}
+        // One more than the longest code, so that a pasted code with a space in it is not cut.
+        maxLength={CODE_MAX_LENGTH + 1}
         editable={status === 'ready' && !busy}
       />
       <ErrorLine message={shown} />

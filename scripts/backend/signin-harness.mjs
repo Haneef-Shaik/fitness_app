@@ -13,10 +13,10 @@ export function secretRegistry() {
   };
 }
 
-/** The six-digit code in a mail body (the template shows it between asterisks in text form). */
+/** The sign-in code in a mail body, six to eight digits (PRD 5.1); the text form shows it between asterisks. */
 export function codeFromMail(text) {
-  const match = /\*(\d{6})\*/.exec(text) ?? /<strong>(\d{6})<\/strong>/.exec(text);
-  if (!match) throw new Error('No six-digit code in the message');
+  const match = /\*(\d{6,8})\*/.exec(text) ?? /<strong>(\d{6,8})<\/strong>/.exec(text);
+  if (!match) throw new Error('No sign-in code in the message');
   return match[1];
 }
 
@@ -61,5 +61,19 @@ export const logContainers = (dbContainer) =>
   ['auth', 'kong', 'rest'].map((service) =>
     dbContainer.replace('supabase_db_', `supabase_${service}_`),
   );
+
+/**
+ * The number of digits the running Auth puts in a mailed code, from its own environment. A stack
+ * that was started before the config changed still sends the earlier length, so the suite asks the
+ * server; supabase/config.toml is held to eight by check-auth-config.
+ */
+export function mailedCodeLength(dbContainer, run = spawnRunner) {
+  const auth = dbContainer.replace('supabase_db_', 'supabase_auth_');
+  const out = run('docker', ['exec', auth, 'printenv', 'GOTRUE_MAILER_OTP_LENGTH'], {});
+  const length = out.status === 0 ? Number(out.stdout.trim()) : NaN;
+  if (!(length >= 6 && length <= 8))
+    throw new Error('Auth reports no code length the app accepts (6 to 8 digits)');
+  return length;
+}
 
 export { projectId };

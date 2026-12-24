@@ -237,9 +237,11 @@ secure_password_change = false
 # Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
 max_frequency = "1s"
 # Number of characters used in the email OTP.
-otp_length = 6
-# Number of seconds before the email OTP expires (defaults to 1 hour).
-otp_expiry = 3600
+# PRD 5.1: six to eight digits; hosted and config use eight (QA-12).
+otp_length = 8
+# Number of seconds before the email OTP and links expire (defaults to 1 hour).
+# Half an hour is PRD 5.1's limit for a reset link; the app itself stops taking a code after five minutes.
+otp_expiry = 1800
 
 # Use a production-ready SMTP server
 # [auth.email.smtp]
@@ -251,7 +253,7 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
-# G13.test: the confirm-signup and sign-in (magic link) emails carry the six-digit code as well as the link, so a member can
+# G13.test: the confirm-signup and sign-in (magic link) emails carry the eight-digit code as well as the link, so a member can
 # sign in by email code (D24). Supabase allows no fixed email code: it is random, and locally it arrives in the mail catcher.
 # The text is English and Hindi in one message, as a template cannot follow the member's app language.
 [auth.email.template.confirmation]

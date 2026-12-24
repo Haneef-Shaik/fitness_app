@@ -36,7 +36,11 @@ test('both environments keep email unconfirmed-sign-in off and the password rule
     const settings = hostedAuthSettings(environment);
     assert.equal(settings.mailer_autoconfirm, false);
     assert.equal(settings.password_min_length, 12);
-    assert.equal(settings.mailer_otp_length, 6);
+    // QA-12: eight digits, since Auth caps no attempts per code; half an hour is PRD 5.1's limit for a reset link.
+    assert.equal(settings.mailer_otp_length, 8);
+    assert.equal(settings.mailer_otp_exp, 1800);
+    // Both addresses must confirm a change of email, as locally (double_confirm_changes) and as staging sets it.
+    assert.equal(settings.mailer_secure_email_change_enabled, true);
   }
 });
 

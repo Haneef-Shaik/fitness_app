@@ -6,6 +6,7 @@ import {
   isServiceRoleBearer,
   scrubServerEvent,
 } from '../../supabase/functions/_shared/monitoring.ts';
+import { gatewayChecksOff } from './function-gateway.mjs';
 
 // PL-2: error monitoring on the server (Edge Functions), run under Node with a fake SDK. What these hold: a function without a
 // DSN sends nothing and loads nothing; an event never carries the request, the member, headers or extras; and the monitoring
@@ -191,9 +192,7 @@ test('the gateway verifies the token for monitoring-check-v1, and only a signed 
   assert.match(config, /^\[functions\.monitoring-check-v1\]\s*\nverify_jwt = true\s*$/m);
   // 003 4.11 names the only functions without the check: the webhooks, which verify the sender's signature themselves, and
   // health-v1. Each is listed here when it exists; any other function, or a setting outside a function's block, fails.
-  const off = config
-    .split(/^(?=\[)/m)
-    .filter((block) => /^\s*verify_jwt\s*=\s*false/m.test(block))
-    .map((block) => /^\[(.*)\]/.exec(block)?.[1]);
+  // gatewayChecksOff reads every form TOML allows (function-gateway.test.mjs).
+  const off = gatewayChecksOff(config);
   assert.deepEqual(off, ['functions.billing-webhook-v1']);
 });

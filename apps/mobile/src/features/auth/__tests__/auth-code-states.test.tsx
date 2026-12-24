@@ -40,7 +40,7 @@ jest.mock('../provider-sign-in', () => ({
 }));
 
 const EMAIL = 'arjun@example.com';
-const CODE = '654321';
+const CODE = '87654321';
 const ok = { data: {}, error: null };
 const fail = (code: string, status = 400) => ({
   data: {},
@@ -87,7 +87,7 @@ const TEXT: Record<'en' | 'hi', Text> = {
   en: {
     invalidEmail: 'Enter an email address like name@example.com.',
     rateLimited: 'Too many tries. Wait a few minutes and try again.',
-    codeFormat: 'Enter the 6 digits of the code.',
+    codeFormat: 'Enter all the digits of the code from the email.',
     wrong: 'That code is wrong or has expired. Check it, or send a new code.',
     expired: 'This code has expired. Send a new one.',
     locked: 'Too many wrong codes. Send a new code to try again.',
@@ -96,7 +96,7 @@ const TEXT: Record<'en' | 'hi', Text> = {
   hi: {
     invalidEmail: 'name@example.com जैसा ईमेल पता लिखें।',
     rateLimited: 'बहुत ज़्यादा कोशिशें हुईं। कुछ मिनट रुककर फिर कोशिश करें।',
-    codeFormat: 'कोड के 6 अंक लिखें।',
+    codeFormat: 'ईमेल में आए कोड के सभी अंक लिखें।',
     wrong: 'वह कोड ग़लत है या पुराना हो गया है। जाँचें, या नया कोड भेजें।',
     expired: 'इस कोड का समय पूरा हो गया। नया कोड भेजें।',
     locked: 'बहुत ग़लत कोड डाले गए। दोबारा कोशिश के लिए नया कोड भेजें।',
@@ -136,6 +136,21 @@ describe.each(['en', 'hi'] as const)('every error state, rendered, in %s', (loca
     await submitCode('123');
     shows(text.codeFormat);
     expect(mockAuth.verifyOtp).not.toHaveBeenCalled();
+  });
+
+  it('a pasted code with a space in it reaches the server as eight digits', async () => {
+    await sendToAddress();
+    // changeText does not apply maxLength, which on a device would cut the last digit of the paste before it is cleaned.
+    expect(screen.getByLabelText(t('authCodeLabel')).props.maxLength).toBe('8765 4321'.length);
+    await submitCode('8765 4321');
+    expect(mockAuth.verifyOtp).toHaveBeenCalledWith(expect.objectContaining({ token: CODE }));
+  });
+
+  it('a six-digit code, as a server still set to six sends, reaches the server', async () => {
+    await sendToAddress();
+    await submitCode('123 456');
+    expect(mockAuth.verifyOtp).toHaveBeenCalledWith(expect.objectContaining({ token: '123456' }));
+    expect(screen.queryByText(/8/)).toBeNull();
   });
 
   it('a wrong code says so; five wrong codes lock the screen', async () => {

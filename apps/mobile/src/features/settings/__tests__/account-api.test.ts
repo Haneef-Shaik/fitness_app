@@ -394,7 +394,7 @@ describe('deletion', () => {
 });
 
 describe('currentIdentity', () => {
-  const { currentIdentity, signOutThisDevice } = jest.requireActual(
+  const { currentIdentity, sendOwnCode, signOutThisDevice, verifyOwnCode } = jest.requireActual(
     '../account-api',
   ) as typeof import('../account-api');
   const withUser = (user: unknown, error: unknown = null) =>
@@ -440,6 +440,61 @@ describe('currentIdentity', () => {
   it('no user is denied and a failed read keeps its kind', async () => {
     expect(await kindOf(currentIdentity(withUser(null)))).toBe('denied');
     expect(await kindOf(currentIdentity(withUser(null, { status: 0 })))).toBe('offline');
+  });
+
+  const member = (stored: unknown, error: unknown = null) => {
+    const rpc = jest.fn(async () => ({ data: stored, error }));
+    const getUser = jest.fn(async () => ({
+      data: { user: { email: 'a@example.test', identities: [{ provider: 'email' }] } },
+      error: null,
+    }));
+    return { rpc, auth: { getUser } } as unknown as Backend & { rpc: jest.Mock };
+  };
+
+  it('an email account with no stored password is told apart, so no screen asks for one', async () => {
+    const backend = member(false);
+    await expect(currentIdentity(backend)).resolves.toMatchObject({
+      hasPassword: false,
+      passwordMissing: true,
+    });
+    expect(backend.rpc).toHaveBeenCalledWith('account_password_set_v1');
+  });
+
+  it.each([
+    ['a stored password', true, null],
+    ['a server without the call', null, { code: 'PGRST202' }],
+    ['an answer that is not yes or no', 'no', null],
+  ])('%s leaves the account as one with a password', async (_name, stored, error) => {
+    const identity = await currentIdentity(member(stored, error));
+    expect(identity.hasPassword).toBe(true);
+    expect(identity.passwordMissing).toBeUndefined();
+  });
+
+  it('a code to the account’s own address is asked for without creating an account', async () => {
+    const signInWithOtp = jest.fn(async () => ({ error: null }));
+    await sendOwnCode('a@example.test', { auth: { signInWithOtp } } as unknown as Backend);
+    expect(signInWithOtp).toHaveBeenCalledWith({
+      email: 'a@example.test',
+      options: { shouldCreateUser: false },
+    });
+  });
+
+  it('the code is checked with Auth; a wrong or old one is invalid', async () => {
+    const answers = (error: unknown) =>
+      ({ auth: { verifyOtp: jest.fn(async () => ({ error })) } }) as unknown as Backend;
+    const good = answers(null);
+    await verifyOwnCode('a@example.test', '12345678', good);
+    expect(good.auth.verifyOtp).toHaveBeenCalledWith({
+      email: 'a@example.test',
+      token: '12345678',
+      type: 'email',
+    });
+    const wrong = answers({ code: 'otp_expired', status: 403 });
+    expect(await kindOf(verifyOwnCode('a@example.test', '00000000', wrong))).toBe('invalid');
+    const down = answers({ status: 0, message: 'fetch failed' });
+    expect(await kindOf(verifyOwnCode('a@example.test', '00000000', down))).toBe('offline');
+    const send = { auth: { signInWithOtp: jest.fn(async () => ({ error: { status: 0 } })) } };
+    expect(await kindOf(sendOwnCode('a@example.test', send as unknown as Backend))).toBe('offline');
   });
 
   it('signs out on this phone only', async () => {

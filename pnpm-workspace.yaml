@@ -9,3 +9,25 @@ onlyBuiltDependencies:
   - esbuild
   - supabase
   - unrs-resolver
+
+# QA-12: patched releases for the high and critical advisories of `pnpm audit`
+# (docs/evidence/QA-12/security-review-2026-12-24.md, Dependencies).
+overrides:
+  cross-spawn@<7.1.1: ^7.1.1
+  decode-uri-component@<0.5.1: 0.5.1
+  node-forge@<1.4.1: ^1.4.1
+  ws@>=7.0.0 <7.5.14: ^7.5.14
+  ws@>=8.0.0 <8.23.0: ^8.23.0
+
+# The fixed decoder is ESM only; query-string 7 loads it with require().
+patchedDependencies:
+  decode-uri-component@0.5.1: patches/decode-uri-component@0.5.1.patch
+
+# QA-12: accepted advisories; each needs a new major that its parent cannot load. Look again when the parent upgrades.
+#   parse5 (GHSA-wp8c): only jsdom under jest-expo, a test tool that parses this repository's own test documents.
+#   domutils (GHSA-42h4, GHSA-67qx): only css-select under react-native-svg/css, which the app never imports.
+auditConfig:
+  ignoreGhsas:
+    - GHSA-wp8c-jm64-5g84
+    - GHSA-42h4-gpjh-8xhf
+    - GHSA-67qx-9g9r-35qr

@@ -2728,6 +2728,7 @@ export type Database = {
         Returns: Json;
       };
       account_lifecycle_overdue_v1: { Args: Record<PropertyKey, never>; Returns: Json };
+      account_password_set_v1: { Args: Record<PropertyKey, never>; Returns: boolean };
       account_status_v1: { Args: Record<PropertyKey, never>; Returns: string };
       ai_analyses_v1: { Args: { p_limit?: number }; Returns: Json };
       ai_analysis_v1: { Args: { p_id: string }; Returns: Json };

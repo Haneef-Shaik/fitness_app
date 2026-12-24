@@ -351,3 +351,18 @@ it('another account taking the session gets a gate of its own, never the first o
   });
   expect(mockApp.gates).toBe(2);
 });
+
+it('the same account signing in again, as a checked code does, keeps its screens mounted (QA-12)', async () => {
+  const { supabase } = jest.requireMock('@/lib/supabase');
+  mockApp.cache = withSavedProfile();
+  mockApp.loadProfile = async () => savedProfile;
+  mockApp.gates = 0;
+  await launch();
+  const [emit] = supabase.auth.onAuthStateChange.mock.calls.at(-1);
+  await act(async () => {
+    emit('SIGNED_IN', { user: { id: owner } });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(mockApp.gates).toBe(1);
+  expect(mockApp.opened).toBe(1);
+});

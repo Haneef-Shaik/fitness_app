@@ -1,0 +1,41 @@
+# QA-12: every finding of `gitleaks git --log-opts=--all` was read; none is a real secret. One fingerprint per line, never a
+# path or a rule, so a new value in the same file is still reported. See docs/evidence/QA-12/security-review-2026-12-24.md.
+
+# Passwords of throwaway accounts on a disposable replay, recorded by the QA-3 phone journeys; the replays are gone.
+4ceb3b465385a2f98f655141d611f9d8cb5251f7:docs/evidence/QA-3/runs/run6-ms/2026-12-19/044339Z-phone-CPH2381-android14/SW/ac14-1-lost-response/2026-12-19_102421/AC14 part 1, double tap with a lost response/commands.json:generic-api-key:10
+4ceb3b465385a2f98f655141d611f9d8cb5251f7:docs/evidence/QA-3/runs/run6-ms/2026-12-19/044339Z-phone-CPH2381-android14/SW/ac14-1-lost-response/2026-12-19_102421/AC14 part 1, double tap with a lost response/commands.json:generic-api-key:35
+4ceb3b465385a2f98f655141d611f9d8cb5251f7:docs/evidence/QA-3/runs/run6-ms/2026-12-19/044339Z-phone-CPH2381-android14/SW/ac14-2-kill-after-feedback/2026-12-19_102957/AC14 part 2, kill right after local feedback/commands.json:generic-api-key:10
+4ceb3b465385a2f98f655141d611f9d8cb5251f7:docs/evidence/QA-3/runs/run6-ms/2026-12-19/044339Z-phone-CPH2381-android14/SW/ac14-2-kill-after-feedback/2026-12-19_102957/AC14 part 2, kill right after local feedback/commands.json:generic-api-key:35
+4ceb3b465385a2f98f655141d611f9d8cb5251f7:docs/evidence/QA-3/runs/run6-ms/2026-12-19/044339Z-phone-CPH2381-android14/SW/sw-3-signout-blocked/2026-12-19_103308/AC29 part 3, sign out is refused while work is waiting to sync/commands.json:generic-api-key:10
+4ceb3b465385a2f98f655141d611f9d8cb5251f7:docs/evidence/QA-3/runs/run6-ms/2026-12-19/044339Z-phone-CPH2381-android14/SW/sw-3-signout-blocked/2026-12-19_103308/AC29 part 3, sign out is refused while work is waiting to sync/commands.json:generic-api-key:35
+
+# Slug keys of seed programmes and product fields, not credentials.
+782a91ec8b4623a3e625966cdaa7241f1461f837:services/api/app/seed/program_templates.py:generic-api-key:81
+782a91ec8b4623a3e625966cdaa7241f1461f837:services/api/tests/test_program_recommendation.py:generic-api-key:105
+eaf9ef865ce86edbf6f38310370e42d67b6ff90f:apps/mobile/src/features/food/barcode/off-product.ts:generic-api-key:63
+eaf9ef865ce86edbf6f38310370e42d67b6ff90f:apps/mobile/src/features/food/barcode/off-product.ts:generic-api-key:64
+eaf9ef865ce86edbf6f38310370e42d67b6ff90f:apps/mobile/src/features/food/barcode/off-product.ts:generic-api-key:65
+
+# Invented tokens whose signatures are too short to be signed by anything.
+26c1ca589dd6587ec74bbc5eeaa48b02d309baca:scripts/ci/annotate.test.mjs:jwt:63
+3bde6fb6d4ae3dd6c88c31615f1eed7b8fff7e75:scripts/backend/function-logs.test.mjs:jwt:18
+a72a88d5057538783818749e050ba0807df6494b:scripts/ci/annotate.test.mjs:jwt:63
+
+# Invented values in tests (scrubbing, scanning and staging-key tests use look-alike strings on purpose).
+07ea68d96ee50f0b8cfc98c16381dd67de0189b9:scripts/staging/build-apk.test.mjs:generic-api-key:50
+07ea68d96ee50f0b8cfc98c16381dd67de0189b9:scripts/staging/build-apk.test.mjs:generic-api-key:51
+07ea68d96ee50f0b8cfc98c16381dd67de0189b9:scripts/staging/build-apk.test.mjs:generic-api-key:9
+0978adcc0c87c4b2c87e5bdff187f526d28e6df9:scripts/backend/mb1-replay-evidence.test.mjs:generic-api-key:22
+0978adcc0c87c4b2c87e5bdff187f526d28e6df9:scripts/backend/mb1-replay-evidence.test.mjs:generic-api-key:23
+0978adcc0c87c4b2c87e5bdff187f526d28e6df9:scripts/backend/mb1-replay-test-harness.mjs:generic-api-key:40
+0978adcc0c87c4b2c87e5bdff187f526d28e6df9:scripts/backend/mb1-replay-test-harness.mjs:generic-api-key:58
+128d9658c3250ed5fee5eb7545992df263f8bdcc:scripts/staging/staging-keys.test.mjs:generic-api-key:21
+1d18a93b2ec7793d48629c8251eb2122f12a375c:scripts/staging/test-user.test.mjs:generic-api-key:18
+4adef5c2dad3420c74390d087c8cacf77e0264a5:apps/mobile/src/lib/__tests__/monitoring.test.ts:generic-api-key:201
+5ecdf25cd62d63bd73efbd6583385c7484fcc81c:apps/mobile/src/states/__tests__/error-state.test.tsx:generic-api-key:55
+61294ed7c3b4bf7c815a922625d3653b398fbf18:scripts/staging/build-apk.test.mjs:generic-api-key:66
+61294ed7c3b4bf7c815a922625d3653b398fbf18:scripts/staging/build-apk.test.mjs:generic-api-key:70
+61294ed7c3b4bf7c815a922625d3653b398fbf18:scripts/staging/scan-privileged.test.mjs:generic-api-key:162
+782a91ec8b4623a3e625966cdaa7241f1461f837:apps/mobile/app/__tests__/onboarding.test.tsx:generic-api-key:45
+cbbd0153e6efafb57968a4591deb5194e8552e70:scripts/staging/test-user.test.mjs:generic-api-key:191
+e78e84d72d66287a56180a2c9c9047da9047e1fd:scripts/staging/scan-privileged.test.mjs:generic-api-key:135

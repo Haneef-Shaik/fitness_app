@@ -1,8 +1,11 @@
 // worker-v1 (AI-3; 003 3.5, 3.9). The only function that calls a model for a member. It answers only a POST carrying a
 // service-role token (the gateway verifies the signature; the handler checks the role): the database wakes it when a job is
 // queued and every 30 seconds while one is due (20270102090000_ai3_food_analysis.sql, Vault secrets ai_worker_url and
-// ai_worker_key). Its log lines name
-// only IDs, outcomes and codes (../_shared/log.ts).
+// ai_worker_key). The same wake runs the account jobs (export, erasure, expiry; ../_shared/account/jobs.ts), posted each
+// minute while one is due (20270113090100_qa12_account_wake.sql). Its log lines name only IDs, outcomes and codes
+// (../_shared/log.ts).
+import { hostedAccountPass, serviceCall } from '../_shared/account/jobs.ts';
+import { accountRegister } from '../_shared/account/register.ts';
 import { createAiGatewayFromEnv, type AiGateway } from '../_shared/ai/gateway.ts';
 import { handleAiWorker, workerLedger, type ImageStore } from '../_shared/ai/worker.ts';
 import { withRequestLog } from '../_shared/log.ts';
@@ -45,10 +48,18 @@ const store: ImageStore = {
   },
 };
 
+// The request signer is loaded only when a register is configured.
+const register = accountRegister(env, async (credential) => {
+  const { AwsClient } = await import('npm:aws4fetch@1.0.20');
+  const store = new AwsClient({ ...credential, service: 's3', retries: 0 });
+  return (url, init) => store.fetch(url, init);
+});
+const accountPass = () => hostedAccountPass(serviceCall(env), report, register);
+
+const ports = { env, rpc, gateway, store, report, alongside: accountPass };
+
 Deno.serve(
-  withRequestLog(
-    'worker-v1',
-    (request, log) => handleAiWorker(request, { env, rpc, gateway, store, report, log }),
-    { report },
-  ),
+  withRequestLog('worker-v1', (request, log) => handleAiWorker(request, { ...ports, log }), {
+    report,
+  }),
 );

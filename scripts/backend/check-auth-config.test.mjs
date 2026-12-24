@@ -82,3 +82,16 @@ test('the command prints one result line, and exit 1 names the rule', () => {
   assert.equal(refused.code, 1);
   assert.match(refused.text, /enable_signup/);
 });
+
+// QA-12: the length and life of an email code are held by this check.
+test('a shorter email code or a longer life than half an hour is refused', () => {
+  assert.match(problemsOf(set('auth.email', 'otp_length', '6')), /otp_length must be at least 8/);
+  assert.match(
+    problemsOf(set('auth.email', 'otp_expiry', '3600')),
+    /otp_expiry must be at most 1800/,
+  );
+  assert.match(
+    problemsOf(config.replace(/^otp_length = .*$/m, '')),
+    /otp_length must be at least 8/,
+  );
+});

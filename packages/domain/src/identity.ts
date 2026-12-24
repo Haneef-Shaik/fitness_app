@@ -129,6 +129,9 @@ export type PreferencesUpdate = z.infer<typeof preferencesUpdateSchema>;
 export const accountStatusSchema = z.enum(['none', 'active', 'disabled', 'deletion_pending']);
 export type AccountStatus = z.infer<typeof accountStatusSchema>;
 
+/** account_password_set_v1(): whether the caller's own account has a stored password. */
+export const accountPasswordSetSchema = z.boolean();
+
 export const memberProfileSchema = z.strictObject({
   id,
   displayName: name,

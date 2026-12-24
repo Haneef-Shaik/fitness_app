@@ -107,3 +107,16 @@ export function phoneSignInProblems(settings) {
       problems.push(`${key} is set: no project holds a test number or test code`);
   return problems;
 }
+
+/** QA-12: the email code must be long and short-lived enough (PRD 5.1). */
+export function emailCodeProblems(text) {
+  const email = parseToml(text)['auth.email'] ?? {};
+  const problems = [];
+  if (!(Number(email.otp_length) >= 8))
+    problems.push('[auth.email] otp_length must be at least 8 (QA-12)');
+  if (!(Number(email.otp_expiry) <= 1800))
+    problems.push(
+      '[auth.email] otp_expiry must be at most 1800 (PRD 5.1: a reset link lives 30 minutes)',
+    );
+  return problems;
+}

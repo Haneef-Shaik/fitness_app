@@ -126,6 +126,16 @@ describe('TodayScreen (B-01)', () => {
     expect(screen.queryByText(/\b0 kg\b|\b0 g\b/)).toBeNull();
   });
 
+  it('says today’s workout is done once it is finished, not that nothing was planned', async () => {
+    const done = session(TODAY, [[100, 5]], { name: 'Leg day', status: 'completed' });
+    mockMember = memberFixture({ data: { sessions: [done] } });
+    await renderKit(<TodayScreen />);
+    expect(screen.getByText('Work put in.')).toBeOnTheScreen();
+    expect(screen.getByText('Leg day')).toBeOnTheScreen();
+    expect(screen.queryByText('Nothing planned today')).toBeNull();
+    expect(screen.getByText('Choose a workout')).toBeOnTheScreen();
+  });
+
   it('shows the latest weight of the day, the seven-day mean with its days, protein and goal progress', async () => {
     mockMember = memberFixture({
       data: {

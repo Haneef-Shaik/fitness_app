@@ -45,6 +45,14 @@ function WorkoutCard({ summary, member }: { summary: TodaySummary; member: Membe
           .find((p) => p.id === w.programmeId)
           ?.days.find((d) => d.id === w.dayId)
       : undefined;
+  // A finished day is not an empty one: name what was done, and still offer another.
+  const done =
+    w.action === 'choose'
+      ? member.data.sessions.find(
+          (s) => s.localDate === summary.date && s.status === 'completed' && s.deletedAt === null,
+        )
+      : undefined;
+  const title = active?.name ?? day?.name ?? done?.name;
   const ink = { color: theme.colors.onPrimaryContainer };
   return (
     <Card tone="accent" style={{ padding: theme.spacing.xl, borderRadius: theme.radius.hero }}>
@@ -56,12 +64,14 @@ function WorkoutCard({ summary, member }: { summary: TodaySummary; member: Membe
                 ? 'activeWorkout'
                 : w.action === 'start'
                   ? 'todayPlanLabel'
-                  : 'todayChooseTitle',
+                  : done
+                    ? 'workoutComplete'
+                    : 'todayChooseTitle',
             )}
           </AppText>
-          {w.action !== 'choose' && (
+          {(w.action !== 'choose' || done) && (
             <AppText variant="display" style={ink}>
-              {active?.name ?? day?.name ?? t('scratchWorkout')}
+              {title ?? t('scratchWorkout')}
             </AppText>
           )}
           {day && (

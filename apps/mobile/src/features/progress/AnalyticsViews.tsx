@@ -161,10 +161,29 @@ export function RecordsView({ sessions }: { sessions: readonly WorkoutSession[] 
           testID={`record-${r.exerciseId}:${r.exerciseVersion}`}
         >
           <AppText variant="title">{r.name}</AppText>
-          {r.maxLoad && <AppText>{tf('recordMaxLoad', { value: kg(r.maxLoad.loadKg) })}</AppText>}
-          {r.e1rm && <AppText>{tf('recordE1rm', { value: kg(r.e1rm.e1rmKg) })}</AppText>}
-          {r.volume && (
-            <AppText>{tf('recordVolume', { value: kgReps(r.volume.volumeKgReps) })}</AppText>
+          {(
+            [
+              ['recordMaxLoadLabel', r.maxLoad && kg(r.maxLoad.loadKg)],
+              ['recordE1rmLabel', r.e1rm && kg(r.e1rm.e1rmKg)],
+              ['recordVolumeLabel', r.volume && kgReps(r.volume.volumeKgReps)],
+            ] as const
+          ).map(
+            ([label, figure]) =>
+              figure && (
+                <View
+                  key={label}
+                  style={{
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    alignItems: 'baseline',
+                    justifyContent: 'space-between',
+                    columnGap: theme.spacing.md,
+                  }}
+                >
+                  <AppText tone="muted">{t(label)}</AppText>
+                  <AppText variant="title">{figure}</AppText>
+                </View>
+              ),
           )}
         </Card>
       ))}

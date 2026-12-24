@@ -113,15 +113,21 @@ describe('AnalyticsViewScreen (G-02…G-07)', () => {
     expect(screen.getAllByText('80 kg × 8 · e1RM 101.33 kg')).toHaveLength(3);
   });
 
-  it('G-04 lists records per exercise', async () => {
+  it('G-04 lists records per exercise, each figure beside its name', async () => {
     mockMember = memberFixture({ data: { sessions: [ac03()] } });
     mockParams = { view: 'records' };
     await renderKit(<AnalyticsViewScreen />);
     const card = screen.getByTestId('record-20000000-0000-4000-8000-000000000001:1');
     expect(within(card).getByText('Bench press')).toBeOnTheScreen();
-    expect(within(card).getByText('Max load · 80 kg')).toBeOnTheScreen();
-    expect(within(card).getByText('e1RM · 101.33 kg')).toBeOnTheScreen();
-    expect(within(card).getByText('Best session volume · 1,920 kg·reps')).toBeOnTheScreen();
+    for (const text of [
+      'Heaviest set',
+      '80 kg',
+      'Est. one-rep max',
+      '101.33 kg',
+      'Best session volume',
+      '1,920 kg·reps',
+    ])
+      expect(within(card).getByText(text)).toBeOnTheScreen();
   });
 
   it('G-05 gives working sets per primary muscle, said to overlap, with no advice', async () => {

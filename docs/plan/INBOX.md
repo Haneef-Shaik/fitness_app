@@ -2,7 +2,7 @@
 
 **DRAFT, for you to review. Not legal or financial advice.**
 
-**Where things stand.** 87 of 144 goals are done. One agent goal is running: QA-12, the security review. Most of the road to launch now runs through your items below, many of which you parked until the app was built.
+**Where things stand.** 90 of 146 goals are done. The security review (QA-12) is merged. No agent goal is running, and the only one ready, production (PL-4), needs your yes. Most of the road to launch now runs through your items below, many of which you parked until the app was built.
 
 **Today: do item 1.1. It takes a few minutes.**
 
@@ -10,7 +10,7 @@
 
 ### 1.1 PL-2 · Replace the rejected Supabase token (staging is out of date)
 
-Supabase now answers "401 Invalid access token". The token worked on 23 Dec at 11:46 UTC. Staging (the test copy of the server) is stuck at the version from commit `9e3a745d`. It is missing every database change since. **Do not trust any staging test until this is fixed.** Production is untouched.
+Supabase now answers "401 Invalid access token". The token worked on 23 Dec at 11:46 UTC. Staging (the test copy of the server) is stuck at the version from commit `9e3a745d`. It is missing every database change since, including the security review's fixes. **Do not trust any staging test until this is fixed.** Production is untouched.
 
 1. Open https://supabase.com/dashboard/account/tokens, signed in to the Supabase account that shows the project `fitness_log_staging`. Choose **Generate new token**, name it `fitlog-staging`, and copy it.
 2. On your Mac, open `/Users/Adya/personals/fitness_app/.env.ops`. Delete everything after `SUPABASE_ACCESS_TOKEN=` on that line, paste the new token there, and save.
@@ -70,11 +70,11 @@ The legal notices in the app are still placeholders. They need your text, checke
 - **Done when:** 90 minutes or less, and the sheet is saved as `docs/evidence/G17.app/timed-setup-record.md`. Then `node scripts/plan/status.mjs set G17.app.timed done --who You`.
 - **If you say "go":** as above. The gym pilot needs it.
 
-**MB-1.google · Real Google sign-in on your phone (after item 1.1)**
-1. Plug the phone into the Mac, unlock it, and tell an agent "finish MB-1.google".
-2. When the Google account list appears, pick your account.
-- An older session has held this goal since 20 Dec. Your "finish" tells the agents to take it over. They also check that staging allows linking a Google account.
-- **Done when:** you reach Today, sign out, sign in again and link Google to an email account. The agent records it and ticks it.
+**OW-24 · Google sign-in on your phone (after item 1.1, a few minutes)**
+1. Plug the phone into the Mac, unlock it, and tell an agent "walk OW-24".
+2. When the Google sign-in tab appears, pick your account.
+- The sign-in itself is built. This is the walk on a real phone. The agent also checks that staging allows linking a Google account.
+- **Done when:** you reach Today, sign out, sign in again, cancel the Google tab and stay signed out, and link Google to an email account. The agent records it in `docs/evidence/MB-1.google/`. Then `node scripts/plan/status.mjs set OW-24 done --who You`.
 - **If you say "go":** as above.
 
 **OW-13 · Read the exercise texts**
@@ -98,7 +98,7 @@ The legal notices in the app are still placeholders. They need your text, checke
 ## 2. Decisions
 
 **Only you can settle these:**
-- **MB-1.google:** a real Google sign-in on your phone. A claim from another session (20 Dec) is still open (section 1.3).
+- **OW-24:** the Google sign-in walk on your phone (section 1.3).
 - **Open Food Facts:** contact email and usage form before store release (2.2).
 - **PL-4:** production needs your explicit yes (2.1).
 - **PL-4 and PL-5, erased-accounts register:** needs your cloud account before launch (2.1).
@@ -135,6 +135,14 @@ The barcode scanner uses this free food database. It asks apps to send a contact
 - **Done when:** the form is submitted and noted in the store listing record (QA-5).
 - **If you say "go":** the separate address.
 
+### 2.3 QA-5 · Licences to confirm before store release
+
+The licence check is in place. It left these open:
+
+- **App icon and store graphics:** where the Momentum shapes came from is not confirmed. **Default:** say "go" and an agent traces them in the Figma file and the code, and tells you what only you can confirm.
+- **Phone libraries:** some have no licence text on disk, so the app says their licence is not confirmed. The camera library's notice (CameraX, BSD-3-Clause) is still to be added. Agent work.
+- **Google parts:** ML Kit, Google sign-in and Play services come under Google's own terms. Include them when your reviewer reads the legal notices (OW-6).
+
 ## 3. Escalations
 
 No goal has been handed to you by triage. The token (item 1.1) is the one fault that needs you.
@@ -152,7 +160,7 @@ Nothing else has started. These clocks begin when you act: counsel 2 to 4 weeks,
 ### On hold
 
 - **OW-4 (store accounts):** holds up the store builds and the Pro price. **Default: stays parked until you say "start OW-4".** Then: register at https://play.google.com/console and https://developer.apple.com/programs, pay both fees, and an agent guides the app signing key and its two backups. Done when both are active and the backups confirmed; then `node scripts/plan/status.mjs set OW-4 done --who You`.
-- **OW-5 (SMS and WhatsApp):** holds up launch foundations and gym messages. **Default: stays parked until you say "start OW-5".** It still asks for a sign-in SMS although phone sign-in was removed, so an agent must correct the goal before you spend on SMS. Then: start Meta verification at https://business.facebook.com. Done when the proofs are in `docs/evidence/OW-5/`; then `node scripts/plan/status.mjs set OW-5 done --who You`.
+- **OW-5 (SMS and WhatsApp):** holds up launch foundations and gym messages. **Default: stays parked until you say "start OW-5".** The SMS part is now only for gym messages; no sign-in code is registered. Then: start Meta verification at https://business.facebook.com. Done when the proofs are in `docs/evidence/OW-5/`; then `node scripts/plan/status.mjs set OW-5 done --who You`.
 - **G14.hi and OW-15 (Hindi):** your choice of 20 Dec, do Hindi once the whole app is ready. The store launch waits for both. Partial work is kept on branch `plan/g14-hi`. Say "start Hindi" to resume.
 - **G13 (real SMS sign-in):** dropped with phone sign-in. Nothing to do.
 

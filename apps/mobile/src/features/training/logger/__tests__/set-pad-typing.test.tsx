@@ -5,6 +5,7 @@ import { t, tf } from '@/lib/i18n';
 import { ThemeProvider } from '@/theme';
 import { createPreferenceStore } from '@/theme/preference-store';
 import { SetPad } from '../SetPad';
+import { StyleSheet } from 'react-native';
 import { draftFrom, type SetDraft } from '../set-draft';
 
 /**
@@ -92,5 +93,31 @@ describe('the figure keeps what is typed while the screen around it is slow to r
       );
     });
     expect(Number(weight().props.value)).toBeGreaterThan(60);
+  });
+});
+
+/** A 112.5 kg squat was drawn as "12.5": the figure was wider than its half of the pad and lost its first digit. */
+describe('the figure shrinks to fit its half of the pad', () => {
+  const sizeAt = async (loadKg: number) => {
+    await show(jest.fn(), draftFrom({ ...NOTHING, loadKg }, 'kg'));
+    const full = StyleSheet.flatten(weight().props.style).fontSize as number;
+    await act(async () => {
+      fireEvent(weight(), 'layout', { nativeEvent: { layout: { width: 171, height: 200 } } });
+    });
+    const style = StyleSheet.flatten(weight().props.style);
+    return { full, size: style.fontSize as number, line: style.lineHeight as number };
+  };
+
+  it('keeps the full size for a figure that fits', async () => {
+    const { full, size } = await sizeAt(60);
+    expect(size).toBe(full);
+  });
+
+  it.each([112.5, 1000.5])('draws all of %s kg', async (loadKg) => {
+    const { size, line } = await sizeAt(loadKg);
+    // A condensed bold digit is about half its size wide, the point about half a digit.
+    const room = 171 - 2 * 12 - 24;
+    expect((String(loadKg).length - 0.5) * 0.5 * size).toBeLessThanOrEqual(room);
+    expect(line).toBeGreaterThanOrEqual(size);
   });
 });

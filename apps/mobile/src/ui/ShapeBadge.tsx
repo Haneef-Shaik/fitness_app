@@ -70,7 +70,7 @@ export function ShapeBadge({
     >
       {asset && (
         <View style={{ position: 'absolute' }}>
-          <MomentumAsset name={asset} size={side} tint={theme.colors[fill]} />
+          <MomentumAsset name={asset} size={side} tint={theme.colors[fill]} solid />
         </View>
       )}
       <Icon name={icon} role={ink} size={Math.round(side / 2)} />

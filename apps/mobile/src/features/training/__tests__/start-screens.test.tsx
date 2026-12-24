@@ -1,5 +1,6 @@
 /** C-01 Train hub, E-01 start with "Counts toward" (AC38), E-10 recovery (SC-2). */
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { TrainScreen } from '../TrainScreen';
 import { WorkoutStartScreen } from '../start/WorkoutStartScreen';
@@ -199,6 +200,13 @@ describe('E-10 Recovery', () => {
     expect(screen.getByText('Saved on this device')).toBeOnTheScreen();
     fireEvent.press(screen.getByText('Resume'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/workout/[id]', params: { id: live.id } });
+  });
+  it('draws Discard as an outline, so it never competes with Resume', async () => {
+    await renderKit(<TrainScreen />);
+    const fill = (name: string) =>
+      StyleSheet.flatten(screen.getByRole('button', { name }).props.style).backgroundColor;
+    expect(fill('Discard workout')).toBeUndefined();
+    expect(fill('Resume')).toBeDefined();
   });
   it('finishes after confirming', async () => {
     await renderKit(<TrainScreen />);

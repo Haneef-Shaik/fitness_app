@@ -128,18 +128,22 @@ describe('text on a filled card', () => {
   const borderOf = (name: string) =>
     StyleSheet.flatten(screen.getByRole('button', { name }).props.style).borderColor;
 
-  it('inverts the primary button on an accent card so it is the loudest thing on it', async () => {
-    await renderCard(
-      <Card tone="accent">
-        <AppButton label="Go" onPress={() => {}} />
-      </Card>,
-    );
-    expect(fillOf('Go')).toBe(colors.onPrimaryContainer);
-    expect(inkOf('Go')).toBe(colors.primaryContainer);
-  });
+  // A screen's "secondary" button is often the only one on its hero card ("Start workout"), so it stays loud.
+  it.each(['primary', 'secondary'] as const)(
+    'inverts a %s button on an accent card so it is the loudest thing on it',
+    async (variant) => {
+      await renderCard(
+        <Card tone="accent">
+          <AppButton label="Go" variant={variant} onPress={() => {}} />
+        </Card>,
+      );
+      expect(fillOf('Go')).toBe(colors.onPrimaryContainer);
+      expect(inkOf('Go')).toBe(colors.primaryContainer);
+    },
+  );
 
   it.each([
-    ['accent', 'secondary', colors.onPrimaryContainer],
+    ['accent', 'outline', colors.onPrimaryContainer],
     ['tonal', 'secondary', colors.onSecondaryContainer],
     ['tonal', 'outline', colors.onSecondaryContainer],
   ] as const)(

@@ -76,7 +76,7 @@ export function RecoveryCard({ workout }: { workout: WorkoutSession }) {
       )}
       <AppButton
         label={t('discardWorkout')}
-        variant="secondary"
+        variant="outline"
         disabled={busy}
         onPress={() => setConfirm('discard')}
       />

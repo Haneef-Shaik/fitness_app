@@ -14,6 +14,7 @@ import { useTheme } from '@/theme';
 import { AppText, Chip, Choice, Field, ShapeBadge } from '@/ui';
 import { selectionColor } from '@/ui/selection';
 import { useTextStyle } from '@/ui/text-style';
+import { fitFigure } from './figure-fit';
 import { liveSetsOf, setValueText, type WeightUnit } from './logger-model';
 import { stepDraft, type SetDraft, type StepField } from './set-draft';
 
@@ -160,6 +161,9 @@ function Dial({
   // from the test driver to the keyboard is the likelier cause there; that is not proven, see docs/evidence/QA-3/README.md.) A value the screen changes by itself (a
   // step, a new prefill) replaces the text; the echo of what was typed does not.
   const [text, setText] = useState(value);
+  const [width, setWidth] = useState(0);
+  // What the figure may use: the tile less its padding and, for a weight, the unit beside it.
+  const room = width - 2 * theme.spacing.md - (unit ? theme.spacing.xl : 0);
   const typed = useRef(value);
   useEffect(() => {
     if (value !== typed.current) {
@@ -174,6 +178,7 @@ function Dial({
   };
   return (
     <View
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={{
         flex: 1,
         minWidth: theme.dimensions.summaryMinWidth,
@@ -198,7 +203,7 @@ function Dial({
           selectTextOnFocus
           selectionColor={selectionColor(theme.colors)}
           style={[
-            figure,
+            fitFigure(figure, text, room),
             {
               color: theme.colors.onSurface,
               textAlign: 'center',

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { test } from 'node:test';
 import {
   allowed,
@@ -259,7 +259,10 @@ test('the CameraX notice the app shows carries libyuv’s BSD text, byte for byt
   const camera = native.find((entry) => entry.name === 'AndroidX CameraX core');
   assert.ok(camera.text.includes('Apache License'));
   assert.ok(camera.text.includes(notice));
-  assert.doesNotMatch(read('docs/release/LICENCES.md'), /BSD-3-Clause notice is to be added/);
+  assert.doesNotMatch(
+    read('docs/release/LICENCES.md'),
+    /BSD-3-Clause notice is to be added|add its BSD-3-Clause notice|BSD-3-Clause text is not on disk/,
+  );
 });
 
 test('what the report says about the Momentum shapes is what the files show', () => {
@@ -277,6 +280,37 @@ test('what the report says about the Momentum shapes is what the files show', ()
     read('apps/mobile/scripts/brand/brand_art.py').includes('assets/momentum/imgCookie12.svg'),
   );
   assert.doesNotMatch(report, /nothing on disk records/);
+  const folder = 'apps/mobile/assets/momentum';
+  const svgs = readdirSync(new URL(folder, root)).filter((file) => file.endsWith('.svg'));
+  const manifest = JSON.parse(read(`${folder}/manifest.json`));
+  const listed = new Set(manifest.files.map((file) => basename(file.path)));
+  const unlisted = svgs.filter((file) => !listed.has(file));
+  assert.ok(unlisted.every((file) => file.endsWith('Light.svg')));
+  assert.ok(
+    report.includes(
+      `for ${svgs.length - unlisted.length} of the ${svgs.length} SVGs and lists none of the ${unlisted.length} whose names end in Light`,
+    ),
+  );
+  assert.match(report, /nothing records which source each exported icon came from/);
+});
+
+test('the Momentum groups stay UNVERIFIED and flagged until a licence for them is recorded', () => {
+  const policy = JSON.parse(
+    readFileSync(new URL('./licences-policy.json', import.meta.url), 'utf8'),
+  );
+  const momentum = [...policy.assets, ...policy.vendored].filter((group) =>
+    [
+      'App icons and splash mark',
+      'Store graphics',
+      'Momentum Figma exports (icons and badge shapes)',
+      'Momentum icons and badge shapes, inlined',
+    ].includes(group.name),
+  );
+  assert.equal(momentum.length, 4);
+  for (const { name, licence, flag } of momentum) {
+    assert.equal(licence, 'UNVERIFIED', name);
+    assert.ok(flag, name);
+  }
 });
 
 const POLICY = {

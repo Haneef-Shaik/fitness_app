@@ -56,8 +56,11 @@ const OUTCOMES = { pr: 'PR open', duplicate: 'duplicate', 'no-fix': 'needs you' 
 const props_ = () => PropertiesService.getScriptProperties();
 const tab_ = () => SpreadsheetApp.getActive().getSheetByName(TAB);
 const text_ = (value, max) => (typeof value === 'string' ? value : '').slice(0, max);
+/** Columns only this script writes, in forms a Sheet leaves alone. */
+const OWN = ['Ref', 'Status', 'Key'];
 /** Text a Sheet keeps as it is: without the apostrophe it runs "=1" as a formula and turns "1/2" into a date. */
-const cell_ = (value) => (typeof value === 'string' && value ? `'${value}` : value);
+const cell_ = (name, value) =>
+  typeof value === 'string' && value && !OWN.includes(name) ? `'${value}` : value;
 const json_ = (body) =>
   ContentService.createTextOutput(JSON.stringify(body)).setMimeType(ContentService.MimeType.JSON);
 const refuse_ = (error) => json_({ ok: false, error });
@@ -87,7 +90,7 @@ function set_(row, changes) {
   for (const [name, value] of Object.entries(changes))
     tab_()
       .getRange(row, COLUMNS.indexOf(name) + 1)
-      .setValue(cell_(value));
+      .setValue(cell_(name, value));
 }
 
 /** Run once from the editor, and again after a change to this file: safe to repeat. */
@@ -135,7 +138,9 @@ function store_(report) {
     ...report,
     Screenshot: report.picture ? save_(ref, report.picture) : report.Screenshot || '',
   };
-  tab_().appendRow(COLUMNS.map((name) => cell_(values[name] === undefined ? '' : values[name])));
+  tab_().appendRow(
+    COLUMNS.map((name) => cell_(name, values[name] === undefined ? '' : values[name])),
+  );
   return ref;
 }
 

@@ -3,8 +3,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { github } from './github.mjs';
 
-// Play release, step 3: nothing is published until the required checks have passed on this very commit, and staging holds every
-// backend change since the last release, whichever commit brought it. The bundle is built first, so this adds little time.
+// Play release, step 3: nothing is published until the required checks have passed on this very commit, and staging holds the
+// newest backend change, whichever commit brought it. The bundle is built first, so this adds little time.
 //   GITHUB_TOKEN=… PLAN=<plan.mjs's output> node scripts/release/wait-for-checks.mjs
 
 const REQUIRED = ['check', 'backend', 'ci-guard'];

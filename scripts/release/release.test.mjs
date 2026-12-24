@@ -90,10 +90,12 @@ test('an old run started again after a newer release publishes nothing, even by 
   assert.equal(makePlan({ base: 'newer', manual: true, git }).build, false);
 });
 
-test('a release names its newest backend change, and staging paths are the ones that start a deploy', () => {
+test('a release names the newest backend change, even one from before it, and staging paths are the ones that start a deploy', () => {
   const { git, calls } = fakeGit({ backend: 'c0ffee\n' });
   assert.equal(makePlan({ base: 'abc', manual: false, git }).backend, 'c0ffee');
-  assert.ok(calls.some((args) => args.includes('abc..HEAD') && args.includes('supabase')));
+  assert.ok(
+    calls.some((args) => args[1] === '-1' && args.includes('HEAD') && args.includes('supabase')),
+  );
   const workflow = readFileSync(
     new URL('../../.github/workflows/staging-deploy.yml', import.meta.url),
     'utf8',

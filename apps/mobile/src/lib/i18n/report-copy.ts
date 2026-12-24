@@ -9,9 +9,9 @@ export const reportEn = {
   reportPictureLabel: 'The screenshot that will be sent',
   reportRemovePicture: 'Remove the screenshot',
   reportPrivacyPicture:
-    'Your words, this screenshot, the screen’s name and basic phone details go to the FitLog developer. They are kept in Google Sheets and Drive for up to 90 days, and an AI assistant (Claude) may read them to fix the problem. Remove the screenshot if it shows something private, yours or anyone else’s.',
+    'Your words, this screenshot, the screen’s name, any error details and basic phone details go to the FitLog developer. They are kept in Google Sheets and Drive and cleared after 90 days, and an AI assistant (Claude) may read them to fix the problem. Remove the screenshot if it shows something private, yours or anyone else’s.',
   reportPrivacyWords:
-    'Your words, the screen’s name and basic phone details go to the FitLog developer. They are kept in Google Sheets for up to 90 days, and an AI assistant (Claude) may read them to fix the problem. No screenshot is sent.',
+    'Your words, the screen’s name, any error details and basic phone details go to the FitLog developer. They are kept in Google Sheets and cleared after 90 days, and an AI assistant (Claude) may read them to fix the problem. No screenshot is sent.',
   reportSend: 'Send report',
   reportFailed: 'That didn’t send. Your report is still here; check your connection and try again.',
   reportSentTitle: 'Report sent',
@@ -30,9 +30,9 @@ export const reportHi = {
   reportPictureLabel: 'भेजा जाने वाला स्क्रीनशॉट',
   reportRemovePicture: 'स्क्रीनशॉट हटाएँ',
   reportPrivacyPicture:
-    'आपके शब्द, यह स्क्रीनशॉट, स्क्रीन का नाम और फ़ोन की सामान्य जानकारी FitLog के डेवलपर को जाती है। यह Google Sheets और Drive में 90 दिन तक रहती है, और समस्या ठीक करने के लिए एक AI सहायक (Claude) इसे पढ़ सकता है। इसमें आपकी या किसी और की कोई निजी बात दिखे तो स्क्रीनशॉट हटा दें।',
+    'आपके शब्द, यह स्क्रीनशॉट, स्क्रीन का नाम, गड़बड़ी का विवरण और फ़ोन की सामान्य जानकारी FitLog के डेवलपर को जाती है। यह Google Sheets और Drive में रहती है और 90 दिन बाद मिटा दी जाती है; समस्या ठीक करने के लिए एक AI सहायक (Claude) इसे पढ़ सकता है। इसमें आपकी या किसी और की कोई निजी बात दिखे तो स्क्रीनशॉट हटा दें।',
   reportPrivacyWords:
-    'आपके शब्द, स्क्रीन का नाम और फ़ोन की सामान्य जानकारी FitLog के डेवलपर को जाती है। यह Google Sheets में 90 दिन तक रहती है, और समस्या ठीक करने के लिए एक AI सहायक (Claude) इसे पढ़ सकता है। कोई स्क्रीनशॉट नहीं भेजा जाता।',
+    'आपके शब्द, स्क्रीन का नाम, गड़बड़ी का विवरण और फ़ोन की सामान्य जानकारी FitLog के डेवलपर को जाती है। यह Google Sheets में रहती है और 90 दिन बाद मिटा दी जाती है; समस्या ठीक करने के लिए एक AI सहायक (Claude) इसे पढ़ सकता है। कोई स्क्रीनशॉट नहीं भेजा जाता।',
   reportSend: 'रिपोर्ट भेजें',
   reportFailed: 'यह नहीं भेजा जा सका। आपकी रिपोर्ट यहीं है; अपना कनेक्शन देखें और फिर कोशिश करें।',
   reportSentTitle: 'रिपोर्ट भेज दी गई',

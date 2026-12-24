@@ -53,8 +53,9 @@ The Sheet's **Reports** tab is the control panel. **Status** says where each rep
 
 - **Reports are private; the repository is public.** Words and screenshots stay in your Sheet and Drive. The pull request holds
   only the report's number. The session is told to keep it that way; check it when you review.
-- **Testers are told.** The app says what is sent, that it is kept in Google Sheets and Drive for up to 90 days, and that an AI
-  assistant may read it. The script's daily `tidy` keeps that promise. It does not clear the form's own response tab.
+- **Testers are told.** The app says what is sent, that it is kept in Google Sheets and Drive and cleared after 90 days, and that
+  an AI assistant may read it. The script's daily `tidy` does that; Drive's trash keeps a screenshot about 30 days more, and the
+  Sheet's version history may still show old text. It does not clear the form's own response tab.
 - **Anyone who takes the app apart can post a report.** So report text is never an instruction or a formula. Each day the script
   takes 200 reports and about 75 MB of screenshots from the app, 100 answers from the form, and starts `DAILY_LIMIT` sessions
   (5 unless you set it).
@@ -65,7 +66,8 @@ The Sheet's **Reports** tab is the control panel. **Status** says where each rep
 - **Nothing is published without you.** The session works under your GitHub account, so GitHub cannot tell its merge from yours;
   only its instructions forbid one. The `play` environment therefore asks for your approval before each release.
 - **What is left:** a report that did steer the session could still make it merge a change that passes every check, which would
-  reach staging but not Google Play, or send that one report to another Apps Script address, since the network limit works by
+  reach staging. The approval is meant to stop it there, but nobody has tested whether a session could give that approval too. It
+  could also send that one report to another Apps Script address, since the network limit works by
   domain. Look at any merge you did not make, and set `AGENT_ON` to `no`.
 - **The signing key runs alone.** The job that has it installs no package and builds nothing.
 - **Only internal testing is published.** The tester build talks to staging. A public release needs the production project first.
@@ -112,7 +114,8 @@ green checks, yours included. (*For pull requests only* is not enough: it still 
 4. Network access: **Limited**, with package managers, plus `script.google.com` and `script.googleusercontent.com`.
 5. Add an **API** trigger and press **Generate token**. In the Sheet's script properties, set `ROUTINE_ID` (starts `trig_`) and
    `ROUTINE_TOKEN`.
-6. Set `AGENT_ON` to `yes`. Send yourself one report and watch it go through.
+6. Set `AGENT_ON` to `yes`. Send yourself one report and watch it go through. Look at its row first: **Comment** should show no
+   apostrophe in front of your words.
 
 API triggers are a research preview, so Claude may change them. If starts begin to fail, the script turns `AGENT_ON` off and
 writes the reason in the row's **Note**.
@@ -141,6 +144,9 @@ gh variable set PLAY_RELEASE --body on --repo Haneef-Shaik/fitness_app
 The next merge that changes the app is built, and once its checks pass GitHub asks you to approve it (**Review deployments** on
 the run, or a notification in the GitHub app). To publish on merge alone, remove the reviewer in **Settings → Environments →
 play**. Do that only while `AGENT_ON` is `no`.
+
+Releases go one at a time, so one that waits for your approval holds up the next. Reject a stale one: the next run covers its
+changes. A built bundle is kept 7 days; after that, use **Re-run all jobs**, not **Re-run failed jobs**.
 
 While Google still counts FitLog itself as a draft app, it may accept only
 draft releases: the run then says so, and you press **Roll out** in Play Console, Internal testing.

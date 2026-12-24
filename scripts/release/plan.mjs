@@ -83,15 +83,9 @@ export function makePlan({ base, manual, git }) {
     // A fix in the backend alone still makes a release, so its tester hears of it and the Sheet closes the report.
     build: manual || changed || refs.length > 0,
     refs,
-    // The newest backend change in this release: staging must hold it before testers get the app that expects it.
-    backend: out(
-      'log',
-      '-1',
-      '--format=%H',
-      ...(known ? range : ['HEAD']),
-      '--',
-      ...STAGING_PATHS,
-    ).trim(),
+    // The newest backend change of all, not only of this release: a push that changed the backend alone published nothing and
+    // so never checked that its deploy worked.
+    backend: out('log', '-1', '--format=%H', 'HEAD', '--', ...STAGING_PATHS).trim(),
     notes: releaseNotes(out('log', '--format=%s', ...range, '--', ...APP_PATHS).split('\n')),
   };
 }

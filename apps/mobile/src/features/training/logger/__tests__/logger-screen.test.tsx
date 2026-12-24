@@ -4,7 +4,7 @@
  * the record celebration and the finished workout. Every string is looked up through t()/tf().
  */
 import { useSyncExternalStore } from 'react';
-import { AccessibilityInfo } from 'react-native';
+import { StyleSheet, AccessibilityInfo } from 'react-native';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import type { MemberTransport } from '@/data/member-store';
 import { setCurrentLocale, t, tf } from '@/lib/i18n';
@@ -580,6 +580,10 @@ describe('records and the finished workout', () => {
     const records = await screen.findByTestId('complete-records');
     expect(within(records).getByText('1')).toBeTruthy();
     expect(within(records).getByText('Bench')).toBeTruthy();
+    // A long volume ("1,237.5 kg·reps") pushes its unit onto the next line instead of being cut off.
+    const figures = screen.getAllByTestId('tile-figure');
+    expect(figures).toHaveLength(4);
+    for (const row of figures) expect(StyleSheet.flatten(row.props.style).flexWrap).toBe('wrap');
     expect(screen.getByText(tf('completeTitle', { name: 'Chest day' }))).toBeTruthy();
     await waitFor(() => expect(screen.getByTestId('complete-synced')).toBeTruthy());
   });

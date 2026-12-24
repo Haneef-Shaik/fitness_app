@@ -62,7 +62,15 @@ function Tile({
           {label}
         </AppText>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: theme.spacing.xs }}>
+      <View
+        testID="tile-figure"
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          alignItems: 'flex-end',
+          columnGap: theme.spacing.xs,
+        }}
+      >
         <AppText variant="numberLarge" style={accent ? { color: theme.colors.dataGold } : null}>
           {figure}
         </AppText>

@@ -363,7 +363,7 @@ so backups are proven rather than assumed. The erasure signal moved to PL-11 on 
 **Done when.**
 - [ ] `docs/evidence/PL-5/restore-drill-<date>.md` records a point-in-time restore into an isolated project, the measured RPO and RTO, and yesterday's data found
 - [ ] The object and photo backup policy is in the architecture record: a nightly copy, or an explicitly accepted gap (DEC-09)
-- [ ] The external erased-accounts register is provisioned, and a hosted erasure completes with it (OD23-QA12)
+- [ ] The external erased-accounts register is provisioned, the Vault secrets `ai_worker_url` and `ai_worker_key` that the database uses to wake the worker are set, and a hosted erasure completes with the register (OD23-QA12)
 - [ ] The NF-11 and DEC-09 ledger rows have pass results pointing at the drill
 
 ### PL-11 · Tell an erased account it was erased *(new 23 Dec)*

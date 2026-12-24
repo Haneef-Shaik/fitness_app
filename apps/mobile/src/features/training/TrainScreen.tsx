@@ -10,6 +10,7 @@ import { SessionRow } from './history/SessionRow';
 import { Ink } from './parts/Ink';
 import { TrainFrame, syncOf } from './parts/TrainFrame';
 import { RecoveryCard } from './start/RecoveryCard';
+import { StarterList } from './programmes/StarterList';
 import { activeWorkout } from './start/start-model';
 
 /** C-01 Train hub: resume what is running, else today's planned day; then programmes, the library, the schedule and history. */
@@ -29,7 +30,8 @@ export function TrainScreen() {
     .map((o) => ({ occurrence: o, day: current?.days.find((d) => d.id === o.dayId) }))
     .find((x) => x.day);
   const recent = completedSessions(data.sessions).slice(0, 3);
-  const empty = !data.programmes.some((p) => !p.archived) && recent.length === 0 && !active;
+  const noProgramme = !data.programmes.some((p) => !p.archived);
+  const empty = noProgramme && recent.length === 0 && !active;
   return (
     <TrainFrame
       title={t('train')}
@@ -82,6 +84,11 @@ export function TrainScreen() {
             onPress={() => router.push('/workout-start')}
           />
         )
+      )}
+      {noProgramme && (
+        <StarterList
+          onChosen={(id) => router.push({ pathname: '/programme/[id]', params: { id } })}
+        />
       )}
       <View style={{ gap: theme.spacing.sm }}>
         <ListRow title={t('programmes')} onPress={() => router.push('/programmes')} />

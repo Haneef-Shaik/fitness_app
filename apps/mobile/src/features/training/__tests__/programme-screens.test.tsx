@@ -1,9 +1,12 @@
 /** C-02 programmes and C-09 archive, C-03 detail, C-04/C-05/C-07 editor (SC-2, AC15 training part). */
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { t } from '@/lib/i18n';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { ProgrammesScreen } from '../programmes/ProgrammesScreen';
 import { ProgrammeDetailScreen } from '../programmes/ProgrammeDetailScreen';
 import { ProgrammeEditScreen } from '../programmes/ProgrammeEditScreen';
+import { STARTERS } from '../programmes/starters';
+import { TrainScreen } from '../TrainScreen';
 import {
   exercise,
   LOADED_AT,
@@ -277,5 +280,89 @@ describe('C-04, C-05, C-07 Programme editor', () => {
     mockParams = { id: 'nope' };
     await renderKit(<ProgrammeEditScreen />);
     expect(screen.getByText('This is not available')).toBeOnTheScreen();
+  });
+});
+
+describe('C-02 starter programmes', () => {
+  const library = STARTERS.flatMap((x) =>
+    x.days.flatMap((d) => d.exercises.map((e) => e.exercise)),
+  );
+  const first = STARTERS[0]!;
+  const addLabel = new RegExp(`^${first.name}`);
+
+  it('offers them to a member with none, and adding one saves a copy and opens it', async () => {
+    mockMember = trainMember({ data: { programmes: [], exercises: library } });
+    await renderKit(<ProgrammesScreen />);
+    expect(screen.getByText(t('trainStartersTitle'))).toBeTruthy();
+    for (const starter of STARTERS) expect(screen.getByText(starter.name)).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText(addLabel));
+    });
+    expect(mockMember.store.saveProgramme).toHaveBeenCalledTimes(1);
+    const saved = mockMember.store.saveProgramme.mock.calls[0]![0] as { id: string; name: string };
+    expect(saved.name).toBe(first.name);
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/programme/[id]',
+      params: { id: saved.id },
+    });
+    expect(mockMember.store.sync).toHaveBeenCalled();
+  });
+
+  it('marks one already added and opens it, without a second copy', async () => {
+    const mine = programme({ name: first.name, current: false });
+    mockMember = trainMember({ data: { programmes: [mine], exercises: library } });
+    await renderKit(<ProgrammesScreen />);
+    expect(screen.getByText(t('trainStarterAdded'))).toBeTruthy();
+    const rows = screen.getAllByLabelText(addLabel);
+    await act(async () => {
+      fireEvent.press(rows[rows.length - 1]!);
+    });
+    expect(mockMember.store.saveProgramme).not.toHaveBeenCalled();
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/programme/[id]', params: { id: mine.id } });
+  });
+
+  it('shows no starter section while the library lacks their exercises', async () => {
+    mockMember = trainMember({ data: { programmes: [], exercises: [] } });
+    await renderKit(<ProgrammesScreen />);
+    expect(screen.queryByText(t('trainStartersTitle'))).toBeNull();
+  });
+
+  it('makes the first programme current, and two quick presses save one copy', async () => {
+    mockMember = trainMember({ data: { programmes: [], exercises: library } });
+    await renderKit(<ProgrammesScreen />);
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText(addLabel));
+      fireEvent.press(screen.getByLabelText(addLabel));
+    });
+    expect(mockMember.store.saveProgramme).toHaveBeenCalledTimes(1);
+    expect(mockMember.store.saveProgramme.mock.calls[0]![0]).toMatchObject({ current: true });
+  });
+
+  it('makes it current when every programme the member had is archived', async () => {
+    mockMember = trainMember({ data: { programmes: [archived], exercises: library } });
+    await renderKit(<ProgrammesScreen />);
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText(addLabel));
+    });
+    expect(mockMember.store.saveProgramme.mock.calls[0]![0]).toMatchObject({ current: true });
+  });
+
+  it('leaves the current programme alone when the member already has one', async () => {
+    mockMember = trainMember({ data: { programmes: [programme()], exercises: library } });
+    await renderKit(<ProgrammesScreen />);
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText(addLabel));
+    });
+    expect(mockMember.store.saveProgramme.mock.calls[0]![0]).toMatchObject({ current: false });
+  });
+
+  it('offers them on the Train tab only while the member has no programme', async () => {
+    mockMember = trainMember({ data: { programmes: [], exercises: library } });
+    await renderKit(<TrainScreen />);
+    expect(screen.getByText(t('trainStartersTitle'))).toBeTruthy();
+    screen.unmount();
+    mockMember = trainMember({ data: { programmes: [programme()], exercises: library } });
+    await renderKit(<TrainScreen />);
+    expect(screen.queryByText(t('trainStartersTitle'))).toBeNull();
   });
 });

@@ -17,6 +17,7 @@ jest.mock('@/lib/supabase', () => ({
 }));
 // The notices the switch accepts, and an empty device draft (SC-5 replaced OnboardingScreen with EligibilityScreen).
 jest.mock('../onboarding-api', () => ({
+  providerName: jest.fn(async () => null),
   loadCurrentNotices: jest.fn(async () => ({ terms: 'terms-test', privacy: 'privacy-test' })),
   activateMember: jest.fn(),
 }));

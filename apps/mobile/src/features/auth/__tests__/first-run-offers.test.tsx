@@ -2,6 +2,7 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { setCurrentLocale, t, tf } from '@/lib/i18n';
 import { FirstRunOffers, NAVIGATOR_SETTLE_MS } from '../FirstRunOffers';
+import { STARTERS } from '@/features/training/programmes/starters';
 import { createFirstRun } from '../first-run';
 import { OWNER, memoryStore, renderThemed, settle } from './support';
 
@@ -9,7 +10,12 @@ const mockSend = jest.fn();
 const mockPush = jest.fn();
 const mockSnapshot = jest.fn();
 const mockDevice = memoryStore();
-const mockStore = { onlineWrite: jest.fn(async (work: () => Promise<void>) => work()) };
+const mockStore = {
+  onlineWrite: jest.fn(async (work: () => Promise<void>) => work()),
+  saveProgramme: jest.fn(async (..._args: unknown[]) => {}),
+  sync: jest.fn(),
+};
+const mockData: { exercises: unknown[]; programmes: unknown[] } = { exercises: [], programmes: [] };
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -62,6 +68,7 @@ jest.mock('@/data/MemberProvider', () => ({
       timezone: 'Asia/Kolkata',
     },
     store: mockStore,
+    data: mockData,
   }),
 }));
 jest.mock('@/data/api', () => ({ sendOperation: (...args: unknown[]) => mockSend(...args) }));
@@ -92,6 +99,8 @@ beforeEach(() => {
   setCurrentLocale('en');
   mockDevice.kept.clear();
   mockUuid = 0;
+  mockData.exercises = [];
+  mockStore.saveProgramme.mockClear();
   mockSend.mockResolvedValue({});
   mockSnapshot.mockResolvedValue(answers);
 });
@@ -315,7 +324,7 @@ describe('A-09 starting plan and A-10', () => {
     expect(screen.queryByText(/\{name\}/)).toBeNull();
   });
 
-  it('says plainly that ready-made starters are not in this version, and Build my own opens a new plan once', async () => {
+  it('says plainly when ready-made starters are not available, and Build my own opens a new plan once', async () => {
     await open();
     expect(screen.getByText(t('authPlanStarters'))).toBeTruthy();
     press(t('authPlanBuild'));
@@ -339,5 +348,21 @@ describe('A-09 starting plan and A-10', () => {
     await afterSettle();
     expect(mockPush).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenCalledWith('/programme/new');
+  });
+
+  it('offers the starter programmes once the library has their exercises, and adding one finishes the offer', async () => {
+    mockData.exercises = STARTERS.flatMap((x) =>
+      x.days.flatMap((d) => d.exercises.map((e) => e.exercise)),
+    );
+    await open();
+    expect(screen.queryByText(t('authPlanStarters'))).toBeNull();
+    expect(screen.getByText(t('trainStartersTitle'))).toBeTruthy();
+    await act(async () => {
+      press(screen.getByLabelText(new RegExp(`^${STARTERS[0]!.name}`)).props.accessibilityLabel);
+    });
+    await settle();
+    expect(mockStore.saveProgramme).toHaveBeenCalledTimes(1);
+    expect(await firstRun.current(OWNER)).toBe('done');
+    expect(mockPush).not.toHaveBeenCalled();
   });
 });

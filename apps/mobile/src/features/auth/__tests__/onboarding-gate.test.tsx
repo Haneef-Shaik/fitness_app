@@ -35,6 +35,7 @@ jest.mock('@/lib/supabase', () => ({
   requireBackend: () => ({}),
 }));
 jest.mock('../onboarding-api', () => ({
+  providerName: jest.fn(async () => null),
   loadAccountSnapshot: (...args: unknown[]) => mockApi.loadAccountSnapshot(...args),
   saveSetupStep: (...args: unknown[]) => mockApi.saveSetupStep(...args),
   loadCurrentNotices: (...args: unknown[]) => mockApi.loadCurrentNotices(...args),

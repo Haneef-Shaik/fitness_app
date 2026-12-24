@@ -6,6 +6,8 @@ import { localDateAt, type SetupAnswers } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { sendOperation } from '@/data/api';
 import { submitFoodOperation } from '@/features/food/food-commands';
+import { StarterList } from '@/features/training/programmes/StarterList';
+import { availableStarters } from '@/features/training/programmes/starters';
 import { formatMeasure, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import {
@@ -106,6 +108,7 @@ export function FirstRunOffers({
           void move('finished');
         }}
         onLater={() => void move('done')}
+        onStarter={() => void move('done')}
       />
     );
   if (step === 'done')
@@ -318,7 +321,16 @@ function EstimateInputs({
   );
 }
 
-function PlanOffer({ onBuild, onLater }: { onBuild: () => void; onLater: () => void }) {
+function PlanOffer({
+  onBuild,
+  onLater,
+  onStarter,
+}: {
+  onBuild: () => void;
+  onLater: () => void;
+  onStarter: () => void;
+}) {
+  const { data } = useMember();
   const { theme } = useTheme();
   return (
     <Screen fill>
@@ -326,7 +338,11 @@ function PlanOffer({ onBuild, onLater }: { onBuild: () => void; onLater: () => v
         {t('authPlanTitle')}
       </AppText>
       <AppText tone="muted">{t('authPlanBody')}</AppText>
-      <NoteCard body={t('authPlanStarters')} />
+      {availableStarters(data.exercises).length > 0 ? (
+        <StarterList onChosen={onStarter} />
+      ) : (
+        <NoteCard body={t('authPlanStarters')} />
+      )}
       <View style={{ flexGrow: 1 }} />
       <View style={{ gap: theme.spacing.md }}>
         <AppButton label={t('authPlanBuild')} onPress={onBuild} />

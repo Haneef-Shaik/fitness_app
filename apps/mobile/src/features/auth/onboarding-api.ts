@@ -114,6 +114,22 @@ export async function loadAccountSnapshot(session: {
   };
 }
 
+/** The longest name a profile takes. */
+const NAME_MAX = 100;
+
+/**
+ * The name the sign-in provider gave (Google sends `full_name` and `name`), to pre-fill the eligibility form; the member can
+ * change it. Null for an email account. Google's basic sign-in sends no date of birth, so that one is always typed.
+ */
+export async function providerName(): Promise<string | null> {
+  const { data } = await requireBackend().auth.getSession();
+  const metadata: Record<string, unknown> = data.session?.user.user_metadata ?? {};
+  const given = [metadata.full_name, metadata.name].find(
+    (value): value is string => typeof value === 'string' && value.trim() !== '',
+  );
+  return given ? given.trim().slice(0, NAME_MAX) : null;
+}
+
 /** Adult activation. The server re-checks the age on the member's local date and that the notice versions are current. */
 export async function activateMember(activation: Activation): Promise<void> {
   const { error, status } = await requireBackend().rpc('complete_onboarding_v1', {

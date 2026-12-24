@@ -44,6 +44,16 @@ replaces it (see `docs/plan/runs/CT-1/handoff.md`).
 - No instruction may make a health, medical or safety claim. Those need a primary reference and the
   qualified review at OW-13.
 
+## Staging
+
+The staging deploy loads the exercises, without the band records (their weight rules are not settled), after the
+migrations. It only adds missing rows. A change to `content/` alone does not trigger the deploy: run "Staging deploy" by
+hand. After a content change, also regenerate the app's copy of the starter programmes:
+
+```bash
+node scripts/content/build-seed.mjs templates > apps/mobile/src/features/training/programmes/starter-programmes.generated.json
+```
+
 ## Commands
 
 ```bash

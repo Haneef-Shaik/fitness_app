@@ -7,6 +7,7 @@ import { OWNER, renderThemed, settle } from './support';
 const mockApi = {
   loadCurrentNotices: jest.fn(),
   activateMember: jest.fn(),
+  providerName: jest.fn(),
 };
 const mockDrafts = {
   load: jest.fn(),
@@ -38,6 +39,7 @@ jest.mock('@/lib/supabase', () => ({
 jest.mock('../onboarding-api', () => ({
   loadCurrentNotices: (...args: unknown[]) => mockApi.loadCurrentNotices(...args),
   activateMember: (...args: unknown[]) => mockApi.activateMember(...args),
+  providerName: (...args: unknown[]) => mockApi.providerName(...args),
 }));
 jest.mock('../session-actions', () => ({
   eligibilityDrafts: {
@@ -56,6 +58,7 @@ beforeEach(() => {
   setCurrentLocale('en');
   mockApi.loadCurrentNotices.mockResolvedValue(NOTICES);
   mockApi.activateMember.mockResolvedValue(undefined);
+  mockApi.providerName.mockResolvedValue(null);
   mockDrafts.load.mockResolvedValue({});
   mockDrafts.save.mockImplementation(async (_id: string, draft: object) => draft);
   mockDrafts.clear.mockResolvedValue(undefined);
@@ -345,5 +348,44 @@ describe('A-14: a password that was not kept', () => {
   it('is not mentioned to anyone else', async () => {
     await open();
     expect(screen.queryByText('Your password was not kept')).toBeNull();
+  });
+});
+
+describe('A-14 name from the sign-in provider', () => {
+  const nameField = () => screen.getByLabelText(t('authName'));
+
+  it('fills the name Google gave, still editable, and still asks for the date of birth', async () => {
+    mockApi.providerName.mockResolvedValue('Asha Rao');
+    await open();
+    expect(nameField().props.value).toBe('Asha Rao');
+    expect(screen.getByLabelText(t('authDob')).props.value).toBe('');
+    expect(continueButton().props.accessibilityState.disabled).toBe(true);
+    fireEvent.changeText(nameField(), 'Asha');
+    expect(nameField().props.value).toBe('Asha');
+  });
+
+  it('keeps the name the member already typed over the provider name', async () => {
+    mockApi.providerName.mockResolvedValue('Asha Rao');
+    mockDrafts.load.mockResolvedValue({ name: 'Ash' });
+    await open();
+    expect(nameField().props.value).toBe('Ash');
+  });
+
+  it('leaves the field empty when the provider name cannot be read', async () => {
+    mockApi.providerName.mockRejectedValue(new Error('no session'));
+    mockDrafts.load.mockResolvedValue({ dateOfBirth: ADULT_DOB });
+    await open();
+    expect(nameField().props.value).toBe('');
+    expect(screen.getByLabelText(t('authDob')).props.value).toBe(ADULT_DOB);
+  });
+
+  it('does not overwrite what the member typed while the provider name was still loading', async () => {
+    let answer: (name: string) => void = () => undefined;
+    mockApi.providerName.mockReturnValue(new Promise<string>((resolve) => (answer = resolve)));
+    await open();
+    fireEvent.changeText(nameField(), 'Ash');
+    answer('Asha Rao');
+    await settle();
+    expect(nameField().props.value).toBe('Ash');
   });
 });

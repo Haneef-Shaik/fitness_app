@@ -120,6 +120,14 @@ export const trainingEn = {
   trainRecoveryFinishNeedsSet: 'Log at least one set to finish, or discard the workout.',
   trainRecoverySynced: 'Saved to your account',
   // Programmes (C-02 to C-09)
+  trainStartersTitle: 'Starter programmes',
+  trainStartersNote:
+    'General training templates, not medical advice. Adding one gives you your own copy to edit.',
+  trainStarterMeta: '{level} · {count}',
+  trainStarterBeginner: 'Beginner',
+  trainStarterIntermediate: 'Intermediate',
+  trainStarterAdd: 'Add',
+  trainStarterAdded: 'Added',
   trainProgArchived: 'Archived',
   trainProgRestoreNote:
     'Restoring a programme does not bring back the schedule days that were cancelled.',
@@ -352,6 +360,14 @@ export const trainingHi: Record<keyof typeof trainingEn, string> = {
   trainRecoverySummary: '{sets} दर्ज · {elapsed}',
   trainRecoveryFinishNeedsSet: 'पूरा करने के लिए कम से कम एक सेट दर्ज करें, या वर्कआउट छोड़ दें।',
   trainRecoverySynced: 'आपके खाते में सेव है',
+  trainStartersTitle: 'शुरुआती प्रोग्राम',
+  trainStartersNote:
+    'ये सामान्य ट्रेनिंग टेम्पलेट हैं, चिकित्सा सलाह नहीं। जोड़ने पर आपकी अपनी कॉपी बनती है जिसे आप बदल सकते हैं।',
+  trainStarterMeta: '{level} · {count}',
+  trainStarterBeginner: 'शुरुआती',
+  trainStarterIntermediate: 'मध्यम',
+  trainStarterAdd: 'जोड़ें',
+  trainStarterAdded: 'जोड़ा गया',
   trainProgArchived: 'आर्काइव किए हुए',
   trainProgRestoreNote: 'प्रोग्राम वापस लाने पर रद्द हुए शेड्यूल दिन वापस नहीं आते।',
   trainProgDays: '{count} · {days}',

@@ -7,7 +7,12 @@ import { useTheme } from '@/theme';
 import { AppButton, AppText, Field, StatePanel } from '@/ui';
 import { AuthFrame, ErrorLine, FieldIcon, NoteCard, ProgressBar } from './AuthParts';
 import { ageCheck, authFailureKey } from './auth-rules';
-import { activateMember, loadCurrentNotices, type CurrentNotices } from './onboarding-api';
+import {
+  activateMember,
+  loadCurrentNotices,
+  providerName,
+  type CurrentNotices,
+} from './onboarding-api';
 import { passwordNotKept } from './password-notice';
 import { eligibilityDrafts, signOutAndForget } from './session-actions';
 
@@ -75,7 +80,8 @@ export function EligibilityScreen({
     void eligibilityDrafts.load(userId).then(
       (draft) => {
         if (!active) return;
-        setName(draft.name ?? '');
+        // What the member typed wins over the provider's name, whichever of the two is read first.
+        setName((shown) => draft.name ?? shown);
         setDob(draft.dateOfBirth ?? '');
         setDraftNotices({
           ...(draft.termsVersion ? { termsVersion: draft.termsVersion } : {}),
@@ -85,6 +91,11 @@ export function EligibilityScreen({
       },
       // Storage that cannot be read is an empty draft, not a form that can never be submitted.
       () => active && setLoaded(true),
+    );
+    // Not waited for: the form never depends on it, and a name that cannot be read is no name.
+    void providerName().then(
+      (given) => active && given && setName((shown) => shown || given),
+      () => undefined,
     );
     return () => {
       active = false;

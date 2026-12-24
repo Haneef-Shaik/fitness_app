@@ -9,6 +9,7 @@ import { AppButton, AppText, Chip, Dialog, ListRow, StatePanel } from '@/ui';
 import { SyncChip, TrainFrame, syncOf } from '../parts/TrainFrame';
 import { ActionFailure, useAction } from '../parts/use-action';
 import { activeDays } from './programme-model';
+import { StarterList } from './StarterList';
 
 const dayLine = (p: Programme) =>
   activeDays(p).length === 0
@@ -60,6 +61,9 @@ export function ProgrammesScreen() {
         label={t('newProgramme')}
         icon="add"
         onPress={() => router.push('/programme-edit')}
+      />
+      <StarterList
+        onChosen={(id) => router.push({ pathname: '/programme/[id]', params: { id } })}
       />
       {archived.length > 0 && (
         <View style={{ gap: theme.spacing.sm }}>

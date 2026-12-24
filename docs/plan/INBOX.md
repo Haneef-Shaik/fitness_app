@@ -52,11 +52,12 @@ Google sign-in for staging is already set up.
 **OW-6 · Legal notices (start early)**
 
 The legal notices in the app are still placeholders. They need your text, checked by a qualified reviewer.
-1. Say "go". An agent drafts the terms, privacy notice and gym notices, and marks the blanks only you can fill.
+The drafts are written: [owner-packs/OW-6.md](owner-packs/OW-6.md). It has 21 blanks and a list of places where the app and the drafts do not yet match.
+1. Copy the file somewhere private. This repository is public, so do not put your name or address in it here.
 2. Fill the blanks, such as your legal name and contact address.
-3. Send the drafts to a qualified reviewer and give the agent the approved text.
+3. Send it to a qualified reviewer and give the agent the approved text.
 - **Done when:** the reviewed text is in the app and online, and the sign-off is in `docs/evidence/OW-6/`. Going online needs production (PL-4) first. Then `node scripts/plan/status.mjs set OW-6 done --who You`.
-- **If you say "go":** the agent drafts. Nothing is published or paid.
+- **If you say "go":** the drafts stay unpublished until you bring the approved text. Nothing is paid.
 
 **OW-21 · Scan one real food packet (a few minutes)**
 1. Say "go". An agent installs the app on your phone. It uses a throwaway server if staging is not fixed yet.
@@ -78,8 +79,9 @@ The legal notices in the app are still placeholders. They need your text, checke
 - **If you say "go":** as above.
 
 **OW-13 · Read the exercise texts**
-1. Say "go". An agent puts all exercise instructions and the three starter programmes into one review sheet.
-2. You, or a qualified reader, mark corrections or write "no changes".
+The review sheet is ready: [owner-packs/OW-13.md](owner-packs/OW-13.md), with all 238 exercises and the three starter programmes.
+1. You, or a qualified reader, write corrections under the items that need them, or "no changes".
+2. Give it back to an agent.
 - **Done when:** the result is filed. Then `node scripts/plan/status.mjs set OW-13 done --who You`.
 
 **OW-8 · Beta testers**
@@ -139,8 +141,8 @@ The barcode scanner uses this free food database. It asks apps to send a contact
 
 The licence check is in place. It left these open:
 
-- **App icon and store graphics:** where the Momentum shapes came from is not confirmed. **Default:** say "go" and an agent traces them in the Figma file and the code, and tells you what only you can confirm.
-- **Phone libraries:** some have no licence text on disk, so the app says their licence is not confirmed. The camera library's notice (CameraX, BSD-3-Clause) is still to be added. Agent work.
+- **App icon and store graphics (still open):** the repository shows the badge outline is an export from the Momentum Figma file, and the design notes call the shapes Material 3 Expressive. It does not show which kit or file they came from, or under what licence. **Default:** keep the item flagged and have it confirmed before release; if you know the source, tell an agent.
+- **Phone libraries:** some have no licence text on disk, so the app says their licence is not confirmed. The camera library's BSD-3-Clause notice has been added.
 - **Google parts:** ML Kit, Google sign-in and Play services come under Google's own terms. Include them when your reviewer reads the legal notices (OW-6).
 
 ## 3. Escalations

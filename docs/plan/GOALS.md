@@ -1518,7 +1518,7 @@ security or privacy defect.
 **Outcome.** The purchase, sign-in and provider code that arrived after QA-12 has no open critical or high defect.
 
 **Done when.**
-- [ ] A review in `docs/evidence/QA-14/` covers everything merged since QA-12 (purchase webhooks, entitlements, sign-in, provider keys), and every critical or high finding is fixed
+- [ ] A review in `docs/evidence/QA-14/` covers everything merged since QA-12 (purchase webhooks, entitlements, sign-in, provider keys), including whether the sign-in code's attempt and expiry limits hold on the server and not only in the app, and Google sign-in over an unconfirmed email address, and every critical or high finding is fixed (OD23-SIGNIN)
 - [ ] Every table and RPC exposed since QA-12 has a cross-user denial test, and the dependency audit and history secret scan are clean again
 - [ ] The two findings QA-12 left to the owner are closed: the erased-accounts register (PL-5) and the legal notices (OW-6)
 
@@ -1558,6 +1558,7 @@ staging, including with the screen readers.
 
 **Done when.**
 - [ ] `docs/release/STORE-LISTING.md` records each form as submitted, matching OW-6's processor list: Play Data safety, content rating, Apple privacy labels and review notes
+- [ ] The app's notice, permission, AI and account-deletion copy matches what the app does (the mismatches listed in `docs/plan/owner-packs/OW-6.md` section 3) (OD23-SIGNIN)
 - [ ] Screenshots for both stores come from release builds in both languages, and the listing covers Pro and Hindi
 - [ ] The reviewer demo account and the public web account-deletion page both work on production
 - [ ] The licence inventory covers every dependency, font and seed source, and the DEC-16 (MS-5), PD-01 and PD-06 rows have pass results

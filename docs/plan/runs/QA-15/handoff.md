@@ -100,3 +100,9 @@ unlisted content file: foods/mutation.json
 - The licences screen is tested in Jest, not on a device.
 - `scripts/quality/gate-wiring.mjs` lists the new test among the quality files.
 - The DEC-16, PD-01 and PD-06 ledger rows are not touched; QA-5 keeps them.
+
+## Follow-up, 24 December 2026
+
+The CameraX BSD-3-Clause notice is now on screen (branch `fix/licence-notices`), with libyuv's published text at a pinned
+revision; which libyuv revision is inside `camera-core` 1.6.0 is not known. The origin and licence of the Momentum shapes
+are still not established and stay flagged.

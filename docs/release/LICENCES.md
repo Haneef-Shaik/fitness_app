@@ -149,6 +149,7 @@ Server code. It runs on the hosted platform and is never distributed to users.
 | --- | --- |
 | npm:@anthropic-ai/sdk@1.24.0 | In pnpm-lock.yaml; listed under Edge Function packages below. Deno resolves its own dependencies at run time, so their versions may differ (unverified). |
 | npm:@sentry/deno@8.55.2 | Server only, never distributed. Deno resolves it at run time: it and its dependencies are not in pnpm-lock.yaml or node_modules, so their licences are unverified. |
+| npm:aws4fetch@1.0.20 | In pnpm-lock.yaml; listed under Edge Function packages below. Deno resolves its own dependencies at run time, so their versions may differ (unverified). |
 
 ## Package licences in total
 
@@ -166,7 +167,7 @@ Server code. It runs on the hosted platform and is never distributed to users.
 | CC0-1.0 | 1 | 0 |
 | FSL-1.1-MIT | 9 | 0 |
 | ISC | 36 | 0 |
-| MIT | 681 | 6 |
+| MIT | 681 | 7 |
 | MIT AND Apache-2.0 | 2 | 0 |
 | MIT AND OFL-1.1 | 3 | 0 |
 | MPL-2.0 | 12 | 0 |
@@ -514,7 +515,7 @@ Everything the lockfile reaches from the production dependencies of `apps/mobile
 | core-js-compat | 3.50.0 | MIT | LICENSE |
 | create-jest | 29.7.0 | MIT | LICENSE |
 | cross-fetch | 3.2.0 | MIT | LICENSE |
-| cross-spawn | 7.0.6 | MIT | LICENSE |
+| cross-spawn | 7.1.2 | MIT | LICENSE |
 | css-in-js-utils | 3.1.0 | MIT | LICENSE |
 | css-select | 5.2.2 | BSD-2-Clause | LICENSE |
 | css-tree | 1.1.3 | MIT | LICENSE |
@@ -523,7 +524,7 @@ Everything the lockfile reaches from the production dependencies of `apps/mobile
 | debug | 2.6.9 | MIT | LICENSE |
 | debug | 3.2.7 | MIT | LICENSE |
 | debug | 4.4.3 | MIT | LICENSE |
-| decode-uri-component | 0.2.2 | MIT | license |
+| decode-uri-component | 0.5.1 | MIT | license |
 | dedent | 1.7.2 | MIT | LICENSE.md |
 | deepmerge | 4.3.1 | MIT | license.txt |
 | defaults | 1.0.4 | MIT | LICENSE |
@@ -782,7 +783,7 @@ Everything the lockfile reaches from the production dependencies of `apps/mobile
 | negotiator | 0.6.4 | MIT | LICENSE |
 | negotiator | 1.1.0 | MIT | LICENSE |
 | node-fetch | 2.7.0 | MIT | LICENSE.md |
-| node-forge | 1.4.0 | (BSD-3-Clause OR GPL-2.0) | LICENSE |
+| node-forge | 1.4.5 | (BSD-3-Clause OR GPL-2.0) | LICENSE |
 | node-int64 | 0.4.0 | MIT | LICENSE |
 | node-releases | 2.0.59 | MIT | LICENSE |
 | normalize-path | 3.0.0 | MIT | LICENSE |
@@ -968,8 +969,8 @@ Everything the lockfile reaches from the production dependencies of `apps/mobile
 | wrap-ansi | 7.0.0 | MIT | license |
 | wrappy | 1.0.2 | ISC | LICENSE |
 | write-file-atomic | 4.0.2 | ISC | LICENSE.md |
-| ws | 7.5.13 | MIT | LICENSE |
-| ws | 8.22.0 | MIT | LICENSE |
+| ws | 7.5.16 | MIT | LICENSE |
+| ws | 8.23.4 | MIT | LICENSE |
 | xcode | 4.0.0 | Apache-2.0 | LICENSE, NOTICE |
 | xml2js | 0.6.0 | MIT | LICENSE |
 | xmlbuilder | 11.0.1 | MIT | LICENSE |
@@ -983,7 +984,7 @@ Everything the lockfile reaches from the production dependencies of `apps/mobile
 | zod | 4.6.7 | MIT | LICENSE |
 | zxing-wasm | 3.1.9 | MIT | LICENSE |
 
-## Edge Function packages (9)
+## Edge Function packages (10)
 
 | Package | Version | Licence | Notice files |
 | --- | --- | --- | --- |
@@ -991,6 +992,7 @@ Everything the lockfile reaches from the production dependencies of `apps/mobile
 | @babel/runtime | 7.29.10 | MIT | LICENSE |
 | @opentelemetry/api | 1.10.0 | Apache-2.0 | LICENSE |
 | @stablelib/base64 | 1.0.1 | MIT | LICENSE |
+| aws4fetch | 1.0.20 | MIT | LICENSE |
 | fast-sha256 | 1.3.0 | Unlicense | LICENSE |
 | json-schema-to-ts | 3.1.1 | MIT | LICENSE |
 | standardwebhooks | 1.3.0 | MIT | no licence file; declared in package.json only |

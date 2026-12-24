@@ -38,7 +38,10 @@ describe('LicencesScreen code libraries', () => {
     );
     const workspace = '@fitlog/domain';
     expect(Object.keys(dependencies).filter((n) => n !== workspace && !listed.has(n))).toEqual([]);
-    for (const group of data.groups) expect(group.text.length).toBeGreaterThan(20);
+    // A group with no text is one whose packages all ship no licence file; the screen says so through t().
+    for (const group of data.groups)
+      if (!group.text) expect(group.packages.every((entry) => 'noFile' in entry)).toBe(true);
+      else expect(group.text).not.toMatch(/ships no licence file/);
   });
 
   it('shows each licence group’s packages, copyright lines and text on request', async () => {
@@ -67,5 +70,23 @@ describe('LicencesScreen code libraries', () => {
     const sqlcipher = data.native.find((entry) => entry.name === 'SQLCipher')!;
     expect(sqlcipher.text).toContain('Copyright (c) 2008-2024, ZETETIC LLC');
     expect(sqlcipher.text).toContain('Redistributions in binary form must reproduce');
+  });
+
+  it('says which licences are not confirmed or proprietary, in translated copy', async () => {
+    await renderKit(<LicencesScreen />);
+    const unconfirmed = data.native.filter((entry) => entry.licence === null);
+    expect(unconfirmed.length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Licence not confirmed yet.')).toHaveLength(unconfirmed.length);
+    expect(screen.getAllByText('Proprietary licence, not open source.').length).toBeGreaterThan(0);
+    expect(
+      screen.getByText('A BSD-3-Clause notice also applies; its text is not on file yet.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('keeps engineering notes out of the names and licences it shows', () => {
+    for (const entry of data.native)
+      expect(`${entry.name} ${entry.licence}`).not.toMatch(
+        /confirm|cached|POM|vendored|transitive|proprietary|\(licence/i,
+      );
   });
 });

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import {
   allowed,
@@ -17,7 +18,7 @@ import {
   podDependencies,
 } from './licences-lib.mjs';
 import { licenceGroups } from './licences-render.mjs';
-import { bundledPackages, checkRepository, vendoredBinaries } from './licences.mjs';
+import { buildInventory, bundledPackages, checkRepository, vendoredBinaries } from './licences.mjs';
 
 const LOCK = `lockfileVersion: '9.0'
 
@@ -241,6 +242,155 @@ test('the SQLCipher notice the app shows is the one in the source that is built'
     '',
   );
   assert.ok(source.includes(read('apps/mobile/assets/licenses/sqlcipher-BSD-3-Clause.txt')));
+});
+
+const POLICY = {
+  allowances: [{ licence: 'LicenseRef-FitLog-Original', reason: 'our own' }],
+  exceptions: [],
+  native: [],
+  internalPods: [],
+  assets: [],
+  vendored: [],
+  data: [],
+  edgeUnverified: [],
+  seedFiles: [],
+  open: [],
+};
+
+/** Runs the whole checker over a throwaway repository holding only what a case needs. */
+function inFixture(policy, files, run) {
+  const root = mkdtempSync(join(tmpdir(), 'licences-repo-'));
+  const all = {
+    'scripts/quality/licences-policy.json': JSON.stringify({ ...POLICY, ...policy }),
+    'pnpm-lock.yaml': "lockfileVersion: '9.0'\n",
+    'content/catalogue.json': JSON.stringify({ sources: {}, foodSources: {} }),
+    ...files,
+  };
+  try {
+    for (const [file, text] of Object.entries(all)) {
+      mkdirSync(dirname(join(root, file)), { recursive: true });
+      writeFileSync(join(root, file), text);
+    }
+    return run(buildInventory(root));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+const problemsOf = (policy, files = {}) =>
+  inFixture(policy, files, ({ problems }) => problems.join('\n'));
+
+const art = 'apps/mobile/src/art.ts';
+const claims = (licence, flag) => ({
+  assets: [{ name: 'An asset', files: ['a.png'], licence, flag, status: 'x', source: 'x' }],
+  vendored: [{ name: 'Some art', path: art, art: true, licence, flag, status: 'x', source: 'x' }],
+  edgeUnverified: [{ specifier: 'npm:thing@1', licence, flag, note: 'x' }],
+});
+const claimed = {
+  'apps/mobile/assets/a.png': '',
+  [art]: 'export const a = "<svg></svg>";',
+  'supabase/functions/f/index.ts': "import 'npm:thing@1';",
+};
+
+test('a copyleft asset, vendored file or Edge module fails unless it is flagged', () => {
+  for (const licence of ['GPL-3.0', 'AGPL-3.0', undefined]) {
+    const problems = problemsOf(claims(licence), claimed);
+    for (const name of ['An asset', 'Some art', 'npm:thing@1'])
+      assert.match(problems, new RegExp(`${name}: .*not allowed`), `${name} ${licence}`);
+  }
+});
+
+test('a flagged one passes and is in the Flags section, the Edge module too', () => {
+  inFixture(claims('GPL-3.0', 'to confirm with counsel'), claimed, ({ problems, files }) => {
+    assert.deepEqual(problems, []);
+    const flags = files['docs/release/LICENCES.md'].split('## Flags')[1].split('## Open')[0];
+    for (const name of ['An asset', 'Some art', 'npm:thing@1'])
+      assert.match(flags, new RegExp(`${name} \\| GPL-3\\.0`), name);
+  });
+  assert.equal(problemsOf(claims('LicenseRef-FitLog-Original'), claimed), '');
+});
+
+test('a local module’s pods, binaries and file dependencies must be listed', () => {
+  const module = 'apps/mobile/modules/m';
+  const problems = problemsOf(
+    {},
+    {
+      [`${module}/ios/M.podspec`]: "s.dependency 'SomePod'",
+      [`${module}/android/libs/dropped.aar`]: '',
+      [`${module}/android/build.gradle`]: [
+        "implementation files('libs/x.jar')",
+        'implementation fileTree(dir: "more", include: ["*.jar"])',
+        "implementation group: 'g.h', name: 'art', version: '1'",
+      ].join('\n'),
+    },
+  );
+  for (const id of [
+    'pod:SomePod',
+    'binary:modules/m/android/libs/dropped.aar',
+    'file:modules/m/libs/x.jar',
+    'filetree:modules/m/more',
+    'g.h:art',
+  ])
+    assert.ok(problems.includes(`unlisted native dependency: ${id}`), id);
+});
+
+const seed = {
+  file: 'supabase/dev.sql',
+  sha256: '',
+  sources: [{ id: 'dev-v1', licence: 'LicenseRef-FitLog-Original' }],
+  excluded: 'development only',
+};
+const sql = "insert into public.exercises(source) values ('dev-v1');";
+const hashed = { ...seed, sha256: createHash('sha256').update(sql).digest('hex') };
+
+test('seed SQL must be listed, unchanged and allowed, wherever the config loads it from', () => {
+  assert.equal(problemsOf({ seedFiles: [hashed] }, { [seed.file]: sql }), '');
+  assert.match(
+    problemsOf({}, { 'supabase/new.sql': sql }),
+    /unlisted seed file: supabase\/new\.sql/,
+  );
+  assert.match(
+    problemsOf({}, { 'supabase/config.toml': '[db.seed]\nsql_paths = ["../data/x.sql"]\n' }),
+    /unlisted seed file: data\/x\.sql/,
+  );
+  assert.match(problemsOf({ seedFiles: [seed] }, { [seed.file]: sql }), /dev\.sql changed/);
+  const gpl = { ...hashed, sources: [{ id: 'dev-v1', licence: 'GPL-3.0' }] };
+  assert.match(problemsOf({ seedFiles: [gpl] }, { [seed.file]: sql }), /dev-v1: .*not allowed/);
+});
+
+test('an excluded seed source, and any content a migration inserts, are caught', () => {
+  const migration = (text) => ({ [seed.file]: sql, 'supabase/migrations/1.sql': text });
+  assert.match(
+    problemsOf({ seedFiles: [hashed] }, migration("select 'dev-v1';")),
+    /dev-v1 is excluded from release but is in supabase\/migrations\/1\.sql/,
+  );
+  assert.match(
+    problemsOf(
+      { seedFiles: [hashed] },
+      migration("insert into public.foods(source) values ('x');"),
+    ),
+    /unlisted seed file: supabase\/migrations\/1\.sql/,
+  );
+  const inFunction =
+    'create function f() returns void as $body$ insert into public.foods default values; $body$;';
+  assert.equal(problemsOf({ seedFiles: [hashed] }, migration(inFunction)), '');
+});
+
+test('an image or font in the app source must be listed; test fixtures are not shipped', () => {
+  const problems = problemsOf(
+    {},
+    {
+      'apps/mobile/src/features/new.png': '',
+      'apps/mobile/src/features/__tests__/fixture.jpg': '',
+    },
+  );
+  assert.match(problems, /unlisted asset: src\/features\/new\.png/);
+  assert.doesNotMatch(problems, /fixture/);
+});
+
+test('the published report keeps its legal remarks neutral', () => {
+  const report = readFileSync(new URL('../../docs/release/LICENCES.md', import.meta.url), 'utf8');
+  assert.doesNotMatch(report, /looks wrong|cleared|does not fit/i);
 });
 
 test('the repository inventory is complete, allowed and matches the committed files', () => {

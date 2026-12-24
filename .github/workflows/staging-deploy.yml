@@ -1,7 +1,7 @@
 name: Staging deploy
 
-# PL-2: deploys main to the STAGING Supabase project (migrations, Edge Functions, auth settings), records the migration version
-# it applied, then builds the staging app bundle and scans it for a privileged key. Not a required check, and it never runs on
+# PL-2: deploys main to the STAGING Supabase project (migrations, Edge Functions, exercise catalogue, auth settings), records
+# the migration version it applied, then builds the staging app bundle and scans it for a privileged key. Not a required check, and it never runs on
 # a pull request. scripts/ci/workflow-guard.mjs admits this file as the one optional deploy workflow: it may run only on a push
 # to main that touches the backend, or on demand; its permissions are read-only; the only secrets it may read are the four
 # staging ones, each only in a step that runs one reviewed script from scripts/staging; every action is one reviewed commit;

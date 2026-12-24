@@ -3,6 +3,8 @@ import { appendFileSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadCatalogue } from '../content/catalogue.mjs';
+import { buildExerciseSeedSql } from '../content/seed.mjs';
 import { readNamed } from './env-file.mjs';
 
 // PL-2 box 1: deploys the repository to the STAGING Supabase project: applies the migrations that are not applied yet, deploys
@@ -94,16 +96,46 @@ export function scrubber(env) {
   return (text) => secrets.reduce((out, secret) => out.split(secret).join('***'), String(text));
 }
 
-/** Runs one command with no shell. `envFileText` is written to a private temporary file whose path replaces the arg after --env-file. */
-export function spawnExec(command, args, { env, cwd, envFileText } = {}) {
+/**
+ * The exercise catalogue staging is loaded with: the launch content (CT-1) without its band records, whose weight rules are
+ * not settled (CT-1 handoff, M2(a)). The SQL only adds missing rows and stops on a row that differs.
+ */
+export function stagingSeed(root) {
+  const catalogue = loadCatalogue(join(root, 'content'));
+  const exercises = catalogue.exercises.filter((exercise) => exercise.category !== 'band');
+  const { sql, rows } = buildExerciseSeedSql({ ...catalogue, exercises });
+  // Asked of the database, so the deploy record's count is what staging holds and not only what content/ lists.
+  const ids = rows.map((row) => `'${row.id}'`).join(',');
+  const count = [
+    'do $count$',
+    'begin',
+    `  if (select count(distinct id) from public.exercises where owner_id is null and id in (${ids})) <> ${rows.length} then`,
+    `    raise exception 'the database does not hold all ${rows.length} catalogue exercises';`,
+    '  end if;',
+    'end',
+    '$count$;',
+    '',
+  ].join('\n');
+  return { sql: sql + count, rows: rows.length };
+}
+
+/**
+ * Runs one command with no shell. `envFileText` and `sqlText` are written to private temporary files whose paths replace the
+ * arg after --env-file and --file.
+ */
+export function spawnExec(command, args, { env, cwd, envFileText, sqlText } = {}) {
   let dir;
   let finalArgs = args;
   try {
-    if (envFileText !== undefined) {
-      dir = mkdtempSync(join(tmpdir(), 'fitlog-stg-'));
-      const file = join(dir, 'secrets.env');
-      writeFileSync(file, envFileText, { mode: 0o600 });
-      finalArgs = args.map((arg, i) => (args[i - 1] === '--env-file' ? file : arg));
+    const files = [
+      ['--env-file', 'secrets.env', envFileText],
+      ['--file', 'seed.sql', sqlText],
+    ].filter(([, , text]) => text !== undefined);
+    for (const [flag, name, text] of files) {
+      dir ??= mkdtempSync(join(tmpdir(), 'fitlog-stg-'));
+      const file = join(dir, name);
+      writeFileSync(file, text, { mode: 0o600 });
+      finalArgs = finalArgs.map((arg, i) => (args[i - 1] === flag ? file : arg));
     }
     const run = spawnSync(command, finalArgs, {
       cwd,
@@ -159,6 +191,7 @@ export async function deploy({
   env,
   exec = spawnExec,
   api,
+  seed = () => stagingSeed(root),
   write = (text) => process.stdout.write(text),
   now = () => new Date(),
 }) {
@@ -190,6 +223,9 @@ export async function deploy({
   const migrationFiles = readdirSync(join(root, 'supabase/migrations'));
   const newestLocal = newestMigration(migrationFiles);
 
+  // Built before anything is written to staging, so content that does not validate stops the deploy first.
+  const catalogue = seed();
+
   write('staging deploy: linking the staging project\n');
   supabase(['link', `--project-ref=${ref}`, '--yes']);
   const before = parseMigrationList(supabase(['migration', 'list', '--linked']));
@@ -206,6 +242,9 @@ export async function deploy({
   } else {
     write('staging deploy: SENTRY_DSN_SERVER is not set, so no server secret was changed\n');
   }
+  // Last, so a catalogue that cannot be loaded never leaves new migrations running with old functions.
+  supabase(['db', 'query', '--linked', '--file', 'PRIVATE'], { sqlText: catalogue.sql });
+  write(`staging deploy: exercise catalogue ok, ${catalogue.rows} rows\n`);
   const after = parseMigrationList(supabase(['migration', 'list', '--linked']));
   const latest = [...after.applied].sort().at(-1);
   if (latest !== newestLocal) {
@@ -220,6 +259,7 @@ export async function deploy({
     newestLocal,
     migrationsApplied: after.applied.length,
     migrationsTotal: after.local.length,
+    catalogueExercises: catalogue.rows,
     functions: readdirSync(join(root, 'supabase/functions'), { withFileTypes: true })
       .filter((entry) => entry.isDirectory() && !entry.name.startsWith('_'))
       .map((entry) => entry.name)

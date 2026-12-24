@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import {
   deploy,
   newestMigration,
@@ -10,6 +11,7 @@ import {
   spawnExec,
   targetProblems,
   STAGING_NAME,
+  stagingSeed,
 } from './deploy.mjs';
 
 // PL-2 box 1: the staging deploy. Every command runs through an injected runner here, so nothing reaches a hosted project.
@@ -43,7 +45,13 @@ function fixture({
   const calls = [];
   let listed = 0;
   const exec = (command, args, options = {}) => {
-    calls.push({ command, args, env: options.env ?? {}, envFile: options.envFileText });
+    calls.push({
+      command,
+      args,
+      env: options.env ?? {},
+      envFile: options.envFileText,
+      sql: options.sqlText,
+    });
     const verb = args
       .filter((a) => !a.startsWith('-'))
       .slice(0, 2)
@@ -69,7 +77,8 @@ function fixture({
     json: async () => ({ ref: STAGING, name: nameOverride ?? STAGING_NAME }),
   });
   const out = [];
-  return { root, calls, exec, api, out, write: (text) => out.push(text), newest };
+  const seed = () => ({ sql: '-- seed sql', rows: 3 });
+  return { root, calls, exec, api, seed, out, write: (text) => out.push(text), newest };
 }
 const cleanup = (f) => rmSync(f.root, { recursive: true, force: true });
 const verbs = (f) =>
@@ -141,6 +150,7 @@ test('a deploy runs the steps in order and records the migration version', async
       env: ENV,
       exec: f.exec,
       api: f.api,
+      seed: f.seed,
       write: f.write,
       now: () => new Date('2026-12-20T10:00:00Z'),
     });
@@ -151,6 +161,7 @@ test('a deploy runs the steps in order and records the migration version', async
       'db push',
       'functions deploy',
       'secrets set',
+      'db query',
       'migration list',
     ]);
     assert.ok(f.calls[2].args.includes('--dry-run'));
@@ -175,6 +186,7 @@ test('no secret is ever in a command line, a record or the output; the access to
       env: ENV,
       exec: f.exec,
       api: f.api,
+      seed: f.seed,
       write: f.write,
     });
     for (const call of f.calls) {
@@ -195,7 +207,14 @@ test('no secret is ever in a command line, a record or the output; the access to
 test('the server DSN is passed to `secrets set` through an env file that holds only the monitoring names', async () => {
   const f = fixture();
   try {
-    await deploy({ root: f.root, env: ENV, exec: f.exec, api: f.api, write: f.write });
+    await deploy({
+      root: f.root,
+      env: ENV,
+      exec: f.exec,
+      api: f.api,
+      seed: f.seed,
+      write: f.write,
+    });
     const call = f.calls.find((c) => c.args.includes('secrets'));
     assert.equal(call.envFile, `SENTRY_DSN_SERVER=${DSN}\nSENTRY_ENVIRONMENT=staging\n`);
     assert.ok(call.args.includes('--env-file'));
@@ -213,6 +232,7 @@ test('without a server DSN the secrets step is skipped by name, not silently', a
       env: { ...ENV, SENTRY_DSN_SERVER: '' },
       exec: f.exec,
       api: f.api,
+      seed: f.seed,
       write: f.write,
     });
     assert.ok(!verbs(f).includes('secrets set'));
@@ -230,7 +250,7 @@ test('GUARD: a target that is not the staging project runs nothing', async () =>
     const f = fixture({ nameOverride: api === 'name' ? 'fitness_log_production' : undefined });
     try {
       await assert.rejects(
-        () => deploy({ root: f.root, env, exec: f.exec, api: f.api, write: f.write }),
+        () => deploy({ root: f.root, env, exec: f.exec, api: f.api, seed: f.seed, write: f.write }),
         pattern,
         what,
       );
@@ -249,7 +269,7 @@ test('a failing dry run stops before the real push', async () => {
       : f.exec(command, args, options);
   try {
     await assert.rejects(
-      () => deploy({ root: f.root, env: ENV, exec, api: f.api, write: f.write }),
+      () => deploy({ root: f.root, env: ENV, exec, api: f.api, seed: f.seed, write: f.write }),
       /db push --dry-run failed/,
     );
     assert.deepEqual(verbs(f), ['link', 'migration list']);
@@ -262,7 +282,8 @@ test('GUARD: the deploy fails when the newest migration is not applied afterward
   const f = fixture({ remoteAfter: '20261001000000' });
   try {
     await assert.rejects(
-      () => deploy({ root: f.root, env: ENV, exec: f.exec, api: f.api, write: f.write }),
+      () =>
+        deploy({ root: f.root, env: ENV, exec: f.exec, api: f.api, seed: f.seed, write: f.write }),
       /newest migration 20261002000000 is not applied/,
     );
   } finally {
@@ -278,7 +299,7 @@ test('a command that fails is named, with its stderr and without any secret', as
       : f.exec(command, args, options);
   try {
     await assert.rejects(
-      () => deploy({ root: f.root, env: ENV, exec, api: f.api, write: f.write }),
+      () => deploy({ root: f.root, env: ENV, exec, api: f.api, seed: f.seed, write: f.write }),
       (error) => {
         assert.match(error.message, /functions deploy failed/);
         assert.ok(!error.message.includes(TOKEN));
@@ -293,7 +314,14 @@ test('a command that fails is named, with its stderr and without any secret', as
 test('the seed is never pushed and function JWT checks are never turned off', async () => {
   const f = fixture();
   try {
-    await deploy({ root: f.root, env: ENV, exec: f.exec, api: f.api, write: f.write });
+    await deploy({
+      root: f.root,
+      env: ENV,
+      exec: f.exec,
+      api: f.api,
+      seed: f.seed,
+      write: f.write,
+    });
     const all = f.calls.flatMap((c) => c.args).join(' ');
     assert.doesNotMatch(all, /include-seed|no-verify-jwt|--local|--db-url/);
   } finally {
@@ -315,4 +343,71 @@ test('spawnExec gives the child only the environment it is handed, not the opera
   } finally {
     delete process.env.SUPABASE_STAGING_DB_PASSWORD;
   }
+});
+
+test('the exercise catalogue is loaded after the migrations and functions, from a file, and its count is recorded', async () => {
+  const f = fixture();
+  try {
+    const record = await deploy({
+      root: f.root,
+      env: ENV,
+      exec: f.exec,
+      api: f.api,
+      seed: f.seed,
+      write: f.write,
+    });
+    const call = f.calls.find((c) => c.args.includes('query'));
+    assert.ok(call.args.includes('--linked'));
+    assert.ok(call.args.includes('--file'));
+    assert.equal(call.sql, '-- seed sql');
+    assert.equal(record.catalogueExercises, 3);
+    assert.match(f.out.join(''), /exercise catalogue ok, 3 rows/);
+  } finally {
+    cleanup(f);
+  }
+});
+
+test('a catalogue that cannot be loaded fails the deploy', async () => {
+  const f = fixture();
+  try {
+    const exec = (command, args, options) =>
+      args.includes('query')
+        ? { status: 1, stdout: '', stderr: 'catalogue row differs' }
+        : f.exec(command, args, options);
+    await assert.rejects(
+      deploy({ root: f.root, env: ENV, exec, api: f.api, seed: f.seed, write: f.write }),
+      /db query failed \(exit 1\): catalogue row differs/,
+    );
+  } finally {
+    cleanup(f);
+  }
+});
+
+test('spawnExec writes SQL to a private file in place of the argument after --file', () => {
+  const run = spawnExec('cat', ['--', 'PRIVATE'], {});
+  assert.notEqual(run.status, 0);
+  const read = spawnExec(
+    process.execPath,
+    [
+      '-e',
+      "process.stdout.write(require('node:fs').readFileSync(process.argv[2],'utf8'))",
+      '--',
+      '--file',
+      'PRIVATE',
+    ],
+    { sqlText: 'select 1;' },
+  );
+  assert.equal(read.stdout, 'select 1;');
+});
+
+test('the staging seed is the launch catalogue without the band records, which wait for their weight rules', () => {
+  const seed = stagingSeed(fileURLToPath(new URL('../../', import.meta.url)));
+  assert.equal(seed.rows, 221);
+  assert.ok(seed.sql.startsWith('-- FitLog launch exercise catalogue (CT-1)'));
+  assert.ok(!seed.sql.includes('slug band-'));
+  assert.ok(!seed.sql.includes('"equipment":"Resistance band"'));
+  assert.match(
+    seed.sql,
+    /raise exception 'the database does not hold all 221 catalogue exercises'/,
+  );
 });

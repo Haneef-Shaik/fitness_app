@@ -1,0 +1,98 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { bundleBuildEnv, patchBundleGradle, signArgs } from './build-aab.mjs';
+
+// The Play testing bundle: its own Play package name (permanent once uploaded), pointed at staging, never debug-signed.
+const GRADLE = `android {
+    defaultConfig {
+        applicationId 'com.fitlog.app'
+        versionCode 1
+    }
+    signingConfigs {
+        debug {
+            keyAlias 'androiddebugkey'
+        }
+    }
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
+        release {
+            // Caution! In production, you need to generate your own keystore file.
+            // see https://reactnative.dev/docs/signed-apk-android.
+            signingConfig signingConfigs.debug
+            minifyEnabled false
+        }
+    }
+}
+react {
+    // extraPackagerArgs = []
+}
+`;
+
+test('takes the Play package name, sets the version code and leaves the release unsigned', () => {
+  const out = patchBundleGradle(GRADLE, 7);
+  assert.match(out, /applicationId 'com\.haneefshaik\.fitlog'\n/);
+  assert.doesNotMatch(out, /'com\.fitlog\.app'/);
+  assert.match(out, /versionCode 7\n/);
+  assert.match(out, /extraPackagerArgs = \["--reset-cache"\]/);
+  // The debug build type keeps its key; the release build type loses it.
+  assert.equal(out.split('signingConfig signingConfigs.debug').length - 1, 1);
+  assert.doesNotMatch(out.slice(out.indexOf('release {')), /signingConfig /);
+});
+
+test('refuses a project generated for another application id', () => {
+  const journeys = GRADLE.replace("'com.fitlog.app'", "'com.fitlog.app.journeys'");
+  assert.throws(() => patchBundleGradle(journeys, 1), /applicationId 'com\.fitlog\.app'/);
+});
+
+test('refuses a version code Play would reject', () => {
+  for (const bad of [0, -1, 1.5, Number.NaN, 2100000001])
+    assert.throws(() => patchBundleGradle(GRADLE, bad), /version code/);
+});
+
+test('refuses when the release signing line is not where expected', () => {
+  const moved = GRADLE.replace(
+    '            signingConfig signingConfigs.debug\n            minifyEnabled',
+    '            minifyEnabled',
+  );
+  assert.throws(() => patchBundleGradle(moved, 1), /release signing/);
+});
+
+test('signing keeps the password off the command line and needs all three values', () => {
+  const values = {
+    ANDROID_UPLOAD_KEYSTORE_PATH: '/tmp/k.jks',
+    ANDROID_UPLOAD_KEY_ALIAS: 'fitlog-upload',
+    ANDROID_UPLOAD_KEYSTORE_PASSWORD: 'not-a-real-password',
+  };
+  const args = signArgs(values, 'in.aab', 'out.aab');
+  assert.ok(!args.join(' ').includes(values.ANDROID_UPLOAD_KEYSTORE_PASSWORD));
+  assert.ok(args.includes('-storepass:env'));
+  assert.deepEqual(args.slice(-2), ['in.aab', 'fitlog-upload']);
+  assert.throws(
+    () => signArgs({ ...values, ANDROID_UPLOAD_KEY_ALIAS: '' }, 'in.aab', 'out.aab'),
+    /ANDROID_UPLOAD_KEY_ALIAS/,
+  );
+});
+
+const VALUES = {
+  EXPO_PUBLIC_SUPABASE_URL: 'https://stagingrefabcdefghij.supabase.co',
+  EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_abcdefghij0123456789',
+  EXPO_PUBLIC_SENTRY_DSN: 'https://publickey@o123.ingest.us.sentry.io/456',
+  EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: '123-abc.apps.googleusercontent.com',
+};
+
+test('the tester build offers Google sign-in and carries no QA or pilot switch', () => {
+  const env = bundleBuildEnv(
+    { PATH: '/bin', EXPO_PUBLIC_GYM_PILOT: '1', SUPABASE_ACCESS_TOKEN: 'x' },
+    VALUES,
+  );
+  assert.equal(env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID, VALUES.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID);
+  assert.equal(env.EXPO_PUBLIC_APP_ENV, 'staging');
+  assert.equal(env.EXPO_PUBLIC_GYM_PILOT, undefined);
+  assert.equal(env.SUPABASE_ACCESS_TOKEN, undefined);
+  assert.throws(
+    () => bundleBuildEnv({}, { ...VALUES, EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: '' }),
+    /EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID/,
+  );
+});

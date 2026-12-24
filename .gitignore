@@ -61,3 +61,6 @@ error.log
 # Expo native projects generated locally by `expo prebuild` (never committed)
 apps/mobile/android/
 apps/mobile/ios/
+
+# Signed and unsigned tester bundles (scripts/staging/build-aab.mjs).
+artifacts/release/

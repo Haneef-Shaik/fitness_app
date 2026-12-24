@@ -182,9 +182,17 @@ describe('ProgressScreen strength and habits (I-01)', () => {
     mockMember = memberFixture({ data: { sessions: [ac03()] } });
     await renderKit(<ProgressScreen />);
     expect(screen.getByText('Bench press')).toBeOnTheScreen();
-    expect(screen.getByText('e1RM · 101.33 kg')).toBeOnTheScreen();
+    expect(screen.getByText('Est. one-rep max')).toBeOnTheScreen();
+    expect(screen.getByText('101.33 kg')).toBeOnTheScreen();
     fireEvent.press(screen.getByText('Analytics'));
     expect(mockPush).toHaveBeenCalledWith('/analytics');
+  });
+
+  it('says there are no records when no lift has a load to show', async () => {
+    mockMember = memberFixture({ data: { sessions: [session(TODAY, [[8, 0]])] } });
+    await renderKit(<ProgressScreen />);
+    expect(screen.queryByText('Bench press')).toBeNull();
+    expect(screen.getByText('Your records are ahead of you.')).toBeOnTheScreen();
   });
 
   it('shows habits as this week and adherence, Not scheduled with no plan', async () => {

@@ -142,7 +142,7 @@ describe('Today: restricted figures are absent for front desk, not disabled', ()
     mockRole = 'front_desk';
     mockRpc.mockResolvedValue({ data: FRONT_DESK_DASHBOARD, error: null });
     await show(<GymTodayScreen />);
-    expect(screen.getByText(t('visits'))).toBeOnTheScreen();
+    expect(screen.getByText(t('visitsToday'))).toBeOnTheScreen();
     expect(screen.getByText(t('activeRegister'))).toBeOnTheScreen();
     expect(screen.queryByText(t('dues'))).toBeNull();
     expect(screen.queryByText(t('collections'))).toBeNull();

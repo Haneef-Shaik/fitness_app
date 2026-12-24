@@ -5,6 +5,7 @@ import { usePressScale } from '@/motion';
 import { useTheme } from '@/theme';
 import { AppText } from './AppText';
 import { Icon } from './Icon';
+import { SurfaceInk } from './surface-ink';
 
 export interface ListRowProps {
   title: string;
@@ -13,6 +14,8 @@ export interface ListRowProps {
   leading?: ReactNode;
   /** Words after the text (a figure, a status), from `t()` or the data. */
   trailingText?: string;
+  /** The row's number, drawn large in the scoreboard face (a record, a total). */
+  figure?: string;
   /** Makes the row a button that opens something; a chevron says so. */
   onPress?: () => void;
   disabled?: boolean;
@@ -28,6 +31,7 @@ export function ListRow({
   supporting,
   leading,
   trailingText,
+  figure,
   onPress,
   disabled = false,
   testID,
@@ -49,7 +53,7 @@ export function ListRow({
     backgroundColor: colors.surfaceContainer,
   };
   const body = (
-    <>
+    <SurfaceInk.Provider value={null}>
       {leading}
       <View style={{ flex: 1, gap: spacing.xs }}>
         <AppText variant="titleMedium" style={{ color: colors[ink] }}>
@@ -61,13 +65,14 @@ export function ListRow({
           </AppText>
         )}
       </View>
+      {!!figure && <AppText variant="numberSmall">{figure}</AppText>}
       {!!trailingText && (
         <AppText variant="label" tone="muted">
           {trailingText}
         </AppText>
       )}
       {pressable && <Icon name="chevron_right" role="onSurfaceVariant" size={dimensions.icon} />}
-    </>
+    </SurfaceInk.Provider>
   );
   if (!pressable) {
     return (
@@ -81,7 +86,7 @@ export function ListRow({
       <Pressable
         testID={testID}
         accessibilityRole="button"
-        accessibilityLabel={[title, supporting, trailingText].filter(Boolean).join(', ')}
+        accessibilityLabel={[title, supporting, figure, trailingText].filter(Boolean).join(', ')}
         accessibilityState={{ disabled }}
         disabled={disabled}
         onPress={onPress}

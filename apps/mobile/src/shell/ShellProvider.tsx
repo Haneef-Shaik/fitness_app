@@ -64,7 +64,9 @@ export const STALE_ACCESS_MS = 5 * 60 * 1000;
 /** What the member's Gym tab shows. Unknown (still loading, or unreadable) shows the plain Gym tab, which retries. */
 export function gymTabState(pilotEnabled: boolean, gyms: Source<GymAccess>): GymTabState {
   if (!pilotEnabled) return 'hidden';
-  if (gyms.status === 'ready' && gyms.value.linked.size === 0) return 'unlinked';
+  // Staff have a gym too: only an account with neither a link nor a role is asked to join one.
+  if (gyms.status === 'ready' && gyms.value.linked.size === 0 && gyms.value.roles.size === 0)
+    return 'unlinked';
   return 'linked';
 }
 

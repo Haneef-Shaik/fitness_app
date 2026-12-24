@@ -112,7 +112,11 @@ describe('the bundled Momentum assets', () => {
     },
   );
 
-  it.each(names)(
+  // The lime card's ink was deepened after the exports were drawn (momentum.recipe.json, 24 December 2026), so
+  // the shapes painted in it follow the role, not the olive still in their files.
+  const deepened = names.filter((name) => momentumAssetRoles[name] === 'onPrimaryContainer');
+
+  it.each(names.filter((name) => !deepened.includes(name)))(
     "%s: its default role draws the export's own fill in Dark, so Dark looks as before",
     (name) => {
       expect(momentum.colors.dark[momentumAssetRoles[name]].toUpperCase()).toBe(
@@ -120,6 +124,11 @@ describe('the bundled Momentum assets', () => {
       );
     },
   );
+
+  it('lets only the three lime-card shapes differ from their export, and only from the old olive', () => {
+    expect(deepened).toEqual(['imgCookie12', 'imgCookie9', 'imgSunny']);
+    for (const name of deepened) expect(exportFill(name).toUpperCase()).toBe('#495E00');
+  });
 
   it("finds the design's Light exports for the seven assets that have one", () => {
     expect(lightExports).toEqual([
@@ -133,11 +142,22 @@ describe('the bundled Momentum assets', () => {
     ]);
   });
 
-  it.each(lightExports)("%s: the same role in Light draws the design's own Light fill", (name) => {
-    const light = readFileSync(join(exportDir, `${name}Light.svg`), 'utf8');
-    expect(momentum.colors.light[momentumAssetRoles[name]].toUpperCase()).toBe(
-      paintOf(light, `${name}Light.svg`).toUpperCase(),
-    );
+  const lightFill = (name: string) =>
+    paintOf(readFileSync(join(exportDir, `${name}Light.svg`), 'utf8'), `${name}Light.svg`);
+
+  it.each(lightExports.filter((name) => !deepened.includes(name)))(
+    "%s: the same role in Light draws the design's own Light fill",
+    (name) => {
+      expect(momentum.colors.light[momentumAssetRoles[name]].toUpperCase()).toBe(
+        lightFill(name).toUpperCase(),
+      );
+    },
+  );
+
+  it('differs from the Light exports only where the ink was deepened from the old olive', () => {
+    const differ = lightExports.filter((name) => deepened.includes(name));
+    expect(differ).toEqual(['imgCookie12', 'imgSunny']);
+    for (const name of differ) expect(lightFill(name).toUpperCase()).toBe('#495E00');
   });
 
   it('maps every asset, and only the assets, to a ThemeColors role', () => {

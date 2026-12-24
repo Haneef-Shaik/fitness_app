@@ -35,9 +35,20 @@ export const VIEW_COPY: Record<AnalyticsView, { title: CopyKey; body: CopyKey }>
 export const adherenceText = (a: { completed: number; due: number } | null) =>
   a ? percentText(a.completed / a.due) : t('notScheduled');
 
-function Stat({ label, children, note }: { label: string; children: ReactNode; note?: string }) {
+function Stat({
+  label,
+  children,
+  note,
+  wide = false,
+}: {
+  label: string;
+  children: ReactNode;
+  note?: string;
+  /** A figure too long for half the width takes the whole row. */
+  wide?: boolean;
+}) {
   return (
-    <Card style={{ flex: 1, minWidth: 150 }}>
+    <Card style={wide ? { width: '100%' } : { flex: 1, minWidth: 150 }}>
       <AppText variant="label" tone="muted">
         {label}
       </AppText>
@@ -105,6 +116,7 @@ export function AnalyticsScreen() {
                 </AppText>
               </Stat>
               <Stat
+                wide
                 label={t('analyticsTotalVolume')}
                 {...(o.volumeKgReps === null ? { note: t('analyticsNoLoad') } : {})}
               >

@@ -157,13 +157,24 @@ describe('ShellProvider', () => {
     await flush();
     expect(text('tab')).toBe('hidden');
     off.unmount();
-    render(
+    loadGyms.mockResolvedValue({ roles: new Map(), linked: new Map() });
+    const on = render(
       <ShellProvider gymPilotEnabled>
         <Probe />
       </ShellProvider>,
     );
     await flush();
     expect(text('tab')).toBe('unlinked');
+    on.unmount();
+    // Staff have a gym even with no member link: they are not asked to join one.
+    loadGyms.mockResolvedValue({ roles: new Map([[GYM, 'owner']]), linked: new Map() });
+    render(
+      <ShellProvider gymPilotEnabled>
+        <Probe />
+      </ShellProvider>,
+    );
+    await flush();
+    expect(text('tab')).toBe('linked');
   });
 
   it('is unavailable when the first read fails, so gym routes fail closed', async () => {
@@ -355,6 +366,7 @@ describe('ShellProvider', () => {
   });
 
   it('applies a revocation: a refresh that succeeds replaces the roles', async () => {
+    loadGyms.mockResolvedValue({ roles: new Map(), linked: new Map() });
     render(
       <ShellProvider gymPilotEnabled>
         <Probe />

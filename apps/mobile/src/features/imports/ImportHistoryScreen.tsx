@@ -58,7 +58,11 @@ function Done({ result, flow }: { result: ImportPreview; flow: HistoryImportFlow
   return (
     <View style={{ alignItems: 'center', gap: theme.spacing.lg }}>
       <Pop from={0.3} style={{ alignItems: 'center', justifyContent: 'center' }}>
-        <MomentumAsset name="imgSunny" size={theme.dimensions.wavyRing} />
+        <MomentumAsset
+          name="imgSunny"
+          size={theme.dimensions.wavyRing}
+          tint={theme.colors.secondaryContainer}
+        />
         <View style={{ position: 'absolute' }}>
           <ShapeBadge icon="check_circle" tone="accent" size={theme.dimensions.heroArt} />
         </View>

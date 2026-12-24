@@ -70,6 +70,7 @@ function Segment({
   const { theme } = useTheme();
   const { colors, radius, spacing, dimensions } = theme;
   const press = usePressScale();
+  // Basis "auto" below: each segment starts from its words, so a long one wraps the row, not the word.
   const selected = single && item.selected === true;
   const unavailable = item.disabled === true;
   const fill = unavailable
@@ -88,7 +89,7 @@ function Segment({
   const rightOuter = at === 'only' || at === 'last';
   const icon = selected ? 'check' : item.icon;
   return (
-    <Animated.View style={[{ flexGrow: 1, flexBasis: dimensions.touchTarget }, press.style]}>
+    <Animated.View style={[{ flexGrow: 1, flexBasis: 'auto' }, press.style]}>
       <Pressable
         accessibilityRole={single ? 'radio' : 'button'}
         accessibilityLabel={item.label}

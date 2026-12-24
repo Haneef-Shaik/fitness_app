@@ -50,7 +50,7 @@ function TodayContent({ data }: { data: Dashboard }) {
         {money && (
           <Stat label={t('dues')} value={formatMoney(money.totalDue, { wholeUnits: true })} />
         )}
-        <Stat label={t('visits')} value={formatNumber(data.visitsToday)} />
+        <Stat label={t('visitsToday')} value={formatNumber(data.visitsToday)} />
         <Stat label={t('activeRegister')} value={formatNumber(data.activeMembers)} />
         {money && (
           <Stat

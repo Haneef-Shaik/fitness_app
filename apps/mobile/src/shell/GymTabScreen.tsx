@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { t } from '@/lib/i18n';
-import { AppButton, AppText, Screen, StatePanel } from '@/ui';
+import { useTheme } from '@/theme';
+import { AppButton, AppText, Card, Screen, ShapeBadge, StatePanel } from '@/ui';
 import type { GymAccess, Source } from './deep-link';
 import { useShell } from './ShellProvider';
 
@@ -15,19 +16,29 @@ export interface GymTabViewProps {
   readonly kept?: ReadonlyMap<string, string> | null | undefined;
   readonly onRetry: () => void;
   readonly onOpenCard: (gymId: string) => void;
+  /** Opens the staff side of a gym the account holds a role in. */
+  readonly onOpenWorkspace?: (gymId: string) => void;
   /** Opens the join screen: enter the invite code the gym sent (G18.app). */
   readonly onJoin: () => void;
 }
 
 /**
- * The member's Gym tab (PRD 19.1, DEC-01). Linked members open their gym card; unlinked members get Join gym
- * rather than an empty card, with one control: enter the invite code (the join screen, G18.app).
+ * The member's Gym tab (PRD 19.1, DEC-01). Linked members get the way to their gym card and staff the way to
+ * their gym's workspace; only an account with neither is offered Join gym, with one control: enter the invite
+ * code (the join screen, G18.app).
  */
-export function GymTabView({ gyms, kept, onRetry, onOpenCard, onJoin }: GymTabViewProps) {
+export function GymTabView({
+  gyms,
+  kept,
+  onRetry,
+  onOpenCard,
+  onOpenWorkspace = () => {},
+  onJoin,
+}: GymTabViewProps) {
   if (gyms.status !== 'ready' && kept && kept.size > 0) {
     return (
-      <OpenCard
-        gymId={[...kept.keys()].sort()[0]!}
+      <GymEntry
+        cardGymId={[...kept.keys()].sort()[0]!}
         onOpenCard={onOpenCard}
         {...(gyms.status === 'unavailable' && { onRetry })}
       />
@@ -51,8 +62,9 @@ export function GymTabView({ gyms, kept, onRetry, onOpenCard, onJoin }: GymTabVi
       </Screen>
     );
   }
-  const gymId = firstLinkedGym(gyms.value);
-  if (gymId === null) {
+  const cardGymId = firstLinkedGym(gyms.value);
+  const staffGymId = [...gyms.value.roles.keys()].sort()[0] ?? null;
+  if (cardGymId === null && staffGymId === null) {
     return (
       <Screen>
         <StatePanel
@@ -64,25 +76,53 @@ export function GymTabView({ gyms, kept, onRetry, onOpenCard, onJoin }: GymTabVi
       </Screen>
     );
   }
-  return <OpenCard gymId={gymId} onOpenCard={onOpenCard} />;
+  return (
+    <GymEntry
+      cardGymId={cardGymId}
+      staffGymId={staffGymId}
+      onOpenCard={onOpenCard}
+      onOpenWorkspace={onOpenWorkspace}
+    />
+  );
 }
 
-function OpenCard({
-  gymId,
+function GymEntry({
+  cardGymId,
+  staffGymId = null,
   onOpenCard,
+  onOpenWorkspace,
   onRetry,
 }: {
-  readonly gymId: string;
+  readonly cardGymId: string | null;
+  readonly staffGymId?: string | null;
   readonly onOpenCard: (gymId: string) => void;
+  readonly onOpenWorkspace?: (gymId: string) => void;
   /** Offered when the gym access could not be read, so it can be asked for again. */
   readonly onRetry?: () => void;
 }) {
+  const { theme } = useTheme();
   return (
     <Screen>
       <AppText variant="headline" accessibilityRole="header">
         {t('gym')}
       </AppText>
-      <AppButton label={t('continue')} onPress={() => onOpenCard(gymId)} />
+      {cardGymId !== null && (
+        <Card tone="accent" radius="hero" style={{ padding: theme.spacing.xl }}>
+          <ShapeBadge icon="fitness_center" shape="cookie12" tone="neutral" />
+          <AppText variant="titleLarge">{t('gymHubMember')}</AppText>
+          <AppButton label={t('gymOpenCard')} onPress={() => onOpenCard(cardGymId)} />
+        </Card>
+      )}
+      {staffGymId !== null && (
+        <Card radius="hero" style={{ padding: theme.spacing.xl }}>
+          <AppText variant="titleLarge">{t('gymHubStaff')}</AppText>
+          <AppButton
+            label={t('gymOpenWorkspace')}
+            variant={cardGymId === null ? 'primary' : 'secondary'}
+            onPress={() => onOpenWorkspace?.(staffGymId)}
+          />
+        </Card>
+      )}
       {onRetry && <AppButton label={t('retry')} variant="secondary" onPress={onRetry} />}
     </Screen>
   );
@@ -97,6 +137,9 @@ export function GymTabScreen() {
       kept={cachedLinked}
       onRetry={refresh}
       onOpenCard={(gymId) => router.push({ pathname: '/gym/[gymId]/card', params: { gymId } })}
+      onOpenWorkspace={(gymId) =>
+        router.push({ pathname: '/gym/[gymId]/today', params: { gymId } })
+      }
       onJoin={() => router.push('/gym-join')}
     />
   );

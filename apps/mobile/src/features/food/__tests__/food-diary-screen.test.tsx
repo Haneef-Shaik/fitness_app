@@ -71,6 +71,14 @@ describe('FoodScreen (H-01), AC18', () => {
     expect(screen.queryByText(/Known for/)).toBeNull();
   });
 
+  it('says nothing about coverage when every logged item states the value', async () => {
+    mockMember = memberFixture({
+      data: { meals: [meal({ nutrients: { kcal: 500, protein: 20, carbs: 40, fat: 10 } })] },
+    });
+    await renderKit(<FoodScreen />);
+    expect(screen.queryByText(/Known for/)).toBeNull();
+  });
+
   it('allows a day over target and says by how much', async () => {
     mockMember = memberFixture({
       data: { meals: [meal({ nutrients: { kcal: 2600, protein: 120 } })], targets: [target()] },

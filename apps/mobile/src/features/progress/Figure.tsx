@@ -1,6 +1,5 @@
 import { View } from 'react-native';
 import { formatMeasureNumber, unitLabel, type MeasureUnit } from '@/lib/i18n';
-import { useTheme } from '@/theme';
 import { AppText } from '@/ui';
 import type { TypeVariant } from '@/theme/typography';
 
@@ -19,7 +18,6 @@ export function Figure({
   variant?: TypeVariant;
   testID?: string;
 }) {
-  const { theme } = useTheme();
   const known = value !== null && value !== undefined && Number.isFinite(value);
   return (
     <View
@@ -28,7 +26,7 @@ export function Figure({
     >
       <AppText variant={variant}>{formatMeasureNumber(value, unit)}</AppText>
       {known && (
-        <AppText variant="label" style={{ color: theme.colors.onSurfaceVariant }}>
+        <AppText variant="label" tone="muted">
           {` ${unitLabel(unit)}`}
         </AppText>
       )}

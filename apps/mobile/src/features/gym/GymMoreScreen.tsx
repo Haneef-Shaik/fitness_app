@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useMember } from '@/data/MemberProvider';
 import { gymOperations, syncGymOutbox } from '@/data/gym-outbox';
 import { t } from '@/lib/i18n';
-import { AppButton, AppText, Card, Header, Screen } from '@/ui';
+import { AppButton, AppText, Card, Header, ListRow, Screen } from '@/ui';
 import { useGym } from './GymProvider';
 import { moreEntries } from './more-entries';
 import { RosterCard } from './roster/RosterCard';
@@ -31,10 +31,9 @@ export function GymMoreScreen() {
       <AppText variant="title">{gym.name}</AppText>
       <AppText tone="muted">{t(roleLabelKey(role))}</AppText>
       {entries.map((entry) => (
-        <AppButton
+        <ListRow
           key={entry.id}
-          label={t(entry.labelKey)}
-          variant="secondary"
+          title={t(entry.labelKey)}
           onPress={() => router.push({ pathname: entry.pathname, params: { gymId: gym.id } })}
         />
       ))}

@@ -4,6 +4,7 @@ import { useTheme } from '@/theme';
 import { AppButton } from './AppButton';
 import { AppText } from './AppText';
 import { Scrim } from './Scrim';
+import { SurfaceInk } from './surface-ink';
 
 export interface DialogProps {
   visible: boolean;
@@ -39,40 +40,42 @@ export function Dialog({
   const reduced = useReducedMotion();
   const { colors, radius, spacing, dimensions } = theme;
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType={reduced ? 'none' : 'fade'}
-      onRequestClose={onDismiss ?? onCancel}
-      statusBarTranslucent
-      navigationBarTranslucent
-    >
-      <View
-        style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl }}
+    <SurfaceInk.Provider value={null}>
+      <Modal
+        visible={visible}
+        transparent
+        animationType={reduced ? 'none' : 'fade'}
+        onRequestClose={onDismiss ?? onCancel}
+        statusBarTranslucent
+        navigationBarTranslucent
       >
-        <Scrim />
         <View
-          testID={testID}
-          accessibilityViewIsModal
-          style={{
-            width: '100%',
-            maxWidth: dimensions.contentMaxWidth,
-            padding: spacing.xl,
-            gap: spacing.lg,
-            borderRadius: radius.hero,
-            backgroundColor: colors.surfaceHigh,
-          }}
+          style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl }}
         >
-          <AppText variant="headlineSmall" accessibilityRole="header">
-            {title}
-          </AppText>
-          <AppText accessibilityRole="alert">{message}</AppText>
-          <View testID={`${testID}-actions`} style={{ flexDirection: 'column', gap: spacing.sm }}>
-            <AppButton label={confirmLabel} onPress={onConfirm} />
-            <AppButton label={cancelLabel} variant="secondary" onPress={onCancel} />
+          <Scrim />
+          <View
+            testID={testID}
+            accessibilityViewIsModal
+            style={{
+              width: '100%',
+              maxWidth: dimensions.contentMaxWidth,
+              padding: spacing.xl,
+              gap: spacing.lg,
+              borderRadius: radius.hero,
+              backgroundColor: colors.surfaceHigh,
+            }}
+          >
+            <AppText variant="headlineSmall" accessibilityRole="header">
+              {title}
+            </AppText>
+            <AppText accessibilityRole="alert">{message}</AppText>
+            <View testID={`${testID}-actions`} style={{ flexDirection: 'column', gap: spacing.sm }}>
+              <AppButton label={confirmLabel} onPress={onConfirm} />
+              <AppButton label={cancelLabel} variant="secondary" onPress={onCancel} />
+            </View>
           </View>
         </View>
-      </View>
-    </Modal>
+      </Modal>
+    </SurfaceInk.Provider>
   );
 }

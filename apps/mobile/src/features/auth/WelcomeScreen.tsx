@@ -29,7 +29,12 @@ export function WelcomeScreen({
       </View>
       <HeroShapes side={hero} />
       <View style={{ gap: theme.spacing.md }}>
-        <AppText variant="display" accessibilityRole="header">
+        <AppText
+          variant="display"
+          accessibilityRole="header"
+          // Balanced lines: no single word left alone under the headline.
+          textBreakStrategy="balanced"
+        >
           {t('authWelcomeHeadline')}
         </AppText>
         <AppText tone="muted" variant="bodyLarge">

@@ -83,7 +83,7 @@ describe('GymTabView', () => {
         onJoin={jest.fn()}
       />,
     );
-    fireEvent.press(screen.getByRole('button', { name: t('continue') }));
+    fireEvent.press(screen.getByRole('button', { name: t('gymOpenCard') }));
     expect(onOpenCard).toHaveBeenCalledWith('gym-a');
   });
 
@@ -114,11 +114,60 @@ describe('GymTabView', () => {
   });
 });
 
+describe('a staff account on the Gym tab', () => {
+  const staff: GymAccess = { roles: new Map([['gym-s', 'owner']]), linked: new Map() };
+
+  it('is offered its gym workspace, never told to join', async () => {
+    const onOpenWorkspace = jest.fn();
+    await renderKit(
+      <GymTabView
+        gyms={{ status: 'ready', value: staff }}
+        onRetry={jest.fn()}
+        onOpenCard={jest.fn()}
+        onOpenWorkspace={onOpenWorkspace}
+        onJoin={jest.fn()}
+      />,
+    );
+    expect(screen.queryByText(t('joinGym'))).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: t('gymOpenWorkspace') }));
+    expect(onOpenWorkspace).toHaveBeenCalledWith('gym-s');
+  });
+
+  it('pushes the gym’s Today from the screen', async () => {
+    mockPush.mockReset();
+    mockShell = { gyms: { status: 'ready', value: staff }, refresh: jest.fn() };
+    await renderKit(<GymTabScreen />);
+    fireEvent.press(screen.getByRole('button', { name: t('gymOpenWorkspace') }));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/gym/[gymId]/today',
+      params: { gymId: 'gym-s' },
+    });
+  });
+
+  it('labels the tab Gym, not Join gym', () => {
+    expect(gymTabState(true, { status: 'ready', value: staff })).toBe('linked');
+  });
+
+  it('who is also a member gets the card first and the workspace beside it', async () => {
+    await renderKit(
+      <GymTabView
+        gyms={{ status: 'ready', value: { ...staff, linked: new Map([['gym-a', 'm']]) } }}
+        onRetry={jest.fn()}
+        onOpenCard={jest.fn()}
+        onOpenWorkspace={jest.fn()}
+        onJoin={jest.fn()}
+      />,
+    );
+    expect(screen.getByRole('button', { name: t('gymOpenCard') })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: t('gymOpenWorkspace') })).toBeOnTheScreen();
+  });
+});
+
 describe('GymTabScreen', () => {
   it('pushes the linked member to their gym card, with the gym id as a route param', async () => {
     mockShell = { gyms: { status: 'ready', value: linked('gym-b', 'gym-a') }, refresh: jest.fn() };
     await renderKit(<GymTabScreen />);
-    fireEvent.press(screen.getByRole('button', { name: t('continue') }));
+    fireEvent.press(screen.getByRole('button', { name: t('gymOpenCard') }));
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/gym/[gymId]/card',
       params: { gymId: 'gym-a' },
@@ -175,7 +224,7 @@ describe('GymTabScreen with no live gym answer', () => {
       mockPush.mockReset();
       mockShell = { gyms: { status }, cachedLinked: new Map([['gym-a', 'm']]), refresh: jest.fn() };
       await renderKit(<GymTabScreen />);
-      fireEvent.press(screen.getByRole('button', { name: t('continue') }));
+      fireEvent.press(screen.getByRole('button', { name: t('gymOpenCard') }));
       expect(mockPush).toHaveBeenCalledWith({
         pathname: '/gym/[gymId]/card',
         params: { gymId: 'gym-a' },

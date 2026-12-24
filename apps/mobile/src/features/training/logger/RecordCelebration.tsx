@@ -102,7 +102,11 @@ export function RecordCelebration({
     >
       <View testID="record-celebration" style={{ alignItems: 'center', gap: theme.spacing.lg }}>
         <Pop from={0.3} style={{ alignItems: 'center', justifyContent: 'center' }}>
-          <MomentumAsset name="imgSunny" size={theme.dimensions.wavyRing} />
+          <MomentumAsset
+            name="imgSunny"
+            size={theme.dimensions.wavyRing}
+            tint={theme.colors.secondaryContainer}
+          />
           <View style={{ position: 'absolute' }}>
             <ShapeBadge
               icon="trophy"

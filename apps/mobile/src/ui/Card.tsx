@@ -1,6 +1,7 @@
 import { View, type ViewProps } from 'react-native';
 import { useTheme } from '@/theme';
 import type { ColorRole } from '@/theme/roles';
+import { SurfaceInk } from './surface-ink';
 
 export type CardTone = 'surface' | 'high' | 'accent' | 'tonal';
 /** The corner tokens a card may take (docs/22 §4): list rows 20, cards 28, the hero 32. */
@@ -21,7 +22,8 @@ export function Card({
   ...props
 }: ViewProps & { tone?: CardTone; radius?: CardRadius }) {
   const { theme } = useTheme();
-  return (
+  const ink = tone === 'accent' || tone === 'tonal' ? tone : null;
+  const card = (
     <View
       {...props}
       style={[
@@ -35,4 +37,5 @@ export function Card({
       ]}
     />
   );
+  return <SurfaceInk.Provider value={ink}>{card}</SurfaceInk.Provider>;
 }

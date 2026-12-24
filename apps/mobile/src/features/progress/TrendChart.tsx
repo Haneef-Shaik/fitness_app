@@ -67,6 +67,8 @@ export function TrendChart({
   const x = (index: number) => ((index + 0.5) / points.length) * width;
   const hasMean = points.some((p) => p.secondary !== null && p.secondary !== undefined);
   const current = points.find((p) => p.key === selected);
+  const latest = points.findLast((p) => p.value !== null)?.key;
+  const loud = selected ?? latest;
   const line = (
     pick: (p: ChartPoint) => number | null | undefined,
     colour: string,
@@ -164,7 +166,7 @@ export function TrendChart({
                         height: Math.max(theme.spacing.xs, y(p.value)),
                         borderRadius: theme.radius.sm,
                         backgroundColor:
-                          p.key === selected ? theme.colors.primary : theme.colors.surfaceHighest,
+                          p.key === loud ? theme.colors.dataTrain : theme.colors.outline,
                       }}
                     />
                   ))}

@@ -59,6 +59,17 @@ describe('ButtonGroup as actions (the rest timer: ±15 s, Skip)', () => {
     }
   });
 
+  it('sizes each segment from its words first, so a long word is never broken mid-way', async () => {
+    await renderKit(rest());
+    // A fixed 48 dp basis shared the row equally and split "Renewals" across two lines.
+    const bases = screen
+      .getByLabelText('Rest timer')
+      .findAll((node) => flat(node.props.style).flexGrow === 1)
+      .map((node) => flat(node.props.style).flexBasis);
+    expect(bases.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(bases)).toEqual(new Set(['auto']));
+  });
+
   it('draws the icon beside the text, never in place of it', async () => {
     await renderKit(rest());
     expect(iconNames()).toEqual(['skip_next']);

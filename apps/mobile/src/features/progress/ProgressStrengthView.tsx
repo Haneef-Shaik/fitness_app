@@ -9,7 +9,7 @@ import {
   weekStart,
 } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
-import { formatMeasure, formatNumber, t, tf } from '@/lib/i18n';
+import { formatMeasure, formatNumber, t } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, ListRow } from '@/ui';
 import { adherenceText } from './AnalyticsScreen';
@@ -19,20 +19,24 @@ export function ProgressStrengthView() {
   const { data } = useMember();
   const { theme } = useTheme();
   const router = useRouter();
-  const records = trainingRecords(data.sessions);
+  // A lift with no loaded set has no record to show; an empty row would only be noise.
+  const records = trainingRecords(data.sessions).flatMap((r) => {
+    const best = r.e1rm?.e1rmKg ?? r.maxLoad?.loadKg;
+    return best ? [{ ...r, best }] : [];
+  });
   return (
     <View style={{ gap: theme.spacing.md }}>
+      <AppButton
+        label={t('analyticsTitle')}
+        icon="monitoring"
+        onPress={() => router.push('/analytics')}
+      />
       {records.map((r) => (
         <ListRow
           key={`${r.exerciseId}:${r.exerciseVersion}`}
           title={r.name}
-          supporting={
-            r.e1rm
-              ? tf('recordE1rm', { value: formatMeasure(r.e1rm.e1rmKg, 'kg') })
-              : r.maxLoad
-                ? tf('recordMaxLoad', { value: formatMeasure(r.maxLoad.loadKg, 'kg') })
-                : ''
-          }
+          supporting={t(r.e1rm ? 'recordE1rmLabel' : 'recordMaxLoadLabel')}
+          figure={formatMeasure(r.best, 'kg')}
         />
       ))}
       {!records.length && (
@@ -41,11 +45,6 @@ export function ProgressStrengthView() {
           <AppText tone="muted">{t('noRecordsBody')}</AppText>
         </Card>
       )}
-      <AppButton
-        label={t('analyticsTitle')}
-        icon="monitoring"
-        onPress={() => router.push('/analytics')}
-      />
       <AppButton
         label={t('workoutHistory')}
         variant="secondary"

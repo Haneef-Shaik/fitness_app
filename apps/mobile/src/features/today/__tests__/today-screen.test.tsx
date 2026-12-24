@@ -98,6 +98,23 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 describe('TodayScreen (B-01)', () => {
+  it('shows protein in whole grams: a glance, not a lab reading', async () => {
+    mockMember = memberFixture({ data: { meals: [meal(60.3), meal(29.15)], targets: [target] } });
+    await renderKit(<TodayScreen />);
+    expect(screen.getByTestId('today-protein')).toHaveTextContent('89 of 140 g');
+    expect(screen.getByText('51 g to go')).toBeOnTheScreen();
+  });
+
+  it.each([
+    [60.3, 29.2, '90 of 140 g', '50 g to go'],
+    [100.3, 40, '140 of 140 g', '0 g to go'],
+  ])('keeps the rounded protein figures agreeing (%s + %s)', async (a, b, amount, left) => {
+    mockMember = memberFixture({ data: { meals: [meal(a), meal(b)], targets: [target] } });
+    await renderKit(<TodayScreen />);
+    expect(screen.getByTestId('today-protein')).toHaveTextContent(amount);
+    expect(screen.getByText(left)).toBeOnTheScreen();
+  });
+
   it('shows a new member what to do next and no invented progress', async () => {
     await renderKit(<TodayScreen />);
     expect(screen.getByText('Choose a workout')).toBeOnTheScreen();

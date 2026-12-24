@@ -96,22 +96,29 @@ function NutritionCard({ summary }: { summary: TodaySummary }) {
   const router = useRouter();
   const protein = summary.nutrition.nutrients.protein;
   const logged = summary.nutrition.logged && protein.known !== null;
+  // A glance, not a lab reading: whole grams here; the food diary keeps every item's own figures.
+  const grams = (value: number | null) => (value === null ? value : Math.round(value));
+  // What is left comes from the rounded figure on screen, so the two always add up.
+  const remaining =
+    protein.target === null || protein.known === null
+      ? protein.remaining
+      : Math.round(protein.target - Math.round(protein.known));
   const amount =
     protein.target === null
-      ? formatMeasure(protein.known, 'g')
+      ? formatMeasure(grams(protein.known), 'g')
       : tf('todayProteinOf', {
-          value: formatNumber(protein.known ?? 0),
+          value: formatNumber(grams(protein.known) ?? 0),
           target: formatMeasure(protein.target, 'g'),
         });
   const left = protein.incomplete
     ? t('incomplete')
-    : protein.remaining === null
+    : remaining === null
       ? protein.target === null
         ? t('noTargets')
         : null
-      : protein.remaining >= 0
-        ? tf('todayProteinLeft', { value: formatMeasure(protein.remaining, 'g') })
-        : tf('todayProteinOver', { value: formatMeasure(-protein.remaining, 'g') });
+      : remaining >= 0
+        ? tf('todayProteinLeft', { value: formatMeasure(remaining, 'g') })
+        : tf('todayProteinOver', { value: formatMeasure(-remaining, 'g') });
   return (
     <Card>
       <AppText variant="title">{t('protein')}</AppText>

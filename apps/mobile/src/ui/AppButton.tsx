@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { use, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { usePressScale } from '@/motion';
@@ -7,6 +7,7 @@ import type { ColorRole } from '@/theme/roles';
 import { AppText } from './AppText';
 import { Icon } from './Icon';
 import type { IconName } from './icon-glyphs';
+import { SurfaceInk } from './surface-ink';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'outline';
 /** `standard` is 56 dp, a logger secondary action; `logger` is the 96 dp primary action (PRD §19.1). */
@@ -51,10 +52,39 @@ export function AppButton({
   const logger = (size ?? (large ? 'logger' : 'standard')) === 'logger';
   const unavailable = disabled || loading;
   const role = buttonColors[variant];
-  // An outline button has no fill: it sits on whatever card or surface holds it.
-  const background = unavailable ? colors.surfaceHigh : role.fill ? colors[role.fill] : undefined;
-  const foreground = unavailable ? colors.onSurfaceVariant : colors[role.ink];
-  const rest = role.fill || unavailable ? background : colors.outline;
+  // On a filled card only the primary button is filled. Secondary and outline are drawn in the card's
+  // ink, so "Discard" never competes with "Resume" and nothing shares the card's own fill. Focus and
+  // press fill them, since their resting border is already the ink.
+  const surface = use(SurfaceInk);
+  const cardInk: ColorRole | null =
+    surface === 'accent'
+      ? 'onPrimaryContainer'
+      : surface === 'tonal'
+        ? 'onSecondaryContainer'
+        : null;
+  const cardFill: ColorRole = surface === 'accent' ? 'primaryContainer' : 'secondaryContainer';
+  const outlined = cardInk !== null && variant !== 'primary';
+  const active = outlined && focused && !unavailable;
+  // On the lime card a lime button would vanish, so the primary one inverts to the card's ink.
+  const inverted = surface === 'accent' && variant === 'primary';
+  const fillRole: ColorRole | null = inverted
+    ? 'onPrimaryContainer'
+    : outlined
+      ? active
+        ? cardInk
+        : null
+      : role.fill;
+  const inkRole: ColorRole = inverted
+    ? 'primaryContainer'
+    : outlined
+      ? active
+        ? cardFill
+        : cardInk
+      : role.ink;
+  // An unfilled button sits on whatever card or surface holds it.
+  const background = unavailable ? colors.surfaceHigh : fillRole ? colors[fillRole] : undefined;
+  const foreground = unavailable ? colors.onSurfaceVariant : colors[inkRole];
+  const rest = fillRole || unavailable ? background : outlined ? colors[cardInk] : colors.outline;
 
   return (
     <Animated.View style={press.style}>
@@ -70,14 +100,20 @@ export function AppButton({
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         style={({ pressed }) => ({
-          backgroundColor: background,
+          backgroundColor: pressed && outlined ? colors[cardInk] : background,
           // Focus draws the inset border in the label colour, which holds contrast on the fill it sits on in
           // both schemes; `primary` cannot, because Dark draws it in the primary fill's own lime. The ring
           // follows the focus and blur events React Native reports, with no availability gate, so focus
           // reported while disabled or loading shows as onSurfaceVariant on surfaceHigh. RN's JS layer keeps
           // the button focusable and forwards focus there, but RN Android disables the native view, so whether
           // a device gives or keeps focus on an unavailable button is unverified.
-          borderColor: focused ? foreground : pressed ? colors.primary : rest,
+          borderColor: focused
+            ? foreground
+            : pressed
+              ? cardInk
+                ? colors[cardInk]
+                : colors.primary
+              : rest,
           borderWidth: dimensions.focusRing,
           minHeight: logger ? dimensions.loggerButtonHeight : dimensions.buttonHeight,
           minWidth: dimensions.touchTarget,
@@ -99,7 +135,7 @@ export function AppButton({
           {icon && !loading && (
             <Icon
               name={icon}
-              role={unavailable ? 'onSurfaceVariant' : role.ink}
+              role={unavailable ? 'onSurfaceVariant' : inkRole}
               size={logger ? dimensions.iconLarge : dimensions.icon}
             />
           )}

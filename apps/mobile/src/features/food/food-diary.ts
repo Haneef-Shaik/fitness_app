@@ -67,7 +67,7 @@ export function dayFigures(summary: DaySummary): DayFigures {
         target: n.target,
         incomplete: n.incomplete,
         coverage:
-          n.coverage === null
+          n.coverage === null || n.unknownCount === 0
             ? null
             : { known: n.knownCount, total: n.knownCount + n.unknownCount },
         remaining: remainingLine(n),

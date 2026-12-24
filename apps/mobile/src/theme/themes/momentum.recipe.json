@@ -1,5 +1,5 @@
 {
-  "$comment": "Source of truth for momentum.json, which `pnpm --filter @fitlog/mobile theme:generate --write` generates; never hand-edit it. Roles come from Material's Vibrant scheme for the seed, alias another role, or are fixed brand values. Curations pin the Figma-approved values (System boards 16:55 dark, 16:200 light) and record the Material value each replaces, so a seed or library change fails `--check`. See docs/THEMING.md.",
+  "$comment": "Source of truth for momentum.json, which `pnpm --filter @fitlog/mobile theme:generate --write` generates; never hand-edit it. Roles come from Material's Vibrant scheme for the seed, alias another role, or are fixed brand values. Curations pin the Figma-approved values (System boards 16:55 dark, 16:200 light) and record the Material value each replaces, so a seed or library change fails `--check`. onPrimaryContainer was deepened from the Figma #495E00 to #1F2900 on 24 December 2026: the olive read as disabled on the lime fill. See docs/THEMING.md.",
   "id": "momentum",
   "seed": "#C6F432",
   "scheme": {
@@ -106,7 +106,7 @@
         "mcu": "#A5D003"
       },
       "onPrimaryContainer": {
-        "approved": "#495E00",
+        "approved": "#1F2900",
         "mcu": "#334200"
       },
       "secondaryContainer": {
@@ -170,6 +170,10 @@
       "primaryContainer": {
         "approved": "#CAFD00",
         "mcu": "#CEFC41"
+      },
+      "onPrimaryContainer": {
+        "approved": "#1F2900",
+        "mcu": "#495E00"
       },
       "secondaryContainer": {
         "approved": "#DCE8B4",

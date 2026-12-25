@@ -59,6 +59,8 @@ export type ProviderOutcome =
   /** The provider's verified email already belongs to an account. Accounts are never merged automatically: the member
    * signs in to that account and links the provider from Security settings. */
   | { readonly status: 'account_exists' }
+  /** The provider account is the member's, but their FitLog account was closed or switched off. */
+  | { readonly status: 'closed' }
   | { readonly status: 'already_linked' | 'not_allowed' | 'failed'; readonly reason: string };
 
 /** The provider account's subject (`sub`) from an ID token. Not a verification: Auth verifies the token itself, and the
@@ -89,6 +91,7 @@ const LINKING_REFUSED = /^error creating identity$/i;
 function classify(error: AuthFailure): ProviderOutcome {
   if (error.status === 500 && LINKING_REFUSED.test(error.message))
     return { status: 'account_exists' };
+  if (error.code === 'user_banned') return { status: 'closed' };
   return { status: 'failed', reason: error.code ?? error.message };
 }
 

@@ -88,6 +88,17 @@ test('the page asks for an email address and offers no phone or SMS sign-in', ()
   assert.match(html, /<input id="address" type="email"/);
 });
 
+test('a closed account reads like wrong sign-in details, by password and by code, so the page never tells it exists', () => {
+  const words = 'Those sign-in details did not work.';
+  for (const [status, error_code, msg] of [
+    [400, 'invalid_credentials', 'Invalid login credentials'],
+    [400, 'user_banned', 'User is banned'],
+    [403, 'otp_expired', 'Token has expired or is invalid'],
+    [403, 'user_banned', 'User is banned'],
+  ])
+    assert.equal(failureText({ status, data: { code: status, error_code, msg } }), words);
+});
+
 test('failures are worded for people and never echo the server', () => {
   assert.equal(
     failureText({ status: 400, data: { error_description: 'Invalid login credentials' } }),

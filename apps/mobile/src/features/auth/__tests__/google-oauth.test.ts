@@ -72,6 +72,14 @@ describe('Google sign-in through Supabase Auth (PKCE, in-app browser)', () => {
     },
   );
 
+  // The person has just proved to Google that the address is theirs, so they may be told what happened to the account.
+  it('a closed account is reported as closed, not as a cancel (Auth sends access_denied for both)', async () => {
+    const url = `${REDIRECT}?error=access_denied&error_code=user_banned&error_description=User+is+banned`;
+    const d = deps({ openAuthSession: jest.fn(async () => ({ type: 'success', url })) });
+    await expect(signInWithGoogleOAuth(d)).resolves.toEqual({ status: 'closed' });
+    expect(d.finish).not.toHaveBeenCalled();
+  });
+
   it('any other error in the callback is a failure with its code, and nothing is finished', async () => {
     const url = `${REDIRECT}?error=server_error&error_description=Unexpected+failure`;
     const d = deps({ openAuthSession: jest.fn(async () => ({ type: 'success', url })) });

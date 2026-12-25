@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AppButton, AppText, Field } from '@/ui';
 import { t, tf, type CopyKey } from '@/lib/i18n';
 import { AuthFrame, ErrorLine } from './AuthParts';
-import { authFailureKey } from './auth-rules';
+import { authFailureKey, isRefusedCode } from './auth-rules';
 import { confirmCode, sendCode, type CodeTarget } from './auth-requests';
 import {
   CODE_LIFE_SECONDS,
@@ -86,11 +86,12 @@ export function CodeEntry({
     try {
       await confirmCode(target, code);
     } catch (failure) {
-      if ((failure as { code?: unknown } | null)?.code === 'otp_expired') {
+      const refused = isRefusedCode(failure);
+      if (refused) {
         setChallenge(afterWrongCode(challenge));
         setCode('');
       }
-      setError(t(authFailureKey(failure)));
+      setError(t(refused ? 'authErrCodeWrong' : authFailureKey(failure)));
     } finally {
       setBusy(false);
     }

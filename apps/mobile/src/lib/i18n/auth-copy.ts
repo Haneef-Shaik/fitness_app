@@ -61,6 +61,8 @@ export const authEn = {
   authErrUnder18: 'You must be 18 or over to use FitLog.',
   authErrProviderExists:
     'That email already has a FitLog account. Log in with your email and password instead.',
+  authErrClosed:
+    'This account was closed or switched off, so you can’t sign in to it. If that’s a mistake, contact support.',
   authErrProviderFailed: 'We could not sign you in with that account. Try again.',
   authErrGoogleNoAccount:
     'No Google account was found on this phone. Add one in the phone settings, then try again.',
@@ -263,6 +265,8 @@ export const authHi = {
   authErrUnder18: 'FitLog इस्तेमाल करने के लिए आपकी उम्र 18 या उससे ज़्यादा होनी चाहिए।',
   authErrProviderExists:
     'उस ईमेल पर पहले से FitLog खाता है। उसके बजाय अपने ईमेल और पासवर्ड से लॉग इन करें।',
+  authErrClosed:
+    'यह खाता बंद कर दिया गया है, इसलिए आप इसमें साइन इन नहीं कर सकते। अगर यह गलती है, तो सपोर्ट से संपर्क करें।',
   authErrProviderFailed: 'हम उस खाते से साइन इन नहीं कर पाए। फिर कोशिश करें।',
   authErrGoogleNoAccount:
     'इस फ़ोन पर कोई Google खाता नहीं मिला। फ़ोन की सेटिंग में एक जोड़ें, फिर दोबारा कोशिश करें।',

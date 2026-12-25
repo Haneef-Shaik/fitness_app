@@ -124,6 +124,7 @@ describe('Google and Apple credential sources', () => {
     expect(providerOutcomeKey({ status: 'signed_in' })).toBeNull();
     expect(providerOutcomeKey({ status: 'cancelled' })).toBeNull();
     expect(providerOutcomeKey({ status: 'account_exists' })).toBe('authErrProviderExists');
+    expect(providerOutcomeKey({ status: 'closed' })).toBe('authErrClosed');
     expect(providerOutcomeKey({ status: 'failed', reason: 'x' })).toBe('authErrProviderFailed');
     expect(providerOutcomeKey({ status: 'not_allowed', reason: 'x' })).toBe(
       'authErrProviderFailed',

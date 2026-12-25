@@ -707,6 +707,9 @@ async function suite(context) {
         if (jobs.length) {
           const list = jobs.map((job) => `'${job}'`).join(',');
           await sql(`delete from private.account_erasures where job_id in (${list})`);
+          // The account tick runs on every minute and may have raised an alert for the overdue one; with its erasure gone
+          // it raises no more.
+          await sql(`delete from private.ops_alerts where job_id in (${list})`);
           await sql(`delete from private.jobs where id in (${list})`);
         }
       }

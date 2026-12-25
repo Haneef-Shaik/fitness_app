@@ -231,26 +231,21 @@ describe('the evidence of one visit can be inspected', () => {
     expect(screen.getByText(t('visitSourceSelf'))).toBeOnTheScreen();
     expect(screen.getByText(t('visitBandUnknown'))).toBeOnTheScreen();
     expect(screen.getByText(tf('visitDetailPoster', { version: 3 }))).toBeOnTheScreen();
+    expect(screen.getByText(t('visitEligibleNo'))).toBeOnTheScreen();
     expect(
-      screen.getByText(
-        tf('visitEligibleNo', {
-          reasons: `${t('visitReasonUnverified')}, ${t('visitReasonTimeReview')}`,
-        }),
-      ),
+      screen.getByText(`${t('visitReasonUnverified')}. ${t('visitReasonTimeReview')}`),
     ).toBeOnTheScreen();
   });
 
-  it('lists every eligibility version with its cause, so a later change can be told from the first judgement', async () => {
+  it('lists what changed after the visit, with its cause, and not the visit itself', async () => {
     serve([visit()]);
     await show();
     openVisit();
     expect(screen.getByText(t('visitDetailHistory'))).toBeOnTheScreen();
     expect(
-      screen.getByText(new RegExp(`Version 1 · ${t('visitCauseOccurrence')}`)),
+      screen.getByText(new RegExp(`^${t('visitCauseMembershipCorrection')} · `)),
     ).toBeOnTheScreen();
-    expect(
-      screen.getByText(new RegExp(`Version 2 · ${t('visitCauseMembershipCorrection')}`)),
-    ).toBeOnTheScreen();
+    expect(screen.queryByText(new RegExp(t('visitCauseOccurrence')))).toBeNull();
   });
 
   it('says a device file and a reconciled mark are what they are', async () => {

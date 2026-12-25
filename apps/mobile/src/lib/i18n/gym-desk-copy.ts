@@ -110,6 +110,10 @@ export const gymDeskEn = {
   deskReceiptMissing: 'This receipt could not be found.',
   deskVisitsNoneToCheck: 'No visit needs a look.',
   deskOpenMember: 'Open member',
+  deskEditMember: 'Edit member',
+  deskCheckPayment: 'Check the payment',
+  deskChangePayment: 'Change something',
+  deskAskMembership: 'Ask for a membership',
 } as const;
 
 export const gymDeskHi = {
@@ -223,4 +227,8 @@ export const gymDeskHi = {
   deskReceiptMissing: 'यह रसीद नहीं मिली।',
   deskVisitsNoneToCheck: 'किसी विज़िट को देखने की ज़रूरत नहीं है।',
   deskOpenMember: 'सदस्य खोलें',
+  deskEditMember: 'सदस्य बदलें',
+  deskCheckPayment: 'भुगतान जाँचें',
+  deskChangePayment: 'कुछ बदलें',
+  deskAskMembership: 'सदस्यता का अनुरोध',
 } as const;

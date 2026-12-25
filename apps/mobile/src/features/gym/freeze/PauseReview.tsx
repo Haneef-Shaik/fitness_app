@@ -1,6 +1,7 @@
 import { addDays } from '@fitlog/domain';
 import { formatDate, formatNumber, t, tf, type CopyKey } from '@/lib/i18n';
 import { AppButton, AppText, Banner, Card, Header, Screen } from '@/ui';
+import { pauseDates } from './pause-words';
 import type { PauseReview, Pauses } from './use-pauses';
 
 const lastDay = (endsOn: string) => formatDate(addDays(endsOn, -1));
@@ -13,7 +14,7 @@ function PauseDays({ review }: { readonly review: PauseReview }) {
     <Card tone="tonal">
       <AppText variant="title">
         {kind === 'approve'
-          ? tf('deskDates', { start: formatDate(freeze.starts_on), end: lastDay(back) })
+          ? pauseDates(freeze.starts_on, back)
           : `${t('deskPauseReturnDay')}: ${formatDate(back)}`}
       </AppText>
       <AppText>{tf('deskPauseLength', { count: formatNumber(data.consumedDays) })}</AppText>

@@ -141,15 +141,19 @@ export function RegisterListScreen() {
           }}
         />
       )}
-      {register.rows.map((row) => (
-        <ListRow
-          key={row.id}
-          title={row.name}
-          supporting={rowWords(row, showMoney)}
-          trailingText={`#${row.number}`}
-          onPress={() => open.member(row.id)}
-        />
-      ))}
+      {register.rows.length > 0 && (
+        <View style={{ gap: theme.spacing.sm }}>
+          {register.rows.map((row) => (
+            <ListRow
+              key={row.id}
+              title={row.name}
+              supporting={rowWords(row, showMoney)}
+              trailingText={`#${row.number}`}
+              onPress={() => open.member(row.id)}
+            />
+          ))}
+        </View>
+      )}
       {register.hasMore && (
         <AppButton
           label={t('ownLoadMore')}

@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import * as Crypto from 'expo-crypto';
-import { addDays, localDateAt } from '@fitlog/domain';
+import { localDateAt } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
-import { formatDate, t, tf, type CopyKey } from '@/lib/i18n';
+import { t, type CopyKey } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, Choice, Field } from '@/ui';
 import { useGym } from '../GymProvider';
 import { DayField } from '../member/DayField';
+import { pauseDates } from './pause-words';
 import type { Freeze, Pauses } from './use-pauses';
 
 const STATUS: Readonly<Record<string, CopyKey>> = {
@@ -34,12 +35,7 @@ export function PauseCard({ freeze, pauses }: CardProps) {
     freeze.status === 'approved' && freeze.starts_on <= today && today < freeze.ends_on;
   return (
     <Card>
-      <AppText variant="title">
-        {tf('deskDates', {
-          start: formatDate(freeze.starts_on),
-          end: formatDate(addDays(freeze.ends_on, -1)),
-        })}
-      </AppText>
+      <AppText variant="title">{pauseDates(freeze.starts_on, freeze.ends_on)}</AppText>
       <AppText>{t(STATUS[freeze.status] ?? 'freezeCancelled')}</AppText>
       {staffText && <AppText tone="muted">{freeze.reason}</AppText>}
       {staffText && !!freeze.decision_reason && <AppText>{freeze.decision_reason}</AppText>}

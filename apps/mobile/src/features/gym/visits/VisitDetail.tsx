@@ -27,7 +27,7 @@ const CAUSE: Readonly<Record<StaffVisit['versions'][number]['cause'], CopyKey>> 
   review_rejected: 'visitCauseReviewRejected',
 };
 const reasonsText = (reasons: readonly EligibilityReason[]) =>
-  reasons.map((reason) => t(reasonKey(reason))).join(', ');
+  reasons.map((reason) => t(reasonKey(reason))).join('. ');
 
 /**
  * The evidence of one visit for staff (O-12): when it happened and when it reached the gym, where it came from, what the phone
@@ -43,14 +43,18 @@ export function VisitDetail(props: {
 }) {
   const { visit, timezone, canReview, reviewing, onReview } = props;
   const { theme } = useTheme();
+  const happened = formatDateTime(visit.occurredAt, timezone);
+  const received = formatDateTime(visit.receivedAt, timezone);
   return (
     <View style={{ gap: theme.spacing.sm }}>
       <AppText>
-        {t('visitDetailHappened')}: {formatDateTime(visit.occurredAt, timezone)}
+        {t('visitDetailHappened')}: {happened}
       </AppText>
-      <AppText>
-        {t('visitDetailReceived')}: {formatDateTime(visit.receivedAt, timezone)}
-      </AppText>
+      {happened !== received && (
+        <AppText>
+          {t('visitDetailReceived')}: {received}
+        </AppText>
+      )}
       <AppText>{t(SOURCE[visit.source])}</AppText>
       {visit.source === 'self' && (
         <>
@@ -65,17 +69,16 @@ export function VisitDetail(props: {
         <AppText>{tf('visitDetailDevice', { device: visit.deviceId })}</AppText>
       )}
       {visit.reconciledFrom !== null && <AppText>{t('visitDetailReconciled')}</AppText>}
-      <AppText variant="title">
-        {visit.eligible
-          ? t('visitEligibleYes')
-          : tf('visitEligibleNo', { reasons: reasonsText(visit.reasons) })}
-      </AppText>
       <AppText tone="muted">{t(visit.counted ? 'visitCounted' : 'visitNotCounted')}</AppText>
-      <AppText variant="label">{t('visitDetailHistory')}</AppText>
-      {visit.versions.map((version) => (
+      <AppText variant="label">
+        {t(visit.eligible ? 'visitEligibleYes' : 'visitEligibleNo')}
+      </AppText>
+      {!visit.eligible && <AppText tone="muted">{reasonsText(visit.reasons)}</AppText>}
+      {/* The first version is the visit itself; only what came after it is a change. */}
+      {visit.versions.length > 1 && <AppText variant="label">{t('visitDetailHistory')}</AppText>}
+      {visit.versions.slice(1).map((version) => (
         <AppText key={version.version}>
           {tf('visitVersionLine', {
-            version: version.version,
             cause: t(CAUSE[version.cause]),
             time: formatDateTime(version.at, timezone),
           })}

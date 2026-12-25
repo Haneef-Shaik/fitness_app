@@ -137,10 +137,7 @@ function PaymentForm({ memberId }: { readonly memberId: string }) {
   const preview = paymentPreview(balance, amount);
   const staffRole = role === 'member' ? 'front_desk' : role;
 
-  const setAmount = (text: string) => {
-    setReview(false);
-    draft.setValue((d) => ({ ...d, amount: text }));
-  };
+  const setAmount = (text: string) => draft.setValue((d) => ({ ...d, amount: text }));
 
   async function save() {
     if (sending.current || amount <= 0) return;
@@ -191,8 +188,19 @@ function PaymentForm({ memberId }: { readonly memberId: string }) {
         {operation?.status === 'confirmed' && (
           <Card>
             <AppText variant="title">{result?.receipt ?? t('paymentConfirmed')}</AppText>
-            <AppText tone="muted">{`${label} · ${formatMoney(amount || Number(operation.payload.amountPaise))}`}</AppText>
+            <AppText tone="muted">{`${label} · ${inr(Number(operation.payload.amountPaise))}`}</AppText>
           </Card>
+        )}
+        {operation?.status === 'confirmed' && result?.receipt && (
+          <AppButton
+            label={t('deskOpenReceipt')}
+            onPress={() =>
+              router.push({
+                pathname: '/gym/[gymId]/receipt',
+                params: { gymId: gym.id, memberId, receiptNumber: result.receipt! },
+              })
+            }
+          />
         )}
         {(!operation || operation.status === 'pending') && (
           <Card>
@@ -243,6 +251,41 @@ function PaymentForm({ memberId }: { readonly memberId: string }) {
     );
   }
 
+  if (review)
+    return (
+      <Screen>
+        <Header title={t('deskCheckPayment')} back onBack={() => setReview(false)} />
+        <Card tone="tonal">
+          <AppText variant="title">{label}</AppText>
+          <AppText variant="number">{inr(amount)}</AppText>
+          <AppText>{paymentMethodLabel(draft.value.method)}</AppText>
+          {draft.value.reference.trim() !== '' && <AppText>{draft.value.reference.trim()}</AppText>}
+        </Card>
+        <Card>
+          <AppText variant="label">{t('deskAfterPayment')}</AppText>
+          <AppText>
+            {preview.dueAfter > 0
+              ? tf('deskPayDueLeft', { amount: inr(preview.dueAfter) })
+              : t('deskOwesNothing')}
+          </AppText>
+          {preview.creditAfter > 0 && (
+            <AppText>{tf('deskPayCreditLeft', { amount: inr(preview.creditAfter) })}</AppText>
+          )}
+          <AppText tone="muted">{t('allocationHint')}</AppText>
+        </Card>
+        {source.status === 'roster' && (
+          <Banner kind="offline" message={t('ownOfflinePaymentPre')} />
+        )}
+        <AppButton label={t('confirmPayment')} loading={busy} onPress={() => void save()} />
+        <AppButton
+          label={t('deskChangePayment')}
+          variant="secondary"
+          disabled={busy}
+          onPress={() => setReview(false)}
+        />
+      </Screen>
+    );
+
   return (
     <Screen>
       <Header title={t('recordPayment')} back />
@@ -277,20 +320,14 @@ function PaymentForm({ memberId }: { readonly memberId: string }) {
             key={method}
             label={paymentMethodLabel(method)}
             selected={draft.value.method === method}
-            onPress={() => {
-              setReview(false);
-              draft.setValue((d) => ({ ...d, method }));
-            }}
+            onPress={() => draft.setValue((d) => ({ ...d, method }))}
           />
         ))}
       </View>
       <Field
         label={t('reference')}
         value={draft.value.reference}
-        onChangeText={(reference) => {
-          setReview(false);
-          draft.setValue((d) => ({ ...d, reference }));
-        }}
+        onChangeText={(reference) => draft.setValue((d) => ({ ...d, reference }))}
       />
       {/* G18.api: a payment reference is free text a linked member reads on their receipt; the note never reaches them. */}
       <AppText variant="caption" tone="muted">
@@ -304,31 +341,12 @@ function PaymentForm({ memberId }: { readonly memberId: string }) {
       <AppText variant="caption" tone="muted">
         {t('paymentNoteStaffOnly')}
       </AppText>
-      {review && (
-        <Card>
-          <AppText variant="number">{inr(amount)}</AppText>
-          <AppText variant="label">{t('deskAfterPayment')}</AppText>
-          <AppText>
-            {preview.dueAfter > 0
-              ? tf('deskPayDueLeft', { amount: inr(preview.dueAfter) })
-              : t('deskOwesNothing')}
-          </AppText>
-          {preview.creditAfter > 0 && (
-            <AppText>{tf('deskPayCreditLeft', { amount: inr(preview.creditAfter) })}</AppText>
-          )}
-          <AppText tone="muted">{t('allocationHint')}</AppText>
-        </Card>
-      )}
       {source.status === 'roster' && <Banner kind="offline" message={t('ownOfflinePaymentPre')} />}
       {problem && <Banner kind="error" message={t(problem)} />}
       <AppButton
-        label={t(review ? 'confirmPayment' : 'recordPayment')}
-        loading={busy}
+        label={t('recordPayment')}
         disabled={amount <= 0}
-        onPress={() => {
-          if (review) void save();
-          else setReview(true);
-        }}
+        onPress={() => setReview(true)}
       />
     </Screen>
   );

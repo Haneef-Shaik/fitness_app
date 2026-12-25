@@ -3,6 +3,8 @@ import {
   GYM_ID,
   MEMBER_ID,
   memberState,
+  mockPush,
+  mockReplace,
   mockRouteParams,
   resetScreenState,
   setRole,
@@ -13,10 +15,12 @@ import { createMemberStore } from '@/data/member-store';
 import { emptyMemberData, type LocalCache, type Profile } from '@/data/types';
 import { gymCommand, loadGymAccount } from '@/data/gym-api';
 import { gymOperations, syncGymOutbox } from '@/data/gym-outbox';
-import { t } from '@/lib/i18n';
+import { loadRegister } from '@/data/gym-register-api';
+import { t, tf } from '@/lib/i18n';
 import { refreshRoster } from '../../roster/roster-store';
 import { PaymentScreen } from '../PaymentScreen';
 
+jest.mock('@/data/gym-register-api', () => ({ loadRegister: jest.fn() }));
 jest.mock('@/data/gym-api', () => ({ gymCommand: jest.fn(), loadGymAccount: jest.fn() }));
 
 const profile: Profile = {
@@ -182,6 +186,48 @@ describe('payment entry online', () => {
     expect(await screen.findByText(t('ownReconcileTitle'))).toBeOnTheScreen();
     expect(queued()[0]).toMatchObject({ status: 'conflict' });
     expect(screen.queryByText(/duplicate payment reference/)).toBeNull();
+  });
+
+  test('the full amount owed is one tap, and what will be saved is read back before it is', async () => {
+    await show(<PaymentScreen />);
+    fireEvent.press(screen.getByText(tf('deskPayAll', { amount: '₹1,500' })));
+    expect(screen.getByLabelText(t('amount')).props.value).toBe('1500');
+    fireEvent.press(screen.getByText(t('upi')));
+    fireEvent.press(screen.getAllByText(t('recordPayment')).at(-1)!);
+    expect(screen.getByText(t('deskCheckPayment'))).toBeOnTheScreen();
+    expect(screen.getByText('₹1,500')).toBeOnTheScreen();
+    expect(screen.getByText(t('upi'))).toBeOnTheScreen();
+    expect(screen.getByText(t('deskOwesNothing'))).toBeOnTheScreen();
+    expect(gymCommand).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByText(t('deskChangePayment')));
+    expect(screen.getByLabelText(t('amount')).props.value).toBe('1500');
+  });
+
+  test('once it is recorded, the receipt is one tap away', async () => {
+    await show(<PaymentScreen />);
+    await enterAndConfirm();
+    fireEvent.press(await screen.findByText(t('deskOpenReceipt')));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/gym/[gymId]/receipt',
+      params: { gymId: GYM_ID, memberId: MEMBER_ID, receiptNumber: 'IW/2026/000001' },
+    });
+  });
+
+  test('opened with no member, it asks who paid first', async () => {
+    delete mockRouteParams.memberId;
+    jest.mocked(loadRegister).mockResolvedValue({
+      rows: [rosterRow],
+      limit: 30,
+      nextCursor: null,
+      today: '2026-12-06',
+    });
+    await show(<PaymentScreen />);
+    expect(screen.queryByLabelText(t('amount'))).toBeNull();
+    fireEvent.press(screen.getByText('Asha Rao · #12'));
+    expect(mockReplace).toHaveBeenCalledWith({
+      pathname: '/gym/[gymId]/payment',
+      params: { gymId: GYM_ID, memberId: MEMBER_ID },
+    });
   });
 
   test('works in English and Hindi, in both themes', async () => {

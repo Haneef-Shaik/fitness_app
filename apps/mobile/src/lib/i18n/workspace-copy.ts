@@ -9,8 +9,7 @@ export const workspaceEn = {
     'You’re not in a gym yet. Set up your own, or open the invite your gym sent you.',
   gymUnavailableTitle: 'This gym isn’t available to you',
   gymUnavailableBody: 'Your access may have ended. Your own training and food are still here.',
-  frontDeskMoneyNote:
-    'Totals and corrections are for the owner and manager. Record a payment from a member’s page.',
+  frontDeskMoneyNote: 'Totals and corrections are for the owner and manager.',
   frontDeskTodayNote: 'Money totals are for the owner and manager.',
   roleAndZone: '{role} · {zone}',
   roleAndDate: '{role} · {date}',
@@ -27,8 +26,7 @@ export const workspaceHi = {
     'आप अभी किसी जिम में नहीं हैं। अपना जिम बनाएँ, या अपने जिम का भेजा इनवाइट खोलें।',
   gymUnavailableTitle: 'यह जिम आपके लिए उपलब्ध नहीं है',
   gymUnavailableBody: 'आपकी एक्सेस खत्म हो सकती है। आपकी अपनी ट्रेनिंग और खाना यहीं है।',
-  frontDeskMoneyNote:
-    'कुल रकम और सुधार मालिक और मैनेजर के लिए हैं। भुगतान सदस्य के पेज से दर्ज करें।',
+  frontDeskMoneyNote: 'कुल रकम और सुधार मालिक और मैनेजर के लिए हैं।',
   frontDeskTodayNote: 'कुल रकम मालिक और मैनेजर के लिए है।',
   roleAndZone: '{role} · {zone}',
   roleAndDate: '{role} · {date}',

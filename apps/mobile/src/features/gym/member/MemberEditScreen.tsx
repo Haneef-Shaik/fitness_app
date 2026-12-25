@@ -25,7 +25,7 @@ function ExistingMemberForm({ memberId }: { memberId: string }) {
   return account ? (
     <MemberForm member={account.member} />
   ) : (
-    <AccountPending title={t('edit')} failure={failure} reload={reload} />
+    <AccountPending title={t('deskEditMember')} failure={failure} reload={reload} />
   );
 }
 
@@ -52,8 +52,15 @@ function useMemberDraft(member?: GymMember) {
 }
 type MemberDraft = ReturnType<typeof useMemberDraft>;
 
-/** A phone that belongs to someone else at the gym is refused with the same code as a record that changed (Postgres 40001). */
-const isConflict = (error: unknown) => (error as { code?: unknown } | null)?.code === '40001';
+/**
+ * A phone that belongs to someone else at the gym is refused with the same code as a record that changed (Postgres 40001, which
+ * the public command hands on as PT409), so the server's words tell them apart. They are never shown.
+ */
+const CONFLICTS: readonly unknown[] = ['PT409', '40001'];
+const isConflict = (error: unknown) =>
+  CONFLICTS.includes((error as { code?: unknown } | null)?.code);
+const samePhone = (error: unknown) =>
+  isConflict(error) && /duplicate phone/i.test(String((error as { message?: unknown }).message));
 
 function useSaveMember(draft: MemberDraft, member?: GymMember) {
   const { gym } = useGym();
@@ -97,8 +104,7 @@ function useSaveMember(draft: MemberDraft, member?: GymMember) {
         params: { gymId: gym.id, memberId: value.id },
       });
     } catch (error) {
-      const phoneIsNew = phone !== '' && phone !== (member?.phone ?? '');
-      if (isConflict(error) && phoneIsNew && !reviewSharedPhone) setShared(true);
+      if (samePhone(error) && !reviewSharedPhone) setShared(true);
       else setProblem(commandErrorKey(error));
     } finally {
       sending.current = false;
@@ -124,7 +130,7 @@ function MemberForm({ member }: { member?: GymMember }) {
 
   return (
     <Screen>
-      <Header title={t(member ? 'edit' : 'addMember')} back />
+      <Header title={t(member ? 'deskEditMember' : 'addMember')} back />
       {!member && <AppText tone="muted">{t('deskOnlyName')}</AppText>}
       <Field
         label={t('memberName')}
@@ -189,7 +195,9 @@ function MemberForm({ member }: { member?: GymMember }) {
         loading={busy}
         onPress={() => {
           setTried(true);
-          if (Object.keys(problems).length === 0) void save(false);
+          // A number they already share was agreed to when it was first saved, so an edit that leaves it alone does not ask again.
+          const kept = mayShare && !!member?.phone && phoneToSend(value.phone) === member.phone;
+          if (Object.keys(problems).length === 0) void save(kept);
         }}
       />
     </Screen>

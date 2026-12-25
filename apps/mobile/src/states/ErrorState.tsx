@@ -1,3 +1,4 @@
+import { isConnectionProblem } from '@/lib/connection-problem';
 import { t, tf, type CopyKey } from '@/lib/i18n';
 import { useReportProblem } from '@/features/report/report-context';
 import { StatePanel } from '@/ui';
@@ -13,14 +14,6 @@ export interface ErrorStateProps {
   body?: CopyKey;
   onRetry: () => void;
   testID?: string | undefined;
-}
-
-const NETWORK_FAILURE =
-  /^(network request failed|failed to fetch|network error|request timed out|timeout)\b/i;
-
-/** Only a real `Error` whose message is one of the platform's own connection messages counts. */
-function isConnectionProblem(error: unknown): boolean {
-  return error instanceof Error && NETWORK_FAILURE.test(error.message);
 }
 
 /** L-03: a recoverable error says what happened in plain words, offers the way forward and a support reference. */

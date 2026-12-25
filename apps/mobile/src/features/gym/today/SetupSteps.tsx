@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { t, tf, type CopyKey } from '@/lib/i18n';
 import { useTheme } from '@/theme';
@@ -15,8 +16,17 @@ const WORDS: Readonly<Record<SetupStep, { title: CopyKey; hint: CopyKey }>> = {
 };
 const ONE = { limit: 1, archived: 'active' } as const;
 
-/** A new gym's first three jobs, ticked from its own records, and gone once they are done. */
-export function SetupSteps({ data }: { readonly data: Dashboard }) {
+/**
+ * A new gym's first three jobs, ticked from its own records, and gone once they are done. The desk's jobs (`children`) need
+ * a member, so they join once there is one.
+ */
+export function SetupSteps({
+  data,
+  children,
+}: {
+  readonly data: Dashboard;
+  readonly children: ReactNode;
+}) {
   const { gym, plans } = useGym();
   const { theme } = useTheme();
   const open = useGymOpen();
@@ -34,23 +44,27 @@ export function SetupSteps({ data }: { readonly data: Dashboard }) {
     members: open.newMember,
     payment: () => open.screen('payment'),
   };
+  const hasMembers = steps.some((s) => s.step === 'members' && s.done);
   return (
-    <View style={{ gap: theme.spacing.sm }}>
-      <AppText variant="title">{t('deskStepsTitle')}</AppText>
-      <AppText tone="muted">{tf('deskStepsCount', { done, total: steps.length })}</AppText>
-      {steps.map(({ step, done: ticked }) => (
-        <ListRow
-          key={step}
-          title={t(WORDS[step].title)}
-          supporting={t(WORDS[step].hint)}
-          {...(ticked
-            ? {
-                trailingText: t('deskStepDone'),
-                leading: <Icon name="check" role="onSurface" size={theme.dimensions.icon} />,
-              }
-            : { onPress: go[step] })}
-        />
-      ))}
-    </View>
+    <>
+      <View style={{ gap: theme.spacing.sm }}>
+        <AppText variant="title">{t('deskStepsTitle')}</AppText>
+        <AppText tone="muted">{tf('deskStepsCount', { done, total: steps.length })}</AppText>
+        {steps.map(({ step, done: ticked }) => (
+          <ListRow
+            key={step}
+            title={t(WORDS[step].title)}
+            supporting={t(WORDS[step].hint)}
+            {...(ticked
+              ? {
+                  trailingText: t('deskStepDone'),
+                  leading: <Icon name="check" role="onSurface" size={theme.dimensions.icon} />,
+                }
+              : { onPress: go[step] })}
+          />
+        ))}
+      </View>
+      {hasMembers && children}
+    </>
   );
 }

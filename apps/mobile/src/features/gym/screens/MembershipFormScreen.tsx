@@ -32,9 +32,13 @@ export function MembershipFormScreen({ mode }: { readonly mode: Mode }) {
   const { memberId = '' } = useLocalSearchParams<{ memberId: string }>();
   const { gym } = useGym();
   const { state, reload } = useLoad(() => loadGymAccount(gym.id, memberId), [gym.id, memberId]);
+  const first = state.status === 'ready' && renewalTarget(state.data.memberships) === null;
   return (
     <Screen>
-      <Header title={t(WORDS[mode].title)} back />
+      <Header
+        title={t(mode === 'request' && first ? 'deskAskMembership' : WORDS[mode].title)}
+        back
+      />
       <LoadGate state={state} onRetry={reload}>
         {(account) => <MembershipForm account={account} mode={mode} reload={reload} />}
       </LoadGate>
@@ -69,7 +73,11 @@ function MembershipForm(props: {
   const start = fixedStart
     ? target.ends_on
     : draft.value.startsOn || defaultRenewalStart(target, today);
-  const plan = plans.find((p) => p.id === draft.value.planId && !p.archived);
+  const onSale = plans.filter((p) => !p.archived);
+  // A gym that sells one plan has nothing to choose.
+  const plan =
+    onSale.find((p) => p.id === draft.value.planId) ??
+    (onSale.length === 1 ? onSale[0] : undefined);
   const end = plan ? planEnd(plan, start) : null;
   const set = (patch: Partial<typeof draft.value>) => draft.setValue((d) => ({ ...d, ...patch }));
 

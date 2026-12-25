@@ -1,0 +1,148 @@
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import {
+  GYM_ID,
+  MEMBER_ID,
+  mockReplace,
+  mockRouteParams,
+  resetScreenState,
+  setRole,
+  show,
+} from './harness';
+import { gymCommand, loadGymAccount } from '@/data/gym-api';
+import { t, tf } from '@/lib/i18n';
+import { GymMemberEditScreen } from '../../member/MemberEditScreen';
+
+jest.mock('@/data/gym-api', () => ({ gymCommand: jest.fn(), loadGymAccount: jest.fn() }));
+
+const coded = (code: string, message: string) => Object.assign(new Error(message), { code });
+// What the public command sends for a phone another member has: Postgres's 40001, handed on as PT409.
+const phoneTaken = () => coded('PT409', 'Possible duplicate phone; owner review required');
+const ACCOUNT = {
+  member: {
+    id: MEMBER_ID,
+    gym_id: GYM_ID,
+    name: 'Asha Rao',
+    number: 12,
+    revision: 4,
+    archived: false,
+    phone: '+919876500001',
+    email: null,
+    notes: '',
+    tags: ['Morning', 'Yoga'],
+    age_status: 'adult',
+    joined_on: '2026-01-01',
+  },
+  memberships: [],
+  freezes: [],
+  charges: [],
+  adjustments: [],
+  payments: [],
+  receipts: [],
+  principal: [],
+  allocations: [],
+  visits: [],
+};
+const optional = (key: 'phone' | 'email') => tf('deskOptional', { label: t(key) });
+const save = async () => {
+  await act(async () => {
+    fireEvent.press(screen.getByRole('button', { name: t('save') }));
+  });
+};
+const sent = () => jest.mocked(gymCommand).mock.calls.map((call) => call[2]);
+
+beforeEach(() => {
+  resetScreenState();
+  mockReplace.mockClear();
+  mockRouteParams.memberId = MEMBER_ID;
+  jest.mocked(loadGymAccount).mockResolvedValue(ACCOUNT as never);
+  jest.mocked(gymCommand).mockReset().mockResolvedValue({});
+});
+
+test('an edit keeps the member’s tags: the server replaces them with what it is sent', async () => {
+  await show(<GymMemberEditScreen />);
+  fireEvent.changeText(screen.getByLabelText(t('memberName')), 'Asha R');
+  await save();
+  expect(sent()[0]).toMatchObject({
+    name: 'Asha R',
+    tags: ['Morning', 'Yoga'],
+    expectedRevision: 4,
+  });
+  expect(mockReplace).toHaveBeenCalledWith({
+    pathname: '/gym/[gymId]/member',
+    params: { gymId: GYM_ID, memberId: MEMBER_ID },
+  });
+});
+
+test('the joining date, which an edit cannot change, is shown and not asked', async () => {
+  await show(<GymMemberEditScreen />);
+  expect(screen.getByText(tf('deskJoinedOn', { date: '1 Jan 2026' }))).toBeOnTheScreen();
+  expect(screen.queryByText(t('joinedOn'))).toBeNull();
+});
+
+test('a new member needs only a name, and is told what is wrong before anything is sent', async () => {
+  mockRouteParams.memberId = 'new';
+  await show(<GymMemberEditScreen />);
+  await save();
+  expect(screen.getByText(t('deskNameNeeded'))).toBeOnTheScreen();
+  expect(gymCommand).not.toHaveBeenCalled();
+  fireEvent.changeText(screen.getByLabelText(t('memberName')), 'Dev Anand');
+  await save();
+  expect(sent()).toHaveLength(1);
+  expect(sent()[0]).toMatchObject({ name: 'Dev Anand', phone: '' });
+});
+
+describe('a phone number another member has', () => {
+  const enter = async () => {
+    mockRouteParams.memberId = 'new';
+    await show(<GymMemberEditScreen />);
+    fireEvent.changeText(screen.getByLabelText(t('memberName')), 'Kid Anand');
+    fireEvent.changeText(screen.getByLabelText(optional('phone')), '98765 00001');
+    await save();
+  };
+
+  test.each(['PT409', '40001'])('an owner is told so (%s) and may save it anyway', async (code) => {
+    jest.mocked(gymCommand).mockRejectedValueOnce(coded(code, 'Possible duplicate phone'));
+    await enter();
+    expect(screen.getByText(t('deskPhoneShared'))).toBeOnTheScreen();
+    expect(screen.queryByText(t('ownErrChanged'))).toBeNull();
+    expect(sent()[0]).not.toHaveProperty('reviewSharedPhone');
+    await act(async () => {
+      fireEvent.press(screen.getByText(t('deskPhoneSharedYes')));
+    });
+    expect(sent()[1]).toMatchObject({ phone: '+919876500001', reviewSharedPhone: true });
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+  });
+
+  test('front desk is told who can, and is not offered it', async () => {
+    setRole('front_desk');
+    jest.mocked(gymCommand).mockRejectedValue(phoneTaken());
+    await enter();
+    expect(screen.getByText(t('deskPhoneSharedAsk'))).toBeOnTheScreen();
+    expect(screen.queryByText(t('deskPhoneSharedYes'))).toBeNull();
+  });
+});
+
+test('editing a member who already shares a number does not ask about it again', async () => {
+  await show(<GymMemberEditScreen />);
+  fireEvent.changeText(screen.getByLabelText(optional('email')), 'asha@example.invalid');
+  await save();
+  expect(sent()[0]).toMatchObject({ phone: '+919876500001', reviewSharedPhone: true });
+});
+
+test('front desk editing such a member is told who can, not that something changed', async () => {
+  setRole('front_desk');
+  jest.mocked(gymCommand).mockRejectedValue(phoneTaken());
+  await show(<GymMemberEditScreen />);
+  await save();
+  expect(sent()[0]).not.toHaveProperty('reviewSharedPhone');
+  expect(screen.getByText(t('deskPhoneSharedAsk'))).toBeOnTheScreen();
+});
+
+test('a record changed elsewhere is said as that, even when the phone was edited too', async () => {
+  jest.mocked(gymCommand).mockRejectedValue(coded('PT409', 'Member changed; refresh and review'));
+  await show(<GymMemberEditScreen />);
+  fireEvent.changeText(screen.getByLabelText(optional('phone')), '9876500002');
+  await save();
+  expect(screen.getByText(t('ownErrChanged'))).toBeOnTheScreen();
+  expect(screen.queryByText(t('deskPhoneShared'))).toBeNull();
+});

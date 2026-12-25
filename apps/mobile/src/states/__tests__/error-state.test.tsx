@@ -67,6 +67,17 @@ describe('ErrorState', () => {
     expect(drawn).not.toContain('at run');
   });
 
+  it('reads a lost connection the way the database client reports one: an object with an empty code', async () => {
+    await renderKit(
+      <ErrorState
+        referenceId="op-1"
+        error={{ message: 'TypeError: Failed to fetch', details: '', hint: '', code: '' }}
+        onRetry={() => {}}
+      />,
+    );
+    expect(screen.getByText('Check your connection and try again.')).toBeOnTheScreen();
+  });
+
   it('uses the error only to choose between a connection hint and the general words', async () => {
     const offline = await renderKit(
       <ErrorState

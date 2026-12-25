@@ -118,6 +118,7 @@ function StaffRecord(props: {
       <MemberMainActions
         memberId={member.id}
         main={main}
+        returning={renewalTarget(account.memberships) !== null}
         here={hereToday}
         saving={marking.saving}
         onVisit={() => void marking.mark(member.id, 'server')}

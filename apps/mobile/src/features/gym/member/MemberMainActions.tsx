@@ -16,19 +16,21 @@ const OPENS = {
 export function MemberMainActions(props: {
   readonly memberId: string;
   readonly main: MainAction;
+  /** They have held a membership here, so a new one is a renewal. */
+  readonly returning: boolean;
   /** The visit is already marked, here or on another phone. */
   readonly here: boolean;
   readonly saving: boolean;
   readonly onVisit: () => void;
   readonly onRestore: () => void;
 }) {
-  const { memberId, main, here, saving, onVisit, onRestore } = props;
+  const { memberId, main, returning, here, saving, onVisit, onRestore } = props;
   const { gym, can } = useGym();
   const router = useRouter();
   const open = (action: OpenAction, variant: 'primary' | 'secondary') => (
     <AppButton
       key={action}
-      label={t(OPENS[action].label)}
+      label={t(action === 'request' && !returning ? 'deskAskMembership' : OPENS[action].label)}
       variant={variant}
       onPress={() =>
         router.push({ pathname: OPENS[action].pathname, params: { gymId: gym.id, memberId } })

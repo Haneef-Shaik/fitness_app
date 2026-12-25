@@ -60,15 +60,19 @@ export function DuesScreen() {
       {register.state.status === 'ready' && register.rows.length === 0 && (
         <StatePanel kind="empty" title={t(due === 'any' ? 'deskDuesNone' : 'ownDuesEmpty')} />
       )}
-      {register.rows.map((row) => (
-        <ListRow
-          key={row.id}
-          title={`${row.name} · #${row.number}`}
-          supporting={lateWords(row)}
-          figure={inr(row.dueAmountPaise)}
-          onPress={() => open.member(row.id)}
-        />
-      ))}
+      {register.rows.length > 0 && (
+        <View style={{ gap: theme.spacing.sm }}>
+          {register.rows.map((row) => (
+            <ListRow
+              key={row.id}
+              title={`${row.name} · #${row.number}`}
+              supporting={lateWords(row)}
+              figure={inr(row.dueAmountPaise)}
+              onPress={() => open.member(row.id)}
+            />
+          ))}
+        </View>
+      )}
       {register.hasMore && (
         <AppButton
           label={t('ownLoadMore')}

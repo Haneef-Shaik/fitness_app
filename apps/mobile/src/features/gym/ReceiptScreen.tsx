@@ -28,12 +28,19 @@ const escape = (value: string | number) =>
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
   );
 export function ReceiptScreen() {
-  const { memberId, receiptId } = useLocalSearchParams<{ memberId: string; receiptId: string }>();
+  // A payment just recorded knows its receipt by the number the server gave it.
+  const { memberId, receiptId, receiptNumber } = useLocalSearchParams<{
+    memberId: string;
+    receiptId?: string;
+    receiptNumber?: string;
+  }>();
   const { account, error, setError, failure, reload } = useGymAccount(memberId);
   const { theme } = useTheme();
   const [busy, setBusy] = useState(false);
   const { gym, role } = useGym();
-  const receipt = account?.receipts.find((r) => r.id === receiptId);
+  const receipt = account?.receipts.find((r) =>
+    receiptId ? r.id === receiptId : r.number === receiptNumber,
+  );
   const parsed = receipt ? snapshotSchema.safeParse(receipt.snapshot) : null;
   const snapshot = parsed?.success ? parsed.data : null;
   const issued = receipt ? formatDateTime(receipt.issued_at, gym.timezone) : '';

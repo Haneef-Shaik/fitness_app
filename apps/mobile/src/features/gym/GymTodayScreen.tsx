@@ -77,8 +77,13 @@ function TodayContent({ data }: { data: Dashboard }) {
     (plans.every((p) => p.archived) || money.recentPayments.length === 0);
   return (
     <>
-      {settingUp && <SetupSteps data={data} />}
-      <DeskActions />
+      {settingUp ? (
+        <SetupSteps data={data}>
+          <DeskActions />
+        </SetupSteps>
+      ) : (
+        <DeskActions />
+      )}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.md }}>
         <Stat
           label={t('visitsToday')}

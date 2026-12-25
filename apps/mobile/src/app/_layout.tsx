@@ -9,6 +9,7 @@ import { t } from '@/lib/i18n';
 import { LanguageProvider } from '@/lib/i18n/LanguageProvider';
 import { ThemeProvider, useTheme } from '@/theme';
 import { MemberProvider } from '@/data/MemberProvider';
+import { ReportProvider } from '@/features/report/ReportProvider';
 import { shellScreenLayout } from '@/shell/ShellGate';
 import { rootScreenOptions } from '@/shell/root-screen-options';
 import { ShellProvider } from '@/shell/ShellProvider';
@@ -135,29 +136,34 @@ function AppLayout() {
         <LanguageProvider fallback={loading}>
           {/* Outside the member workspace: a sign-out clears the home-screen widgets after it unmounts (AP-8). */}
           <WidgetAccountWatch />
-          {/* Around MemberProvider, so the device copy subscribes before the profile applies its language (D-G14-5). */}
-          <MemberProvider>
-            {/* The shell resolves each route (identity, tenant, consent, entitlement) before its screen mounts (DS-5). */}
-            <ShellProvider>
-              {/* Keeps the 14-day workout-reminder plan renewed while signed in (SC-6, PRD 19.3). */}
-              <ReminderUpkeep />
-              {/* Keeps this phone's push registration in step with its permission (PL-6); off unless the build enables push. */}
-              <PushUpkeep />
-              {/* Keeps body weight in step with the phone's health app, for a member who turned that on (AP-10). */}
-              <HealthUpkeep />
-              {/* Takes the copies of a gym where the staff role is gone, whichever screen is open (PRD 20.1.1). */}
-              <RosterSweeper />
-              {/* Keeps the home-screen widgets on the committed records (AP-8). */}
-              <WidgetUpkeep />
-              {/* The roles load before the navigator mounts, so a cold-start link keeps its nested route (G16.app). */}
-              <WorkspaceReady>
-                <Stack
-                  screenLayout={shellScreenLayout}
-                  screenOptions={({ route }) => rootScreenOptions(route.name, theme.colors.surface)}
-                />
-              </WorkspaceReady>
-            </ShellProvider>
-          </MemberProvider>
+          {/* Around the sign-in screens too, so a tester can report from any of them; off unless the build names an address. */}
+          <ReportProvider>
+            {/* Around MemberProvider, so the device copy subscribes before the profile applies its language (D-G14-5). */}
+            <MemberProvider>
+              {/* The shell resolves each route (identity, tenant, consent, entitlement) before its screen mounts (DS-5). */}
+              <ShellProvider>
+                {/* Keeps the 14-day workout-reminder plan renewed while signed in (SC-6, PRD 19.3). */}
+                <ReminderUpkeep />
+                {/* Keeps this phone's push registration in step with its permission (PL-6); off unless the build enables push. */}
+                <PushUpkeep />
+                {/* Keeps body weight in step with the phone's health app, for a member who turned that on (AP-10). */}
+                <HealthUpkeep />
+                {/* Takes the copies of a gym where the staff role is gone, whichever screen is open (PRD 20.1.1). */}
+                <RosterSweeper />
+                {/* Keeps the home-screen widgets on the committed records (AP-8). */}
+                <WidgetUpkeep />
+                {/* The roles load before the navigator mounts, so a cold-start link keeps its nested route (G16.app). */}
+                <WorkspaceReady>
+                  <Stack
+                    screenLayout={shellScreenLayout}
+                    screenOptions={({ route }) =>
+                      rootScreenOptions(route.name, theme.colors.surface)
+                    }
+                  />
+                </WorkspaceReady>
+              </ShellProvider>
+            </MemberProvider>
+          </ReportProvider>
         </LanguageProvider>
       ) : (
         loading

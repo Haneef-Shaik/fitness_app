@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Modal, View } from 'react-native';
 import { useReducedMotion } from '@/motion';
 import { useTheme } from '@/theme';
@@ -5,6 +6,7 @@ import { AppButton } from './AppButton';
 import { AppText } from './AppText';
 import { Scrim } from './Scrim';
 import { SurfaceInk } from './surface-ink';
+import { WindowOverlayOutlet } from './WindowOverlay';
 
 export interface DialogProps {
   visible: boolean;
@@ -39,6 +41,7 @@ export function Dialog({
   const { theme } = useTheme();
   const reduced = useReducedMotion();
   const { colors, radius, spacing, dimensions } = theme;
+  const frame = useRef<View>(null);
   return (
     <SurfaceInk.Provider value={null}>
       <Modal
@@ -50,6 +53,8 @@ export function Dialog({
         navigationBarTranslucent
       >
         <View
+          ref={frame}
+          collapsable={false}
           style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl }}
         >
           <Scrim />
@@ -74,6 +79,7 @@ export function Dialog({
               <AppButton label={cancelLabel} variant="secondary" onPress={onCancel} />
             </View>
           </View>
+          <WindowOverlayOutlet window={frame} />
         </View>
       </Modal>
     </SurfaceInk.Provider>

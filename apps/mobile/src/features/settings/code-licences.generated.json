@@ -1615,6 +1615,13 @@
      ]
     },
     {
+     "name": "base64-arraybuffer",
+     "version": "1.0.2",
+     "copyright": [
+      "Copyright (c) 2012 Niklas von Hertzen"
+     ]
+    },
+    {
      "name": "base64-js",
      "version": "1.5.1",
      "copyright": [
@@ -1827,6 +1834,13 @@
      "version": "3.1.0",
      "copyright": [
       "Copyright (c) 2017 Robin Frischmann"
+     ]
+    },
+    {
+     "name": "css-line-break",
+     "version": "2.1.0",
+     "copyright": [
+      "Copyright (c) 2017 Niklas von Hertzen"
      ]
     },
     {
@@ -2406,6 +2420,13 @@
      "version": "2.0.2",
      "copyright": [
       "Copyright (C) 2017-present by Andrea Giammarchi - @WebReflection"
+     ]
+    },
+    {
+     "name": "html2canvas",
+     "version": "1.4.1",
+     "copyright": [
+      "Copyright (c) 2012 Niklas von Hertzen"
      ]
     },
     {
@@ -3411,6 +3432,13 @@
      ]
     },
     {
+     "name": "react-native-view-shot",
+     "version": "5.1.0",
+     "copyright": [
+      "Copyright (c) 2016 Gaëtan Renaudeau"
+     ]
+    },
+    {
      "name": "react-native-web",
      "version": "0.21.4",
      "copyright": [
@@ -3830,6 +3858,13 @@
      ]
     },
     {
+     "name": "text-segmentation",
+     "version": "1.0.3",
+     "copyright": [
+      "Copyright (c) 2021 Niklas von Hertzen"
+     ]
+    },
+    {
      "name": "throat",
      "version": "5.0.0",
      "copyright": [
@@ -3925,6 +3960,13 @@
      "version": "1.0.1",
      "copyright": [
       "Copyright (c) 2013-2017 Jared Hanson"
+     ]
+    },
+    {
+     "name": "utrie",
+     "version": "1.0.2",
+     "copyright": [
+      "Copyright (c) 2021 Niklas von Hertzen"
      ]
     },
     {

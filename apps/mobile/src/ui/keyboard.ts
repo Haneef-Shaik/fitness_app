@@ -34,7 +34,8 @@ export function useKeyboardHeight(): number {
   const [height, setHeight] = useState(0);
   useEffect(() => {
     const shown = Keyboard.addListener(SHOW, (event: KeyboardEvent) =>
-      setHeight(event.endCoordinates.height),
+      // A floating keyboard can be reported shorter than the system bar, which Android gives as a height below zero.
+      setHeight(Math.max(0, event.endCoordinates.height)),
     );
     const hidden = Keyboard.addListener(HIDE, () => setHeight(0));
     return () => {
@@ -52,9 +53,10 @@ const REVEAL_AFTER_MS = 32;
  * Keeps the focused input and the control under it clear of the soft keyboard in a scroll view (QA-3). The window is not
  * resized by the keyboard (edge-to-edge), so the content gets room as tall as the part of the keyboard that is not already the
  * system bar, and the focused input is scrolled above the keyboard once that room is laid out. Spread `scrollProps` on the
- * ScrollView and add `bottomRoom` to the bottom padding of its content.
+ * ScrollView and add `bottomRoom` to the bottom padding of its content. `foot` is the height of anything that sits on the
+ * keyboard, which hides an input just as the keyboard does.
  */
-export function useKeyboardScroll() {
+export function useKeyboardScroll(foot = 0) {
   const { theme } = useTheme();
   const scroller = useRef<ScrollView>(null);
   const offset = useRef(0);
@@ -73,10 +75,14 @@ export function useKeyboardScroll() {
     const focused = TextInput.State.currentlyFocusedInput?.();
     revealed.current = focused ?? null;
     focused?.measureInWindow((_x, y, _width, height) => {
-      const delta = revealDelta({ top: y, bottom: y + height }, windowHeight - covered, margin);
+      const delta = revealDelta(
+        { top: y, bottom: y + height },
+        windowHeight - covered - foot,
+        margin,
+      );
       if (delta > 0) scroller.current?.scrollTo({ y: offset.current + delta, animated: true });
     });
-  }, [covered, windowHeight, margin]);
+  }, [covered, foot, windowHeight, margin]);
   useEffect(() => {
     if (keyboard === 0) {
       revealed.current = null;

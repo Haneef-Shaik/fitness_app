@@ -132,6 +132,29 @@ describe('the Screen with the soft keyboard open', () => {
     expect(lift()).toBe(0);
   });
 
+  it('counts what stays under the page when it looks for a hidden input', async () => {
+    await mount(<Text>Not saved</Text>);
+    fireEvent(screen.getByTestId('screen-foot'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 411, height: 120 } },
+    });
+    // The keyboard and the foot leave 914 - 300 - 120 = 494; the input ends at 456 and keeps 96 under it: 58 too low.
+    focusPasswordAt(400);
+    show(300);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    });
+    expect(scrolls).toEqual([{ y: 58, animated: true }]);
+  });
+
+  // A floating Android keyboard can be reported as shorter than the system bar, which comes out below zero.
+  it('never pulls the foot down for a keyboard reported with a height below zero', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    await mount(<Text>Not saved</Text>);
+    show(-48);
+    const style = StyleSheet.flatten(screen.getByTestId('screen-foot').props.style);
+    expect(style.marginBottom).toBe(0);
+  });
+
   it('gives the room back when the keyboard closes', async () => {
     await mount();
     const resting = bottomPadding();

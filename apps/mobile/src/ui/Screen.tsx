@@ -1,4 +1,4 @@
-import type { PropsWithChildren, ReactNode } from 'react';
+import { useState, type PropsWithChildren, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme';
@@ -15,7 +15,8 @@ export function Screen({
   foot,
 }: PropsWithChildren<{ fill?: boolean; inset?: 'lg' | 'xl'; foot?: ReactNode }>) {
   const { theme } = useTheme();
-  const { scrollProps, bottomRoom } = useKeyboardScroll();
+  const [footHeight, setFootHeight] = useState(0);
+  const { scrollProps, bottomRoom } = useKeyboardScroll(foot ? footHeight : 0);
   return (
     <SafeAreaView
       style={{ flex: 1, backgroundColor: theme.colors.surface }}
@@ -42,6 +43,7 @@ export function Screen({
       {foot && (
         <View
           testID="screen-foot"
+          onLayout={(event) => setFootHeight(event.nativeEvent.layout.height)}
           style={{
             marginBottom: bottomRoom,
             width: '100%',

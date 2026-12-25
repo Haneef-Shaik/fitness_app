@@ -45,7 +45,7 @@ name: AC38 Relink a finished workout to its planned day
 - tapOn: 'Move workout'
 # The sheet closes; the move is applied on the phone at once and goes to the account. Wait for the pending panel to go away.
 - extendedWaitUntil:
-    visible: 'Move to another day|Move not saved to your account yet'
+    visible: 'Repeat this workout|Move not saved to your account yet'
     timeout: 20000
 - extendedWaitUntil:
     notVisible: 'Move not saved to your account yet'

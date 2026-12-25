@@ -27,8 +27,12 @@ name: AC19 AC42 Body trend and goals
     visibilityPercentage: 50
 - tapOn: 'See your trend'
 - extendedWaitUntil:
-    visible: 'Entries'
+    visible: 'Log weight'
     timeout: 20000
+- scrollUntilVisible:
+    element: 'Entries'
+    timeout: 60000
+    visibilityPercentage: 50
 - takeScreenshot: ms-g-trend
 - back
 - scrollUntilVisible:

@@ -13,7 +13,7 @@ name: AC03 Total weight lifted and estimated max
 - runFlow: common/open-analytics.yaml
 - assertVisible: '1,920'
 - assertVisible: '3 sets, warm-ups not counted'
-- assertVisible: 'Not scheduled'
+- assertVisible: 'None planned'
 - takeScreenshot: ms-t-analytics
 - back
 - scrollUntilVisible:

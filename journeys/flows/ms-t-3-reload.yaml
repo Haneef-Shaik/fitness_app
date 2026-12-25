@@ -10,7 +10,7 @@ name: AC03 Same numbers after reload
 - runFlow: common/open-analytics.yaml
 - assertVisible: '1,920'
 - assertVisible: '3 sets, warm-ups not counted'
-- assertVisible: 'Not scheduled'
+- assertVisible: 'None planned'
 - back
 - scrollUntilVisible:
     element: 'Barbell bench press.*116\.7 kg.*'

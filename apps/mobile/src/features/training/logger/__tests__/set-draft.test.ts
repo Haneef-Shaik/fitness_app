@@ -30,6 +30,16 @@ describe('stepDraft', () => {
     expect(stepDraft({ ...draft, reps: '' }, 'reps', 1, 'kg').reps).toBe('1');
   });
 
+  it('counts from the 0 an empty field shows, so the first + always moves the figure', () => {
+    const blank = draftFrom(empty, 'kg');
+    expect(stepDraft(blank, 'load', 1, 'kg').load).toBe('2.5');
+    expect(stepDraft(blank, 'load', 1, 'lb').load).toBe('5');
+    expect(stepDraft(blank, 'load', -1, 'kg').load).toBe('0');
+    expect(stepDraft(blank, 'reps', -1, 'kg').reps).toBe('1');
+    expect(stepDraft(blank, 'duration', 1, 'kg').duration).toBe('5');
+    expect(stepDraft(blank, 'distance', 1, 'kg').distance).toBe('50');
+  });
+
   it('returns a new draft and leaves the old one as it was', () => {
     const next = stepDraft(draft, 'reps', 1, 'kg');
     expect(next).not.toBe(draft);

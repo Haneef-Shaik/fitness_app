@@ -189,6 +189,23 @@ describe('live logger states', () => {
     expect(routes.toAddExercise).toHaveBeenCalled();
   });
 
+  it('first exercise: the empty figures show a 0 to type over, and another exercise is one tap away', async () => {
+    const w = now();
+    const store = w.open(offline);
+    const { sessionId } = await w.started(store);
+    const routes = await show(store, sessionId);
+    for (const label of ['Weight (kg)', t('loggerReps')]) {
+      expect(screen.getByLabelText(label).props.value).toBe('');
+      expect(screen.getByLabelText(label).props.placeholder).toBe('0');
+    }
+    // The 0 is only a hint: nothing was entered, so nothing can be logged.
+    logSet();
+    expect(await screen.findByText(t('loggerSetIncomplete'))).toBeTruthy();
+    expect(store.getSnapshot().data.sessions[0]?.sets).toHaveLength(0);
+    fireEvent.press(screen.getByRole('button', { name: t('addExercise') }));
+    expect(routes.toAddExercise).toHaveBeenCalledTimes(1);
+  });
+
   it('pending: work saved on the device and not yet sent says so, never "synced"', async () => {
     const w = now();
     const { store, sessionId } = await chestDay(w, offline);

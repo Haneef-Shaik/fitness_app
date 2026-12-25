@@ -333,8 +333,9 @@ Offline multi-device conflicts follow section 20.
 
 States: in_progress → completed or discarded. Pause is a timer attribute. Store start/end/paused
 intervals; duration = elapsed minus explicit pauses. Background counts unless paused. App close
-never finishes/discards. Recovery shows saved sets, name, elapsed and sync status with Resume/Finish/
-Discard. Draft stays until resolved. Finish needs at least one completed set; otherwise discard.
+never finishes/discards. A workout opened and left with no exercise and no planned day holds nothing:
+it is not offered to resume, and the next start discards it and begins a new one (tester report, 25 Dec
+2026). Recovery shows saved sets, name, elapsed and sync status with Resume/Finish/Discard. Draft stays until resolved. Finish needs at least one completed set; otherwise discard.
 Confirm pending/skipped prescriptions without fabricating performance. Summary shows duration,
 exercise count, working sets, external-load volume and records. Offline finish is provisional.
 

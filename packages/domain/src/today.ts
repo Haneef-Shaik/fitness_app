@@ -14,6 +14,7 @@ import {
   type StrengthFact,
   type StrengthGoalStatus,
 } from './progress.ts';
+import { isEmptyWorkout } from './training.ts';
 
 // Today (PRD 11.3, AC05). Every card is computed from the member's records on read with the same functions the source
 // screens use (summariseDiary, bodyLatest, bodyMovingAverage, numericGoalStatus, strengthGoalStatus), so an edit or a
@@ -56,7 +57,7 @@ const LOCAL_DATE = /^\d{4}-\d{2}-\d{2}$/;
 /** Resume the latest active workout, else start today's pending scheduled one, else choose (PRD 11.3). */
 function todayWorkout(input: TodayInput): TodayWorkout {
   const active = input.sessions
-    .filter((s) => s.status === 'in_progress' && s.deletedAt === null)
+    .filter((s) => s.status === 'in_progress' && s.deletedAt === null && !isEmptyWorkout(s))
     .sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt) || (a.id < b.id ? 1 : -1))[0];
   if (active) return { action: 'resume', sessionId: active.id };
   const scheduled = input.occurrences

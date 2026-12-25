@@ -16,6 +16,16 @@ import {
 
 /** The e1RM formula given to every new set (PRD 8.2 and 24: a later formula is a new version; v1 history keeps v1). */
 export const E1RM_FORMULA = 'epley.v2' as const;
+/**
+ * A workout that was opened and left with nothing in it: no exercise, so no set either, and no planned day it counts toward.
+ * There is nothing to resume, so no screen offers it, and the next start takes its place (PRD 7.1).
+ */
+export const isEmptyWorkout = (
+  session: Pick<WorkoutSession, 'status' | 'instances' | 'occurrenceId'>,
+): boolean =>
+  session.status === 'in_progress' &&
+  session.instances.length === 0 &&
+  session.occurrenceId === null;
 /** Set types that count toward volume, records and frequency; warm-ups do not (PRD 8.2). */
 const COUNTED_SET_TYPES: ReadonlySet<PerformedSet['type']> = new Set([
   'working',

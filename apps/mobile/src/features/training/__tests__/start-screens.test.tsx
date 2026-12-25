@@ -240,6 +240,16 @@ describe('E-10 Recovery', () => {
 });
 
 describe('C-01 Train hub', () => {
+  it('offers a start, not Resume, over a workout that was opened and left with nothing in it', async () => {
+    const opened = { ...live, name: 'Empty workout', instances: [], sets: [] };
+    mockMember = trainMember({ data: { sessions: [opened] } });
+    await renderKit(<TrainScreen />);
+    expect(screen.queryByTestId('recovery-card')).toBeNull();
+    expect(screen.queryByText('Empty workout')).toBeNull();
+    fireEvent.press(screen.getByText('Start a workout'));
+    expect(mockPush).toHaveBeenCalledWith('/workout-start');
+  });
+
   it('leads with today’s planned day and starts it through the Counts toward step', async () => {
     await renderKit(<TrainScreen />);
     expect(screen.getByText('Next up')).toBeOnTheScreen();

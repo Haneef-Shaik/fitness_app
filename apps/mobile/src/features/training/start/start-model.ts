@@ -1,4 +1,4 @@
-import { offerFor, type Occurrence, type WorkoutSession } from '@fitlog/domain';
+import { isEmptyWorkout, offerFor, type Occurrence, type WorkoutSession } from '@fitlog/domain';
 
 export type Offered = Occurrence & { offer: 'today' | 'missed' };
 
@@ -23,7 +23,9 @@ export function startOffers(
 /** Starting from an exact occurrence preselects it; every other start counts toward nothing until the member picks one. */
 export const defaultChoice = (occurrenceId: string | null): string => occurrenceId ?? 'unscheduled';
 
-/** The workout in progress, if any: there is at most one (PRD 7.1), and a deleted one is not it. */
+/** The workout in progress, if any: there is at most one (PRD 7.1). A deleted one is not it, nor one left with nothing in it. */
 export function activeWorkout(sessions: readonly WorkoutSession[]): WorkoutSession | null {
-  return sessions.find((s) => s.status === 'in_progress' && !s.deletedAt) ?? null;
+  return (
+    sessions.find((s) => s.status === 'in_progress' && !s.deletedAt && !isEmptyWorkout(s)) ?? null
+  );
 }

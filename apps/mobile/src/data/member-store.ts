@@ -25,7 +25,12 @@ import {
   type TimeCorrection,
   type WorkoutSession,
 } from '@fitlog/domain';
-import { CorrectionRefusedError, refusedForStaleBase, shiftLocalWorkout } from './correction';
+import {
+  CorrectionRefusedError,
+  discardsUsedWorkout,
+  refusedForStaleBase,
+  shiftLocalWorkout,
+} from './correction';
 import {
   cancelFuturePending,
   overlayRemote,
@@ -42,13 +47,14 @@ import {
   reflectOperations,
   supersetInstances,
   UNPLANNED_REST_SECONDS,
+  waitsForFinish,
   type MemberSnapshot,
   type MemberTransport,
   type ReviewItem,
   type StoreOptions,
 } from './member-store-support';
 import { relinkLocally } from './member-store-relink';
-import { newWorkoutSession } from './member-store-session';
+import { closedSession, newWorkoutSession, replacedByStart } from './member-store-session';
 import { AccountChangedError } from './owner-guard';
 import { parseSession } from './session-parse';
 import type { LocalCache, MemberData, Profile } from './types';
@@ -155,6 +161,7 @@ export function createMemberStore(
       if (!operation || operation.status !== 'pending') continue;
       if (snapshot.operations.some((o) => operation.dependencies.includes(o.id) && isUnsynced(o)))
         continue;
+      if (waitsForFinish(snapshot.operations, operation)) continue;
       if ((retryAt.get(operation.id) ?? 0) > clock()) continue;
       try {
         // The server may already hold it from an earlier pass whose record failed: only the record is retried then.
@@ -397,6 +404,9 @@ export function createMemberStore(
         const result = rebaseReviewedOperation(snapshot.operations, operationId, server, uuid);
         if (!result.ok) throw new CorrectionRefusedError(result.reason);
         if (!refusedForStaleBase(target)) throw new CorrectionRefusedError('not-stale');
+        const mine = snapshot.data.sessions.find((s) => s.id === target.entityId);
+        if (discardsUsedWorkout(target, mine, server))
+          throw new CorrectionRefusedError('workout-used');
         retryAt.delete(operationId);
         accepted.delete(operationId);
         await persist(
@@ -426,7 +436,8 @@ export function createMemberStore(
         const active = snapshot.data.sessions.find(
           (s) => s.status === 'in_progress' && !s.deletedAt,
         );
-        if (active) return active.id;
+        // A workout left with nothing in it is not one to go back to: it closes and this one starts, in the same write.
+        if (active && !replacedByStart(active, name, day, clock())) return active.id;
         const now = stamp();
         const id = uuid();
         if (
@@ -448,13 +459,30 @@ export function createMemberStore(
           occurrence,
           snapshot.data.sessions,
         );
-        await saveSession(
+        const created = op('session.create', id, 0, {
           session,
-          op('session.create', id, 0, {
-            session,
-            ...(occurrence ? { occurrenceRevision: occurrence.revision } : {}),
-          }),
-        );
+          ...(occurrence ? { occurrenceRevision: occurrence.revision } : {}),
+        });
+        if (!active) await saveSession(session, created);
+        else {
+          const closed = closedSession(active, 'discarded', now, active.notes);
+          const { status, endedAt, notes } = closed;
+          // The discard goes first, and the new workout waits for it (waitsForFinish).
+          await persist(
+            {
+              ...snapshot.data,
+              sessions: [
+                ...snapshot.data.sessions.map((s) => (s.id === active.id ? closed : s)),
+                session,
+              ],
+            },
+            [
+              ...snapshot.operations,
+              op('session.finish', active.id, active.revision, { status, endedAt, notes }),
+              created,
+            ],
+          );
+        }
         return id;
       });
     },
@@ -523,20 +551,10 @@ export function createMemberStore(
         if (!current || current.status !== 'in_progress') throw new Error('Workout is not active');
         if (!discard && !current.sets.some((s) => !s.deletedAt))
           throw new Error('Log a set before finishing');
-        const endedAt = stamp();
-        const status = discard ? ('discarded' as const) : ('completed' as const);
-        const next = {
-          ...current,
-          endedAt,
-          status,
-          notes,
-          restDeadline: null,
-          revision: current.revision + 1,
-          syncState: 'pending' as const,
-          pauses: current.pauses.map((p) => (p.endedAt ? p : { ...p, endedAt })),
-        };
+        const closed = closedSession(current, discard ? 'discarded' : 'completed', stamp(), notes);
+        const { status, endedAt } = closed;
         await saveSession(
-          next,
+          closed,
           op('session.finish', id, current.revision, { status, endedAt, notes }),
         );
       });

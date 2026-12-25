@@ -121,3 +121,5 @@ Walking the finished journeys and two code reviews turned up more, also fixed:
 | Making a challenge again after a lost answer could add a second one                                | The same challenge is asked for again, and the form says it was already saved                                |
 | A plan or gym setting that was saved was called "not saved" if the list could not be read after it | It says it was saved, and offers to read the list again                                                      |
 | A plan changed on another phone made every try to start a membership fail                          | The plan is read again, and the next try works                                                               |
+| Two people changed the same field of one member                                                    | The form shows what is saved now under what was typed                                                        |
+| On a phone, a setting that could not be saved flipped back while the reason was below the page     | The reason, and "Saved", stay in view under the page                                                         |

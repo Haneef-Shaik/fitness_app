@@ -10,7 +10,15 @@ import { DEFAULT_METHOD, type Method } from './MethodChoice';
 import { SignUpScreen } from './SignUpScreen';
 import { WelcomeScreen } from './WelcomeScreen';
 
-type Mode = 'welcome' | 'signup' | 'login' | 'reset' | 'reset_sent' | 'verify' | 'code';
+type Mode =
+  | 'welcome'
+  | 'signup'
+  | 'login'
+  | 'reset'
+  | 'reset_sent'
+  | 'verify'
+  | 'verify_unsent'
+  | 'code';
 export { RESEND_SECONDS };
 
 /**
@@ -60,7 +68,7 @@ export function AuthFlow() {
           onCode={openCode('login')}
           onBack={() => go('welcome')}
           onForgot={() => go('reset')}
-          onUnverified={() => go('verify')}
+          onUnverified={() => go('verify_unsent')}
           onSignUp={() => go('signup')}
         />
       );
@@ -76,7 +84,14 @@ export function AuthFlow() {
         />
       );
     case 'verify':
-      return <VerifyEmail email={email} onChangeEmail={() => go('signup')} />;
+    case 'verify_unsent':
+      return (
+        <VerifyEmail
+          email={email}
+          sent={mode === 'verify'}
+          onChangeEmail={() => go(mode === 'verify' ? 'signup' : 'login')}
+        />
+      );
     case 'code':
       return target && <CodeEntry key={target.email} target={target} onChange={() => go(origin)} />;
   }

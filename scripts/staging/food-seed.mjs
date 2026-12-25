@@ -13,9 +13,9 @@ import {
 
 // What staging is loaded with so it has foods (content/foods, G14.data):
 //   1. every record and alias into the three catalogue tables (public.food_source_usda, food_source_off, aliases), and
-//   2. the USDA records (CC0-1.0) again as rows of public.foods with no owner, which is what the app's food search reads; no
-//      app code reads the catalogue tables yet. Open Food Facts rows are never copied there: G14.data keeps ODbL data in its
-//      own table, apart from members' foods.
+//   2. the USDA records (CC0-1.0) again as rows of public.foods with no owner, which is what the app's food search reads
+//      on the device. Open Food Facts rows are never copied there: G14.data keeps ODbL data in its own table, and the app asks
+//      search_catalogue_v1 for them.
 // Each part is one block: it adds the rows that are missing, then fails unless the database holds every one of its rows as
 // content/foods has it. Like the exercise seed it never changes a row, so corrected content stops the deploy until the old
 // rows are dealt with, instead of being skipped unnoticed.

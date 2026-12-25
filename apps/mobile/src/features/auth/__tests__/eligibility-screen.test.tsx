@@ -1,6 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react-native';
-import { Switch } from 'react-native';
-import { setCurrentLocale, t, tf } from '@/lib/i18n';
+import { formatDate, monthName, setCurrentLocale, t, tf } from '@/lib/i18n';
 import { EligibilityScreen } from '../EligibilityScreen';
 import { OWNER, renderThemed, settle } from './support';
 
@@ -67,7 +66,21 @@ beforeEach(() => {
 });
 afterEach(() => setCurrentLocale(undefined));
 
-const noticeSwitch = () => screen.UNSAFE_getByType(Switch);
+const consent = () => screen.getByLabelText(new RegExp(`^${t('authAcceptNotices')}`));
+const accepted = () => consent().props.accessibilityState.checked;
+/** The date field, whatever it shows: its name starts with its label. */
+const dobField = () => screen.getByLabelText(new RegExp(`^${t('authDob')}, `));
+const press = (label: string) => fireEvent.press(screen.getByLabelText(label));
+/** Chooses a date the way a member does: the page of years, the year, the month, the day. */
+function pickDob(date: string) {
+  const [year, month] = date.split('-').map(Number) as [number, number, number];
+  fireEvent.press(dobField());
+  for (let page = 0; page < 8 && !screen.queryByLabelText(String(year)); page += 1)
+    press(year < new Date().getFullYear() - 25 ? t('dateEarlierYears') : t('dateLaterYears'));
+  press(String(year));
+  press(monthName(month, 'long'));
+  press(formatDate(date, 'long'));
+}
 async function open(onActivated = jest.fn()) {
   await renderThemed(<EligibilityScreen userId={OWNER} onActivated={onActivated} />);
   await settle();
@@ -75,8 +88,8 @@ async function open(onActivated = jest.fn()) {
 }
 function fill(name: string, dob: string, accept = true) {
   fireEvent.changeText(screen.getByLabelText(t('authName')), name);
-  fireEvent.changeText(screen.getByLabelText(t('authDob')), dob);
-  if (accept) fireEvent(noticeSwitch(), 'valueChange', true);
+  pickDob(dob);
+  if (accept) fireEvent.press(consent());
 }
 const continueButton = () => screen.getByLabelText(t('continue'));
 
@@ -84,17 +97,66 @@ describe('A-14 age and notices (PRD 5.2)', () => {
   it('shows the current notice versions it will record, from the server', async () => {
     await open();
     expect(
-      screen.getByLabelText(tf('authAcceptNotices', { terms: 'terms-v2', privacy: 'privacy-v3' })),
+      screen.getByText(tf('authNoticeVersions', { terms: 'terms-v2', privacy: 'privacy-v3' })),
     ).toBeTruthy();
   });
 
-  it('keeps Continue off until the name, a date of birth and the acceptance are all given', async () => {
+  it('shows a version that ends in a date as that date', async () => {
+    mockApi.loadCurrentNotices.mockResolvedValue({
+      terms: 'development-2026-10-17',
+      privacy: 'development-2026-13-99',
+    });
     await open();
-    expect(continueButton().props.accessibilityState.disabled).toBe(true);
-    fill('Arjun', ADULT_DOB, false);
-    expect(continueButton().props.accessibilityState.disabled).toBe(true);
-    fireEvent(noticeSwitch(), 'valueChange', true);
-    expect(continueButton().props.accessibilityState.disabled).toBe(false);
+    expect(
+      screen.getByText(
+        tf('authNoticeVersions', { terms: '17 Oct 2026', privacy: 'development-2026-13-99' }),
+      ),
+    ).toBeTruthy();
+  });
+
+  it('says nothing is wrong before Continue, then what is missing beside each field, and saves nothing', async () => {
+    const errors = ['authNameMissing', 'authDobInvalid', 'authAcceptMissing'] as const;
+    await open();
+    for (const key of errors) expect(screen.queryByText(t(key))).toBeNull();
+    fireEvent.press(continueButton());
+    await settle();
+    for (const key of errors) expect(screen.getByText(t(key))).toBeTruthy();
+    fireEvent.changeText(screen.getByLabelText(t('authName')), 'Arjun');
+    expect(screen.queryByText(t('authNameMissing'))).toBeNull();
+    pickDob(ADULT_DOB);
+    expect(screen.queryByText(t('authDobInvalid'))).toBeNull();
+    fireEvent.press(continueButton());
+    await settle();
+    expect(mockApi.activateMember).not.toHaveBeenCalled(); // still not accepted
+    fireEvent.press(consent());
+    expect(screen.queryByText(t('authAcceptMissing'))).toBeNull();
+  });
+
+  it('a name of only spaces is no name', async () => {
+    await open();
+    fill('   ', ADULT_DOB);
+    fireEvent.press(continueButton());
+    await settle();
+    expect(screen.getByText(t('authNameMissing'))).toBeTruthy();
+    expect(mockApi.activateMember).not.toHaveBeenCalled();
+  });
+
+  it('a double tap on Continue activates once', async () => {
+    let done: () => void = () => undefined;
+    mockApi.activateMember.mockReturnValue(new Promise<void>((resolve) => (done = resolve)));
+    await open();
+    fill('Arjun', ADULT_DOB);
+    fireEvent.press(continueButton());
+    fireEvent.press(continueButton());
+    done();
+    await settle();
+    expect(mockApi.activateMember).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the chosen date in words, so the day and the month cannot be mixed up', async () => {
+    await open();
+    pickDob('1995-08-12');
+    expect(dobField().props.accessibilityLabel).toBe(`${t('authDob')}, 12 August 1995`);
   });
 
   it('activates an adult with the current versions, the device zone and language, then clears the draft', async () => {
@@ -147,15 +209,6 @@ describe('A-14 age and notices (PRD 5.2)', () => {
     expect(mockSignOut).toHaveBeenCalledWith(OWNER);
   });
 
-  it('asks for a real date instead of guessing', async () => {
-    await open();
-    fill('Arjun', '1990-02-30');
-    fireEvent.press(continueButton());
-    await settle();
-    expect(screen.getByText(t('authDobInvalid'))).toBeTruthy();
-    expect(mockApi.activateMember).not.toHaveBeenCalled();
-  });
-
   it('ends signup when the notices are declined: nothing is written and the draft is forgotten', async () => {
     await open();
     fill('Arjun', ADULT_DOB);
@@ -165,6 +218,58 @@ describe('A-14 age and notices (PRD 5.2)', () => {
     expect(mockApi.activateMember).not.toHaveBeenCalled();
     expect(mockDrafts.clear).toHaveBeenCalledWith(OWNER);
   });
+
+  it('a decline by mistake can be taken back, with the notices to accept again', async () => {
+    await open();
+    fill('Arjun', ADULT_DOB);
+    press(t('authDecline'));
+    await settle();
+    press(t('authDeclinedBack'));
+    expect(screen.getByLabelText(t('authName')).props.value).toBe('Arjun');
+    expect(accepted()).toBe(false);
+  });
+
+  it('a decline while the account is being activated does nothing', async () => {
+    let done: () => void = () => undefined;
+    mockApi.activateMember.mockReturnValue(new Promise<void>((resolve) => (done = resolve)));
+    const onActivated = await open();
+    fill('Arjun', ADULT_DOB);
+    fireEvent.press(continueButton());
+    press(t('authDecline'));
+    await settle();
+    expect(screen.queryByText(t('authDeclinedTitle'))).toBeNull();
+    done();
+    await settle();
+    expect(onActivated).toHaveBeenCalledTimes(1);
+  });
+
+  it('old notices cannot be ticked again while the new ones load', async () => {
+    mockApi.activateMember.mockRejectedValueOnce({
+      code: '22023',
+      message: 'Accept the current terms and privacy notice',
+    });
+    mockApi.loadCurrentNotices
+      .mockResolvedValueOnce(NOTICES)
+      .mockReturnValueOnce(new Promise(() => undefined));
+    await open();
+    fill('Arjun', ADULT_DOB);
+    fireEvent.press(continueButton());
+    await settle();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(continueButton().props.accessibilityState.disabled).toBe(true);
+  });
+
+  it.each(['1095-08-12', '0050-01-01'])(
+    'a draft date an older version let through (%s) is asked for again',
+    async (dateOfBirth) => {
+      mockDrafts.load.mockResolvedValue({ name: 'Arjun', dateOfBirth });
+      await open();
+      expect(dobField().props.accessibilityLabel).toContain(t('datePlaceholder'));
+      fireEvent.press(continueButton());
+      await settle();
+      expect(screen.getByText(t('authDobInvalid'))).toBeTruthy();
+    },
+  );
 
   it('sends the device time zone to the server, because the server judges the 18th birthday in it', async () => {
     const zone = jest
@@ -183,7 +288,7 @@ describe('A-14 age and notices (PRD 5.2)', () => {
     }
   });
 
-  it('does not count a stale privacy version either: the switch is off and Continue stays disabled', async () => {
+  it('does not count a stale privacy version either: it has to be accepted again', async () => {
     mockDrafts.load.mockResolvedValue({
       name: 'Arjun',
       dateOfBirth: ADULT_DOB,
@@ -191,8 +296,10 @@ describe('A-14 age and notices (PRD 5.2)', () => {
       privacyVersion: 'privacy-v1',
     });
     await open();
-    expect(noticeSwitch().props.value).toBe(false);
-    expect(continueButton().props.accessibilityState.disabled).toBe(true);
+    expect(accepted()).toBe(false);
+    fireEvent.press(continueButton());
+    await settle();
+    expect(mockApi.activateMember).not.toHaveBeenCalled();
   });
 
   it('newer notices published while the form was open: says so, reloads them and asks for the acceptance again', async () => {
@@ -209,10 +316,12 @@ describe('A-14 age and notices (PRD 5.2)', () => {
     await settle();
     expect(screen.getByText(t('authErrNoticesChanged'))).toBeTruthy();
     expect(mockApi.loadCurrentNotices).toHaveBeenCalledTimes(2);
-    expect(noticeSwitch().props.value).toBe(false);
-    expect(continueButton().props.accessibilityState.disabled).toBe(true);
+    expect(accepted()).toBe(false);
+    fireEvent.press(continueButton());
+    await settle();
+    expect(mockApi.activateMember).toHaveBeenCalledTimes(1); // the refused one only
     expect(
-      screen.getByLabelText(tf('authAcceptNotices', { terms: 'terms-v3', privacy: 'privacy-v3' })),
+      screen.getByText(tf('authNoticeVersions', { terms: 'terms-v3', privacy: 'privacy-v3' })),
     ).toBeTruthy();
   });
 
@@ -256,8 +365,8 @@ describe('the device draft survives a kill (box 2)', () => {
     });
     await open();
     expect(screen.getByLabelText(t('authName')).props.value).toBe('Arjun');
-    expect(screen.getByLabelText(t('authDob')).props.value).toBe(ADULT_DOB);
-    expect(noticeSwitch().props.value).toBe(true);
+    expect(dobField().props.accessibilityLabel).toContain('1 January 1990');
+    expect(accepted()).toBe(true);
   });
 
   it('does not count an acceptance of notice versions that are no longer current', async () => {
@@ -268,23 +377,25 @@ describe('the device draft survives a kill (box 2)', () => {
       privacyVersion: 'privacy-v3',
     });
     await open();
-    expect(noticeSwitch().props.value).toBe(false);
-    expect(continueButton().props.accessibilityState.disabled).toBe(true);
+    expect(accepted()).toBe(false);
+    fireEvent.press(continueButton());
+    await settle();
+    expect(mockApi.activateMember).not.toHaveBeenCalled();
   });
 
   it('writes each typed field to the draft as it is typed, with the versions only once accepted', async () => {
     await open();
     fireEvent.changeText(screen.getByLabelText(t('authName')), 'Arjun');
     expect(mockDrafts.save).toHaveBeenLastCalledWith(OWNER, { name: 'Arjun' });
-    fireEvent.changeText(screen.getByLabelText(t('authDob')), ADULT_DOB);
-    fireEvent(noticeSwitch(), 'valueChange', true);
+    pickDob(ADULT_DOB);
+    fireEvent.press(consent());
     expect(mockDrafts.save).toHaveBeenLastCalledWith(OWNER, {
       name: 'Arjun',
       dateOfBirth: ADULT_DOB,
       termsVersion: 'terms-v2',
       privacyVersion: 'privacy-v3',
     });
-    fireEvent(noticeSwitch(), 'valueChange', false);
+    fireEvent.press(consent());
     expect(mockDrafts.save).toHaveBeenLastCalledWith(OWNER, {
       name: 'Arjun',
       dateOfBirth: ADULT_DOB,
@@ -358,8 +469,10 @@ describe('A-14 name from the sign-in provider', () => {
     mockApi.providerName.mockResolvedValue('Asha Rao');
     await open();
     expect(nameField().props.value).toBe('Asha Rao');
-    expect(screen.getByLabelText(t('authDob')).props.value).toBe('');
-    expect(continueButton().props.accessibilityState.disabled).toBe(true);
+    expect(dobField().props.accessibilityLabel).toContain(t('datePlaceholder'));
+    fireEvent.press(continueButton());
+    await settle();
+    expect(mockApi.activateMember).not.toHaveBeenCalled();
     fireEvent.changeText(nameField(), 'Asha');
     expect(nameField().props.value).toBe('Asha');
   });
@@ -376,7 +489,7 @@ describe('A-14 name from the sign-in provider', () => {
     mockDrafts.load.mockResolvedValue({ dateOfBirth: ADULT_DOB });
     await open();
     expect(nameField().props.value).toBe('');
-    expect(screen.getByLabelText(t('authDob')).props.value).toBe(ADULT_DOB);
+    expect(dobField().props.accessibilityLabel).toContain('1 January 1990');
   });
 
   it('does not overwrite what the member typed while the provider name was still loading', async () => {

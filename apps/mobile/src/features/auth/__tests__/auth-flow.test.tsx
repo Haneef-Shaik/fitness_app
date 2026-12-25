@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { setCurrentLocale, t, tf } from '@/lib/i18n';
 import { AuthFlow, RESEND_SECONDS } from '../AuthFlow';
+import { SIGNUP_CODE_LIFE_SECONDS } from '../code-rules';
 import { renderThemed, settle } from './support';
 
 const mockAuth = {
@@ -8,6 +9,7 @@ const mockAuth = {
   signInWithPassword: jest.fn(),
   resetPasswordForEmail: jest.fn(),
   resend: jest.fn(),
+  verifyOtp: jest.fn(),
 };
 const mockProviders = {
   available: [] as string[],
@@ -288,6 +290,7 @@ describe('A-03 sign up', () => {
     press(t('authCreateAction'));
     expect(screen.getByText(t('authErrInvalidEmail'))).toBeTruthy();
     type(t('authEmail'), 'a@example.com');
+    expect(screen.queryByText(t('authErrInvalidEmail'))).toBeNull(); // right now, so no longer said
     type(t('authPassword'), 'short');
     press(t('authCreateAction'));
     expect(screen.getByText(t('authErrPasswordShort'))).toBeTruthy();
@@ -392,7 +395,7 @@ describe('A-04 log in', () => {
     expect(screen.getByText(t('authErrGeneric'))).toBeTruthy();
   });
 
-  it('sends an unverified address to the verify screen, which can ask for another link', async () => {
+  it('sends an unverified address to the verify screen, which says nothing was sent yet and asks for an email first', async () => {
     mockAuth.signInWithPassword.mockResolvedValue({
       data: null,
       error: { code: 'email_not_confirmed', status: 400, message: 'Email not confirmed' },
@@ -403,6 +406,17 @@ describe('A-04 log in', () => {
     press(t('authLoginAction'));
     await settle();
     expect(screen.getByText(t('authVerifyTitle'))).toBeTruthy();
+    expect(screen.getByText(tf('authVerifyUnsent', { email: 'a@example.com' }))).toBeTruthy();
+    // No code was sent on the way here, so coming back gives no new tries against an old one.
+    expect(screen.getByLabelText(t('authCodeVerify')).props.accessibilityState.disabled).toBe(true);
+    mockAuth.resend.mockResolvedValue({ data: {}, error: null });
+    press(t('authResend'));
+    await settle();
+    expect(mockAuth.resend).toHaveBeenCalledWith(expect.objectContaining({ type: 'signup' }));
+    expect(screen.getByText(tf('authVerifyBody', { email: 'a@example.com' }))).toBeTruthy();
+    expect(screen.getByLabelText(t('authCodeVerify')).props.accessibilityState.disabled).toBe(
+      false,
+    );
   });
 });
 
@@ -472,6 +486,49 @@ describe('A-06 verify email', () => {
     });
     expect(screen.getByText(t('authResent'))).toBeTruthy();
     expect(screen.getByLabelText(tf('authResendIn', { seconds: RESEND_SECONDS }))).toBeTruthy();
+  });
+
+  it('takes the code from the email, for a member who reads their mail on another device', async () => {
+    mockAuth.signUp.mockResolvedValue({ data: { session: null }, error: null });
+    mockAuth.verifyOtp.mockResolvedValue({ data: {}, error: null });
+    await openSignUp();
+    type(t('authEmail'), 'a@example.com');
+    type(t('authPassword'), VALID_PASSWORD);
+    press(t('authCreateAction'));
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    type(t('authCodeLabel'), '123456');
+    press(t('authCodeVerify'));
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    expect(mockAuth.verifyOtp).toHaveBeenCalledWith({
+      email: 'a@example.com',
+      token: '123456',
+      type: 'email',
+    });
+  });
+
+  it('takes the code for as long as the email says it works, not for five minutes', async () => {
+    mockAuth.signUp.mockResolvedValue({ data: { session: null }, error: null });
+    await openSignUp();
+    type(t('authEmail'), 'a@example.com');
+    type(t('authPassword'), VALID_PASSWORD);
+    press(t('authCreateAction'));
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    const later = async (seconds: number) => {
+      jest.setSystemTime(Date.now() + seconds * 1000);
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(1000);
+      });
+    };
+    await later(SIGNUP_CODE_LIFE_SECONDS - 60);
+    expect(screen.queryByText(t('authErrCodeExpired'))).toBeNull();
+    await later(60);
+    expect(screen.getByText(t('authErrCodeExpired'))).toBeTruthy();
   });
 
   it('can change the email address', async () => {

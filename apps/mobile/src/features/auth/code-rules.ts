@@ -12,6 +12,8 @@ export const CODE_MIN_LENGTH = 6;
 export const CODE_MAX_LENGTH = 8;
 /** PRD 5.1: a code works for five minutes. */
 export const CODE_LIFE_SECONDS = 300;
+/** The code that confirms a new address shares its email with a link, so it lives as long as the link (config.toml otp_expiry). */
+export const SIGNUP_CODE_LIFE_SECONDS = 1800;
 /** PRD 5.1: five verification attempts per challenge. */
 export const MAX_CODE_ATTEMPTS = 5;
 /** PRD 5.1: a new code can be asked for after 60 seconds. */
@@ -41,7 +43,11 @@ export const attemptsLeft = (challenge: Challenge): number =>
   Math.max(0, MAX_CODE_ATTEMPTS - challenge.wrong);
 
 /** Locked wins over expired: either way the member needs a new code, and the lock is the one that was earned. */
-export function codeStatus(challenge: Challenge, now: number): CodeStatus {
+export function codeStatus(
+  challenge: Challenge,
+  now: number,
+  lifeSeconds: number = CODE_LIFE_SECONDS,
+): CodeStatus {
   if (challenge.wrong >= MAX_CODE_ATTEMPTS) return 'locked';
-  return now - challenge.issuedAt >= CODE_LIFE_SECONDS * 1000 ? 'expired' : 'ready';
+  return now - challenge.issuedAt >= lifeSeconds * 1000 ? 'expired' : 'ready';
 }

@@ -161,7 +161,7 @@ describe('"I have a gym invite" at the first setup step', () => {
     mockApi.loadAccountSnapshot.mockResolvedValue(snapshot({ setupStep: 'units' }));
     await open();
     expect(screen.queryByText(t('joinHaveInvite'))).toBeNull();
-    expect(screen.getByText(t('authUnitsTitle'))).toBeTruthy();
+    expect(screen.getByText(t('authExpTitle'))).toBeTruthy();
   });
 
   it('is not offered before the notices and date of birth (the account is not active yet)', async () => {
@@ -179,9 +179,25 @@ describe('"I have a gym invite" at the first setup step', () => {
     await press(t('joinHaveInvite'));
     expect(screen.getByText(t('joinTitle'))).toBeTruthy();
     await press(t('joinNotNow'));
-    expect(screen.getByText(t('authUnitsTitle'))).toBeTruthy();
+    expect(screen.getByText(t('authExpTitle'))).toBeTruthy();
     expect(claimInvite).not.toHaveBeenCalled();
     expect(mockApi.saveSetupStep).not.toHaveBeenCalled();
+  });
+
+  it('leaving for the gym code after a saved screen comes back to the next screen, with the answers kept', async () => {
+    mockApi.loadAccountSnapshot.mockResolvedValue(snapshot({ setupStep: 'units' }));
+    mockApi.saveSetupStep.mockResolvedValueOnce('experience').mockResolvedValueOnce('schedule');
+    await open();
+    await press(t('authExpNew'));
+    await press(t('authNext'));
+    await press(t('joinHaveInvite'));
+    await press(t('joinNotNow'));
+    expect(screen.getByText(t('authDaysTitle'))).toBeTruthy();
+    fireEvent.press(screen.getByLabelText(t('back')));
+    expect(
+      screen.getByLabelText(`${t('authExpNew')}. ${t('authExpNewBody')}`).props.accessibilityState
+        .checked,
+    ).toBe(true);
   });
 
   it('declining after the preview does the same', async () => {
@@ -191,7 +207,7 @@ describe('"I have a gym invite" at the first setup step', () => {
     fireEvent.changeText(screen.getByLabelText(t('joinCodeLabel')), 'ABCDEFGHJKLM');
     await press(t('joinContinue'));
     await press(t('joinNotNow'));
-    expect(screen.getByText(t('authUnitsTitle'))).toBeTruthy();
+    expect(screen.getByText(t('authExpTitle'))).toBeTruthy();
     expect(claimInvite).not.toHaveBeenCalled();
   });
 
@@ -223,6 +239,6 @@ describe('"I have a gym invite" at the first setup step', () => {
     expect(screen.getByText(t('joinRefusedMismatchTitle'))).toBeTruthy();
     expect(screen.queryByText(/The app/)).toBeNull();
     await press(t('joinNotNow'));
-    expect(screen.getByText(t('authUnitsTitle'))).toBeTruthy();
+    expect(screen.getByText(t('authExpTitle'))).toBeTruthy();
   });
 });

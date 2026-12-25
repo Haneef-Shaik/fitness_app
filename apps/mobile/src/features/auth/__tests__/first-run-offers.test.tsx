@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
-import { setCurrentLocale, t, tf } from '@/lib/i18n';
+import { localDateAt } from '@fitlog/domain';
+import { formatCount, setCurrentLocale, t, tf } from '@/lib/i18n';
 import { FirstRunOffers, NAVIGATOR_SETTLE_MS } from '../FirstRunOffers';
 import { STARTERS } from '@/features/training/programmes/starters';
 import { createFirstRun } from '../first-run';
@@ -14,6 +15,13 @@ const mockStore = {
   onlineWrite: jest.fn(async (work: () => Promise<void>) => work()),
   saveProgramme: jest.fn(async (..._args: unknown[]) => {}),
   sync: jest.fn(),
+  getSnapshot: () => ({
+    data: { programmes: mockStore.saveProgramme.mock.calls.map(([programme]) => programme) },
+  }),
+};
+const mockSync: { lastLoadedAt: string | null; offline: boolean } = {
+  lastLoadedAt: '2026-12-25T00:00:00Z',
+  offline: false,
 };
 const mockData: { exercises: unknown[]; programmes: unknown[] } = { exercises: [], programmes: [] };
 
@@ -69,9 +77,16 @@ jest.mock('@/data/MemberProvider', () => ({
     },
     store: mockStore,
     data: mockData,
+    authPaused: false,
+    error: null,
+    ...mockSync,
   }),
 }));
-jest.mock('@/data/api', () => ({ sendOperation: (...args: unknown[]) => mockSend(...args) }));
+const mockSchedule = jest.fn();
+jest.mock('@/data/api', () => ({
+  sendOperation: (...args: unknown[]) => mockSend(...args),
+  scheduleProgramme: (...args: unknown[]) => mockSchedule(...args),
+}));
 jest.mock('../onboarding-api', () => ({
   loadAccountSnapshot: (...args: unknown[]) => mockSnapshot(...args),
 }));
@@ -100,7 +115,10 @@ beforeEach(() => {
   mockDevice.kept.clear();
   mockUuid = 0;
   mockData.exercises = [];
+  mockSync.lastLoadedAt = '2026-12-25T00:00:00Z';
+  mockSync.offline = false;
   mockStore.saveProgramme.mockClear();
+  mockSchedule.mockReset().mockResolvedValue(undefined);
   mockSend.mockResolvedValue({});
   mockSnapshot.mockResolvedValue(answers);
 });
@@ -129,14 +147,19 @@ describe('where the first run resumes after a kill', () => {
   });
 
   it.each([
-    ['targets', 'authTargetsTitle'],
-    ['plan', 'authPlanTitle'],
-  ] as const)('a marker at %s opens that offer', async (step, title) => {
-    await mockDevice.setItem(`fitlog.firstrun.${OWNER}`, step);
-    await open();
-    expect(screen.getByText(t(title))).toBeTruthy();
-    expect(screen.queryByText('The app')).toBeNull();
-  });
+    ['targets', true, 'authTargetsTitle'],
+    // Without an estimate the target review is four empty numbers, so it is not shown (Settings has the same form).
+    ['targets', false, 'authPlanTitle'],
+    ['plan', false, 'authPlanTitle'],
+  ] as const)(
+    'a marker at %s, estimates %s, opens that offer',
+    async (step, estimatesEnabled, title) => {
+      await mockDevice.setItem(`fitlog.firstrun.${OWNER}`, step);
+      await open({ estimatesEnabled });
+      expect(screen.getByText(t(title))).toBeTruthy();
+      expect(screen.queryByText('The app')).toBeNull();
+    },
+  );
 
   it('the done screen greets the member by name, and Open Today finishes the first run for good', async () => {
     await mockDevice.setItem(`fitlog.firstrun.${OWNER}`, 'done');
@@ -149,20 +172,11 @@ describe('where the first run resumes after a kill', () => {
   });
 });
 
-describe('A-08 target review with the DEC-14 flag off (the default)', () => {
+describe('A-08 target review, typed by hand', () => {
   beforeEach(() => firstRun.begin(OWNER));
 
-  it('shows manual entry only: no estimate, no equation choice, no weight field', async () => {
-    await open();
-    expect(screen.getByText(t('authTargetsManualBody'))).toBeTruthy();
-    expect(screen.queryByText(t('authEstimateTag'))).toBeNull();
-    expect(screen.queryByLabelText(t('authConstantPlus5'))).toBeNull();
-    expect(screen.queryByLabelText(t('authWeightKg'))).toBeNull();
-    expect(screen.queryByText(t('authLooksGood'))).toBeNull();
-  });
-
   it('saves typed values as a manual target.save command and moves on to the plan', async () => {
-    await open();
+    await open({ estimatesEnabled: true });
     type(t('calories'), '2200');
     type(t('protein'), '140');
     press(t('authTargetsSave'));
@@ -184,7 +198,7 @@ describe('A-08 target review with the DEC-14 flag off (the default)', () => {
   });
 
   it('refuses a target with nothing in it and sends nothing', async () => {
-    await open();
+    await open({ estimatesEnabled: true });
     press(t('authTargetsSave'));
     await settle();
     expect(screen.getByText(t('authTargetsNeedOne'))).toBeTruthy();
@@ -193,7 +207,7 @@ describe('A-08 target review with the DEC-14 flag off (the default)', () => {
 
   it('keeps the form and says so when the target cannot be delivered, then retries with the same operation', async () => {
     mockSend.mockRejectedValueOnce({ message: 'Network request failed' });
-    await open();
+    await open({ estimatesEnabled: true });
     type(t('calories'), '2200');
     press(t('authTargetsSave'));
     await settle();
@@ -207,7 +221,7 @@ describe('A-08 target review with the DEC-14 flag off (the default)', () => {
 
   it('a changed form after a failed save is a new command with its own ids, not a replay of the old one', async () => {
     mockSend.mockRejectedValueOnce({ message: 'Network request failed' });
-    await open();
+    await open({ estimatesEnabled: true });
     type(t('calories'), '2200');
     press(t('authTargetsSave'));
     await settle();
@@ -223,7 +237,7 @@ describe('A-08 target review with the DEC-14 flag off (the default)', () => {
   });
 
   it('manual targets can be skipped: "No food targets for now" sends nothing and moves on', async () => {
-    await open();
+    await open({ estimatesEnabled: true });
     press(t('authTargetsSkip'));
     await settle();
     expect(mockSend).not.toHaveBeenCalled();
@@ -364,5 +378,127 @@ describe('A-09 starting plan and A-10', () => {
     expect(mockStore.saveProgramme).toHaveBeenCalledTimes(1);
     expect(await firstRun.current(OWNER)).toBe('done');
     expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  const library = () =>
+    STARTERS.flatMap((x) => x.days.flatMap((d) => d.exercises.map((e) => e.exercise)));
+  const setup = (experience: string, trainingDays: number, equipment: string[]) =>
+    mockSnapshot.mockResolvedValue({
+      ...answers,
+      answers: { experience: { experience }, schedule: { trainingDays, equipment } },
+    });
+
+  it('leads with the starter that fits the answers, and one press adds it', async () => {
+    setup('new', 3, ['full_gym']);
+    mockData.exercises = library();
+    await open();
+    expect(screen.getByText(t('authPlanSuggested'))).toBeTruthy();
+    expect(screen.getByText(tf('authPlanWhy', { days: formatCount('dayCount', 3) }))).toBeTruthy();
+    expect(screen.getByText(t('authPlanOthers'))).toBeTruthy();
+    expect(screen.getAllByText(STARTERS[0]!.name)).toHaveLength(1); // not listed a second time
+    await act(async () => {
+      press(t('authPlanUse'));
+    });
+    await settle();
+    expect(mockStore.saveProgramme).toHaveBeenCalledTimes(1);
+    expect(mockStore.saveProgramme.mock.calls[0]?.[0]).toMatchObject({ name: STARTERS[0]!.name });
+    expect(await firstRun.current(OWNER)).toBe('done');
+  });
+
+  it('puts the chosen plan on the calendar from today, and the last screen says so', async () => {
+    setup('new', 3, ['full_gym']);
+    mockData.exercises = library();
+    await open();
+    await act(async () => {
+      press(t('authPlanUse'));
+    });
+    await settle();
+    const saved = mockStore.saveProgramme.mock.calls[0]?.[0] as { id: string; version: number };
+    expect(mockSchedule).toHaveBeenCalledWith(
+      saved.id,
+      saved.version,
+      localDateAt(new Date(), 'Asia/Kolkata'),
+      'Asia/Kolkata',
+    );
+    expect(screen.getByText(t('authDonePlanned'))).toBeTruthy();
+  });
+
+  it('keeps the plan when it cannot be scheduled, and says where to do it', async () => {
+    mockSchedule.mockRejectedValue(new Error('Network request failed'));
+    setup('new', 3, ['full_gym']);
+    mockData.exercises = library();
+    await open();
+    await act(async () => {
+      press(t('authPlanUse'));
+    });
+    await settle();
+    expect(mockStore.saveProgramme).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(t('authDonePlanKept'))).toBeTruthy();
+  });
+
+  it('a server that never answers holds the starters back for a few seconds only', async () => {
+    jest.useFakeTimers();
+    try {
+      mockSnapshot.mockReturnValue(new Promise(() => undefined));
+      mockData.exercises = library();
+      await renderThemed(
+        <FirstRunOffers>
+          <Text>The app</Text>
+        </FirstRunOffers>,
+      );
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(4000);
+      });
+      expect(screen.getByText(t('trainStartersTitle'))).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('never claims a shorter plan fills every day the member can train', async () => {
+    setup('new', 6, ['full_gym']);
+    mockData.exercises = library();
+    await open();
+    expect(screen.getAllByText('Beginner · 3 days').length).toBeGreaterThan(0);
+    expect(
+      screen.getByText('Fits in the 6 days a week you can train, with what you have.'),
+    ).toBeTruthy();
+  });
+
+  it('suggests nothing when no starter fits, and still lists them', async () => {
+    setup('new', 1, ['bodyweight']);
+    mockData.exercises = library();
+    await open();
+    expect(screen.queryByText(t('authPlanSuggested'))).toBeNull();
+    expect(screen.getByText(t('trainStartersTitle'))).toBeTruthy();
+  });
+
+  it('answers that cannot be read stop nothing', async () => {
+    mockSnapshot.mockRejectedValue(new Error('offline'));
+    mockData.exercises = library();
+    await open();
+    expect(screen.getByText(t('trainStartersTitle'))).toBeTruthy();
+  });
+
+  it('says it is looking until the first sync has ended, not that there is nothing', async () => {
+    mockSync.lastLoadedAt = null;
+    await open();
+    expect(screen.getByText(t('authPlanFinding'))).toBeTruthy();
+    expect(screen.queryByText(t('authPlanStarters'))).toBeNull();
+    press(t('authPlanLater')); // and it holds no one up
+    await settle();
+    expect(screen.getByText(tf('authDoneTitle', { name: 'Arjun' }))).toBeTruthy();
+  });
+
+  it('offline ends the looking', async () => {
+    mockSync.lastLoadedAt = null;
+    mockSync.offline = true;
+    await open();
+    expect(screen.getByText(t('authPlanStarters'))).toBeTruthy();
+  });
+
+  it('is the last step of the progress bar', async () => {
+    await open();
+    expect(screen.getByLabelText(tf('authStepOf', { step: 5, total: 5 }))).toBeTruthy();
   });
 });

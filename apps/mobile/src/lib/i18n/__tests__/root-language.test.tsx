@@ -233,8 +233,11 @@ describe('the language through the real root layout', () => {
     expect(await screen.findByText(t('authEligTitle', 'hi'))).toBeTruthy();
 
     fireEvent.changeText(screen.getByLabelText(t('authName', 'hi')), 'Fixture');
-    fireEvent.changeText(screen.getByLabelText(t('authDob', 'hi')), '1990-01-01');
-    fireEvent(await screen.findByLabelText(/terms-test/), 'valueChange', true);
+    fireEvent.press(screen.getByLabelText(new RegExp(`^${t('authDob', 'hi')}, `)));
+    fireEvent.press(screen.getByLabelText('1990'));
+    fireEvent.press(screen.getByLabelText('जनवरी'));
+    fireEvent.press(screen.getByLabelText('1 जनवरी 1990'));
+    fireEvent.press(await screen.findByLabelText(new RegExp(`^${t('authAcceptNotices', 'hi')}`)));
     await act(async () => {
       fireEvent.press(screen.getByText(t('continue', 'hi')));
       await new Promise((resolve) => setTimeout(resolve, 0));

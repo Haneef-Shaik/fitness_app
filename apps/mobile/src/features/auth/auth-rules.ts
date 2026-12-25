@@ -6,7 +6,7 @@ import type { CopyKey } from '@/lib/i18n';
 
 export const PASSWORD_MIN_LENGTH = 12;
 export const ADULT_AGE_YEARS = 18;
-const FIRST_BIRTH_DATE = '1900-01-01';
+export const FIRST_BIRTH_DATE = '1900-01-01';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

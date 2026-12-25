@@ -10,6 +10,7 @@ import {
 } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppText, Card, Field, Icon, Screen } from '@/ui';
+import { spaceKey } from '@/ui/space-key';
 import type { IconName } from '@/ui/icon-glyphs';
 import { passwordMeter } from './auth-rules';
 
@@ -99,9 +100,11 @@ export function TextLink({
   label,
   onPress,
   align = 'center',
+  disabled = false,
 }: {
   label: string;
   onPress: () => void;
+  disabled?: boolean;
   align?: 'center' | 'end';
 }) {
   const { theme } = useTheme();
@@ -110,6 +113,8 @@ export function TextLink({
       onPress={onPress}
       accessibilityRole="link"
       accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       hitSlop={theme.spacing.xs}
       style={({ pressed }) => ({
         minHeight: theme.dimensions.touchTarget,
@@ -121,7 +126,7 @@ export function TextLink({
         backgroundColor: pressed ? theme.colors.surfaceHigh : undefined,
       })}
     >
-      <AppText variant="label" tone="accent" style={{ textAlign: 'center' }}>
+      <AppText variant="label" tone={disabled ? 'muted' : 'accent'} style={{ textAlign: 'center' }}>
         {label}
       </AppText>
     </Pressable>
@@ -194,12 +199,15 @@ export function PasswordField({
   onChangeText,
   newPassword = false,
   error,
+  onSubmit,
 }: {
   label: string;
   value: string;
   onChangeText: (text: string) => void;
   newPassword?: boolean;
   error?: string;
+  /** The keyboard's own Go or Enter key. */
+  onSubmit?: () => void;
 }) {
   const { theme } = useTheme();
   const [shown, setShown] = useState(false);
@@ -214,6 +222,7 @@ export function PasswordField({
       autoComplete={newPassword ? 'new-password' : 'current-password'}
       textContentType={newPassword ? 'newPassword' : 'password'}
       {...(error ? { error } : {})}
+      {...(onSubmit ? { onSubmitEditing: onSubmit, returnKeyType: 'go' as const } : {})}
       leading={<FieldIcon name="lock" />}
       trailing={
         <Pressable
@@ -273,7 +282,7 @@ export function NoteCard({ title, body }: { title?: string; body: string }) {
 
 export type StepProgress = { step: number; total: number };
 
-/** The six-segment progress bar and caption of the personal setup (A-07). */
+/** The progress bar and caption of the personal setup (A-07), one segment for each screen. */
 export function ProgressBar({ step, total }: StepProgress) {
   const { theme } = useTheme();
   const key: CopyKey = 'authStepOf';
@@ -331,6 +340,8 @@ export function OptionCard({
       accessibilityRole={multiple ? 'checkbox' : 'radio'}
       accessibilityLabel={body ? `${title}. ${body}` : title}
       accessibilityState={{ checked: selected }}
+      aria-checked={selected}
+      {...spaceKey(onPress)}
       style={({ pressed }) => ({
         minHeight: theme.dimensions.touchTarget,
         // The thicker chosen border eats into the padding, so choosing never shifts the text.
@@ -378,5 +389,61 @@ export function OptionCard({
       </View>
       {selected && <Icon name="check_circle" role="primary" />}
     </Pressable>
+  );
+}
+
+/** One yes-or-no the member agrees to, such as the terms: the whole row is the checkbox. */
+export function CheckRow({
+  label,
+  checked,
+  onChange,
+  note,
+  error,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  /** A quiet line under the label. */
+  note?: string;
+  error?: string;
+}) {
+  const { theme } = useTheme();
+  return (
+    <View style={{ gap: theme.spacing.xs }}>
+      <Pressable
+        onPress={() => onChange(!checked)}
+        accessibilityRole="checkbox"
+        accessibilityLabel={note ? `${label} ${note}` : label}
+        accessibilityState={{ checked }}
+        aria-checked={checked}
+        {...spaceKey(() => onChange(!checked))}
+        style={({ pressed }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: theme.spacing.md,
+          minHeight: theme.dimensions.touchTarget,
+          borderRadius: theme.radius.list,
+          backgroundColor: pressed ? theme.colors.surfaceHigh : undefined,
+        })}
+      >
+        <Icon
+          name={checked ? 'check_box' : 'check_box_outline_blank'}
+          role={checked ? 'primary' : error ? 'error' : 'onSurfaceVariant'}
+        />
+        <View style={{ flex: 1, gap: theme.spacing.xs }}>
+          <AppText>{label}</AppText>
+          {!!note && (
+            <AppText tone="muted" variant="caption">
+              {note}
+            </AppText>
+          )}
+        </View>
+      </Pressable>
+      {!!error && (
+        <AppText tone="error" accessibilityLiveRegion="polite">
+          {error}
+        </AppText>
+      )}
+    </View>
   );
 }

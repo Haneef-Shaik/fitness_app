@@ -88,23 +88,17 @@ const focusRingCases = schemes.flatMap((scheme) =>
 );
 
 /**
- * The consent Switch on onboarding (src/features/auth/OnboardingScreen.tsx), drawn on the Screen's surface
- * (DS-1 verifier and review, 3 Dec 2026). In each state the parts that identify the control and its state
- * hold 3:1 against what they touch:
- *  - off: the track, `outline` (it used outlineVariant, 2.09:1 Dark and 1.92:1 Light), and the thumb,
- *    `onSurface` (a primary thumb on that track is 1.50:1 in Light);
- *  - on: the thumb, `primary`. The on track, secondaryContainer, is below 3:1 on surface and is not relied
- *    on; in Light no role clears 3:1 against both the surface and a primary thumb.
- * onboarding-consent-switch.test.tsx checks the screen draws exactly these roles in each state.
+ * The consent checkbox on onboarding (features/auth/AuthParts CheckRow), drawn on the Screen's surface: the empty box, the
+ * checked box and the box of a missing answer each hold 3:1. onboarding-consent-row.test.tsx checks the screen draws them.
  */
-const switchPairs: readonly Pair[] = [
-  { family: 'action', foreground: 'outline', background: 'surface', min: NON_TEXT },
-  { family: 'action', foreground: 'onSurface', background: 'surface', min: NON_TEXT },
-  { family: 'action', foreground: 'onSurface', background: 'outline', min: NON_TEXT },
+const checkboxPairs: readonly Pair[] = [
+  { family: 'action', foreground: 'onSurfaceVariant', background: 'surface', min: NON_TEXT },
   { family: 'action', foreground: 'primary', background: 'surface', min: NON_TEXT },
-  { family: 'action', foreground: 'primary', background: 'secondaryContainer', min: NON_TEXT },
+  { family: 'error', foreground: 'error', background: 'surface', min: NON_TEXT },
 ];
-const switchCases = schemes.flatMap((scheme) => switchPairs.map((pair) => ({ scheme, ...pair })));
+const checkboxCases = schemes.flatMap((scheme) =>
+  checkboxPairs.map((pair) => ({ scheme, ...pair })),
+);
 
 const familyOf = (role: ColorRole): Family => {
   if (role.startsWith('data')) return 'data';
@@ -230,7 +224,7 @@ describe('Momentum contrast matrix', () => {
     },
   );
 
-  it.each(switchCases)(
+  it.each(checkboxCases)(
     '$scheme · consent switch · $foreground on $background ≥ $min:1',
     ({ scheme, foreground, background, min }) => {
       const colors = momentum.colors[scheme];

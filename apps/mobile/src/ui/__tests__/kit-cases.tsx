@@ -81,6 +81,23 @@ export const kitCases: readonly KitCase[] = [
     announces: [{ role: 'header', label: 'This week’s win' }],
   },
   {
+    name: 'DateField',
+    component: 'DateField',
+    render: () => (
+      <kit.DateField
+        label="Date of birth"
+        placeholder="Choose a date"
+        value="1995-08-12"
+        min="1900-01-01"
+        max="2026-12-25"
+        openYear={1996}
+        error="Choose a date"
+        onChange={noop}
+      />
+    ),
+    announces: [{ role: 'button', label: 'Date of birth, 12 August 1995', pressable: true }],
+  },
+  {
     name: 'Choice',
     component: 'Choice',
     render: () => <kit.Choice label="Dark" selected onPress={noop} />,

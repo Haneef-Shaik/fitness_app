@@ -16,12 +16,17 @@ const typed = (value) => {
   return /^[\d.]+$/.test(value) ? Number(value) : value;
 };
 
-export function loadScript({ fetch = () => ({ code: 200, body: {} }), now = Date.now } = {}) {
+export function loadScript({
+  fetch = () => ({ code: 200, body: {} }),
+  now = Date.now,
+  mail = () => {},
+} = {}) {
   const props = {};
   const sheets = {};
   const files = {};
   const triggers = [];
   const fetched = [];
+  const mails = [];
   const sheet = () => {
     const rows = [];
     return {
@@ -38,6 +43,7 @@ export function loadScript({ fetch = () => ({ code: 200, body: {} }), now = Date
   };
   const book = {
     getSheetByName: (name) => sheets[name] ?? null,
+    getUrl: () => 'https://docs.google.com/spreadsheets/d/sheet/edit',
     insertSheet: (name) => (sheets[name] = sheet()),
   };
   const blob = (bytes, type) => ({ getBytes: () => bytes, getContentType: () => type });
@@ -76,6 +82,13 @@ export function loadScript({ fetch = () => ({ code: 200, body: {} }), now = Date
       }),
     },
     SpreadsheetApp: { getActive: () => book, flush() {} },
+    Session: { getEffectiveUser: () => ({ getEmail: () => 'owner@example.test' }) },
+    MailApp: {
+      sendEmail: (to, subject, body) => {
+        mail();
+        mails.push({ to, subject, body });
+      },
+    },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     ContentService: {
       MimeType: { JSON: 'json' },
@@ -128,5 +141,17 @@ export function loadScript({ fetch = () => ({ code: 200, body: {} }), now = Date
     const [names, ...rows] = sheets.Reports.rows;
     return rows.map((row) => Object.fromEntries(names.map((name, i) => [name, row[i]])));
   };
-  return { script: context, props, triggers, fetched, trashed, post, get, reports, addFile, blob };
+  return {
+    script: context,
+    props,
+    triggers,
+    fetched,
+    mails,
+    trashed,
+    post,
+    get,
+    reports,
+    addFile,
+    blob,
+  };
 }

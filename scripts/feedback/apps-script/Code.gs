@@ -5,6 +5,7 @@
  *     screenshot in a private Drive folder;
  *   - starts one Claude Code routine session per new report (dispatch, every 5 minutes), up to DAILY_LIMIT a day;
  *   - gives that session its report and takes its result back, for that one report's key only;
+ *   - emails you that a report arrived or a session ended, by number only: the words stay in the Sheet;
  *   - marks reports released when the Play workflow says their fix is out;
  *   - clears a report's words and screenshot after KEEP_DAYS (tidy, every day), as the app promises the tester.
  *
@@ -44,6 +45,8 @@ const MAX_PICTURE = 5 * 1024 * 1024;
 const MAX_A_DAY = { app: 200, form: 100 };
 /** Base64 characters of app screenshots a day: later reports are kept without theirs. */
 const MAX_PICTURES_A_DAY = 100 * 1024 * 1024;
+/** Emails a day. The Sheet has the rest. */
+const MAX_MAILS_A_DAY = 20;
 const KEEP_DAYS = 90;
 const STUCK_MS = 10 * 60000;
 /** Google Forms puts each upload in a folder it names this way. */
@@ -126,6 +129,23 @@ function admit_(name, amount, limit) {
   return true;
 }
 
+/**
+ * Emails the owner. Never what a tester wrote or showed: the app promises that is cleared after KEEP_DAYS, and an email is
+ * not. A failure is only logged, because the report itself is safe in the Sheet.
+ */
+function tell_(subject, lines) {
+  try {
+    if (!admit_('MAILS', 1, MAX_MAILS_A_DAY)) return;
+    MailApp.sendEmail(
+      Session.getEffectiveUser().getEmail(),
+      `FitLog: ${subject}`,
+      [...lines, `Open the Reports tab: ${SpreadsheetApp.getActive().getUrl()}`].join('\n\n'),
+    );
+  } catch (error) {
+    console.error(error);
+  }
+}
+
 function store_(report) {
   const number = Number(props_().getProperty('LAST_REF') || 0) + 1;
   props_().setProperty('LAST_REF', String(number));
@@ -141,6 +161,7 @@ function store_(report) {
   tab_().appendRow(
     COLUMNS.map((name) => cell_(name, values[name] === undefined ? '' : values[name])),
   );
+  tell_(`new problem report ${ref}`, ['A tester sent a report.']);
   return ref;
 }
 
@@ -375,6 +396,9 @@ function status_(body) {
     return refuse_('INVALID');
   if (String(report.Status) === 'released') return refuse_('RELEASED');
   set_(report.row, { Status: status, 'Pull request': pr, Note: text_(body.note, 1000) });
+  tell_(`${report.Ref} is now "${status}"`, [
+    pr ? `Review and merge: ${pr}` : 'The note says why.',
+  ]);
   return json_({ ok: true });
 }
 

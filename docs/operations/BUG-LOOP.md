@@ -14,13 +14,13 @@ flowchart LR
   G -->|report marked released| B
 ```
 
-| Step | Where it lives |
-|---|---|
-| Report button, screenshot, crash screen | `apps/mobile/src/features/report` |
-| Sheet, Drive, starting sessions | `scripts/feedback/apps-script/Code.gs`, running in the form's response Sheet |
-| What the session is told | `scripts/feedback/routine-prompt.md`, pasted into a Claude scheduled task |
-| Checks before a merge | `check`, `backend`, `ci-guard` (unchanged) |
-| Build, sign, publish, close the report | `.github/workflows/play-release.yml`, `scripts/release` |
+| Step                                    | Where it lives                                                               |
+| --------------------------------------- | ---------------------------------------------------------------------------- |
+| Report button, screenshot, crash screen | `apps/mobile/src/features/report`                                            |
+| Sheet, Drive, starting sessions         | `scripts/feedback/apps-script/Code.gs`, running in the form's response Sheet |
+| What the session is told                | `scripts/feedback/routine-prompt.md`, pasted into a Claude scheduled task    |
+| Checks before a merge                   | `check`, `backend`, `ci-guard` (unchanged)                                   |
+| Build, sign, publish, close the report  | `.github/workflows/play-release.yml`, `scripts/release`                      |
 
 **Why the app does not submit the Google Form itself.** A form with a file upload makes everyone sign in to Google in a browser,
 and Google gives apps no way to submit one. The app posts to a script in the same Sheet instead. The form still works, and its
@@ -30,23 +30,25 @@ answers join the same queue.
 
 The Sheet's **Reports** tab is the control panel. **Status** says where each report is:
 
-| Status | Meaning |
-|---|---|
-| `new` | Waiting for a session. Set a row back to `new` to try again. |
-| `starting`, `fixing` | A session has it; **Session** links to it |
-| `PR open` | Review and merge **Pull request** |
-| `needs you` | The session could not reproduce or safely fix it; **Note** says why |
-| `duplicate` | Already fixed or in another pull request |
-| `check` | Claude's answer was lost. Look at claude.ai/code before setting it back to `new`, or two sessions may start. |
-| `uploaded` | On Play as a draft. Roll it out in Play Console and set this to `released`; the next full release also does that. |
-| `expired` | Nobody took it up in 90 days, so its words and screenshot were cleared |
-| `released` | Out, in the build under **Released in** |
+| Status               | Meaning                                                                                                           |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `new`                | Waiting for a session. Set a row back to `new` to try again.                                                      |
+| `starting`, `fixing` | A session has it; **Session** links to it                                                                         |
+| `PR open`            | Review and merge **Pull request**                                                                                 |
+| `needs you`          | The session could not reproduce or safely fix it; **Note** says why                                               |
+| `duplicate`          | Already fixed or in another pull request                                                                          |
+| `check`              | Claude's answer was lost. Look at claude.ai/code before setting it back to `new`, or two sessions may start.      |
+| `uploaded`           | On Play as a draft. Roll it out in Play Console and set this to `released`; the next full release also does that. |
+| `expired`            | Nobody took it up in 90 days, so its words and screenshot were cleared                                            |
+| `released`           | Out, in the build under **Released in**                                                                           |
 
 - To stop a report being worked on, set its status to anything else, such as `held`.
 - To stop all new sessions, set the script property `AGENT_ON` to `no`.
 - To stop publishing, set the repository variable `PLAY_RELEASE` to `off`.
-- The button is not reachable while one of the app's own sheets is open, because the sheet is a window above it. Close the sheet
-  and describe it, or use the form with a screenshot taken on the phone.
+- You get an email when a report arrives and when a session ends, up to 20 a day. It names the report and links to the Sheet; the
+  tester's words and screenshot stay in the Sheet and Drive, so that clearing them after 90 days really clears them.
+- An open sheet or dialog has a button of its own, near the top. Its screenshot shows that sheet on a dark background, without the
+  screen behind it. (Android only: an iPhone build would have no button there.)
 - A squash merge must keep the `Fixes-report: BUG-0001` line in its message. GitHub does this by default.
 
 ## What protects it
@@ -74,35 +76,43 @@ The Sheet's **Reports** tab is the control panel. **Status** says where each rep
 
 ## Setting it up
 
-You do these once. They need your Google, Claude and GitHub accounts. Steps 1 to 3 turn the button on; 4 and 5 start the
-agent; 6 and 7 publish by themselves.
+You do these once.
+
+- **Part A, about ten minutes, is all the button needs.** Testers can report, and each report reaches your Sheet and your inbox.
+- **Part B is optional**: Claude starts on each report by itself.
+- **Part C is optional**: merged fixes are published to testers by themselves.
+
+With a few testers, Part A alone works well: open the Sheet, and ask Claude Code to fix what is there.
+
+## Part A: turn the button on
 
 ### 1. The Sheet
 
 1. Open the tester form's **Responses** tab and choose **Link to Sheets**.
 2. In that Sheet, open **Extensions → Apps Script**. Replace `Code.gs` with `scripts/feedback/apps-script/Code.gs`. In
-   **Project settings**, tick *Show "appsscript.json"*, then replace that file too.
+   **Project settings**, tick _Show "appsscript.json"_, then replace that file too.
 3. Choose the function `setup` and press **Run**. Google warns that the app is unverified: it is your own script. It asks for
-   Sheets, Drive and external requests. Drive is for the screenshots.
+   Sheets, Drive, sending email as you and external requests. Drive is for the screenshots; the email goes only to you.
 4. **Deploy → New deployment → Web app**, execute as **Me**, access **Anyone**. Copy the address that ends in `/exec`.
-5. In **Project settings → Script properties**, add `WEBAPP_URL` with that address. Copy the value of `RELEASE_KEY`.
 
 After any later change to the script, use **Deploy → Manage deployments → Edit → New version**, which keeps the address.
 
-### 2. The two values on this Mac
+### 2. The address on this Mac
 
-- `apps/mobile/.env.staging`: `EXPO_PUBLIC_REPORT_URL=` the `/exec` address.
-- `.env.ops`: `REPORT_RELEASE_KEY=` the `RELEASE_KEY` value.
+`apps/mobile/.env.staging`: `EXPO_PUBLIC_REPORT_URL=` the `/exec` address. It is not a secret: it ships inside the app.
 
 ### 3. A build with the button
 
-Build and upload one bundle as before (`scripts/staging/build-aab.mjs`), or finish steps 6 and 7 and let the workflow do it.
+Build and upload one bundle as before (`scripts/staging/build-aab.mjs`). Its last lines must say `report button: ON`. Send one
+report from it before you tell the testers.
+
+## Part B, optional: Claude starts on each report
 
 ### 4. Protect `main` before any session starts
 
 A session pushes as you, and the `main protection` ruleset lets repository admins bypass it. In **GitHub → Settings → Rules →
-main protection → Bypass list**, remove *Repository admin*. From then on every change to `main` goes through a pull request with
-green checks, yours included. (*For pull requests only* is not enough: it still allows merging one whose checks failed.)
+main protection → Bypass list**, remove _Repository admin_. From then on every change to `main` goes through a pull request with
+green checks, yours included. (_For pull requests only_ is not enough: it still allows merging one whose checks failed.)
 
 ### 5. The Claude scheduled task
 
@@ -112,21 +122,24 @@ green checks, yours included. (*For pull requests only* is not enough: it still 
 3. **Remove every connector** (they are all on by default). This session reads strangers' text, so it must not reach your
    mail or files.
 4. Network access: **Limited**, with package managers, plus `script.google.com` and `script.googleusercontent.com`.
-5. Add an **API** trigger and press **Generate token**. In the Sheet's script properties, set `ROUTINE_ID` (starts `trig_`) and
-   `ROUTINE_TOKEN`.
+5. Add an **API** trigger and press **Generate token**. In the Sheet's script properties, set `ROUTINE_ID` (starts `trig_`),
+   `ROUTINE_TOKEN`, and `WEBAPP_URL` (the `/exec` address).
 6. Set `AGENT_ON` to `yes`. Send yourself one report and watch it go through. Look at its row first: **Comment** should show no
    apostrophe in front of your words.
 
 API triggers are a research preview, so Claude may change them. If starts begin to fail, the script turns `AGENT_ON` off and
 writes the reason in the row's **Note**.
 
+## Part C, optional: publish merged fixes
+
 ### 6. Google Play
 
 1. In Google Cloud, enable the **Google Play Android Developer API**, make a service account and download a JSON key. Keep the
    file outside the repository.
-2. In **Play Console → Users and permissions**, invite the service account's address for FitLog only, with *View app information*
-   and *Release apps to testing tracks*.
-3. `.env.ops`: `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON_PATH=` the file's full path.
+2. In **Play Console → Users and permissions**, invite the service account's address for FitLog only, with _View app information_
+   and _Release apps to testing tracks_.
+3. `.env.ops`: `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON_PATH=` the file's full path, and `REPORT_RELEASE_KEY=` the value of `RELEASE_KEY`
+   in the Sheet's script properties.
 
 ### 7. Publishing
 
@@ -153,12 +166,14 @@ draft releases: the run then says so, and you press **Roll out** in Play Console
 
 ## When it goes wrong
 
-| What you see | What to do |
-|---|---|
-| "That didn't send" in the app | Open the `/exec` address in a browser: it should answer `{"ok":false,"error":"NOT_FOUND"}`. If it asks for a sign-in, the deployment's access is not **Anyone**. |
-| Reports stay `new` | `AGENT_ON` is not `yes`, today's limit is reached, or the note says why |
-| A row stays `fixing` | The session stopped before it reported. Open **Session**. |
-| The release run says a check was cancelled | A newer push overtook it and publishes both |
-| The release run fails elsewhere | Fix the cause and run it again. Nothing is lost: each run covers everything since the last one that finished. |
-| The release run waits for, or refuses over, the staging deploy | A backend change in this release is not on staging. Fix and run **Staging deploy**, then run the release again. |
-| Deploys fail with "project API did not answer" | The Supabase access token has probably expired |
+| What you see                                                   | What to do                                                                                                                                                       |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "That didn't send" in the app                                  | Open the `/exec` address in a browser: it should answer `{"ok":false,"error":"NOT_FOUND"}`. If it asks for a sign-in, the deployment's access is not **Anyone**. |
+| No bug button in the app                                       | The build ended with `report button: OFF`. Set the address (step 2) and build again.                                                                             |
+| Reports arrive but no email does                               | Run `setup` again and allow email. After 20 in a day the rest are only in the Sheet.                                                                             |
+| Reports stay `new`                                             | `AGENT_ON` is not `yes`, today's limit is reached, or the note says why                                                                                          |
+| A row stays `fixing`                                           | The session stopped before it reported. Open **Session**.                                                                                                        |
+| The release run says a check was cancelled                     | A newer push overtook it and publishes both                                                                                                                      |
+| The release run fails elsewhere                                | Fix the cause and run it again. Nothing is lost: each run covers everything since the last one that finished.                                                    |
+| The release run waits for, or refuses over, the staging deploy | A backend change in this release is not on staging. Fix and run **Staging deploy**, then run the release again.                                                  |
+| Deploys fail with "project API did not answer"                 | The Supabase access token has probably expired                                                                                                                   |

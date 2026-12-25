@@ -5,12 +5,14 @@ import * as Crypto from 'expo-crypto';
 import { useSegments } from 'expo-router';
 import { getCurrentLocale } from '@/lib/i18n';
 import { useTheme } from '@/theme';
+import { WindowOverlay, type RenderWindowOverlay } from '@/ui/window-overlay';
 import { captureScreenshot } from './capture';
 import { ReportBoundary } from './ReportBoundary';
 import { ReportButton } from './ReportButton';
 import { ReportContext, type ReportSubject } from './report-context';
 import { reportPayload, screenPattern, type ReportDraft } from './report-payload';
 import { ReportSheet } from './ReportSheet';
+import { ReportWindow, type OpenWindow } from './ReportWindow';
 import { sendReport } from './send-report';
 
 const frame = () => new Promise<void>((done) => requestAnimationFrame(() => done()));
@@ -31,6 +33,8 @@ function Reporter({ url, children }: PropsWithChildren<{ url: string }>) {
   const [draft, setDraft] = useState<ReportDraft | null>(null);
   const [capturing, setCapturing] = useState(false);
   const busy = useRef(false);
+  /** The sheets and dialogs that are open, the topmost last. */
+  const windows = useRef<readonly OpenWindow[]>([]);
 
   const open = useCallback(
     async (subject: ReportSubject = {}) => {
@@ -41,7 +45,7 @@ function Reporter({ url, children }: PropsWithChildren<{ url: string }>) {
         setCapturing(true);
         await frame();
         await frame();
-        const screenshot = await captureScreenshot();
+        const screenshot = await captureScreenshot(windows.current.at(-1));
         setDraft({ id: Crypto.randomUUID(), screen, screenshot, ...subject });
       } finally {
         setCapturing(false);
@@ -49,6 +53,20 @@ function Reporter({ url, children }: PropsWithChildren<{ url: string }>) {
       }
     },
     [screen],
+  );
+
+  const onOpen = useCallback((window: OpenWindow) => {
+    windows.current = [...windows.current, window];
+    return () => {
+      windows.current = windows.current.filter((other) => other !== window);
+    };
+  }, []);
+  const hidden = capturing || draft !== null;
+  const overlay = useCallback<RenderWindowOverlay>(
+    (window) => (
+      <ReportWindow window={window} hidden={hidden} onOpen={onOpen} onPress={() => void open()} />
+    ),
+    [hidden, onOpen, open],
   );
 
   const send = (ready: ReportDraft, comment: string) =>
@@ -70,8 +88,11 @@ function Reporter({ url, children }: PropsWithChildren<{ url: string }>) {
     <ReportContext.Provider value={open}>
       {/* The button is inside, so a screen that crashes offers only the report that carries the crash. */}
       <ReportBoundary onReport={(subject) => void open(subject)}>
-        {children}
-        {!capturing && !draft && <ReportButton onPress={() => void open()} />}
+        {/* Not on iOS, where the report below cannot open while another window is up. */}
+        <WindowOverlay.Provider value={Platform.OS === 'ios' ? null : overlay}>
+          {children}
+        </WindowOverlay.Provider>
+        {!hidden && <ReportButton onPress={() => void open()} />}
       </ReportBoundary>
       {draft && (
         <ReportSheet key={draft.id} draft={draft} onSend={send} onClose={() => setDraft(null)} />

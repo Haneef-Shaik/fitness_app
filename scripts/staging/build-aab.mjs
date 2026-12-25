@@ -75,6 +75,12 @@ export function bundleBuildEnv(base, values, buildId = '') {
   };
 }
 
+/** Said at the end of a build, because a bundle without the button looks the same until a tester opens it. */
+export const reportLine = (values) =>
+  values[REPORT_URL]
+    ? 'report button: ON'
+    : `report button: OFF, because ${REPORT_URL} is not set (docs/operations/BUG-LOOP.md)`;
+
 /** jarsigner's arguments. The password stays in the environment, never on the command line. */
 export function signArgs(values, input, output) {
   const missing = SIGN_NAMES.filter((name) => !values[name]);
@@ -157,15 +163,16 @@ export function main(argv) {
   const out = option(argv, '--out');
   const file = option(argv, '--env-file');
   if (!out || !file) throw new Error('usage: see the header of scripts/staging/build-aab.mjs');
+  const values = {
+    ...readNamed(file, PUBLIC_NAMES),
+    [REPORT_URL]: parseEnvText(readFileSync(file, 'utf8'))[REPORT_URL],
+  };
   const meta = build({
     out,
-    values: {
-      ...readNamed(file, PUBLIC_NAMES),
-      [REPORT_URL]: parseEnvText(readFileSync(file, 'utf8'))[REPORT_URL],
-    },
+    values,
     versionCode: Number(option(argv, '--version-code')),
   });
-  const built = `built ${meta.aab} (${meta.bytes} bytes) from ${meta.commit}`;
+  const built = `built ${meta.aab} (${meta.bytes} bytes) from ${meta.commit}\n${reportLine(values)}`;
   return signEnv ? `${built}\nsigned ${sign(meta.aab, signEnv)}` : built;
 }
 

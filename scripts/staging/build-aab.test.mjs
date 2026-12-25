@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bundleBuildEnv, patchBundleGradle, signArgs } from './build-aab.mjs';
+import { bundleBuildEnv, patchBundleGradle, reportLine, signArgs } from './build-aab.mjs';
 
 // The Play testing bundle: its own Play package name (permanent once uploaded), pointed at staging, never debug-signed.
 const GRADLE = `android {
@@ -108,4 +108,9 @@ test('the report button is built in only with an Apps Script address, and the bu
       () => bundleBuildEnv({}, { ...VALUES, EXPO_PUBLIC_REPORT_URL: bad }),
       /EXPO_PUBLIC_REPORT_URL/,
     );
+});
+
+test('the build says out loud whether it has the report button', () => {
+  assert.match(reportLine({ EXPO_PUBLIC_REPORT_URL: 'https://x' }), /^report button: ON/);
+  assert.match(reportLine({}), /^report button: OFF.*EXPO_PUBLIC_REPORT_URL.*BUG-LOOP\.md/);
 });

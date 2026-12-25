@@ -69,6 +69,51 @@ test('stores an app report once, however often it is sent', () => {
   assert.match(row.Screenshot, /^https:\/\/drive\.google\.com\//);
 });
 
+test('emails the owner that a report arrived, once, without a word the tester wrote', () => {
+  const hub = ready();
+  const sent = report({ comment: 'Private words', failure: 'Private failure' });
+  hub.post(sent);
+  hub.post(sent);
+  hub.script.onFormSubmitted({ namedValues: { 'What broke?': ['Private answer'] } });
+  assert.deepEqual(
+    hub.mails.map(({ to, subject }) => [to, subject]),
+    [
+      ['owner@example.test', 'FitLog: new problem report BUG-0001'],
+      ['owner@example.test', 'FitLog: new problem report BUG-0002'],
+    ],
+  );
+  for (const mail of hub.mails) {
+    assert.doesNotMatch(JSON.stringify(mail), /Private|drive\.google/);
+    assert.match(mail.body, /https:\/\/docs\.google\.com\//);
+  }
+});
+
+test('a report is kept when the email fails, and a flood does not fill the inbox', () => {
+  const failing = ready({
+    mail: () => {
+      throw new Error('quota');
+    },
+  });
+  assert.deepEqual(failing.post(report()), { ok: true });
+  assert.equal(failing.reports().length, 1);
+  const flooded = ready();
+  for (let i = 0; i < 30; i += 1) flooded.post(report({ screenshot: null }));
+  assert.equal(flooded.reports().length, 30);
+  assert.equal(flooded.mails.length, 20);
+});
+
+test('emails the result of a session, with the pull request to merge', () => {
+  const hub = ready();
+  hub.post(report());
+  hub.script.dispatch();
+  const { Ref: ref, Key: key } = hub.reports()[0];
+  hub.post({ kind: 'status', ref, key, outcome: 'pr', pr: PR, note: 'Private note' });
+  const last = hub.mails.at(-1);
+  assert.equal(last.subject, 'FitLog: BUG-0001 is now "PR open"');
+  assert.ok(last.body.includes(PR));
+  assert.doesNotMatch(last.body, /Private/);
+});
+
 test('text that looks like a formula stays text, wherever it comes from', () => {
   const hub = ready();
   hub.post(

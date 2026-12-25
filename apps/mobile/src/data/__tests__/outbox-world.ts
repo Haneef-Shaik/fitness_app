@@ -108,6 +108,9 @@ export function fakeServer(): FakeServer & MemberTransport {
   function apply(operation: Operation) {
     const payload = operation.payload as Record<string, any>;
     if (operation.kind === 'session.create') {
+      // The database's one_active_workout rule (PRD 7.1).
+      if ([...server.sessions.values()].some((s) => s.status === 'in_progress' && !s.deletedAt))
+        throw refuse('Another workout is active', '40001');
       server.sessions.set(operation.entityId, {
         ...payload.session,
         revision: 1,

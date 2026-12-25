@@ -1,11 +1,11 @@
-import type { Operation, RebaseRefusal, RebaseResult } from '@fitlog/domain';
+import type { Operation, RebaseRefusal, RebaseResult, WorkoutSession } from '@fitlog/domain';
 import type { MemberData } from './types';
 
 /**
  * Raised by `store.applyAsCorrection` when the server's current version cannot take the local one as a new correction (PRD 20.3):
  * the member's only choice is Keep server. `reason` says why, for the screen's sentence (never shown as the message).
  */
-export type CorrectionRefusal = RebaseRefusal | 'not-stale';
+export type CorrectionRefusal = RebaseRefusal | 'not-stale' | 'workout-used';
 export class CorrectionRefusedError extends Error {
   readonly reason: CorrectionRefusal;
   constructor(reason: CorrectionRefusal) {
@@ -22,6 +22,20 @@ export class CorrectionRefusedError extends Error {
  */
 export const refusedForStaleBase = (operation: Pick<Operation, 'status' | 'error'>) =>
   operation.status === 'conflict' && /Workout changed|Set changed/.test(operation.error ?? '');
+
+/**
+ * True for the discard of a workout that was empty on this phone and has an exercise on the server: another device used it.
+ * The member never chose to throw that work away (a start discards an empty workout by itself), so it cannot be applied.
+ */
+export const discardsUsedWorkout = (
+  operation: Pick<Operation, 'kind' | 'payload'>,
+  mine: Pick<WorkoutSession, 'instances'> | undefined,
+  server: Pick<WorkoutSession, 'instances'> | null,
+) =>
+  operation.kind === 'session.finish' &&
+  (operation.payload as { status?: unknown }).status === 'discarded' &&
+  mine?.instances.length === 0 &&
+  (server?.instances.length ?? 0) > 0;
 
 type Rebased = Extract<RebaseResult, { ok: true }>;
 

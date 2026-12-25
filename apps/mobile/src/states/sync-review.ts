@@ -53,6 +53,7 @@ export function canKeepMine(item: ReviewSubject): boolean {
 const refusalKeys = {
   unsupported: 'syncRefusedOther',
   'not-stale': 'syncRefusedOther',
+  'workout-used': 'syncRefusedOther',
   'workout-missing': 'syncRefusedWorkoutMissing',
   'workout-closed': 'syncRefusedWorkoutClosed',
   'set-missing': 'syncRefusedSetMissing',

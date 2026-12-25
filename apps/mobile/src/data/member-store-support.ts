@@ -68,6 +68,21 @@ export function draftsWithLoadTime(drafts: Record<string, unknown>, loadedAt: st
 export const isUnsynced = (o: Operation) => o.status !== 'synced';
 export const isReview = (o: Operation) => o.status === 'conflict' || o.status === 'rejected';
 
+/**
+ * A new workout is sent only after an earlier finish or discard still on its way: the server allows one workout in progress,
+ * so it would refuse the new one, and every set in it would wait for a review (PRD 7.1). A finish that waits for the member
+ * holds nothing back, as it may never go.
+ */
+export function waitsForFinish(operations: readonly Operation[], operation: Operation): boolean {
+  if (operation.kind !== 'session.create') return false;
+  const inReview = new Set(operations.filter(isReview).map((o) => o.entityId));
+  return operations
+    .slice(0, operations.indexOf(operation))
+    .some(
+      (o) => o.kind === 'session.finish' && o.status === 'pending' && !inReview.has(o.entityId),
+    );
+}
+
 /** A session's sync state follows its operations: a conflict is visible, pending work is pending, the rest is synced. */
 export function reflectOperations(data: MemberData, operations: Operation[]): MemberData {
   const sessions = data.sessions.map((session) => {

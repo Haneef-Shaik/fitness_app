@@ -207,6 +207,9 @@ function Dial({
           accessibilityLabel={name}
           value={text}
           onChangeText={type}
+          // Where to type, never a value: an empty field still counts as empty (PRD 7.2).
+          placeholder={formatNumber(0)}
+          placeholderTextColor={theme.colors.onSurfaceVariant}
           inputMode="decimal"
           allowFontScaling={false}
           selectTextOnFocus

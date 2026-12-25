@@ -49,4 +49,13 @@ describe('activeWorkout', () => {
     expect(activeWorkout([gone, session('2026-10-12', [[8, 60]])])).toBeNull();
     expect(activeWorkout([gone, live])?.id).toBe(live.id);
   });
+  it('leaves out a workout that was opened and left with nothing in it', () => {
+    const opened = {
+      ...session('2026-10-13', []),
+      status: 'in_progress' as const,
+      endedAt: null,
+      instances: [],
+    };
+    expect(activeWorkout([opened])).toBeNull();
+  });
 });

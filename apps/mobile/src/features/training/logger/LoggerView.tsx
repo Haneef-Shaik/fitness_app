@@ -433,6 +433,14 @@ export function LoggerView({
           onPress={() => setIndex(next.index)}
         />
       )}
+      {instance && (
+        <AppButton
+          label={t('addExercise')}
+          icon="add"
+          variant="secondary"
+          onPress={nav.toAddExercise}
+        />
+      )}
       <SyncLineView line={line} onReview={nav.toSync} />
       <AppButton
         label={t('finishWorkout')}

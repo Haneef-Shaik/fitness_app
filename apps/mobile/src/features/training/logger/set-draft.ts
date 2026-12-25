@@ -70,10 +70,8 @@ export function stepDraft(
   unit: WeightUnit,
 ): SetDraft {
   const current = parse(draft[field]);
-  const start =
-    current === null || Number.isNaN(current)
-      ? FLOOR[field] - direction * STEP[field][unit]
-      : current;
+  // An empty field shows a 0 to type over, so the first step counts from it.
+  const start = current === null || Number.isNaN(current) ? 0 : current;
   const next = Math.max(FLOOR[field], start + direction * STEP[field][unit]);
   return { ...draft, [field]: plain(next) };
 }

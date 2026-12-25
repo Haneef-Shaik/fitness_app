@@ -11,6 +11,7 @@ import type {
   WorkoutSession,
 } from './models.ts';
 import { todaySummary, type TodayInput } from './today.ts';
+import { isEmptyWorkout } from './training.ts';
 
 // AC05 (Today part): every Today figure is derived from the source records on read, so an edit or a delete of a source
 // record changes Today the same way it changes the source screen.
@@ -375,4 +376,22 @@ test('Today refuses a malformed date and a strength goal without its exercise', 
   assert.deepEqual(todaySummary({ ...input(), goals: [broken] }).goals[0]!.progress, {
     state: 'baseline_needs_review',
   });
+});
+
+test('Today never offers to resume a workout that was opened and left with nothing in it', () => {
+  const base = input();
+  const opened = { ...session(14, TODAY, 'in_progress'), instances: [] };
+  assert.equal(isEmptyWorkout(opened), true);
+  assert.deepEqual(
+    todaySummary({ ...base, sessions: [...base.sessions, opened], occurrences: [] }).workout,
+    { action: 'choose' },
+  );
+  assert.equal(
+    todaySummary({ ...base, sessions: [...base.sessions, opened] }).workout.action,
+    'start',
+  );
+  // One exercise is work worth keeping, and so is the planned day a workout holds.
+  assert.equal(isEmptyWorkout(session(15, TODAY, 'in_progress')), false);
+  assert.equal(isEmptyWorkout({ ...opened, occurrenceId: uuid(16) }), false);
+  assert.equal(isEmptyWorkout({ ...opened, status: 'completed' }), false);
 });

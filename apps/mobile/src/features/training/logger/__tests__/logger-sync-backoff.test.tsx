@@ -164,10 +164,11 @@ describe('the sync after a press, offline (SC-1.perf)', () => {
     storeClock = w.clock;
     skew = 0;
     const { store, sessionId } = await earlierWorkoutsThenToday(w, offline);
-    // The member (or the app coming back) has asked for a sync a few times already: each queue head is now in a long wait.
+    // The member (or the app coming back) has asked for a sync a few times already: the head of the queue is now in a long wait. There is one
+    // head: a new workout waits for the finish before it (waitsForFinish).
     for (let i = 0; i < 5; i++) await store.sync();
     const waiting = send.mock.calls.length;
-    expect(waiting).toBeGreaterThanOrEqual(20); // 4 heads, 5 passes
+    expect(waiting).toBe(5); // 1 head, 5 passes
     const attempts = () => store.getSnapshot().operations.map((o) => o.attempts);
     const marked = attempts();
     await show(store, sessionId);

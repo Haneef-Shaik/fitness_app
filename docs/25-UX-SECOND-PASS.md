@@ -105,7 +105,7 @@ Walking the finished journeys and two code reviews turned up more, also fixed:
 | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | A phone number another member already has said "changed elsewhere"                                 | The form says the number is taken, and an owner or manager can save it anyway                                |
 | Being offline was reported as a fault "on our side"                                                | The gym forms say there is no connection                                                                     |
-| A payment could be sent from the form in one tap                                                   | A separate check of the amount, then the receipt opens                                                       |
+| A payment could be sent from the form in one tap                                                   | A separate check of the amount, then the receipt number with Open receipt                                    |
 | A save the server took, but whose answer was lost, could never be sent again                       | The form steps aside, says it was already saved and opens it; nothing is doubled, and nobody is written over |
 | A screen left open since yesterday could still record visits                                       | It is read again first, under the same 24 hours as the saved list                                            |
 | The first member added left the setup steps unticked until a restart                               | Ticked as soon as Today is opened                                                                            |
@@ -123,3 +123,26 @@ Walking the finished journeys and two code reviews turned up more, also fixed:
 | A plan changed on another phone made every try to start a membership fail                          | The plan is read again, and the next try works                                                               |
 | Two people changed the same field of one member                                                    | The form shows what is saved now under what was typed                                                        |
 | On a phone, a setting that could not be saved flipped back while the reason was below the page     | The reason, and "Saved", stay in view under the page                                                         |
+| On Android the last line of a form could stay under the keyboard                                   | Every form keeps its whole foot above it                                                                     |
+| Signing in to a closed account said "Try again in a moment"                                        | It says the account was closed or switched off, and whom to ask                                              |
+| The delete-account button asked for the word DELETE when the password was what was missing         | It names what is missing                                                                                     |
+
+## 6. Tested, 26 December 2026
+
+**Checks.** `pnpm check` passes on `d844bdda`: 459 app test suites, 8,049 tests, and every other suite in the repository.
+
+**On the phone** (OnePlus CPH2381, Android 14, against a disposable backend). Fifteen of sixteen automated journeys passed. They ran on
+several builds as fixes landed, so the build is given for each:
+
+| Build      | Journeys                                                                                                                                           |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bde7bde1` | Reading offline (OFF), double taps and lost answers (AC14), switching accounts (SW), two devices (CK), Reduce Motion (RM), light contrast (CT)     |
+| `e865313c` | Moving a workout to another day (AC38), a switched-off account (D17), training totals (MST), the gym confirming a join request (G18O)              |
+| `a71fb02d` | Main screens at 200% text (LT), weight and goals (MSG), and the gym desk by hand: plan, member, membership, payment, visit                         |
+| `d844bdda` | Chest day (AC01), edited exercise and food (SN), notifications refused (PERM), food diary (MSF), and a failed save with the keyboard open, by hand |
+
+**Not confirmed on the phone**
+
+- Account erasure (WK): export and asking for deletion pass, but the last step needs file storage, which the journey backend leaves out.
+- Turning the phone with a half-filled form: the phone does not let the test connection rotate it. It was checked in the browser.
+- iOS: nothing was run on an iPhone or a simulator.

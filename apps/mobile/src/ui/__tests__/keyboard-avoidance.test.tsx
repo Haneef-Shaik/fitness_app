@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import {
   Keyboard,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -179,6 +180,28 @@ describe('the Screen with a system bar under the content', () => {
     await mount();
     show(300);
     expect(bottomPadding() - restingPadding).toBe(252);
+  });
+
+  // React Native on Android already reports the keyboard without the system bar (ReactRootView: ime bottom - bars bottom).
+  it('on Android gives the reported height whole, so nothing at the foot is clipped by the bar', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    mockInsets.bottom = 48;
+    await mount();
+    show(300);
+    expect(bottomPadding() - restingPadding).toBe(300);
+  });
+
+  it('on Android counts the bar under the keyboard when it looks for a hidden input', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    mockInsets.bottom = 48;
+    await mount();
+    // The keyboard and the bar leave 914 - 300 - 48 = 566; the input ends at 530 and keeps 96 under it: 60 too low.
+    focusPasswordAt(474, 56);
+    show(300);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    });
+    expect(scrolls).toEqual([{ y: 60, animated: true }]);
   });
 
   it('adds no room for a keyboard that is no taller than the system bar', async () => {

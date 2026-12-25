@@ -29,7 +29,7 @@ export function revealDelta(
 const SHOW = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
 const HIDE = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
 
-/** The height of the soft keyboard while it is open, 0 otherwise. */
+/** The height of the soft keyboard while it is open, 0 otherwise. Android leaves out the system bar under it; iOS counts it in. */
 export function useKeyboardHeight(): number {
   const [height, setHeight] = useState(0);
   useEffect(() => {
@@ -61,7 +61,9 @@ export function useKeyboardScroll() {
   const keyboard = useKeyboardHeight();
   const { bottom } = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
-  const bottomRoom = Math.max(0, keyboard - bottom);
+  // The keyboard above the system bar, and all it covers from the window's lower edge, whichever of the two is reported.
+  const bottomRoom = Platform.OS === 'android' ? keyboard : Math.max(0, keyboard - bottom);
+  const covered = Platform.OS === 'android' && keyboard > 0 ? keyboard + bottom : keyboard;
   // One step of room for the control under the input (its button, or the next field's label).
   const margin = theme.spacing.section + theme.dimensions.touchTarget;
   // The input the last reveal looked at, so a tap that moves the focus to another field with the keyboard still open is
@@ -71,10 +73,10 @@ export function useKeyboardScroll() {
     const focused = TextInput.State.currentlyFocusedInput?.();
     revealed.current = focused ?? null;
     focused?.measureInWindow((_x, y, _width, height) => {
-      const delta = revealDelta({ top: y, bottom: y + height }, windowHeight - keyboard, margin);
+      const delta = revealDelta({ top: y, bottom: y + height }, windowHeight - covered, margin);
       if (delta > 0) scroller.current?.scrollTo({ y: offset.current + delta, animated: true });
     });
-  }, [keyboard, windowHeight, margin]);
+  }, [covered, windowHeight, margin]);
   useEffect(() => {
     if (keyboard === 0) {
       revealed.current = null;

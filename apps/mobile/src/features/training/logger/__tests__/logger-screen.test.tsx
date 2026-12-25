@@ -232,6 +232,15 @@ describe('live logger states', () => {
     expect(screen.getByRole('header', { name: 'Plank' })).toBeTruthy();
   });
 
+  it('a warm-up leaves every planned set still to come', async () => {
+    const { store, sessionId } = await chestDay(now(), offline);
+    const instanceId = store.getSnapshot().data.sessions[0]!.instances[0]!.id;
+    await store.logSet(sessionId, setInput(instanceId, { type: 'warmup' }), 0);
+    await show(store, sessionId);
+    expect(screen.getByText(tf('loggerSetN', { n: '4' }))).toBeTruthy();
+    expect(screen.queryByText(tf('loggerSetN', { n: '5' }))).toBeNull();
+  });
+
   it('a plan with no rule shows what to aim for, and up next counts its sets', async () => {
     const w = now();
     const { store, sessionId } = await chestDay(w, offline);

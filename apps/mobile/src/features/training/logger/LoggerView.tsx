@@ -204,7 +204,8 @@ export function LoggerView({
         setCelebration({ record, exercise: instance.exercise });
         signalMoment('personalRecord', t('recordNew'));
       } else signalMoment('setLogged', t('setLogged'));
-      const next = store.nextInstance(sessionId, instance.id);
+      // After a warm-up the member stays for the set it was for.
+      const next = saved.type === 'warmup' ? null : store.nextInstance(sessionId, instance.id);
       const nextIndex = next ? current.instances.findIndex((i) => i.id === next) : -1;
       if (nextIndex >= 0) setIndex(nextIndex);
       void store.sync(AUTO_SYNC);

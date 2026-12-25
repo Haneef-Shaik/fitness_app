@@ -19,6 +19,7 @@ import {
   estimatedMaxText,
   exerciseDone,
   liveSetsOf,
+  setsTowardPlan,
   setValueText,
   type WeightUnit,
 } from './logger-model';
@@ -57,8 +58,8 @@ export function SetChips({
   const logged = liveSetsOf(workout, instance.id);
   // While resting after the last planned set, no further set is announced: the next exercise comes then.
   const extra = !current && exerciseDone(workout, instance) ? 0 : 1;
-  const planned = Math.max(instance.prescription?.sets ?? 0, logged.length + extra);
-  const upcoming = Array.from({ length: planned - logged.length }, (_, i) => logged.length + i + 1);
+  const left = (instance.prescription?.sets ?? 0) - setsTowardPlan(workout, instance.id);
+  const upcoming = Array.from({ length: Math.max(left, extra) }, (_, i) => logged.length + i + 1);
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
       {logged.map((s, i) => {

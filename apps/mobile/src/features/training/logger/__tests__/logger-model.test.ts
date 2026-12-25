@@ -91,6 +91,12 @@ describe('prefillFor (PRD 7.2 priority)', () => {
     expect(prefillFor(inst, heavier, prior)).toMatchObject({ loadKg: 75, reps: 8 });
   });
 
+  it('follows last time’s sets when the first was logged as suggested, in the other unit', () => {
+    const inst = instance(bench);
+    const prior = { sets: [set(inst.id, 45.359237, 8, at(0)), set(inst.id, 49.895161, 8, at(1))] };
+    expect(prefillFor(inst, [set(inst.id, 45.36, 8, at(2))], prior).loadKg).toBe(49.895161);
+  });
+
   it('then the preceding set of this workout, then nothing', () => {
     const inst = instance(bench);
     const local = [set(inst.id, 75, 6, at(2))];
@@ -273,6 +279,8 @@ describe('exerciseDone, nextToDo and aimText', () => {
     ).toBe(2);
     const a = planned('A', { sets: 2 });
     expect(resumeIndex(session([a, second], [did(a.id)]), () => second.id)).toBe(1);
+    const warmup = { ...did(a.id), type: 'warmup' as const };
+    expect(resumeIndex(session([a, second], [warmup]), () => second.id)).toBe(0);
   });
 
   it('up next passes over an exercise that is already done', () => {

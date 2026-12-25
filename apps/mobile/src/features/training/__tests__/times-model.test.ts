@@ -57,6 +57,17 @@ describe('readTimes', () => {
       endedAt: long.endedAt,
     });
   });
+  it('moves only the start when it is moved past midnight', () => {
+    const night = {
+      ...workout,
+      startedAt: '2026-12-01T17:30:00.000Z',
+      endedAt: '2026-12-01T19:00:00.000Z',
+    };
+    expect(read({ date: '2026-12-02', start: '00:10' }, night)).toEqual({
+      startedAt: '2026-12-01T18:40:00.000Z',
+      endedAt: night.endedAt,
+    });
+  });
   it('reads a night the clocks go forward: the next day when that is meant, else it says so', () => {
     const newYork = {
       ...workout,

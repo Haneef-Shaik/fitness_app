@@ -87,7 +87,12 @@ export function readTimes(
   const wasEnd = localDateAt(new Date(workout.endedAt ?? workout.startedAt), workout.timezone);
   if (draft.end === was.end) {
     const kept = at(addDays(draft.date, daysBetween(was.date, wasEnd)), end, workout.endedAt);
-    if (kept && length(kept) > 0) return { startedAt, endedAt: kept };
+    // Not when moving the start past midnight would turn a short night into a whole extra day.
+    const longest = Math.max(
+      OVERNIGHT_MAX_MS,
+      Date.parse(workout.endedAt ?? workout.startedAt) - Date.parse(workout.startedAt),
+    );
+    if (kept && length(kept) > 0 && length(kept) <= longest) return { startedAt, endedAt: kept };
   }
   const sameDay = at(draft.date, end, workout.endedAt);
   if (sameDay && length(sameDay) > 0) return { startedAt, endedAt: sameDay };

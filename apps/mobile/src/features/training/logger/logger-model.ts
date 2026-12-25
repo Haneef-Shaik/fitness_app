@@ -75,6 +75,9 @@ export interface Prefill {
 
 type Field = keyof Prefill;
 
+/** Closer than this is the same number: a weight kept in kg and shown in pounds comes back a hair off. */
+const SAME_NUMBER = 0.01;
+
 /**
  * PRD 7.2 prefill, field by field: the explicit prescription (or the AP-3 target taken for it), then the matching set of the previous
  * session (same position), then the preceding set of this workout, then empty. A number the member changed
@@ -101,7 +104,8 @@ export function prefillFor(
   const last = liveSets.findLastIndex((s) => s.type === 'working' || s.type === 'failure');
   const pick = (field: Field) => {
     const lifted = liveSets[last]?.[field] ?? null;
-    return lifted !== null && lifted !== suggested(field, last)
+    const asked = suggested(field, last);
+    return lifted !== null && (asked === null || Math.abs(lifted - asked) >= SAME_NUMBER)
       ? lifted
       : suggested(field, liveSets.length);
   };
@@ -172,7 +176,7 @@ export const liveSetsOf = (workout: WorkoutSession, instanceId: string) =>
     );
 
 /** The sets that use up a plan: every one but the warm-ups, which come on top of it. */
-const setsTowardPlan = (workout: WorkoutSession, instanceId: string) =>
+export const setsTowardPlan = (workout: WorkoutSession, instanceId: string) =>
   liveSetsOf(workout, instanceId).filter((s) => s.type !== 'warmup').length;
 
 /**
@@ -277,7 +281,7 @@ export function resumeIndex(
   if (!newest || at < 0) return openingIndex(workout.instances);
   const current = workout.instances[at]!;
   if (current.skipped) return nextToDo(workout, at)?.index ?? openingIndex(workout.instances);
-  const turn = turnAfter(newest.instanceId);
+  const turn = newest.type === 'warmup' ? null : turnAfter(newest.instanceId);
   const partner = workout.instances.findIndex((i) => i.id === turn);
   if (partner >= 0) return partner;
   return exerciseDone(workout, current) ? (nextToDo(workout, at)?.index ?? at) : at;

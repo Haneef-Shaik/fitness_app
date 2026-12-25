@@ -177,7 +177,7 @@ export const authEn = {
   authDoneTitle: 'You are set, {name}',
   authDoneBody: 'Your account is ready. Log your first workout whenever you are.',
   authDonePlanned:
-    'Your plan starts today. Today shows each workout on its day, and you can move them in Train.',
+    'Your plan is ready. Today shows each workout on its day, and you can move them in Train.',
   authDonePlanKept:
     'Your plan is saved. Open Today and add its workouts to your calendar when you are online.',
   authDoneAction: 'Open Today',
@@ -380,7 +380,7 @@ export const authHi = {
   authDoneTitle: 'आप तैयार हैं, {name}',
   authDoneBody: 'आपका खाता तैयार है। जब चाहें अपनी पहली वर्कआउट दर्ज करें।',
   authDonePlanned:
-    'आपका प्लान आज से शुरू है। हर वर्कआउट अपने दिन पर आज में दिखेगा, और आप उसे ट्रेनिंग में बदल सकते हैं।',
+    'आपका प्लान तैयार है। हर वर्कआउट अपने दिन पर आज में दिखेगा, और आप उसे ट्रेनिंग में बदल सकते हैं।',
   authDonePlanKept: 'आपका प्लान सेव है। ऑनलाइन होने पर आज खोलकर उसके वर्कआउट कैलेंडर में जोड़ें।',
   authDoneAction: 'आज खोलें',
   authUnavailableTitle: 'यह खाता उपलब्ध नहीं है',

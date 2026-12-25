@@ -64,8 +64,10 @@ beforeEach(() => {
 });
 
 const flush = () => act(async () => {});
-const save = () =>
-  act(async () => fireEvent.press(screen.getByRole('button', { name: 'Save preferences' })));
+const press = (role: 'switch' | 'checkbox', name: RegExp | string) =>
+  act(async () => fireEvent.press(screen.getByRole(role, { name })));
+const time = () => screen.getByLabelText('Time (24-hour, like 18:30)');
+const type = (text: string) => act(async () => fireEvent.changeText(time(), text));
 const day = (name: string) => screen.getByRole('checkbox', { name });
 
 describe('NotificationSettingsScreen (K-06)', () => {
@@ -89,35 +91,42 @@ describe('NotificationSettingsScreen (K-06)', () => {
     expect(screen.getAllByRole('switch')).toHaveLength(3);
   });
 
-  it('saves days, time and switches in one call, then brings this phone’s reminders in line', async () => {
+  it('saves each change as it is made, with no button, then brings this phone’s reminders in line', async () => {
     mockLoad.mockResolvedValueOnce({ reminderDays: [1], reminderTime: '07:00' });
     await renderKit(<NotificationSettingsScreen />);
     await flush();
-    fireEvent.press(day('Fri'));
-    fireEvent.changeText(screen.getByLabelText('Time (24-hour, like 18:30)'), '18:45');
-    fireEvent.press(screen.getByRole('switch', { name: /^Rest timer alert/ }));
-    await save();
-    const update = {
-      reminderDays: [1, 5],
-      reminderTime: '18:45',
-      notifications: { workoutReminders: true, restTimer: false, gymUpdates: true },
-    };
-    expect(mockSave).toHaveBeenCalledWith(update);
-    expect(mockApply).toHaveBeenCalledWith(update, 'Asia/Kolkata');
+    expect(screen.queryByRole('button', { name: /^Save/ })).toBeNull();
+    expect(screen.getByText('Changes are saved as you make them.')).toBeOnTheScreen();
+    const on = { workoutReminders: true, restTimer: true, gymUpdates: true };
+    await press('checkbox', 'Fri');
+    expect(mockSave).toHaveBeenLastCalledWith({ reminderDays: [1, 5], notifications: on });
+    expect(mockApply).toHaveBeenLastCalledWith(
+      { reminderDays: [1, 5], reminderTime: '07:00', notifications: on },
+      'Asia/Kolkata',
+    );
     expect(screen.getByText('Saved. Your reminders are set.')).toBeOnTheScreen();
   });
 
-  it('says a change is not saved yet, until it is', async () => {
+  it('a switch that is not about reminders just says saved', async () => {
     mockLoad.mockResolvedValueOnce({ reminderDays: [1], reminderTime: '07:00' });
     await renderKit(<NotificationSettingsScreen />);
     await flush();
-    const unsaved = () => screen.queryByText('You have changes that aren’t saved yet.');
-    expect(unsaved()).toBeNull();
-    fireEvent.press(screen.getByRole('switch', { name: /^Rest timer alert/ }));
-    expect(unsaved()).toBeOnTheScreen();
-    await save();
-    expect(screen.getByText('Saved. Your reminders are set.')).toBeOnTheScreen();
-    expect(unsaved()).toBeNull();
+    await press('switch', /^Rest timer alert/);
+    expect(mockSave).toHaveBeenCalledWith({
+      notifications: { workoutReminders: true, restTimer: false, gymUpdates: true },
+    });
+    expect(screen.getByText('Saved.')).toBeOnTheScreen();
+  });
+
+  it('saves a time once it is a whole one', async () => {
+    mockLoad.mockResolvedValueOnce({ reminderDays: [1], reminderTime: '07:00' });
+    await renderKit(<NotificationSettingsScreen />);
+    await flush();
+    await type('18:4');
+    expect(mockSave).not.toHaveBeenCalled();
+    expect(time().props.value).toBe('18:4');
+    await type('18:45');
+    expect(mockSave).toHaveBeenCalledWith({ reminderTime: '18:45' });
   });
 
   it('turning reminders off saves the opt-out and cancels them', async () => {
@@ -125,34 +134,56 @@ describe('NotificationSettingsScreen (K-06)', () => {
     mockApply.mockResolvedValueOnce('off');
     await renderKit(<NotificationSettingsScreen />);
     await flush();
-    fireEvent.press(screen.getByRole('switch', { name: /^Workout reminder/ }));
+    await press('switch', /^Workout reminder/);
     expect(screen.queryByRole('checkbox', { name: 'Mon' })).toBeNull();
-    await save();
     expect(mockSave.mock.calls[0]![0].notifications.workoutReminders).toBe(false);
     expect(screen.getByText('Saved. Workout reminders are off.')).toBeOnTheScreen();
   });
 
   it.each([['25:00'], ['7pm'], ['']])(
     'refuses the time %j before anything is sent',
-    async (time) => {
+    async (text) => {
       mockLoad.mockResolvedValueOnce({ reminderDays: [1], reminderTime: '07:00' });
       await renderKit(<NotificationSettingsScreen />);
       await flush();
-      fireEvent.changeText(screen.getByLabelText('Time (24-hour, like 18:30)'), time);
-      await save();
+      await type(text);
+      await act(async () => fireEvent(time(), 'blur'));
       expect(mockSave).not.toHaveBeenCalled();
       expect(screen.getByText('Enter a time like 18:30.')).toBeOnTheScreen();
     },
   );
 
-  it('reminders on with no day picked asks for a day before sending', async () => {
+  it('reminders on with no day picked asks for a day, and saves with the first one', async () => {
     mockLoad.mockResolvedValueOnce({});
     await renderKit(<NotificationSettingsScreen />);
     await flush();
-    fireEvent.press(screen.getByRole('switch', { name: /^Workout reminder/ }));
-    await save();
+    await press('switch', /^Workout reminder/);
     expect(mockSave).not.toHaveBeenCalled();
     expect(screen.getByText('Pick at least one day to get reminders.')).toBeOnTheScreen();
+    await press('checkbox', 'Wed');
+    expect(mockSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        reminderDays: [3],
+        notifications: expect.objectContaining({ workoutReminders: true }),
+      }),
+    );
+    expect(screen.queryByText('Pick at least one day to get reminders.')).toBeNull();
+  });
+
+  it('taking the last day away turns reminders off and asks for a day', async () => {
+    mockLoad.mockResolvedValueOnce({ reminderDays: [1], reminderTime: '07:00' });
+    mockApply.mockResolvedValueOnce('off');
+    await renderKit(<NotificationSettingsScreen />);
+    await flush();
+    await press('checkbox', 'Mon');
+    expect(mockSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        reminderDays: [],
+        notifications: expect.objectContaining({ workoutReminders: false }),
+      }),
+    );
+    expect(screen.getByText('Pick at least one day to get reminders.')).toBeOnTheScreen();
+    expect(screen.getByText('Saved. Workout reminders are off.')).toBeOnTheScreen();
   });
 
   it('asks for the permission only after the primer, once; Continue opens the system prompt', async () => {
@@ -198,8 +229,7 @@ describe('NotificationSettingsScreen (K-06)', () => {
     expect(screen.getByText('Reminders are off')).toBeOnTheScreen();
     await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Open Settings' })));
     expect(mockGateway.openSettings).toHaveBeenCalledTimes(1);
-    fireEvent.press(day('Sun'));
-    await save();
+    await press('checkbox', 'Sun');
     expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ reminderDays: [1, 7] }));
     expect(
       screen.getByText('Saved. Reminders start once notifications are allowed.'),
@@ -207,19 +237,19 @@ describe('NotificationSettingsScreen (K-06)', () => {
     expect(mockGateway.request).not.toHaveBeenCalled();
   });
 
-  it('a failed save keeps the edits; a reminder failure after a good save still reports saved', async () => {
+  it('a failed save puts the choice back and says so; a reminder failure after a good save still reports saved', async () => {
     mockLoad.mockResolvedValueOnce({ reminderDays: [1], reminderTime: '07:00' });
     mockSave.mockRejectedValueOnce(new SettingsFailure('offline'));
     await renderKit(<NotificationSettingsScreen />);
     await flush();
-    fireEvent.press(day('Tue'));
-    await save();
+    await press('checkbox', 'Tue');
     expect(screen.getByText(/You’re offline/)).toBeOnTheScreen();
     expectSupportReference();
-    expect(day('Tue')).toBeChecked();
+    expect(day('Tue')).not.toBeChecked();
     expect(mockApply).not.toHaveBeenCalled();
     mockApply.mockRejectedValueOnce(new Error('scheduler unavailable'));
-    await save();
+    await press('checkbox', 'Tue');
+    expect(day('Tue')).toBeChecked();
     expect(screen.getByText('Saved.')).toBeOnTheScreen();
     expectNoSupportReference();
   });
@@ -237,6 +267,5 @@ describe('NotificationSettingsScreen (K-06)', () => {
     await flush();
     expect(screen.getAllByRole('checkbox')).toHaveLength(7);
     expect(screen.getAllByRole('switch')).toHaveLength(3);
-    expect(screen.getByRole('button', { name: 'Save preferences' })).toBeOnTheScreen();
   });
 });

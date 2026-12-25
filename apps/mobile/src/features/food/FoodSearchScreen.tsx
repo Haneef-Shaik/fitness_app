@@ -15,7 +15,7 @@ import { packagedRows } from './packaged/packaged-food';
 import { PackagedResults } from './packaged/PackagedResults';
 import { usePackagedSearch } from './packaged/usePackagedSearch';
 import { PortionSheet } from './PortionSheet';
-import { recentFoods } from './recent-foods';
+import { lastPortions, recentFoods } from './recent-foods';
 import { SearchResults } from './SearchResults';
 import { useMealDestination } from './useMealDestination';
 
@@ -172,7 +172,12 @@ export function FoodSearchScreen() {
         hasArchived={data.foods.some((food) => food.archived && food.ownerId === profile.id)}
         onChange={setScope}
       />
-      <SearchResults title={t('foodRecent')} subjects={recent} onPick={pick} />
+      <SearchResults
+        title={t('foodRecent')}
+        subjects={recent}
+        last={lastPortions(data.meals)}
+        onPick={pick}
+      />
       <SearchResults
         {...(recent.length ? { title: t('foodAllFoods') } : {})}
         subjects={others}

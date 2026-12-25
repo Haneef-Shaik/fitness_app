@@ -4,7 +4,7 @@ import { goalSchema, localDateAt, type Goal } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { useDraft } from '@/data/useDraft';
 import { saveGoal } from '@/data/api';
-import { KG_PER_LB, type CopyKey } from '@/lib/i18n';
+import type { CopyKey } from '@/lib/i18n';
 import {
   baselineCandidates,
   strengthOptions,
@@ -14,6 +14,7 @@ import {
   type StrengthMetric,
 } from './goal-model';
 import { bodyGoalName, goalName, startingWeight, strengthGoalName } from './goal-prefill';
+import { fixedLoadFrom, typedToKg, typedToMetric } from './goal-units';
 import { liftKey } from './lift-progress';
 import { writeFailureCopy } from './write-errors';
 
@@ -79,7 +80,12 @@ export function useNewGoal(onDone: () => void) {
   const options = strengthOptions(data.sessions);
   const option = options.find((o) => liftKey(o) === d.option);
   const metric = GOAL_METRICS.find((m) => m === d.metric);
-  const fixedLoad = metric === 'reps' ? typedNumber(d.fixedLoad) : null;
+  const lifted =
+    option && metric === 'reps'
+      ? baselineCandidates(data.sessions, option, 'max_load', null).map((c) => c.value)
+      : [];
+  const fixedLoad =
+    metric === 'reps' ? fixedLoadFrom(typedNumber(d.fixedLoad), unit, lifted) : null;
   const candidates =
     option && metric ? baselineCandidates(data.sessions, option, metric, fixedLoad) : [];
   const chosen = candidates.find((c) => c.setId === d.baselineSet);
@@ -88,10 +94,10 @@ export function useNewGoal(onDone: () => void) {
     type !== 'strength'
       ? bodyGoalName(d, unit)
       : option && metric
-        ? strengthGoalName(d, option.name, metric, fixedLoad)
+        ? strengthGoalName(d, option.name, metric, fixedLoad, unit)
         : '';
   const name = goalName(d, suggested);
-  const toKg = (v: number | null) => (v === null ? null : unit === 'lb' ? v * KG_PER_LB : v);
+  const toKg = (v: number | null) => (v === null ? null : typedToKg(v, unit));
 
   async function send(fields: object, kept: Partial<Draft> = {}) {
     const parsed = goalSchema.safeParse(fields);
@@ -145,7 +151,8 @@ export function useNewGoal(onDone: () => void) {
   function createStrength() {
     setProblem(null);
     if (!option || !metric) return;
-    const baseline = chosen?.value ?? typedNumber(d.reference);
+    const typed = typedNumber(d.reference);
+    const baseline = chosen?.value ?? (typed === null ? null : typedToMetric(metric, typed, unit));
     if (baseline === null) return setProblem('goalErrBaselineSet');
     const check = validateGoalDraft('strength', { ...d, name, baseline: String(baseline) }, today);
     if (!check.ok) return setProblem(check.error);
@@ -160,7 +167,7 @@ export function useNewGoal(onDone: () => void) {
       fixedLoadKg: fixedLoad,
       baseline,
       baselineSetId: chosen?.setId ?? null,
-      target: check.target,
+      target: typedToMetric(metric, check.target, unit),
       rangeMin: null,
       rangeMax: null,
     });

@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import type { Programme } from '@fitlog/domain';
+import { localDateAt, type Programme } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { formatCount, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Dialog, ListRow } from '@/ui';
 import { SyncChip, TrainFrame, syncOf } from '../parts/TrainFrame';
 import { ActionFailure, useAction } from '../parts/use-action';
+import { followedPlan } from '../schedule/plan-schedule';
 import { activeDays } from './programme-model';
 import { StarterList } from './StarterList';
 
@@ -23,13 +24,15 @@ const dayLine = (p: Programme) =>
 
 /** C-02 programme list and C-09 archive: active programmes, the current one marked, and archived ones that can be restored (PRD 6.2). */
 export function ProgrammesScreen() {
-  const { data, operations, store } = useMember();
+  const { data, operations, store, profile } = useMember();
   const router = useRouter();
   const { theme } = useTheme();
   const { run, busy, failure } = useAction();
   const [restoring, setRestoring] = useState<Programme | null>(null);
   const active = data.programmes.filter((p) => !p.archived);
   const archived = data.programmes.filter((p) => p.archived);
+  const today = localDateAt(new Date(), profile.timezone);
+  const followed = followedPlan(data.programmes, data.occurrences, today);
   const open = (p: Programme) => router.push({ pathname: '/programme/[id]', params: { id: p.id } });
   return (
     <TrainFrame title={t('programmes')}>
@@ -39,7 +42,7 @@ export function ProgrammesScreen() {
           <ListRow
             title={p.name}
             supporting={dayLine(p)}
-            {...(p.current ? { trailingText: t('current') } : {})}
+            {...(p.id === followed?.id ? { trailingText: t('current') } : {})}
             onPress={() => open(p)}
           />
           {syncOf(operations, p.id) !== 'synced' && (

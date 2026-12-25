@@ -180,6 +180,13 @@ export function StatusLine({
   );
 }
 
+/** The foot of a screen that saves each change at once: what the last one did, or how the screen works. */
+export function SavedAsYouGo({ status }: { status: ActionStatus }) {
+  if (status.text)
+    return <StatusLine text={status.text} tone={status.tone} reference={status.reference} />;
+  return <AppText tone="muted">{t('setLoggingAtOnce')}</AppText>;
+}
+
 /** The copy for a failed save: offline keeps the input and says so; a refusal says to check the values. */
 export function saveFailureText(kind: FailureKind): string {
   if (kind === 'offline') return t('setSaveOffline');

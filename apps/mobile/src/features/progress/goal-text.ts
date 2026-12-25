@@ -1,13 +1,7 @@
 import { localDateAt, type Goal, type TodayGoalProgress } from '@fitlog/domain';
-import {
-  formatCount,
-  formatDate,
-  formatMeasure,
-  formatNumber,
-  formatWeight,
-  tf,
-  t,
-} from '@/lib/i18n';
+import { formatCount, formatDate, formatNumber, formatWeight, tf, t } from '@/lib/i18n';
+import { liftText } from './change-text';
+import type { WeightUnit } from './goal-units';
 import type { BaselineCandidate, StrengthMetric, StrengthOption } from './goal-model';
 
 // How a goal's state reads, on Today and in Goals (PRD 11.2). Every figure comes from the domain status: no data is
@@ -19,15 +13,14 @@ export function percentText(share: number): string {
   return tf('percentValue', { value: formatNumber(Math.floor(share * 100 + 1e-9)) });
 }
 
-/** A goal's value in its unit: kg for weight and load goals, reps for a reps goal. */
+/** A goal's value: a weight in the member's unit (an estimate to one decimal), reps for a reps goal. */
 export function goalValue(
   goal: Pick<Goal, 'metric'>,
   value: number,
   weightUnit: 'kg' | 'lb' = 'kg',
 ): string {
   if (goal.metric === 'reps') return formatCount('repCount', value);
-  // A body-weight goal reads in the member's weight unit; training loads are kg everywhere in the app.
-  return goal.metric === 'weight' ? formatWeight(value, weightUnit) : formatMeasure(value, 'kg');
+  return goal.metric === 'e1rm' ? liftText(value, weightUnit) : formatWeight(value, weightUnit);
 }
 
 /** The local day a goal's current value was measured; null while there is none. */
@@ -81,14 +74,18 @@ export const strengthOptionName = (o: Pick<StrengthOption, 'name' | 'loadBasis'>
         basis: t(o.loadBasis === 'per_hand' ? 'basisPerHand' : 'basisNone'),
       });
 
-/** A starting set as the member picks it: "1 Dec 2026 · 80 kg × 8 · estimated max 101.33 kg". */
-export function candidateLabel(c: BaselineCandidate, metric: StrengthMetric): string {
+/** A starting set as the member picks it: "1 Dec 2026 · 80 kg × 8 · estimated max 101.3 kg". */
+export function candidateLabel(
+  c: BaselineCandidate,
+  metric: StrengthMetric,
+  weightUnit: WeightUnit,
+): string {
   return tf(metric === 'e1rm' ? 'goalCandidateMax' : 'goalCandidate', {
     date: formatDate(c.localDate),
     set: tf('goalSetLoadReps', {
-      load: formatMeasure(c.loadKg, 'kg'),
+      load: formatWeight(c.loadKg, weightUnit),
       reps: formatNumber(c.reps),
     }),
-    value: goalValue({ metric }, c.value),
+    value: goalValue({ metric }, c.value, weightUnit),
   });
 }

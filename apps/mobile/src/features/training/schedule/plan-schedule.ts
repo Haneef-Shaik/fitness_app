@@ -1,6 +1,8 @@
 import {
+  addDays,
   effectiveStatus,
   isArchivedDay,
+  weekStart,
   type Occurrence,
   type PlanDay,
   type Programme,
@@ -96,6 +98,24 @@ export function leftoverPlans(
       .map((o) => o.programmeId),
   );
   return programmes.filter((p) => !p.current && !p.archived && ahead.has(p.id));
+}
+
+export interface PlannedWeek {
+  /** The Monday the week starts on. */
+  readonly start: string;
+  readonly when: 'this' | 'next' | 'later';
+  readonly rows: readonly Occurrence[];
+}
+
+/** Planned days, already in date order, as Monday-first weeks counted from the one `today` is in. */
+export function plannedWeeks(rows: readonly Occurrence[], today: string): PlannedWeek[] {
+  const current = weekStart(today);
+  const starts = [...new Set(rows.map((o) => weekStart(o.date)))];
+  return starts.map((start) => ({
+    start,
+    when: start === current ? 'this' : start === addDays(current, 7) ? 'next' : 'later',
+    rows: rows.filter((o) => weekStart(o.date) === start),
+  }));
 }
 
 const PARTS = [

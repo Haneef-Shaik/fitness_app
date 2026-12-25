@@ -115,6 +115,46 @@ describe('D-01 Exercise library', () => {
       params: { id: squat.id },
     });
   });
+  it('opens with the exercises logged last, each listed once, until something is searched or filtered', async () => {
+    mockMember = trainMember({
+      data: {
+        exercises: [bench, squat, row],
+        sessions: [
+          session('2026-11-28', [[8, 60]]),
+          session('2026-12-01', [[8, 60]], { exercise: row }),
+        ],
+      },
+    });
+    await renderKit(<ExerciseLibraryScreen />);
+    const wanted = [
+      'Your recent exercises',
+      'All other exercises',
+      'Cable row',
+      'Bench press',
+      'Squat',
+    ];
+    const order = () =>
+      screen
+        .getAllByText(new RegExp(`^(${wanted.join('|')})$`))
+        .map((node) => String(node.props.children));
+    expect(order()).toEqual([
+      'Your recent exercises',
+      'Cable row',
+      'Bench press',
+      'All other exercises',
+      'Squat',
+    ]);
+    fireEvent.changeText(screen.getByLabelText('Search exercises'), 'bench');
+    expect(order()).toEqual(['Bench press']);
+    fireEvent.changeText(screen.getByLabelText('Search exercises'), '');
+    fireEvent.press(screen.getByLabelText('Legs'));
+    expect(order()).toEqual(['Squat']);
+  });
+  it('shows a member with no history the plain list, with no headings', async () => {
+    await renderKit(<ExerciseLibraryScreen />);
+    expect(screen.queryByText('Your recent exercises')).toBeNull();
+    expect(screen.queryByText('All other exercises')).toBeNull();
+  });
   it('searches names and aliases without caring about case', async () => {
     await renderKit(<ExerciseLibraryScreen />);
     fireEvent.changeText(screen.getByLabelText('Search exercises'), 'FLAT');
@@ -339,7 +379,7 @@ describe('D-02 Exercise detail', () => {
     });
     mockMember = { ...base, profile: { ...base.profile, weightUnit: 'lb' } };
     await renderKit(<ExerciseDetailScreen />);
-    expect(screen.getByText(/167.55 lb/)).toBeOnTheScreen();
+    expect(screen.getByText(/167.6 lb/)).toBeOnTheScreen();
   });
   it('lets the member edit and archive their own exercise, archiving only after confirming', async () => {
     mockParams = { id: mine.id };

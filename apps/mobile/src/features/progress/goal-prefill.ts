@@ -1,6 +1,5 @@
 import { bodyLatest, type BodyRecord, type Goal } from '@fitlog/domain';
 import {
-  KG_PER_LB,
   formatCount,
   formatMeasure,
   formatNumber,
@@ -9,6 +8,7 @@ import {
   weightFromKg,
 } from '@/lib/i18n';
 import { typedNumber, type StrengthMetric } from './goal-model';
+import { typedToKg, type WeightUnit } from './goal-units';
 
 // What a new goal already knows: the latest weigh-in as the starting weight, and a name from the target. Both follow what the
 // member enters until the member edits them; once edited, an emptied field stays empty.
@@ -28,7 +28,6 @@ export interface PrefillDraft {
   readonly rangeMin: string;
   readonly rangeMax: string;
 }
-type WeightUnit = 'kg' | 'lb';
 
 export interface StartingWeight {
   /** What the field shows, in the member's unit. */
@@ -58,7 +57,7 @@ export function startingWeight(
     const typed = typedNumber(draft.baseline);
     return {
       text: draft.baseline,
-      kg: typed === null ? null : unit === 'lb' ? typed * KG_PER_LB : typed,
+      kg: typed === null ? null : typedToKg(typed, unit),
       from: null,
     };
   }
@@ -88,12 +87,13 @@ export function bodyGoalName(draft: PrefillDraft, unit: WeightUnit): string {
   return target === null ? '' : tf('goalNameReach', { target: formatMeasure(target, unit) });
 }
 
-/** The name a strength goal gets while the member has not typed one, such as "Bench press: 100 kg". */
+/** The name a strength goal gets while the member has not typed one, such as "Bench press: 100 kg", in the member's unit. */
 export function strengthGoalName(
   draft: PrefillDraft,
   exercise: string,
   metric: StrengthMetric,
   fixedLoadKg: number | null,
+  unit: WeightUnit,
 ): string {
   const target = positive(draft.target);
   if (target === null) return '';
@@ -101,9 +101,9 @@ export function strengthGoalName(
   const aim =
     metric === 'reps'
       ? fixedLoadKg
-        ? tf('goalNameRepsAt', { reps, load: formatWeight(fixedLoadKg, 'kg') })
+        ? tf('goalNameRepsAt', { reps, load: formatWeight(fixedLoadKg, unit) })
         : reps
-      : formatWeight(target, 'kg');
+      : formatMeasure(target, unit);
   return tf('goalNameStrength', { exercise, aim }).slice(0, NAME_MAX);
 }
 const NAME_MAX = 100;

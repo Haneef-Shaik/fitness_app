@@ -1,5 +1,5 @@
 /** F-01 history, F-02 filters, F-07 calendar, F-03 workout, F-05 previous and repeat, F-06 compare (SC-2, AC02). */
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { HistoryScreen } from '../history/HistoryScreen';
 import { SessionDetailScreen } from '../history/SessionDetailScreen';
@@ -241,6 +241,25 @@ describe('F-03 Workout', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/repeat', params: { id: chestNew.id } });
     fireEvent.press(screen.getByText('Compare with last time'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/compare', params: { id: chestNew.id } });
+  });
+  it('keeps all sets of an exercise in one card, with Repeat above them', async () => {
+    await renderKit(<SessionDetailScreen />);
+    const card = within(screen.getByTestId(`session-exercise-${chestNew.instances[0]!.id}`));
+    expect(card.getByText('Set 1 · 62.5 kg × 8')).toBeOnTheScreen();
+    expect(card.getByText('Set 2 · 62.5 kg × 6')).toBeOnTheScreen();
+    const order = screen
+      .getAllByText(/^(Repeat this workout|Bench press)$/)
+      .map((node) => String(node.props.children));
+    expect(order).toEqual(['Repeat this workout', 'Bench press']);
+  });
+  it('says which sets were not working sets', async () => {
+    const warm = { ...chestNew.sets[0]!, type: 'warmup' as const };
+    mockMember = trainMember({
+      data: { sessions: [{ ...chestNew, sets: [warm, chestNew.sets[1]!] }] },
+    });
+    await renderKit(<SessionDetailScreen />);
+    expect(screen.getByText('Set 1 · 62.5 kg × 8 · Warm-up')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Set 1 · 62.5 kg × 8, Warm-up')).toBeOnTheScreen();
   });
   it('edits a set through the edit screen', async () => {
     await renderKit(<SessionDetailScreen />);

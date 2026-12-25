@@ -108,6 +108,19 @@ describe('C-02 Programmes and C-09 archive', () => {
       params: { id: '30000000-0000-4000-8000-000000000001' },
     });
   });
+  it('marks a plan followed only through the calendar as in use, and does not offer to use it again', async () => {
+    const plan = { ...withBench(), current: false };
+    mockMember = trainMember({
+      data: { programmes: [plan], occurrences: [occurrence('2026-12-07')] },
+    });
+    const list = await renderKit(<ProgrammesScreen />);
+    expect(screen.getByText('In use')).toBeOnTheScreen();
+    list.unmount();
+    mockParams = { id: plan.id };
+    await renderKit(<ProgrammeDetailScreen />);
+    expect(screen.getByText('Your plan')).toBeOnTheScreen();
+    expect(screen.queryByText('Use this plan')).toBeNull();
+  });
   it('restores an archived programme only after confirming, and not as current', async () => {
     await renderKit(<ProgrammesScreen />);
     fireEvent.press(screen.getByText('Old plan'));

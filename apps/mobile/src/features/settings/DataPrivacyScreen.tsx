@@ -11,15 +11,19 @@ export function DataPrivacyScreen() {
       <Card>
         <AppText variant="titleMedium">{t('setExportCardTitle')}</AppText>
         <AppText tone="muted">{t('setExportCardBody')}</AppText>
+        <AppButton
+          label={t('setOpenExports')}
+          variant="secondary"
+          onPress={() => router.push('/account-exports')}
+        />
       </Card>
       <Card>
         <AppText variant="titleMedium">{t('setGymCardTitle')}</AppText>
         <AppText tone="muted">{t('setGymCardBody')}</AppText>
       </Card>
-      <AppButton label={t('setOpenExports')} onPress={() => router.push('/account-exports')} />
       <AppButton
         label={t('setDeleteAccount')}
-        variant="secondary"
+        variant="danger"
         onPress={() => router.push('/account-delete')}
       />
     </Screen>

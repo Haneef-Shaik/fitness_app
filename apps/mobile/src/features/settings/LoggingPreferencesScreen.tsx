@@ -7,7 +7,7 @@ import { formatMeasure, t } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppText, Choice, Header, Screen } from '@/ui';
 import { loadPreferences, savePreferences } from './account-api';
-import { RemoteView, SettingsGroup, StatusLine, SwitchRow, useRemote } from './parts';
+import { RemoteView, SavedAsYouGo, SettingsGroup, StatusLine, SwitchRow, useRemote } from './parts';
 import { useInstantSave } from './use-instant-save';
 
 /** The logger's rest when an exercise has no planned rest (member-store UNPLANNED_REST_SECONDS). */
@@ -148,11 +148,7 @@ function LoggingForm({
           onChange={(haptics) => settings.change(() => ({ haptics }))}
         />
       </SettingsGroup>
-      {status.text ? (
-        <StatusLine text={status.text} tone={status.tone} reference={status.reference} />
-      ) : (
-        <AppText tone="muted">{t('setLoggingAtOnce')}</AppText>
-      )}
+      <SavedAsYouGo status={status} />
     </View>
   );
 }

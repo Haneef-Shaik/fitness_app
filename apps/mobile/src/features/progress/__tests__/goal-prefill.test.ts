@@ -71,8 +71,9 @@ describe('goal name', () => {
 
   it('names a strength goal by its exercise and what it aims for', () => {
     const d = { ...draft, type: 'strength', target: '100' };
-    expect(strengthGoalName(d, 'Bench press', 'max_load', null)).toBe('Bench press: 100 kg');
-    expect(strengthGoalName({ ...d, target: '12' }, 'Bench press', 'reps', 60)).toBe(
+    expect(strengthGoalName(d, 'Bench press', 'max_load', null, 'kg')).toBe('Bench press: 100 kg');
+    expect(strengthGoalName(d, 'Bench press', 'e1rm', null, 'lb')).toBe('Bench press: 100 lb');
+    expect(strengthGoalName({ ...d, target: '12' }, 'Bench press', 'reps', 60, 'kg')).toBe(
       'Bench press: 12 reps at 60 kg',
     );
   });

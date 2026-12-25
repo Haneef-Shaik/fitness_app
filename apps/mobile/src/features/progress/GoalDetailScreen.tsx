@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { localDateAt, type Goal, type TodayGoalProgress } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { deleteGoal, saveGoal } from '@/data/api';
 import { formatDate, t, tf, type CopyKey } from '@/lib/i18n';
+import { useTheme } from '@/theme';
 import { NotFoundState } from '@/states/NotFoundState';
 import { AppButton, AppText, Card, Dialog, Header, Screen } from '@/ui';
 import { GoalBaselineReview } from './GoalBaselineReview';
@@ -26,6 +28,25 @@ function saveKey(goal: Goal, patch: Patch) {
     .sort(([a], [b]) => a.localeCompare(b));
   return `save:${goal.id}:${goal.revision}:${JSON.stringify(fields)}`;
 }
+/** A date with the word that says which date it is. */
+function DateLine({ label, value }: { label: string; value: string }) {
+  const { theme } = useTheme();
+  return (
+    <View
+      accessible
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'space-between',
+        columnGap: theme.spacing.md,
+      }}
+    >
+      <AppText tone="muted">{label}</AppText>
+      <AppText variant="titleSmall">{value}</AppText>
+    </View>
+  );
+}
+
 const outsideOf = (p: TodayGoalProgress): Measure | null =>
   'outsideWindow' in p ? p.outsideWindow : null;
 
@@ -108,16 +129,17 @@ export function GoalDetailScreen() {
         <GoalBaselineReview
           goal={goal}
           sessions={data.sessions}
+          unit={profile.weightUnit}
           busy={busy}
           onSave={(patch) => void save(goal, patch)}
         />
       )}
       <Card>
-        <AppText>
-          {goal.deadline
-            ? tf('goalWindow', { from: formatDate(goal.startDate), to: formatDate(goal.deadline) })
-            : tf('goalWindowOpen', { from: formatDate(goal.startDate) })}
-        </AppText>
+        <DateLine label={t('goalStarted')} value={formatDate(goal.startDate)} />
+        <DateLine
+          label={t('goalTargetDate')}
+          value={goal.deadline ? formatDate(goal.deadline) : t('goalNoTargetDate')}
+        />
         {goal.type === 'strength' && (
           <>
             <AppText tone="muted">
@@ -162,7 +184,7 @@ export function GoalDetailScreen() {
           }
         />
       )}
-      <AppButton label={t('goalDelete')} variant="outline" onPress={() => setConfirm('delete')} />
+      <AppButton label={t('goalDelete')} variant="danger" onPress={() => setConfirm('delete')} />
       <Dialog
         visible={confirm === 'complete'}
         title={t('goalReachedTitle')}

@@ -23,7 +23,7 @@ import { progressionSeries, sessionVolumes, weeklyVolumes, type Range } from './
 import { adherenceText } from './AnalyticsScreen';
 import { firstAndLast } from './body-model';
 import { fullDate } from './body-text';
-import { liftChangeText, mostWeekText } from './change-text';
+import { liftChangeText, liftText, mostWeekText } from './change-text';
 import { strengthOptions } from './goal-model';
 import { strengthOptionName } from './goal-text';
 import { liftKey, seriesMetric } from './lift-progress';
@@ -136,7 +136,8 @@ export function ProgressionView({
   const metric = chosen ?? seriesMetric(series.days) ?? 'e1rm';
   const points = series.days.map((d) => {
     const value = metric === 'e1rm' ? d.e1rm : d.load;
-    return dayPoint(d.date, value, formatWeight(value, unit));
+    const shown = metric === 'e1rm' && value !== null ? liftText(value, unit) : null;
+    return dayPoint(d.date, value, shown ?? formatWeight(value, unit));
   });
   const measured = points.filter((p) => p.value !== null).length;
   const change = firstAndLast(points.map(({ key, value }) => ({ date: key, value })));
@@ -186,7 +187,7 @@ export function ProgressionView({
               ? setText(s.loadKg, s.reps, unit)
               : tf('progSetLine', {
                   set: setText(s.loadKg, s.reps, unit),
-                  value: formatWeight(s.e1rm, unit),
+                  value: liftText(s.e1rm, unit),
                 })
           }
           supporting={formatDate(s.date)}
@@ -216,7 +217,7 @@ export function RecordsView({
           {(
             [
               ['recordMaxLoadLabel', r.maxLoad && formatWeight(r.maxLoad.loadKg, unit)],
-              ['recordE1rmLabel', r.e1rm && formatWeight(r.e1rm.e1rmKg, unit)],
+              ['recordE1rmLabel', r.e1rm && liftText(r.e1rm.e1rmKg, unit)],
               ['recordVolumeLabel', r.volume && formatLifted(r.volume.volumeKgReps, unit)],
             ] as const
           ).map(
@@ -303,7 +304,7 @@ export function FormulaView() {
   return (
     <Card>
       <AppText variant="titleMedium">{t('formulaIntro')}</AppText>
-      <AppText>{tf('formulaExample', { value: formatWeight(80 * (1 + 8 / 30), 'kg') })}</AppText>
+      <AppText>{tf('formulaExample', { value: liftText(80 * (1 + 8 / 30), 'kg') })}</AppText>
       <AppText>{t('formulaRule')}</AppText>
       <AppText>{t('formulaBasis')}</AppText>
       <AppText variant="title" accessibilityRole="header">

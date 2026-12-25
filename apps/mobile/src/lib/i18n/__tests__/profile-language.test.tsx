@@ -316,12 +316,11 @@ describe('the profile contract for the language preference', () => {
 
 const savedCache = () => (mockBackend.cache as ReturnType<typeof memoryCache>).saved();
 
-/** Chooses Hindi on the real units-and-language screen (K-03) and saves. */
+/** Chooses Hindi on the real units-and-language screen (K-03), which saves it at once. */
 async function chooseHindiOnLanguageScreen() {
   await screen.findByText(LANGUAGE_NAMES.hi);
-  fireEvent.press(screen.getByText(LANGUAGE_NAMES.hi));
   await act(async () => {
-    fireEvent.press(screen.getByText(t('setSavePreferences', 'en')));
+    fireEvent.press(screen.getByText(LANGUAGE_NAMES.hi));
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
 }
@@ -372,7 +371,7 @@ describe('the language preference in the shipping app (profile contract and encr
     mockBackend.failWrite = true;
     await launch(<UnitsLanguageScreen />);
     await chooseHindiOnLanguageScreen();
-    expect(await screen.findByText(t('setSaveOffline', 'en'))).toBeTruthy();
+    expect(await screen.findByText(t('setUndoneOffline', 'en'))).toBeTruthy();
     // The write was tried once, and refused.
     expect(mockBackend.preferenceCalls).toHaveLength(1);
     expect(getCurrentLocale()).toBe('en');

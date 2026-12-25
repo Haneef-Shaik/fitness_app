@@ -11,6 +11,7 @@ import {
   type StrengthMetric,
 } from './goal-model';
 import { candidateLabel } from './goal-text';
+import { typedToMetric, type WeightUnit } from './goal-units';
 
 /**
  * J-03a: the set a strength baseline came from was changed or deleted, so progress is paused. The member picks a new
@@ -19,11 +20,13 @@ import { candidateLabel } from './goal-text';
 export function GoalBaselineReview({
   goal,
   sessions,
+  unit,
   busy,
   onSave,
 }: {
   goal: Goal;
   sessions: readonly WorkoutSession[];
+  unit: WeightUnit;
   busy: boolean;
   onSave: (patch: Pick<Goal, 'baseline' | 'baselineSetId' | 'baselineCutoff'>) => void;
 }) {
@@ -50,7 +53,11 @@ export function GoalBaselineReview({
       });
     const value = typedNumber(reference);
     if (value === null || value <= 0) return setProblem('goalErrBaselineSet');
-    onSave({ baseline: value, baselineSetId: null, baselineCutoff: new Date().toISOString() });
+    onSave({
+      baseline: typedToMetric(metric, value, unit),
+      baselineSetId: null,
+      baselineCutoff: new Date().toISOString(),
+    });
   }
 
   return (
@@ -62,7 +69,7 @@ export function GoalBaselineReview({
         {candidates.slice(0, 12).map((c) => (
           <Choice
             key={c.setId}
-            label={candidateLabel(c, metric)}
+            label={candidateLabel(c, metric, unit)}
             selected={setId === c.setId}
             onPress={() => {
               setSetId(c.setId);
@@ -73,7 +80,7 @@ export function GoalBaselineReview({
       </View>
       <Field
         label={
-          metric === 'reps' ? t('goalReferenceLabel') : labelWithUnit(t('goalReferenceLabel'), 'kg')
+          metric === 'reps' ? t('goalReferenceLabel') : labelWithUnit(t('goalReferenceLabel'), unit)
         }
         value={reference}
         inputMode="decimal"

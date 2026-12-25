@@ -12,10 +12,10 @@ import {
   tf,
   formatCount,
   formatNumber,
-  formatWeight,
 } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Banner, Card, Chip, Dialog, ShapeBadge } from '@/ui';
+import { estimatedMaxText } from '../logger/logger-model';
 import { Ink } from '../parts/Ink';
 import { NotAvailable, TrainFrame } from '../parts/TrainFrame';
 import { ActionFailure, useAction } from '../parts/use-action';
@@ -80,17 +80,18 @@ function Saved({
             )}
           </Ink>
         )}
-        {outcome.records.map((r) => (
-          <Ink key={r.name} on="accent">
-            {r.moved
-              ? tf('sessionEditRecordMoved', {
-                  name: r.name,
-                  before: formatWeight(r.before, unit),
-                  after: formatWeight(r.after, unit),
-                })
-              : tf('sessionEditRecordSame', { name: r.name, value: formatWeight(r.after, unit) })}
-          </Ink>
-        ))}
+        {outcome.records.map((r) => {
+          const before = estimatedMaxText(r.before, unit);
+          const after = estimatedMaxText(r.after, unit);
+          return (
+            <Ink key={r.name} on="accent">
+              {/* A change too small to show is no change to read about. */}
+              {before !== after
+                ? tf('sessionEditRecordMoved', { name: r.name, before, after })
+                : tf('sessionEditRecordSame', { name: r.name, value: after })}
+            </Ink>
+          );
+        })}
       </Card>
       <AppText tone="muted">{t('sessionEditSavedBody')}</AppText>
       <AppText variant="caption" tone="muted" testID="session-edit-kept">

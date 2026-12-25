@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import type { PerformedSet, SessionInstance, WorkoutSession } from '@fitlog/domain';
+import type { SessionInstance, WorkoutSession } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { formatDate, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
@@ -62,19 +62,6 @@ export function SessionDetailScreen() {
   const relink = openRelink(operations, workout.id);
   const volume = volumeText(workout, profile.weightUnit);
   const occurrence = data.occurrences.find((o) => o.id === workout.occurrenceId) ?? null;
-  const rowFor = (set: PerformedSet, n: number, instance: SessionInstance) => (
-    <ListRow
-      key={set.id}
-      title={tf('trainSetLine', {
-        n: String(n),
-        value: setValueText(set, instance.exercise, profile.weightUnit),
-      })}
-      {...(set.type === 'working' ? {} : { supporting: t(set.type) })}
-      onPress={() =>
-        router.push({ pathname: '/set-edit', params: { sessionId: workout.id, setId: set.id } })
-      }
-    />
-  );
   return (
     <TrainFrame title={workout.name}>
       <Card tone="accent">
@@ -110,21 +97,14 @@ export function SessionDetailScreen() {
           }}
         />
       )}
-      {workout.instances.map((instance) => {
-        const sets = liveSets(workout, instance);
-        return (
-          <View key={instance.id} style={{ gap: theme.spacing.sm }}>
-            <AppText variant="titleMedium" accessibilityRole="header">
-              {instance.exercise.name}
-            </AppText>
-            {sets.length ? (
-              sets.map((s, i) => rowFor(s, i + 1, instance))
-            ) : (
-              <AppText tone="muted">{t('trainSessionNoSets')}</AppText>
-            )}
-          </View>
-        );
-      })}
+      <AppButton
+        label={t('trainSessionRepeat')}
+        icon="refresh"
+        onPress={() => router.push({ pathname: '/repeat', params: { id: workout.id } })}
+      />
+      {workout.instances.map((instance) => (
+        <ExerciseCard key={instance.id} workout={workout} instance={instance} />
+      ))}
       {workout.notes.trim() !== '' && (
         <Card>
           <AppText variant="label">{t('trainSessionNotes')}</AppText>
@@ -132,11 +112,6 @@ export function SessionDetailScreen() {
         </Card>
       )}
       <ActionFailure failure={failure} />
-      <AppButton
-        label={t('trainSessionRepeat')}
-        icon="refresh"
-        onPress={() => router.push({ pathname: '/repeat', params: { id: workout.id } })}
-      />
       <AppButton
         label={t('trainSessionCompare')}
         variant="secondary"
@@ -180,5 +155,48 @@ export function SessionDetailScreen() {
         }}
       />
     </TrainFrame>
+  );
+}
+
+/** One exercise of the workout with all its sets, each opening the screen that corrects it. */
+function ExerciseCard({
+  workout,
+  instance,
+}: {
+  workout: WorkoutSession;
+  instance: SessionInstance;
+}) {
+  const { profile } = useMember();
+  const router = useRouter();
+  const { theme } = useTheme();
+  const sets = liveSets(workout, instance);
+  const line = (n: number, value: string) => tf('trainSetLine', { n: String(n), value });
+  return (
+    <Card testID={`session-exercise-${instance.id}`} style={{ gap: theme.spacing.xs }}>
+      <AppText variant="titleMedium" accessibilityRole="header">
+        {instance.exercise.name}
+      </AppText>
+      {sets.length === 0 && <AppText tone="muted">{t('trainSessionNoSets')}</AppText>}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.spacing.sm }}>
+        {sets.map((set, i) => {
+          const value = setValueText(set, instance.exercise, profile.weightUnit);
+          const words = [line(i + 1, value), ...(set.type === 'working' ? [] : [t(set.type)])];
+          return (
+            <Chip
+              key={set.id}
+              label={words.join(' · ')}
+              accessibilityLabel={words.join(', ')}
+              tone="neutral"
+              onPress={() =>
+                router.push({
+                  pathname: '/set-edit',
+                  params: { sessionId: workout.id, setId: set.id },
+                })
+              }
+            />
+          );
+        })}
+      </View>
+    </Card>
   );
 }

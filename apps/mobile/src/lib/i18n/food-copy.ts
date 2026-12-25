@@ -37,6 +37,7 @@ export const foodEn = {
   foodChooserAiPro: 'Pro',
   foodSearchExample: 'Try roti, eggs or a brand',
   foodRecent: 'Recent',
+  foodLastPortion: 'Last time: {portion}',
   foodAllFoods: 'All foods',
   foodChooseCategory: 'Meal',
   // Search (H-04) and portion (H-05)
@@ -226,6 +227,7 @@ export const foodHi = {
   foodChooserAiPro: 'Pro',
   foodSearchExample: 'जैसे रोटी, अंडे या कोई ब्रांड',
   foodRecent: 'हाल के',
+  foodLastPortion: 'पिछली बार: {portion}',
   foodAllFoods: 'सभी खाने',
   foodChooseCategory: 'भोजन',
   foodScopeAll: 'सभी',

@@ -1,4 +1,4 @@
-import { recentFoods } from '../recent-foods';
+import { lastPortions, recentFoods } from '../recent-foods';
 import { food, meal } from './food-fixtures';
 
 const dal = food({ name: 'Dal' });
@@ -34,5 +34,40 @@ describe('recentFoods', () => {
     const meals = many.map((f, i) => at(f.id, `2026-12-04T08:${10 + i}:00Z`));
     expect(recentFoods(meals, many).map((f) => f.name)[0]).toBe('Food 11');
     expect(recentFoods(meals, many)).toHaveLength(8);
+  });
+});
+
+describe('lastPortions', () => {
+  it('keeps the latest entry of each food: how much, in what, and its calories', () => {
+    const meals = [
+      meal({
+        foodId: dal.id,
+        consumedAt: '2026-12-01T08:00:00Z',
+        quantity: 100,
+        unit: 'g',
+        nutrients: { kcal: 120 },
+      }),
+      {
+        ...meal({
+          foodId: dal.id,
+          consumedAt: '2026-12-04T08:00:00Z',
+          quantity: 300,
+          unit: 'g',
+          nutrients: { kcal: 360 },
+        }),
+        portion: { name: 'katori', count: 2 },
+      },
+    ];
+    expect(lastPortions(meals).get(dal.id)).toEqual({
+      quantity: 300,
+      unit: 'g',
+      kcal: 360,
+      portion: { name: 'katori', count: 2 },
+    });
+  });
+
+  it('skips deleted entries and quick adds', () => {
+    const gone = at(dal.id, '2026-12-04T08:00:00Z', '2026-12-04T09:00:00Z');
+    expect(lastPortions([gone, at(null, '2026-12-04T08:00:00Z')]).size).toBe(0);
   });
 });

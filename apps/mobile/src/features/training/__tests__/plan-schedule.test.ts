@@ -6,6 +6,7 @@ import {
   nextPlanned,
   planCalendar,
   plannedForToday,
+  plannedWeeks,
   scratchName,
 } from '../schedule/plan-schedule';
 import { exercise, occurrence, programme } from './train-fixtures';
@@ -151,5 +152,25 @@ describe('scratchName', () => {
     ['2026-12-04T21:00:00Z', 'Night workout'], // 2:30
   ])('names %s "%s" in the member’s own zone', (at, name) => {
     expect(scratchName(new Date(at), 'Asia/Kolkata')).toBe(name);
+  });
+});
+
+describe('plannedWeeks', () => {
+  it('groups days by their Monday-first week, counted from the week today is in', () => {
+    const rows = ['2026-12-05', '2026-12-06', '2026-12-07', '2026-12-13', '2026-12-14'].map(
+      (date) => occurrence(date),
+    );
+    const weeks = plannedWeeks(rows, TODAY);
+    expect(weeks.map((w) => [w.when, w.start, w.rows.map((o) => o.date)])).toEqual([
+      ['this', '2026-11-30', ['2026-12-05', '2026-12-06']],
+      ['next', '2026-12-07', ['2026-12-07', '2026-12-13']],
+      ['later', '2026-12-14', ['2026-12-14']],
+    ]);
+  });
+
+  it('skips a week with nothing planned, and gives none for no days', () => {
+    const weeks = plannedWeeks([occurrence('2026-12-22')], TODAY);
+    expect(weeks.map((w) => [w.when, w.start])).toEqual([['later', '2026-12-21']]);
+    expect(plannedWeeks([], TODAY)).toEqual([]);
   });
 });

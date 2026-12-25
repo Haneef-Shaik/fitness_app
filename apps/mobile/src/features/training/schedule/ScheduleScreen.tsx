@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { addDays, effectiveStatus, type Occurrence, type Programme } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { rescheduleOccurrence } from '@/data/api';
-import { t } from '@/lib/i18n';
+import { formatDate, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Banner, Card, DateField, StatePanel } from '@/ui';
 import { useLocalToday } from '@/features/today/use-local-today';
@@ -12,8 +12,8 @@ import { TrainFrame } from '../parts/TrainFrame';
 import { ActionFailure, useAction } from '../parts/use-action';
 import { isSchedulable } from '../programmes/programme-model';
 import { MoveSheet } from './MoveSheet';
-import { PlannedCard } from './PlannedCard';
-import { currentPlan, planCalendar } from './plan-schedule';
+import { PlannedRow } from './PlannedRow';
+import { followedPlan, plannedWeeks, planCalendar, type PlannedWeek } from './plan-schedule';
 import { PlanCalendarNotice } from './PlanCalendarNotice';
 import { putOnCalendar } from './use-adopt-plan';
 
@@ -23,7 +23,7 @@ const DAYS_BACK = 7;
 const START_WITHIN = 365;
 
 /**
- * C-08 calendar: what is coming up in the next month, then the past week with what was done or missed. Starting one goes
+ * C-08 calendar: what is coming up in the next month, week by week, then the past week with what was done or missed. Starting one goes
  * through the Counts toward step, so a missed Monday is completed only when chosen (PRD 6.3, AC38). Moving a workout and
  * choosing when a plan starts need a connection: offline it says so and keeps the plan.
  */
@@ -37,7 +37,7 @@ export function ScheduleScreen() {
   const [movingId, setMovingId] = useState<string | null>(null);
   const programme =
     data.programmes.find((p) => p.id === programmeId && !p.archived) ??
-    (programmeId ? null : currentPlan(data.programmes));
+    (programmeId ? null : followedPlan(data.programmes, data.occurrences, today));
   const shown = data.occurrences
     .filter(
       (o) =>
@@ -61,12 +61,12 @@ export function ScheduleScreen() {
     );
   };
   const moving = shown.find((o) => o.id === movingId) ?? null;
-  const card = (o: Occurrence) => {
+  const row = (o: Occurrence) => {
     const plan = data.programmes.find((x) => x.id === o.programmeId);
     const status = effectiveStatus(o, today);
     const open = (status === 'pending' || status === 'missed') && o.sessionId === null;
     return (
-      <PlannedCard
+      <PlannedRow
         key={o.id}
         occurrence={o}
         dayName={plan?.days.find((d) => d.id === o.dayId)?.name ?? ''}
@@ -87,11 +87,11 @@ export function ScheduleScreen() {
   };
   const section = (title: string, rows: readonly Occurrence[]) =>
     rows.length > 0 && (
-      <View style={{ gap: theme.spacing.md }}>
+      <View key={title} style={{ gap: theme.spacing.sm }}>
         <AppText variant="titleMedium" accessibilityRole="header">
           {title}
         </AppText>
-        {rows.map(card)}
+        <Card style={{ paddingVertical: theme.spacing.sm, gap: 0 }}>{rows.map(row)}</Card>
       </View>
     );
   return (
@@ -106,7 +106,7 @@ export function ScheduleScreen() {
           again={planCalendar(programme, data.occurrences, today) === 'scheduled'}
         />
       )}
-      {section(t('trainSchedUpcoming'), upcoming)}
+      {plannedWeeks(upcoming, today).map((week) => section(weekTitle(week), week.rows))}
       {section(t('trainSchedPast'), past)}
       {shown.length === 0 && !programmeId && (
         <StatePanel
@@ -132,6 +132,11 @@ export function ScheduleScreen() {
     </TrainFrame>
   );
 }
+
+const weekTitle = ({ when, start }: PlannedWeek) =>
+  when === 'later'
+    ? tf('trainSchedWeekOf', { date: formatDate(start, 'dayMonth') })
+    : t(when === 'this' ? 'trainSchedThisWeek' : 'trainSchedNextWeek');
 
 /** Which day a plan starts on. Choosing again replaces the workouts still to come, and never touches what was done. */
 function StartFrom({

@@ -167,7 +167,7 @@ describe('F-04 edit a workout from three days ago', () => {
     expect(screen.getByTestId('session-edit-saved')).toBeOnTheScreen();
     expect(screen.getByText(/Total weight lifted: 2,040 kg to 980 kg/)).toBeOnTheScreen();
     expect(screen.getByText(/Sets: 3 to 2/)).toBeOnTheScreen();
-    expect(screen.getByText(/Bench: best estimated max 120 kg to 116\.67 kg/)).toBeOnTheScreen();
+    expect(screen.getByText(/Bench: best estimated max 120 kg to 116\.7 kg/)).toBeOnTheScreen();
     expect(screen.getByTestId('session-edit-kept')).toHaveTextContent(
       /Same as before: .*, .* to .*, 40 min/,
     );
@@ -338,7 +338,7 @@ describe('F-04 edit a workout from three days ago', () => {
     await press('Remove set 2');
     await save();
     expect(
-      screen.getByText(/Bench: best estimated max 264\.55 lb to 257\.21 lb/),
+      screen.getByText(/Bench: best estimated max 264\.6 lb to 257\.2 lb/),
     ).toBeOnTheScreen();
   });
 

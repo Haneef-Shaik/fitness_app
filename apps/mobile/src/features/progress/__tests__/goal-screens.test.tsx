@@ -199,7 +199,7 @@ describe('NewGoalScreen (J-02, J-02a)', () => {
     fireEvent.press(screen.getByText('Bench press'));
     fireEvent.press(screen.getByText('Estimated max'));
     fireEvent.press(screen.getByText('Next: start and target'));
-    fireEvent.press(screen.getByText('1 Dec 2026 · 80 kg × 8 · estimated max 101.33 kg'));
+    fireEvent.press(screen.getByText('1 Dec 2026 · 80 kg × 8 · estimated max 101.3 kg'));
     fireEvent.changeText(screen.getByLabelText('Goal name'), 'Bench 110');
     fireEvent.changeText(screen.getByLabelText('Target (kg)'), '110');
     await act(async () => fireEvent.press(screen.getByText('Create strength goal')));
@@ -216,6 +216,54 @@ describe('NewGoalScreen (J-02, J-02a)', () => {
       startDate: TODAY,
     });
     expect(sent.baseline as number).toBeCloseTo(101.3333, 3);
+  });
+
+  describe('for a member who uses pounds', () => {
+    const LB = 0.45359237;
+    const start = async (metric: string, kg: number) => {
+      const base = memberFixture({ data: { sessions: [session('2026-12-01', [[5, kg]])] } });
+      mockMember = { ...base, profile: { ...base.profile, weightUnit: 'lb' } };
+      await renderKit(<NewGoalScreen />);
+      fireEvent.press(screen.getByText('Strength'));
+      fireEvent.press(screen.getByText('Bench press'));
+      fireEvent.press(screen.getByText(metric));
+    };
+    const create = async () => {
+      await act(async () => fireEvent.press(screen.getByText('Create strength goal')));
+      return mockSaveGoal.mock.calls[0]![0] as Record<string, number | null>;
+    };
+
+    it('asks for, names and shows a strength goal in pounds, and keeps kilograms', async () => {
+      await start('Heaviest weight', 185 * LB);
+      fireEvent.press(screen.getByText('Next: start and target'));
+      expect(screen.queryByText(/kg/)).toBeNull();
+      fireEvent.press(screen.getByText('1 Dec 2026 · 185 lb × 5'));
+      fireEvent.changeText(screen.getByLabelText('Target (lb)'), '225');
+      expect(screen.getByLabelText('Goal name').props.value).toBe('Bench press: 225 lb');
+      const sent = await create();
+      expect(sent.baseline).toBeCloseTo(185 * LB, 9);
+      expect(sent.target).toBeCloseTo(225 * LB, 9);
+    });
+
+    it('converts a typed starting number too', async () => {
+      await start('Heaviest weight', 185 * LB);
+      fireEvent.press(screen.getByText('Next: start and target'));
+      fireEvent.changeText(screen.getByLabelText('Or type your starting number (lb)'), '180');
+      fireEvent.changeText(screen.getByLabelText('Target (lb)'), '225');
+      expect((await create()).baseline).toBeCloseTo(180 * LB, 9);
+    });
+
+    it('counts reps at the weight as typed in pounds, and never converts the reps', async () => {
+      await start('Reps at one weight', 60);
+      fireEvent.changeText(screen.getByLabelText('Weight for these reps (lb)'), '132.28');
+      fireEvent.press(screen.getByText('Next: start and target'));
+      fireEvent.press(screen.getByText('1 Dec 2026 · 132.28 lb × 5'));
+      fireEvent.changeText(screen.getByLabelText('Target'), '10');
+      expect(screen.getByLabelText('Goal name').props.value).toBe(
+        'Bench press: 10 reps at 132.28 lb',
+      );
+      expect(await create()).toMatchObject({ fixedLoadKg: 60, baseline: 5, target: 10 });
+    });
   });
 
   it('says there is nothing to measure a strength goal against for a member with no sets', async () => {
@@ -245,7 +293,22 @@ describe('GoalDetailScreen (J-03, J-03a, J-03b, J-04)', () => {
       expect(screen.getByText(label)).toBeOnTheScreen();
       expect(screen.getByText(figure)).toBeOnTheScreen();
     }
-    expect(screen.getByText('12 Nov 2026 to 30 Nov 2026')).toBeOnTheScreen();
+    for (const [label, date] of [
+      ['Started', '12 Nov 2026'],
+      ['Target date', '30 Nov 2026'],
+    ] as const) {
+      expect(screen.getByText(label)).toBeOnTheScreen();
+      expect(screen.getByText(date)).toBeOnTheScreen();
+    }
+  });
+
+  it('says when a goal has no target date', async () => {
+    const g = strength({ deadline: null });
+    mockMember = memberFixture({ data: { goals: [g] } });
+    mockParams = { id: g.id };
+    await renderKit(<GoalDetailScreen />);
+    expect(screen.getByText('Target date')).toBeOnTheScreen();
+    expect(screen.getByText('Not set')).toBeOnTheScreen();
   });
 
   it('says there is no new measurement and names a set outside the window, with no percentage (J-03b)', async () => {
@@ -317,6 +380,23 @@ describe('GoalDetailScreen (J-03, J-03a, J-03b, J-04)', () => {
       mockMember.profile.id,
       expect.objectContaining({ baseRevision: g.revision }),
     );
+  });
+
+  it('reads and saves a strength baseline in pounds for a member who uses pounds', async () => {
+    const g = strength({
+      name: 'Stronger bench',
+      metric: 'max_load',
+      baselineSetId: '00000000-0000-4000-8000-00000000dead',
+    });
+    const base = memberFixture({ data: { goals: [g] } });
+    mockMember = { ...base, profile: { ...base.profile, weightUnit: 'lb' } };
+    mockParams = { id: g.id };
+    await renderKit(<GoalDetailScreen />);
+    expect(screen.queryByText(/\d kg/)).toBeNull();
+    fireEvent.changeText(screen.getByLabelText('Or type your starting number (lb)'), '185');
+    await act(async () => fireEvent.press(screen.getByText('Start from here')));
+    const sent = mockSaveGoal.mock.calls[0]![0] as { baseline: number };
+    expect(sent.baseline).toBeCloseTo(83.914588, 6);
   });
 
   it('suggests completion when the target is reached and completes only on confirm (J-04)', async () => {

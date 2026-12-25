@@ -18,7 +18,9 @@ function changesBetween<T extends object>(from: T, to: T): Changes<T> {
  */
 export function useInstantSave<T extends object>(
   loaded: T,
-  send: (changes: Changes<T>) => Promise<T>,
+  send: (changes: Changes<T>, wanted: T) => Promise<T>,
+  /** What to say once everything is saved, when there is more to say than that. */
+  savedText: () => string = () => t('setSaved'),
 ) {
   // Null while nothing is on its way, so a refreshed load shows through.
   const [pending, setPending] = useState<T | null>(null);
@@ -30,10 +32,10 @@ export function useInstantSave<T extends object>(
     try {
       while (wanted.current) {
         const target = wanted.current;
-        confirmed = await send(changesBetween(confirmed, target));
+        confirmed = await send(changesBetween(confirmed, target), target);
         if (wanted.current === target) wanted.current = null;
       }
-      setStatus({ text: t('setSaved'), tone: 'default' });
+      setStatus({ text: savedText(), tone: 'default' });
     } catch (failure) {
       wanted.current = null;
       setStatus(
@@ -48,6 +50,7 @@ export function useInstantSave<T extends object>(
     const saving = wanted.current !== null;
     const current = wanted.current ?? loaded;
     const next = { ...current, ...update(current) };
+    if (Object.keys(changesBetween(current, next)).length === 0) return;
     wanted.current = next;
     setPending(next);
     setStatus(NO_STATUS);

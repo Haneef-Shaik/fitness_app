@@ -1,4 +1,4 @@
-/** K-03 units and language: one validated save, the language switches at once, and a new time zone moves reminders. */
+/** K-03 units and language: each choice saved as it is made, the language switches at once, and a new time zone moves reminders. */
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { getCurrentLocale, setCurrentLocale } from '@/lib/i18n';
 import { renderKit } from '@/ui/__tests__/kit-harness';
@@ -45,9 +45,10 @@ beforeEach(() => {
 });
 afterAll(() => setCurrentLocale('en'));
 
-const save = async () => {
-  await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Save preferences' })));
-};
+const pick = (name: string) =>
+  act(async () => fireEvent.press(screen.getByRole('radio', { name })));
+const typeZone = (zone: string) =>
+  act(async () => fireEvent.changeText(screen.getByLabelText('Time zone'), zone));
 
 describe('UnitsLanguageScreen (K-03)', () => {
   it('starts from the profile', async () => {
@@ -58,31 +59,49 @@ describe('UnitsLanguageScreen (K-03)', () => {
     expect(screen.getByLabelText('Time zone').props.value).toBe('Asia/Kolkata');
   });
 
-  it('saves units, language and zone in one call, then updates this phone and the language', async () => {
-    mockSave.mockResolvedValueOnce({});
+  it('saves a choice at once, only that one, then updates this phone', async () => {
+    mockSave.mockResolvedValue({});
     await renderKit(<UnitsLanguageScreen />);
-    fireEvent.press(screen.getByRole('radio', { name: 'lb' }));
-    fireEvent.press(screen.getByRole('radio', { name: 'in' }));
-    fireEvent.press(screen.getByRole('radio', { name: 'हिन्दी' }));
-    await save();
-    expect(mockSave).toHaveBeenCalledWith({
-      locale: 'hi',
-      weightUnit: 'lb',
-      lengthUnit: 'in',
-      timezone: 'Asia/Kolkata',
-    });
-    expect(mockMember.store.updateProfile).toHaveBeenCalledWith(
-      expect.objectContaining({ locale: 'hi', weightUnit: 'lb', lengthUnit: 'in' }),
+    expect(screen.queryByRole('button', { name: /^Save/ })).toBeNull();
+    await pick('lb');
+    expect(mockSave).toHaveBeenLastCalledWith({ weightUnit: 'lb' });
+    expect(mockMember.store.updateProfile).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: mockMember.profile.id, weightUnit: 'lb', lengthUnit: 'cm' }),
     );
-    expect(getCurrentLocale()).toBe('hi');
+    expect(screen.getByText('Saved.')).toBeOnTheScreen();
     expect(mockResync).not.toHaveBeenCalled();
+  });
+
+  it('switches the language once it is saved', async () => {
+    mockSave.mockResolvedValue({});
+    await renderKit(<UnitsLanguageScreen />);
+    await pick('हिन्दी');
+    expect(mockSave).toHaveBeenLastCalledWith({ locale: 'hi' });
+    expect(getCurrentLocale()).toBe('hi');
+  });
+
+  it('sends nothing for the choice that is already made', async () => {
+    await renderKit(<UnitsLanguageScreen />);
+    await pick('kg');
+    expect(mockSave).not.toHaveBeenCalled();
+  });
+
+  it('keeps every choice of a quick run of taps', async () => {
+    mockSave.mockResolvedValue({});
+    await renderKit(<UnitsLanguageScreen />);
+    await act(async () => {
+      fireEvent.press(screen.getByRole('radio', { name: 'lb' }));
+      fireEvent.press(screen.getByRole('radio', { name: 'in' }));
+    });
+    expect(mockMember.store.updateProfile).toHaveBeenLastCalledWith(
+      expect.objectContaining({ weightUnit: 'lb', lengthUnit: 'in' }),
+    );
   });
 
   it('a new time zone re-plans the workout reminders in that zone', async () => {
     mockSave.mockResolvedValueOnce({});
     await renderKit(<UnitsLanguageScreen />);
-    fireEvent.changeText(screen.getByLabelText('Time zone'), 'Europe/London');
-    await save();
+    await typeZone('Europe/London');
     expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ timezone: 'Europe/London' }));
     expect(mockResync).toHaveBeenCalledWith('Europe/London');
     expect(screen.getByText('Saved.')).toBeOnTheScreen();
@@ -92,26 +111,29 @@ describe('UnitsLanguageScreen (K-03)', () => {
     mockSave.mockResolvedValueOnce({});
     mockResync.mockRejectedValueOnce(new Error('notifications unavailable'));
     await renderKit(<UnitsLanguageScreen />);
-    fireEvent.changeText(screen.getByLabelText('Time zone'), 'Europe/London');
-    await save();
+    await typeZone('Europe/London');
     expect(mockMember.store.updateProfile).toHaveBeenCalled();
     expect(screen.getByText('Saved.')).toBeOnTheScreen();
   });
 
   it('refuses an unknown time zone before anything is sent', async () => {
     await renderKit(<UnitsLanguageScreen />);
-    fireEvent.changeText(screen.getByLabelText('Time zone'), 'Mars/Olympus');
-    await save();
+    await typeZone('Mars/Olympus');
+    await act(async () => fireEvent(screen.getByLabelText('Time zone'), 'blur'));
+    expect(screen.getByLabelText('Time zone').props.value).toBe('Mars/Olympus');
     expect(mockSave).not.toHaveBeenCalled();
     expect(screen.getByText('Enter a time zone like Asia/Kolkata.')).toBeOnTheScreen();
   });
 
   it('offers this phone’s time zone when it keeps another time', async () => {
     mockMember = memberFixture({ profile: { timezone: 'America/New_York' } });
+    mockSave.mockResolvedValue({});
     await renderKit(<UnitsLanguageScreen />);
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    fireEvent.press(screen.getByRole('button', { name: `Use this phone’s time zone (${zone})` }));
-    expect(screen.getByLabelText('Time zone').props.value).toBe(zone);
+    await act(async () =>
+      fireEvent.press(screen.getByRole('button', { name: `Use this phone’s time zone (${zone})` })),
+    );
+    expect(mockSave).toHaveBeenCalledWith({ timezone: zone });
   });
 
   it('does not offer another name for the same time zone', async () => {
@@ -122,24 +144,13 @@ describe('UnitsLanguageScreen (K-03)', () => {
     expect(screen.queryByText(/^Use this phone’s time zone/)).toBeNull();
   });
 
-  it('says there are unsaved changes until they are saved or put back', async () => {
-    await renderKit(<UnitsLanguageScreen />);
-    const unsaved = () => screen.queryByText('You have changes that aren’t saved yet.');
-    expect(unsaved()).toBeNull();
-    fireEvent.press(screen.getByRole('radio', { name: 'lb' }));
-    expect(unsaved()).toBeOnTheScreen();
-    fireEvent.press(screen.getByRole('radio', { name: 'kg' }));
-    expect(unsaved()).toBeNull();
-  });
-
-  it('a failed save keeps the choices and never shows the server words', async () => {
+  it('a failed save puts the choice back, says so and never shows the server words', async () => {
     mockSave.mockRejectedValueOnce(new SettingsFailure('offline'));
     await renderKit(<UnitsLanguageScreen />);
-    fireEvent.press(screen.getByRole('radio', { name: 'lb' }));
-    await save();
+    await pick('lb');
     expect(screen.getByText(/You’re offline/)).toBeOnTheScreen();
     expectSupportReference();
-    expect(screen.getByRole('radio', { name: 'lb' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'kg' })).toBeChecked();
     expect(mockMember.store.updateProfile).not.toHaveBeenCalled();
     expect(getCurrentLocale()).toBe('en');
   });

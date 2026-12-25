@@ -118,6 +118,30 @@ describe('FoodSearchScreen (H-04)', () => {
     expect(screen.queryByText('Recent')).toBeNull();
   });
 
+  it('shows a recent food as it was logged last time, and any other per its reference amount', async () => {
+    const roti = food({ name: 'Roti' });
+    const milk = food({ name: 'Milk', brand: 'Amul' });
+    mockMember = memberFixture({
+      data: {
+        foods: [food({ name: 'Almonds' }), roti, milk],
+        meals: [
+          {
+            ...meal({ foodId: roti.id, quantity: 80, unit: 'g', nutrients: { kcal: 240 } }),
+            portion: { name: 'piece', count: 2 },
+          },
+          meal({ foodId: milk.id, quantity: 250, unit: 'ml', nutrients: { kcal: null } }),
+        ],
+      },
+    });
+    await renderKit(<FoodSearchScreen />);
+    expect(screen.getByText('Last time: 2 × piece')).toBeOnTheScreen();
+    expect(screen.getByText('240 kcal')).toBeOnTheScreen();
+    expect(screen.getByText('Amul · Last time: 250 ml')).toBeOnTheScreen();
+    expect(screen.getAllByText(/^per 100 g$/)).toHaveLength(1);
+    fireEvent.changeText(screen.getByLabelText('Search foods'), 'roti');
+    expect(screen.queryByText(/Last time/)).toBeNull();
+  });
+
   it('shows the archived filter only under My foods, and only to a member with archived foods', async () => {
     const archived = () => screen.queryByRole('checkbox', { name: 'Archived' });
     const first = await renderKit(<FoodSearchScreen />);

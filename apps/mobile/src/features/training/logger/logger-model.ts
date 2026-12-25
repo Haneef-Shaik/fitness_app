@@ -5,6 +5,7 @@ import {
   formatNumber,
   tf,
   unitLabel,
+  formatWeight,
   weightFromKg,
   withUnit,
 } from '@/lib/i18n';
@@ -41,8 +42,10 @@ export function loadText(kg: number, unit: WeightUnit): string {
 }
 
 /** An estimated one-rep max in the member's unit, to one decimal: it is an estimate, so more would mislead. */
-export const estimatedMaxText = (kg: number, unit: WeightUnit): string =>
-  withUnit(formatNumber(weightFromKg(kg, unit), { maximumFractionDigits: 1 }), unit);
+export const estimatedMaxText = (kg: number | null, unit: WeightUnit): string =>
+  kg === null
+    ? formatWeight(null, unit)
+    : withUnit(formatNumber(weightFromKg(kg, unit), { maximumFractionDigits: 1 }), unit);
 
 /** One set in words: `80 kg × 8`, `12 reps`, `45 s`, `400 m · 90 s`. */
 export function setValueText(

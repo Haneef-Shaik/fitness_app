@@ -10,7 +10,7 @@ import { ProgrammeManage } from '@/features/manage/ProgrammeManage';
 import { AppButton, AppText, Banner, Card, Chip } from '@/ui';
 import { NotAvailable, SyncChip, TrainFrame, syncOf } from '../parts/TrainFrame';
 import { ActionFailure, useAction } from '../parts/use-action';
-import { nextPlanned } from '../schedule/plan-schedule';
+import { followedPlan, nextPlanned } from '../schedule/plan-schedule';
 import { PlanCalendarNotice } from '../schedule/PlanCalendarNotice';
 import { useAdoptPlan } from '../schedule/use-adopt-plan';
 import { useStartDay } from '../start/use-start-day';
@@ -33,7 +33,9 @@ export function ProgrammeDetailScreen() {
   const live = activeDays(programme);
   const retired = programme.days.filter(isArchivedDay);
   const today = localDateAt(new Date(), profile.timezone);
-  const next = programme.current ? nextPlanned(data.programmes, data.occurrences, today) : null;
+  // The same rule as Train and Today: a plan followed only through the calendar is in use as well.
+  const inUse = followedPlan(data.programmes, data.occurrences, today)?.id === programme.id;
+  const next = inUse ? nextPlanned(data.programmes, data.occurrences, today) : null;
   const makeCurrent = () =>
     run(async () => {
       await store.saveProgramme({ ...programme, current: true });
@@ -45,15 +47,15 @@ export function ProgrammeDetailScreen() {
       action={programme.archived ? undefined : t('edit')}
       onAction={() => router.push({ pathname: '/programme-edit', params: { id: programme.id } })}
     >
-      {(programme.current || syncOf(operations, programme.id) !== 'synced') && (
+      {(inUse || syncOf(operations, programme.id) !== 'synced') && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-          {programme.current && <Chip label={t('planYours')} tone="tonal" icon="check" />}
+          {inUse && <Chip label={t('planYours')} tone="tonal" icon="check" />}
           <SyncChip sync={syncOf(operations, programme.id)} />
         </View>
       )}
       {programme.archived && <Banner kind="info" message={t('trainProgArchivedBanner')} />}
       {!programme.archived &&
-        (programme.current ? (
+        (inUse ? (
           <PlanCalendarNotice programme={programme} />
         ) : (
           <MakeCurrent ready={isSchedulable(programme)} busy={busy} onPress={makeCurrent} />

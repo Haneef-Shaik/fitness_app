@@ -1,5 +1,5 @@
 /** H-01 Food diary: AC18 through the screen, the §19.3 states, and the way into every food destination. */
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { fixedReducedMotionStore, ReducedMotionProvider } from '@/motion';
 import { ThemeProvider } from '@/theme';
@@ -117,6 +117,35 @@ describe('FoodScreen (H-01), AC18', () => {
     });
     await renderKit(<FoodScreen />);
     expect(screen.queryByText(/Known for/)).toBeNull();
+  });
+
+  it('puts calories against their target in the ring, with the other figures beside it', async () => {
+    mockMember = memberFixture({
+      data: {
+        meals: [meal({ nutrients: { kcal: 1650, protein: 120, carbs: 200, fat: 50 } })],
+        targets: [target()],
+      },
+    });
+    await renderKit(<FoodScreen />);
+    const calories = within(screen.getByTestId('figure-kcal'));
+    expect(calories.getByText('1,650 of 2,300 kcal')).toBeOnTheScreen();
+    expect(calories.getByText('650 kcal left')).toBeOnTheScreen();
+    expect(calories.getByLabelText(/^Calories/)).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('figure-protein')).getByText('120 of 140 g'),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId('figure-carbs')).toBeOnTheScreen();
+    expect(screen.getByTestId('figure-fat')).toBeOnTheScreen();
+  });
+
+  it('with no targets the ring still says the calories', async () => {
+    mockMember = memberFixture({
+      data: { meals: [meal({ nutrients: { kcal: 1650, protein: 120, carbs: 200, fat: 50 } })] },
+    });
+    await renderKit(<FoodScreen />);
+    const calories = within(screen.getByTestId('figure-kcal'));
+    expect(calories.getByText('1,650 kcal')).toBeOnTheScreen();
+    expect(calories.queryByText(/ of | left/)).toBeNull();
   });
 
   it('allows a day over target and says by how much', async () => {

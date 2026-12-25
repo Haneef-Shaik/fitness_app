@@ -1,10 +1,12 @@
 import { useMemo, useRef, useState } from 'react';
+import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 import type { Exercise } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { t, tf } from '@/lib/i18n';
-import { AppButton, ListRow, StatePanel } from '@/ui';
+import { useTheme } from '@/theme';
+import { AppButton, AppText, ListRow, StatePanel } from '@/ui';
 import { TrainFrame } from '../parts/TrainFrame';
 import { ActionFailure, useAction } from '../parts/use-action';
 import { SubstitutionPanel } from '../substitution/SubstitutionPanel';
@@ -12,15 +14,18 @@ import { LibraryFilters } from './LibraryFilters';
 import {
   addInstance,
   filterExercises,
+  isFiltering,
   latestVersions,
   noFilter,
+  recentExercises,
   swapInstance,
   type LibraryFilter,
 } from './library-model';
 
 /**
  * D-01 exercise library. The same list serves three jobs by its route parameters: browsing (opens D-02), adding to the
- * workout being logged, swapping one of its exercises (E-05), or choosing one for a programme day (PRD 6.1, 7.1).
+ * workout being logged, swapping one of its exercises (E-05), or choosing one for a programme day (PRD 6.1, 7.1). Until
+ * something is searched or filtered, the exercises the member logged last come first.
  */
 export function ExerciseLibraryScreen() {
   const { sessionId, swapInstanceId, selectionKey } = useLocalSearchParams<{
@@ -45,6 +50,16 @@ export function ExerciseLibraryScreen() {
   const picking = Boolean(sessionId || selectionKey);
   const workout = data.sessions.find((s) => s.id === sessionId);
   const target = workout?.instances.find((i) => i.id === swapInstanceId);
+  const recent = useMemo(() => {
+    if (isFiltering(filter) || filter.showArchived) return [];
+    const adding = data.sessions.find((s) => s.id === sessionId);
+    return recentExercises(
+      data.sessions,
+      all,
+      new Set(adding?.instances.map((i) => i.exercise.id)),
+    );
+  }, [data.sessions, all, filter, sessionId]);
+  const recentIds = new Set(recent.map((e) => e.id));
   // Kept once seen: choosing replaces an unused exercise in place, and the screen must not change under the closing swap.
   const [replaced, setReplaced] = useState(target);
   if (target && target.id !== replaced?.id) setReplaced(target);
@@ -122,18 +137,14 @@ export function ExerciseLibraryScreen() {
               action={{ label: t('trainFilterClear'), onPress: () => setFilter(noFilter) }}
             />
           ) : (
-            shown.map((e) => (
-              <ListRow
-                key={e.id}
-                title={e.name}
-                supporting={tf('trainLibLine', {
-                  equipment: e.equipment,
-                  muscles: e.primaryMuscles.join(', '),
-                })}
-                {...(e.archived ? { trailingText: t('trainProgArchived') } : {})}
-                onPress={() => choose(e)}
+            <>
+              <ExerciseRows title={t('trainLibRecent')} exercises={recent} onPress={choose} />
+              <ExerciseRows
+                {...(recent.length ? { title: t('trainLibAll') } : {})}
+                exercises={shown.filter((e) => !recentIds.has(e.id))}
+                onPress={choose}
               />
-            ))
+            </>
           )}
         </>
       )}
@@ -147,5 +158,40 @@ export function ExerciseLibraryScreen() {
         />
       )}
     </TrainFrame>
+  );
+}
+
+/** One list of exercises under its heading; nothing at all when it is empty. */
+function ExerciseRows({
+  title,
+  exercises,
+  onPress,
+}: {
+  title?: string;
+  exercises: readonly Exercise[];
+  onPress: (exercise: Exercise) => void;
+}) {
+  const { theme } = useTheme();
+  if (!exercises.length) return null;
+  return (
+    <View style={{ gap: theme.spacing.sm }}>
+      {!!title && (
+        <AppText variant="titleMedium" accessibilityRole="header">
+          {title}
+        </AppText>
+      )}
+      {exercises.map((e) => (
+        <ListRow
+          key={e.id}
+          title={e.name}
+          supporting={tf('trainLibLine', {
+            equipment: e.equipment,
+            muscles: e.primaryMuscles.join(', '),
+          })}
+          {...(e.archived ? { trailingText: t('trainProgArchived') } : {})}
+          onPress={() => onPress(e)}
+        />
+      ))}
+    </View>
   );
 }

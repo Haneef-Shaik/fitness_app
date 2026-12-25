@@ -109,9 +109,9 @@ describe('AnalyticsViewScreen (G-02…G-07)', () => {
     mockMember = memberFixture({ data: { sessions: [ac03()] } });
     mockParams = { view: 'progression' };
     await renderKit(<AnalyticsViewScreen />);
-    fireEvent.press(screen.getByLabelText(/Saturday, 5 December 2026: 101.33 kg/));
-    expect(screen.getByTestId('trend-readout')).toHaveTextContent(/101.33 kg/);
-    expect(screen.getAllByText('80 kg × 8 · estimated max 101.33 kg')).toHaveLength(3);
+    fireEvent.press(screen.getByLabelText(/Saturday, 5 December 2026: 101.3 kg/));
+    expect(screen.getByTestId('trend-readout')).toHaveTextContent(/101.3 kg/);
+    expect(screen.getAllByText('80 kg × 8 · estimated max 101.3 kg')).toHaveLength(3);
   });
 
   it('opened from a lift, it shows that lift first and the others when asked', async () => {
@@ -177,7 +177,7 @@ describe('AnalyticsViewScreen (G-02…G-07)', () => {
       'Heaviest set',
       '80 kg',
       'Estimated max',
-      '101.33 kg',
+      '101.3 kg',
       'Most weight lifted in one workout',
       '1,920 kg',
     ])
@@ -215,7 +215,7 @@ describe('AnalyticsViewScreen (G-02…G-07)', () => {
     mockParams = { view: 'formula' };
     await renderKit(<AnalyticsViewScreen />);
     expect(screen.getByText('weight × (1 + reps ÷ 30)')).toBeOnTheScreen();
-    expect(screen.getByText(/80 kg for 8 reps gives 101.33 kg/)).toBeOnTheScreen();
+    expect(screen.getByText(/80 kg for 8 reps gives 101.3 kg/)).toBeOnTheScreen();
     expect(screen.getByText(/1 to 12 reps/)).toBeOnTheScreen();
     expect(screen.getByText(/keep their version 1 estimate/)).toBeOnTheScreen();
   });

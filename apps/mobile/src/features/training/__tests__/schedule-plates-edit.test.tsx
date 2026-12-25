@@ -92,14 +92,15 @@ const planned = (over: Parameters<typeof trainMember>[0] = {}) => {
 describe('C-08 Schedule', () => {
   it('shows what is coming up, then the past week with what became of it, never cancelled days or older ones', async () => {
     await renderKit(<ScheduleScreen />);
-    expect(screen.getByText('Coming up')).toBeOnTheScreen();
-    expect(screen.getByText('Today, Saturday, 5 December')).toBeOnTheScreen();
-    expect(screen.getByText('Tuesday, 8 December')).toBeOnTheScreen();
+    expect(screen.getByText('This week')).toBeOnTheScreen();
+    expect(screen.getByText('Today')).toBeOnTheScreen();
+    expect(screen.getByText('Next week')).toBeOnTheScreen();
+    expect(screen.getByText('Tue 8 Dec')).toBeOnTheScreen();
     expect(screen.getByText('Last 7 days')).toBeOnTheScreen();
     expect(screen.getByText('Completed late')).toBeOnTheScreen();
     expect(screen.getAllByText('Missed').length).toBe(1);
-    expect(screen.queryByText(/ 2 December/)).toBeNull();
-    expect(screen.queryByText(/20 November/)).toBeNull();
+    expect(screen.queryByText(/ 2 Dec/)).toBeNull();
+    expect(screen.queryByText(/20 Nov/)).toBeNull();
   });
   it('starts a planned or missed day through the Counts toward step, never straight away', async () => {
     await renderKit(<ScheduleScreen />);

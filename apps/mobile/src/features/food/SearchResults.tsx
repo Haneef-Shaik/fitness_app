@@ -6,15 +6,19 @@ import { isFromOff } from './barcode/saved-food';
 import { subjectId, type Subject } from './food-search';
 import { FoodResultRow } from './FoodResultRow';
 import { OffCredit } from './OffCredit';
+import type { LastPortion } from './recent-foods';
 
 /** One list of foods and recipes, with its heading and, when a food in it came from Open Food Facts, one credit. */
 export function SearchResults({
   title,
   subjects,
+  last,
   onPick,
 }: {
   readonly title?: string;
   readonly subjects: readonly Subject[];
+  /** What the member had of each food last time, by food id: the recent list shows it in place of the reference amount. */
+  readonly last?: ReadonlyMap<string, LastPortion>;
   readonly onPick: (subject: Subject) => void;
 }) {
   const { theme } = useTheme();
@@ -43,6 +47,7 @@ export function SearchResults({
           <FoodResultRow
             key={`food:${subjectId(subject)}`}
             food={subject.food}
+            last={last?.get(subject.food.id)}
             onPress={() => onPick(subject)}
           />
         ),

@@ -201,7 +201,11 @@ function StrengthPick({ goal }: { goal: NewGoal }) {
       </AppText>
       <MetricChoices goal={goal} />
       {metric === 'reps' && (
-        <NumberField goal={goal} field="fixedLoad" label={t('goalFixedLoad')} />
+        <NumberField
+          goal={goal}
+          field="fixedLoad"
+          label={labelWithUnit(t('goalFixedLoad'), goal.unit)}
+        />
       )}
       <AppButton
         label={t('goalNext')}
@@ -216,7 +220,7 @@ function StrengthPick({ goal }: { goal: NewGoal }) {
 function StrengthTarget({ goal, metric }: { goal: NewGoal; metric: StrengthMetric }) {
   const { theme } = useTheme();
   const { d, set, candidates } = goal;
-  const label = (text: string) => (metric === 'reps' ? text : labelWithUnit(text, 'kg'));
+  const label = (text: string) => (metric === 'reps' ? text : labelWithUnit(text, goal.unit));
   return (
     <>
       <AppText variant="label" tone="muted">
@@ -230,7 +234,7 @@ function StrengthTarget({ goal, metric }: { goal: NewGoal; metric: StrengthMetri
         {candidates.slice(0, MAX_CANDIDATES).map((c) => (
           <Choice
             key={c.setId}
-            label={candidateLabel(c, metric)}
+            label={candidateLabel(c, metric, goal.unit)}
             selected={d.baselineSet === c.setId}
             onPress={() => set({ baselineSet: c.setId, reference: '' })}
           />

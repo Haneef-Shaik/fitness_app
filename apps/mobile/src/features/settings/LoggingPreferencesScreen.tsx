@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import type { Preferences } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
@@ -7,7 +7,17 @@ import { formatMeasure, t } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppText, Choice, Header, Screen } from '@/ui';
 import { loadPreferences, savePreferences } from './account-api';
-import { RemoteView, SavedAsYouGo, SettingsGroup, StatusLine, SwitchRow, useRemote } from './parts';
+import {
+  NO_STATUS,
+  RemoteView,
+  SavedAsYouGo,
+  SettingsGroup,
+  StatusLine,
+  SwitchRow,
+  savedFoot,
+  useRemote,
+  type ActionStatus,
+} from './parts';
 import { useInstantSave } from './use-instant-save';
 
 /** The logger's rest when an exercise has no planned rest (member-store UNPLANNED_REST_SECONDS). */
@@ -45,12 +55,13 @@ function withField(
 export function LoggingPreferencesScreen() {
   const { profile } = useMember();
   const remote = useRemote(loadPreferences);
+  const [status, setStatus] = useState(NO_STATUS);
   return (
-    <Screen>
+    <Screen foot={savedFoot(status)}>
       <Header title={t('setLoggingTitle')} back />
       <KeepAwakeSetting />
       <RemoteView remote={remote} timeZone={profile.timezone} loadingLabel={t('setLoggingTitle')}>
-        {(prefs) => <LoggingForm prefs={prefs} onSaved={remote.replace} />}
+        {(prefs) => <LoggingForm prefs={prefs} onSaved={remote.replace} report={setStatus} />}
       </RemoteView>
     </Screen>
   );
@@ -78,21 +89,27 @@ function KeepAwakeSetting() {
 function LoggingForm({
   prefs,
   onSaved,
+  report,
 }: {
   prefs: Preferences;
   onSaved: (next: Preferences) => void;
+  report: (status: ActionStatus) => void;
 }) {
   const { theme } = useTheme();
   const loaded = useMemo(() => draftFrom(prefs), [prefs]);
-  const settings = useInstantSave(loaded, async ({ loggerFields, ...changes }: Partial<Draft>) => {
-    const saved = await savePreferences({
-      ...changes,
-      ...(loggerFields ? { loggerFields: [...loggerFields] } : {}),
-    });
-    onSaved(saved);
-    return draftFrom(saved);
-  });
-  const { value: draft, status } = settings;
+  const settings = useInstantSave(
+    loaded,
+    async ({ loggerFields, ...changes }: Partial<Draft>) => {
+      const saved = await savePreferences({
+        ...changes,
+        ...(loggerFields ? { loggerFields: [...loggerFields] } : {}),
+      });
+      onSaved(saved);
+      return draftFrom(saved);
+    },
+    report,
+  );
+  const { value: draft } = settings;
   const effort = (field: 'rpe' | 'rir') => (on: boolean) =>
     settings.change((now) => ({ loggerFields: withField(now.loggerFields, field, on) }));
 
@@ -148,7 +165,7 @@ function LoggingForm({
           onChange={(haptics) => settings.change(() => ({ haptics }))}
         />
       </SettingsGroup>
-      <SavedAsYouGo status={status} />
+      <SavedAsYouGo />
     </View>
   );
 }

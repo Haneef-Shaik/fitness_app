@@ -180,12 +180,14 @@ export function StatusLine({
   );
 }
 
-/** The foot of a screen that saves each change at once: what the last one did, or how the screen works. */
-export function SavedAsYouGo({ status }: { status: ActionStatus }) {
-  if (status.text)
-    return <StatusLine text={status.text} tone={status.tone} reference={status.reference} />;
+/** The note at the end of a page that saves each change at once. */
+export function SavedAsYouGo() {
   return <AppText tone="muted">{t('setLoggingAtOnce')}</AppText>;
 }
+
+/** What the last save did, for the foot of a `Screen`: in view beside the choice that changed. Null while there is nothing to say. */
+export const savedFoot = ({ text, tone, reference }: ActionStatus) =>
+  text ? <StatusLine text={text} tone={tone} reference={reference} /> : null;
 
 /** The copy for a failed save: offline keeps the input and says so; a refusal says to check the values. */
 export function saveFailureText(kind: FailureKind): string {

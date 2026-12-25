@@ -11,12 +11,15 @@ import { loadPreferences, savePreferences } from './account-api';
 import { notificationGateway } from './device-notifier';
 import {
   CheckChip,
+  NO_STATUS,
   RemoteView,
   SavedAsYouGo,
   SettingsGroup,
   StatusLine,
   SwitchRow,
+  savedFoot,
   useRemote,
+  type ActionStatus,
 } from './parts';
 import { applyReminders, type ReminderOutcome } from './reminder-sync';
 import { useInstantSave } from './use-instant-save';
@@ -63,8 +66,9 @@ const OUTCOME_COPY = {
 export function NotificationSettingsScreen() {
   const { profile } = useMember();
   const remote = useRemote(loadPreferences);
+  const [status, setStatus] = useState(NO_STATUS);
   return (
-    <Screen>
+    <Screen foot={savedFoot(status)}>
       <Header title={t('setNotificationsTitle')} back />
       <RemoteView
         remote={remote}
@@ -72,7 +76,12 @@ export function NotificationSettingsScreen() {
         loadingLabel={t('setNotificationsTitle')}
       >
         {(prefs) => (
-          <NotificationForm prefs={prefs} timeZone={profile.timezone} onSaved={remote.replace} />
+          <NotificationForm
+            prefs={prefs}
+            timeZone={profile.timezone}
+            onSaved={remote.replace}
+            report={setStatus}
+          />
         )}
       </RemoteView>
     </Screen>
@@ -83,17 +92,19 @@ function NotificationForm({
   prefs,
   timeZone,
   onSaved,
+  report,
 }: {
   prefs: Preferences;
   timeZone: string;
   onSaved: (next: Preferences) => void;
+  report: (status: ActionStatus) => void;
 }) {
   const { theme } = useTheme();
   const [gateway] = useState(() => notificationGateway());
   const primer = usePermissionPrimer('notifications', gateway, AsyncStorage);
   const outcome = useRef<ReminderOutcome | null>(null);
   const loaded = useMemo(() => choicesFrom(prefs), [prefs]);
-  const { value, status, change } = useInstantSave(
+  const { value, change } = useInstantSave(
     loaded,
     async ({ reminderDays, ...changes }: Partial<Choices>, wanted: Choices) => {
       const saved = await savePreferences({
@@ -109,6 +120,7 @@ function NotificationForm({
       outcome.current = remindersOf(wanted) === remindersOf(loaded) ? null : applied;
       return wanted;
     },
+    report,
     () => t(outcome.current ? OUTCOME_COPY[outcome.current] : 'setSaved'),
   );
   // Turned on with no day picked there is nothing to remind of yet, so nothing is saved until the first day.
@@ -227,7 +239,7 @@ function NotificationForm({
         />
       </SettingsGroup>
       <AppText tone="muted">{t('setNotificationsNote')}</AppText>
-      <SavedAsYouGo status={status} />
+      <SavedAsYouGo />
     </View>
   );
 }

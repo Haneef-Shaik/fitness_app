@@ -6,7 +6,7 @@ import { LANGUAGE_NAMES, SUPPORTED_LOCALES, setCurrentLocale, t, unitLabel } fro
 import { useTheme } from '@/theme';
 import { AppText, Choice, Header, Screen } from '@/ui';
 import { failureKind, savePreferences } from './account-api';
-import { SavedAsYouGo } from './parts';
+import { NO_STATUS, SavedAsYouGo, savedFoot } from './parts';
 import { resyncReminders } from './reminder-sync';
 import { TimeZoneField } from './TimeZoneField';
 import { useInstantSave } from './use-instant-save';
@@ -62,7 +62,8 @@ export function UnitsLanguageScreen() {
     () => accepted ?? { weightUnit, lengthUnit, locale, timezone },
     [accepted, weightUnit, lengthUnit, locale, timezone],
   );
-  const { value, status, change } = useInstantSave(
+  const [status, setStatus] = useState(NO_STATUS);
+  const { value, change } = useInstantSave(
     loaded,
     async (changes: Partial<Choices>, wanted: Choices) => {
       try {
@@ -83,6 +84,7 @@ export function UnitsLanguageScreen() {
       if (changes.timezone) await resyncReminders(changes.timezone).catch(() => undefined);
       return wanted;
     },
+    setStatus,
   );
   const saveZone = (zone: string) => {
     setRefusedZone(null);
@@ -90,7 +92,7 @@ export function UnitsLanguageScreen() {
   };
 
   return (
-    <Screen>
+    <Screen foot={savedFoot(status)}>
       <Header title={t('setUnitsTitle')} back />
       <ChoiceRow
         label={t('setWeightUnit')}
@@ -115,7 +117,7 @@ export function UnitsLanguageScreen() {
       />
       <AppText tone="muted">{t('setLanguageNote')}</AppText>
       <TimeZoneField value={value.timezone} refused={refusedZone} onSave={saveZone} />
-      <SavedAsYouGo status={status} />
+      <SavedAsYouGo />
     </Screen>
   );
 }

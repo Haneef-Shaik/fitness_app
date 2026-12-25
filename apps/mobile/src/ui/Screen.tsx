@@ -1,14 +1,16 @@
-import type { PropsWithChildren } from 'react';
+import type { PropsWithChildren, ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme';
 import { useKeyboardScroll } from './keyboard';
 
+/** A scrolling page. `foot` stays in view under it, for words that must be seen wherever the page is scrolled to. */
 export function Screen({
   children,
   fill = false,
   inset = 'lg',
-}: PropsWithChildren<{ fill?: boolean; inset?: 'lg' | 'xl' }>) {
+  foot,
+}: PropsWithChildren<{ fill?: boolean; inset?: 'lg' | 'xl'; foot?: ReactNode }>) {
   const { theme } = useTheme();
   const { scrollProps, bottomRoom } = useKeyboardScroll();
   return (
@@ -34,6 +36,19 @@ export function Screen({
           {children}
         </View>
       </ScrollView>
+      {foot && (
+        <View
+          style={{
+            width: '100%',
+            maxWidth: theme.dimensions.contentMaxWidth,
+            alignSelf: 'center',
+            paddingHorizontal: theme.spacing[inset],
+            paddingVertical: theme.spacing.md,
+          }}
+        >
+          {foot}
+        </View>
+      )}
     </SafeAreaView>
   );
 }

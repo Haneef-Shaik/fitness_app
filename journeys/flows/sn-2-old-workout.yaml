@@ -10,7 +10,7 @@ name: AC15 The old workout still shows the exercise as it was
 - runFlow:
     file: common/open-train.yaml
     env:
-      WAITFOR: 'History'
+      WAITFOR: 'Follow a plan, or just start.*|Start a workout|Start another workout|Exercise library|Build your own plan'
 - scrollUntilVisible:
     element: 'Workout history'
     timeout: 60000

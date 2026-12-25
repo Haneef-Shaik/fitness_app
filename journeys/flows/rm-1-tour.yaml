@@ -16,7 +16,7 @@ name: RM tour with animations removed
 - runFlow:
     file: common/open-train.yaml
     env:
-      WAITFOR: 'History'
+      WAITFOR: 'Follow a plan, or just start.*|Start a workout|Start another workout|Exercise library|Build your own plan'
 - takeScreenshot: rm-train
 - tapOn: 'Today'
 - waitForAnimationToEnd:

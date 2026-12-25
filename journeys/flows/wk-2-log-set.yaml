@@ -11,27 +11,16 @@ name: AC32 A set logged while the worker is down
 - runFlow:
     file: common/open-train.yaml
     env:
-      WAITFOR: 'Start a workout'
-# The new account has no programme and no workout, so the Train hub offers "Start a workout"; with no programme the
-# start screen offers "Start from scratch".
+      WAITFOR: 'Follow a plan, or just start.*'
+# With no plan and no workout yet, Train offers "Start a workout now", which opens the exercise list at once.
 - scrollUntilVisible:
-    element: 'Start a workout'
+    element: 'Start a workout now'
     timeout: 60000
     visibilityPercentage: 50
-- tapOn: 'Start a workout'
-- scrollUntilVisible:
-    element: 'Start from scratch'
-    timeout: 60000
-    visibilityPercentage: 50
-- tapOn: 'Start from scratch'
+- tapOn: 'Start a workout now'
 - extendedWaitUntil:
-    visible: 'Add exercise'
+    visible: 'Search exercises'
     timeout: 15000
-- scrollUntilVisible:
-    element: 'Add exercise'
-    timeout: 60000
-    visibilityPercentage: 50
-- tapOn: 'Add exercise'
 - scrollUntilVisible:
     element: 'Search exercises'
     timeout: 60000

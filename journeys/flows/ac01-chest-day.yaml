@@ -8,16 +8,20 @@ name: AC01 Chest day planned, logged, finished and reloaded
 - runFlow:
     file: common/open-train.yaml
     env:
-      WAITFOR: 'New programme'
-- tapOn: 'New programme'
-- tapOn: 'Programme name'
+      WAITFOR: 'Follow a plan, or just start.*'
+# With no plan yet, Train offers the ready-made plans and then building one.
+- scrollUntilVisible:
+    element: 'Build your own plan'
+    visibilityPercentage: 100
+- tapOn: 'Build your own plan'
+- tapOn: 'Plan name'
 - waitForAnimationToEnd:
     timeout: 1500
 - eraseText
 - inputText: 'QA11 Push'
 - hideKeyboard
-# The programme starts with one untitled day; its row opens the day editor.
-- tapOn: 'Untitled day'
+# The plan starts with one day; its row opens the day editor.
+- tapOn: 'Day 1'
 - tapOn: 'Day name'
 - waitForAnimationToEnd:
     timeout: 1500
@@ -38,16 +42,13 @@ name: AC01 Chest day planned, logged, finished and reloaded
     element: 'Done'
 - tapOn: 'Done'
 - scrollUntilVisible:
-    element: 'Save'
-- tapOn: 'Save'
-# The saved programme's page offers each day's Start; the start screen then confirms with "Start workout".
+    element: 'Save plan'
+- tapOn: 'Save plan'
+# The saved plan's page offers each day's Start, which opens the logger.
 - scrollUntilVisible:
     element: 'Start Chest day'
+    visibilityPercentage: 100
 - tapOn: 'Start Chest day'
-- scrollUntilVisible:
-    element: 'Start workout'
-    timeout: 20000
-- tapOn: 'Start workout'
 # Barbell bench press is selected first: log two of its three prescribed sets.
 - extendedWaitUntil:
     visible: 'Log set'
@@ -91,8 +92,11 @@ name: AC01 Chest day planned, logged, finished and reloaded
 - runFlow:
     file: common/open-train.yaml
     env:
-      WAITFOR: 'History'
-- tapOn: 'History'
+      WAITFOR: 'Follow a plan, or just start.*|Start a workout|Start another workout|Exercise library|Build your own plan'
+- scrollUntilVisible:
+    element: 'Workout history'
+    visibilityPercentage: 100
+- tapOn: 'Workout history'
 - assertVisible: '.*3 sets.*'
 - tapOn: 'Chest day'
 # The session's page: its sets, and no "Saved on this device" chip once the server has it.

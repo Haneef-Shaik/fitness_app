@@ -6,7 +6,7 @@ name: LT Train at 200% text
 - runFlow:
     file: common/open-train.yaml
     env:
-      WAITFOR: 'History'
+      WAITFOR: 'Follow a plan, or just start.*|Start a workout|Start another workout|Exercise library|Build your own plan'
 - waitForAnimationToEnd:
     timeout: 4000
 - takeScreenshot: lt-train

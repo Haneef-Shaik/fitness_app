@@ -11,25 +11,15 @@ name: CL the logger with 60 kg x 5 typed, Log set not pressed
 - runFlow:
     file: common/open-train.yaml
     env:
-      WAITFOR: 'Start a workout'
+      WAITFOR: 'Follow a plan, or just start.*'
 - scrollUntilVisible:
-    element: 'Start a workout'
+    element: 'Start a workout now'
     timeout: 60000
     visibilityPercentage: 50
-- tapOn: 'Start a workout'
-- scrollUntilVisible:
-    element: 'Start from scratch'
-    timeout: 60000
-    visibilityPercentage: 50
-- tapOn: 'Start from scratch'
+- tapOn: 'Start a workout now'
 - extendedWaitUntil:
-    visible: 'Add exercise'
+    visible: 'Search exercises'
     timeout: 15000
-- scrollUntilVisible:
-    element: 'Add exercise'
-    timeout: 60000
-    visibilityPercentage: 50
-- tapOn: 'Add exercise'
 - scrollUntilVisible:
     element: 'Search exercises'
     timeout: 60000

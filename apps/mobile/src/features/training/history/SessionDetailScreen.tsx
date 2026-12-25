@@ -60,7 +60,7 @@ export function SessionDetailScreen() {
     );
   const late = lateNote(workout, data.occurrences);
   const relink = openRelink(operations, workout.id);
-  const volume = volumeText(workout);
+  const volume = volumeText(workout, profile.weightUnit);
   const occurrence = data.occurrences.find((o) => o.id === workout.occurrenceId) ?? null;
   const rowFor = (set: PerformedSet, n: number, instance: SessionInstance) => (
     <ListRow

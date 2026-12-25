@@ -61,17 +61,18 @@ export function AnalyticsViewScreen() {
         ) : view === 'formula' ? (
           <FormulaView />
         ) : view === 'records' ? (
-          <RecordsView sessions={data.sessions} />
+          <RecordsView unit={profile.weightUnit} sessions={data.sessions} />
         ) : !dates ? null : view === 'volume' ? (
-          <VolumeView sessions={data.sessions} range={dates} />
+          <VolumeView unit={profile.weightUnit} sessions={data.sessions} range={dates} />
         ) : view === 'progression' ? (
           <ProgressionView
+            unit={profile.weightUnit}
             sessions={data.sessions}
             range={dates}
             {...(params.lift ? { initialLift: params.lift } : {})}
           />
         ) : view === 'balance' ? (
-          <BalanceView sessions={data.sessions} range={dates} />
+          <BalanceView unit={profile.weightUnit} sessions={data.sessions} range={dates} />
         ) : (
           <AdherenceView occurrences={data.occurrences} range={dates} today={today} />
         )}

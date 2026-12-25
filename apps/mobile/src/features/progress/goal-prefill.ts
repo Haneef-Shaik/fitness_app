@@ -22,6 +22,8 @@ export interface PrefillDraft {
   readonly baselineEdited: string;
   /** The exact kg behind `baseline` once a goal was sent, so a retry sends the same number whatever was weighed since. */
   readonly baselineKg: string;
+  /** The day of the weigh-in `baselineKg` was filled in from, if it was; a draft from an older version has none. */
+  readonly baselineFrom?: string;
   readonly target: string;
   readonly rangeMin: string;
   readonly rangeMax: string;
@@ -46,7 +48,12 @@ export function startingWeight(
   body: readonly BodyRecord[],
   unit: WeightUnit,
 ): StartingWeight {
-  if (draft.baselineKg) return { text: draft.baseline, kg: Number(draft.baselineKg), from: null };
+  if (draft.baselineKg)
+    return {
+      text: draft.baseline,
+      kg: Number(draft.baselineKg),
+      from: draft.baselineFrom || null,
+    };
   if (draft.baselineEdited || draft.baseline) {
     const typed = typedNumber(draft.baseline);
     return {

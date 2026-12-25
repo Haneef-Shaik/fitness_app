@@ -4,7 +4,7 @@ import {
   type Occurrence,
   type WorkoutSession,
 } from '@fitlog/domain';
-import { formatCount, formatMeasure, formatNumber, t, tf } from '@/lib/i18n';
+import { formatCount, formatLifted, formatMeasure, formatNumber, t, tf } from '@/lib/i18n';
 
 /** A change with its sign, using a true minus so a screen reader and the eye both read it as a decrease. */
 export function signed(value: number): string {
@@ -21,9 +21,9 @@ export function summaryLine(session: WorkoutSession): string {
   });
 }
 
-export function volumeText(session: WorkoutSession): string | null {
+export function volumeText(session: WorkoutSession, unit: 'kg' | 'lb'): string | null {
   const { volume } = sessionSummary(session);
-  return volume === null ? null : formatMeasure(volume, 'kgReps');
+  return volume === null ? null : formatLifted(volume, unit);
 }
 
 /** The occurrence a session counted toward and whether that was later than planned (PRD 6.3). */

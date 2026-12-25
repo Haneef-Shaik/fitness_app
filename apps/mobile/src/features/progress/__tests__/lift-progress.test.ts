@@ -29,7 +29,8 @@ describe('liftProgress', () => {
       [session('2026-11-20', [[1, 90]]), session(TODAY, [[1, 80]])],
       TODAY,
     );
-    expect(liftChangeText(bench!.change!)).toBe('Down 10.3 kg since 20 Nov');
+    expect(liftChangeText(bench!.change!, 'kg')).toBe('Down 10.3 kg since 20 Nov');
+    expect(liftChangeText(bench!.change!, 'lb')).toBe('Down 22.8 lb since 20 Nov');
   });
 
   it('has nothing to compare after one day, even with several sets and a warm-up', () => {
@@ -60,7 +61,19 @@ describe('liftProgress', () => {
       TODAY,
     );
     expect(bench).toMatchObject({ metric: 'load', best: 25 });
-    expect(liftChangeText(bench!.change!)).toBe('Up 5 kg since 20 Nov');
+    expect(liftChangeText(bench!.change!, 'kg')).toBe('Up 5 kg since 20 Nov');
+  });
+
+  it('follows the load once the sets of the period are too long for an estimate', () => {
+    const [bench] = liftProgress(
+      [
+        session('2025-12-01', [[5, 90]]),
+        session('2026-11-20', [[40, 20]]),
+        session(TODAY, [[40, 25]]),
+      ],
+      TODAY,
+    );
+    expect(bench).toMatchObject({ metric: 'load', best: 90, days: 2 });
   });
 
   it('puts the lifts trained on most days first and leaves out a lift with no load', () => {
@@ -76,7 +89,7 @@ describe('liftProgress', () => {
       TODAY,
     );
     expect(lifts.map((l) => l.name)).toEqual(['Row', 'Bench press']);
-    expect(liftChangeText(lifts[0]!.change!)).toBe('Same as on 1 Dec');
+    expect(liftChangeText(lifts[0]!.change!, 'kg')).toBe('Same as on 1 Dec');
   });
 });
 

@@ -8,7 +8,15 @@ import {
   type WorkoutSession,
 } from '@fitlog/domain';
 import { VolumeBodyMap } from '@/features/training/body-map/MuscleBodyMaps';
-import { formatCount, formatDate, formatMeasure, formatNumber, t, tf } from '@/lib/i18n';
+import {
+  formatCount,
+  formatDate,
+  formatLifted,
+  formatNumber,
+  formatWeight,
+  t,
+  tf,
+} from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, Choice, ListRow } from '@/ui';
 import { progressionSeries, sessionVolumes, weeklyVolumes, type Range } from './analytics-model';
@@ -18,13 +26,12 @@ import { fullDate } from './body-text';
 import { liftChangeText, mostWeekText } from './change-text';
 import { strengthOptions } from './goal-model';
 import { strengthOptionName } from './goal-text';
-import { liftKey } from './lift-progress';
+import { liftKey, seriesMetric } from './lift-progress';
 import { TrendChart, type ChartPoint } from './TrendChart';
 
-const kgReps = (v: number | null) => formatMeasure(v, 'kgReps');
-const kg = (v: number | null) => formatMeasure(v, 'kg');
-const setText = (loadKg: number | null, reps: number | null) =>
-  tf('goalSetLoadReps', { load: kg(loadKg), reps: formatNumber(reps ?? 0) });
+type WeightUnit = 'kg' | 'lb';
+const setText = (loadKg: number | null, reps: number | null, unit: WeightUnit) =>
+  tf('goalSetLoadReps', { load: formatWeight(loadKg, unit), reps: formatNumber(reps ?? 0) });
 
 function dayPoint(date: string, value: number | null, valueText: string): ChartPoint {
   const day = fullDate(date);
@@ -44,16 +51,18 @@ function dayPoint(date: string, value: number | null, valueText: string): ChartP
 export function VolumeView({
   sessions,
   range,
+  unit,
 }: {
   sessions: readonly WorkoutSession[];
   range: Range;
+  unit: WeightUnit;
 }) {
   const { theme } = useTheme();
   const rows = sessionVolumes(sessions, range);
   const weeks = weeklyVolumes(sessions, range);
   const points = weeks.map((w) => {
     const date = tf('analyticsWeekOf', { date: formatDate(w.week) });
-    const valueText = kgReps(w.volumeKgReps);
+    const valueText = formatLifted(w.volumeKgReps, unit);
     return {
       key: w.week,
       value: w.volumeKgReps,
@@ -65,7 +74,7 @@ export function VolumeView({
           : tf('chartPoint', { date, value: valueText }),
     };
   });
-  const most = mostWeekText(weeks);
+  const most = mostWeekText(weeks, unit);
   return (
     <View style={{ gap: theme.spacing.md }}>
       <Card>
@@ -85,7 +94,9 @@ export function VolumeView({
             date: formatDate(r.localDate),
             sets: formatCount('workingSetCount', r.workingSets),
           })}
-          trailingText={r.volumeKgReps === null ? t('analyticsNoLoad') : kgReps(r.volumeKgReps)}
+          trailingText={
+            r.volumeKgReps === null ? t('analyticsNoLoad') : formatLifted(r.volumeKgReps, unit)
+          }
         />
       ))}
     </View>
@@ -96,26 +107,38 @@ export function VolumeView({
 export function ProgressionView({
   sessions,
   range,
+  unit,
   initialLift,
 }: {
   sessions: readonly WorkoutSession[];
   range: Range;
+  unit: WeightUnit;
   /** The lift the member came from (`liftKey`); the first one when it is not there. */
   initialLift?: string;
 }) {
   const { theme } = useTheme();
-  const options = strengthOptions(sessions).filter((o) => o.type === 'resistance');
+  // A bodyweight lift has a chart once weight was added to it, as on Progress.
+  const loaded = new Set(
+    trainingRecords(sessions).flatMap(({ loadBasis, maxLoad, ...r }) =>
+      maxLoad && loadBasis !== 'assistance' ? [liftKey({ ...r, loadBasis })] : [],
+    ),
+  );
+  const options = strengthOptions(sessions).filter(
+    (o) => o.type === 'resistance' || loaded.has(liftKey(o)),
+  );
   const [picked, setPicked] = useState(initialLift);
-  const [metric, setMetric] = useState<'e1rm' | 'load'>('e1rm');
+  const [chosen, setChosen] = useState<'e1rm' | 'load' | null>(null);
   // Someone who came from one lift sees its chart, not a long list of the others above it.
   const [choosing, setChoosing] = useState(!options.some((o) => liftKey(o) === initialLift));
   const option = options.find((o) => liftKey(o) === picked) ?? options[0];
   if (!option) return <AppText tone="muted">{t('progNoLift')}</AppText>;
   const series = progressionSeries(sessions, option, range);
+  const metric = chosen ?? seriesMetric(series.days) ?? 'e1rm';
   const points = series.days.map((d) => {
     const value = metric === 'e1rm' ? d.e1rm : d.load;
-    return dayPoint(d.date, value, kg(value));
+    return dayPoint(d.date, value, formatWeight(value, unit));
   });
+  const measured = points.filter((p) => p.value !== null).length;
   const change = firstAndLast(points.map(({ key, value }) => ({ date: key, value })));
   return (
     <View style={{ gap: theme.spacing.md }}>
@@ -139,18 +162,18 @@ export function ProgressionView({
         <Choice
           label={t('progE1rm')}
           selected={metric === 'e1rm'}
-          onPress={() => setMetric('e1rm')}
+          onPress={() => setChosen('e1rm')}
         />
         <Choice
           label={t('progLoad')}
           selected={metric === 'load'}
-          onPress={() => setMetric('load')}
+          onPress={() => setChosen('load')}
         />
       </View>
       <Card>
-        {points.length > 0 && (
+        {measured > 0 && (
           <AppText variant="title" testID="lift-change">
-            {change ? liftChangeText(change) : t('progressLiftOnce')}
+            {change ? liftChangeText(change, unit) : t('progressLiftOnce')}
           </AppText>
         )}
         <TrendChart points={points} />
@@ -160,8 +183,11 @@ export function ProgressionView({
           key={s.setId}
           title={
             s.e1rm === null
-              ? setText(s.loadKg, s.reps)
-              : tf('progSetLine', { set: setText(s.loadKg, s.reps), value: kg(s.e1rm) })
+              ? setText(s.loadKg, s.reps, unit)
+              : tf('progSetLine', {
+                  set: setText(s.loadKg, s.reps, unit),
+                  value: formatWeight(s.e1rm, unit),
+                })
           }
           supporting={formatDate(s.date)}
         />
@@ -171,7 +197,13 @@ export function ProgressionView({
 }
 
 /** G-04: the records each exercise version holds now, recomputed from live history. */
-export function RecordsView({ sessions }: { sessions: readonly WorkoutSession[] }) {
+export function RecordsView({
+  sessions,
+  unit,
+}: {
+  sessions: readonly WorkoutSession[];
+  unit: WeightUnit;
+}) {
   const { theme } = useTheme();
   return (
     <View style={{ gap: theme.spacing.md }}>
@@ -183,9 +215,9 @@ export function RecordsView({ sessions }: { sessions: readonly WorkoutSession[] 
           <AppText variant="title">{r.name}</AppText>
           {(
             [
-              ['recordMaxLoadLabel', r.maxLoad && kg(r.maxLoad.loadKg)],
-              ['recordE1rmLabel', r.e1rm && kg(r.e1rm.e1rmKg)],
-              ['recordVolumeLabel', r.volume && kgReps(r.volume.volumeKgReps)],
+              ['recordMaxLoadLabel', r.maxLoad && formatWeight(r.maxLoad.loadKg, unit)],
+              ['recordE1rmLabel', r.e1rm && formatWeight(r.e1rm.e1rmKg, unit)],
+              ['recordVolumeLabel', r.volume && formatLifted(r.volume.volumeKgReps, unit)],
             ] as const
           ).map(
             ([label, figure]) =>
@@ -215,9 +247,11 @@ export function RecordsView({ sessions }: { sessions: readonly WorkoutSession[] 
 export function BalanceView({
   sessions,
   range,
+  unit,
 }: {
   sessions: readonly WorkoutSession[];
   range: Range;
+  unit: WeightUnit;
 }) {
   const { theme } = useTheme();
   const summary = trainingSummary(sessions, range);
@@ -231,7 +265,7 @@ export function BalanceView({
           title={tf(m.volumeKgReps === null ? 'balanceRowNoLoad' : 'balanceRow', {
             muscle: m.muscle,
             sets: formatCount('workingSetCount', m.workingSets),
-            volume: kgReps(m.volumeKgReps),
+            volume: formatLifted(m.volumeKgReps, unit),
           })}
           supporting={tf('balanceFrequency', { sessions: formatCount('sessionCount', m.sessions) })}
         />
@@ -269,7 +303,7 @@ export function FormulaView() {
   return (
     <Card>
       <AppText variant="titleMedium">{t('formulaIntro')}</AppText>
-      <AppText>{tf('formulaExample', { value: kg(80 * (1 + 8 / 30)) })}</AppText>
+      <AppText>{tf('formulaExample', { value: formatWeight(80 * (1 + 8 / 30), 'kg') })}</AppText>
       <AppText>{t('formulaRule')}</AppText>
       <AppText>{t('formulaBasis')}</AppText>
       <AppText variant="title" accessibilityRole="header">

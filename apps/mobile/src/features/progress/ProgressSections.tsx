@@ -17,7 +17,7 @@ import { adherenceText } from './AnalyticsScreen';
 import { Figure } from './Figure';
 import { BODY_FIELDS, metricFromParam } from './body-model';
 import { fieldName, metricText } from './body-text';
-import { bodyChangeOver, bodyChangeText, liftChangeText, liftKg } from './change-text';
+import { bodyChangeOver, bodyChangeText, liftChangeText, liftText } from './change-text';
 import { goalGroups, goalProgressFor } from './goal-model';
 import { goalStateLine } from './goal-text';
 import { LIFT_PERIOD_DAYS, MAIN_LIFTS, liftProgress, type LiftProgress } from './lift-progress';
@@ -130,16 +130,16 @@ export function ProgressWeek({ today }: { today: string }) {
   );
 }
 
-function liftLine(lift: LiftProgress): string {
+function liftLine(lift: LiftProgress, unit: 'kg' | 'lb'): string {
   const change = lift.change
-    ? liftChangeText(lift.change)
+    ? liftChangeText(lift.change, unit)
     : t(lift.days ? 'progressLiftOnce' : 'progressLiftNone');
   return lift.metric === 'load' ? tf('progressLiftHeaviest', { change }) : change;
 }
 
 /** Each main lift: its record, and how the latest day compares with the first in the period. */
 export function ProgressLifts({ today }: { today: string }) {
-  const { data } = useMember();
+  const { data, profile } = useMember();
   const router = useRouter();
   const lifts = liftProgress(data.sessions, today);
   if (!lifts.length)
@@ -163,8 +163,8 @@ export function ProgressLifts({ today }: { today: string }) {
           key={lift.key}
           testID={`lift-${lift.key}`}
           title={lift.name}
-          supporting={liftLine(lift)}
-          figure={liftKg(lift.best)}
+          supporting={liftLine(lift, profile.weightUnit)}
+          figure={liftText(lift.best, profile.weightUnit)}
           onPress={() =>
             router.push({
               pathname: '/analytics/[view]',

@@ -6,7 +6,7 @@ import { useMember } from '@/data/MemberProvider';
 import {
   formatCount,
   formatDate,
-  formatMeasure,
+  formatLifted,
   formatNumber,
   t,
   tf,
@@ -140,9 +140,13 @@ export function CompareScreen() {
           <AppText variant="titleMedium">
             {tf('trainCompareVolume', {
               before:
-                result.volumeBefore === null ? '–' : formatMeasure(result.volumeBefore, 'kgReps'),
+                result.volumeBefore === null
+                  ? '–'
+                  : formatLifted(result.volumeBefore, profile.weightUnit),
               after:
-                result.volumeAfter === null ? '–' : formatMeasure(result.volumeAfter, 'kgReps'),
+                result.volumeAfter === null
+                  ? '–'
+                  : formatLifted(result.volumeAfter, profile.weightUnit),
             })}
           </AppText>
           <AppText tone="muted">

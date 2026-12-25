@@ -41,6 +41,7 @@ const emptyDraft = () => ({
   deadline: '',
   // Fixed on the first send, so a retry after a lost reply sends the same command (same operation id, same input).
   baselineKg: '',
+  baselineFrom: '',
   cutoff: '',
   started: '',
 });
@@ -137,7 +138,7 @@ export function useNewGoal(onDone: () => void) {
         rangeMin: toKg(check.rangeMin),
         rangeMax: toKg(check.rangeMax),
       },
-      { baseline: start.text, baselineKg: String(start.kg) },
+      { baseline: start.text, baselineKg: String(start.kg), baselineFrom: start.from ?? '' },
     );
   }
 

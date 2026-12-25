@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 import type { WorkoutSession } from '@fitlog/domain';
+import { useMember } from '@/data/MemberProvider';
 import { formatDate, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { ListRow } from '@/ui';
@@ -17,7 +18,8 @@ export function SessionRow({
   onPress: () => void;
 }) {
   const { theme } = useTheme();
-  const volume = volumeText(session);
+  const { profile } = useMember();
+  const volume = volumeText(session, profile.weightUnit);
   const facts = [
     summaryLine(session),
     ...(volume ? [tf('trainRowLifted', { value: volume })] : []),

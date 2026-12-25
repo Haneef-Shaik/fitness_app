@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { previousPerformance, trainingRecords, type Exercise } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
-import { formatDate, formatMeasure, t, tf } from '@/lib/i18n';
+import { formatDate, formatWeight, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppText, Banner, Card, Chip } from '@/ui';
 import { Ink } from '../parts/Ink';
@@ -82,12 +82,12 @@ export function ExerciseDetailScreen() {
       <Card tone="tonal">
         {best?.e1rm ? (
           <Ink on="tonal" variant="titleMedium">
-            {tf('trainDetailBest', { value: formatMeasure(best.e1rm.e1rmKg, profile.weightUnit) })}
+            {tf('trainDetailBest', { value: formatWeight(best.e1rm.e1rmKg, profile.weightUnit) })}
           </Ink>
         ) : best?.maxLoad ? (
           <Ink on="tonal" variant="titleMedium">
             {tf('trainDetailBestLoad', {
-              value: formatMeasure(best.maxLoad.loadKg, profile.weightUnit),
+              value: formatWeight(best.maxLoad.loadKg, profile.weightUnit),
             })}
           </Ink>
         ) : (

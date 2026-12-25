@@ -1,5 +1,12 @@
 import { addDays, bodyDailyValues, type BodyMetric, type BodyRecord } from '@fitlog/domain';
-import { formatDate, formatMeasure, tf, type MeasureUnit } from '@/lib/i18n';
+import {
+  formatDate,
+  formatLifted,
+  formatMeasure,
+  tf,
+  weightFromKg,
+  type MeasureUnit,
+} from '@/lib/i18n';
 import { firstAndLast } from './body-model';
 import { metricFigure, metricText, type Units } from './body-text';
 
@@ -33,9 +40,17 @@ export function changeText(
 }
 
 /** A lift's figure to one decimal: an estimate is not known to ten grams. */
-export const liftKg = (value: number) => formatMeasure(rounded(value, 1), 'kg');
-export const liftChangeText = (change: { first: Dated; last: Dated }) =>
-  changeText(change.first, change.last, 1, liftKg);
+const oneDecimal = (value: number, unit: Units['weightUnit']) =>
+  formatMeasure(rounded(value, 1), unit);
+export const liftText = (kg: number, unit: Units['weightUnit']) =>
+  oneDecimal(weightFromKg(kg, unit), unit);
+export function liftChangeText(
+  { first, last }: { first: Dated; last: Dated },
+  unit: Units['weightUnit'],
+): string {
+  const shown = (d: Dated): Dated => ({ ...d, value: weightFromKg(d.value, unit) });
+  return changeText(shown(first), shown(last), 1, (difference) => oneDecimal(difference, unit));
+}
 
 /** The change of a body metric in the member's unit. */
 export function bodyChangeText(
@@ -70,6 +85,7 @@ export function bodyChangeOver(
 /** The heaviest week of a range. Weeks are not compared with each other: the first and the last may be part weeks. */
 export function mostWeekText(
   weeks: readonly { week: string; volumeKgReps: number | null }[],
+  unit: Units['weightUnit'],
 ): string | null {
   const most = weeks.reduce<{ week: string; volume: number } | null>(
     (best, w) =>
@@ -80,7 +96,7 @@ export function mostWeekText(
   );
   if (!most || weeks.length < 2) return null;
   return tf('chartMost', {
-    value: formatMeasure(most.volume, 'kgReps'),
+    value: formatLifted(most.volume, unit),
     date: formatDate(most.week, 'dayMonth'),
   });
 }

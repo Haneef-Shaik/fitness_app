@@ -115,7 +115,9 @@ function BodyGoalForm({ goal }: { goal: NewGoal }) {
           label={labelWithUnit(t('goalStartWeight'), unit)}
           value={start.text}
           inputMode="decimal"
-          onChangeText={(baseline) => set({ baseline, baselineEdited: 'yes', baselineKg: '' })}
+          onChangeText={(baseline) =>
+            set({ baseline, baselineEdited: 'yes', baselineKg: '', baselineFrom: '' })
+          }
         />
         {start.from && (
           <AppText variant="bodyMedium" tone="muted">

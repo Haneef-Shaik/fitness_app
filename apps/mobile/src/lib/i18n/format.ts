@@ -352,6 +352,12 @@ export function formatWeight(
   return kg === null ? MISSING : formatMeasure(weightFromKg(kg, unit), unit, locale);
 }
 
+/** The total weight lifted (weight × reps, kept in kg) in the member's weight unit. */
+export const liftedUnit = (unit: 'kg' | 'lb'): MeasureUnit => (unit === 'kg' ? 'kgReps' : 'lb');
+export function formatLifted(kg: number | null, unit: 'kg' | 'lb'): string {
+  return kg === null ? MISSING : formatMeasure(weightFromKg(kg, unit), liftedUnit(unit));
+}
+
 /** Canonical cm shown in the member's length unit. */
 export function formatLength(
   cm: number | null,

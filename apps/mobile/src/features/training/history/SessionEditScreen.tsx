@@ -5,6 +5,7 @@ import { sessionSummary, type WorkoutSession } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import {
   formatDate,
+  formatLifted,
   formatMeasure,
   formatTime,
   t,
@@ -65,8 +66,8 @@ function Saved({
           <Ink on="accent">
             {line(
               'sessionEditVolumeLine',
-              formatMeasure(outcome.volume.before, 'kgReps'),
-              formatMeasure(outcome.volume.after, 'kgReps'),
+              formatLifted(outcome.volume.before, unit),
+              formatLifted(outcome.volume.after, unit),
             )}
           </Ink>
         )}

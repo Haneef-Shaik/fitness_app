@@ -253,6 +253,7 @@ describe('finding archived foods (H-04)', () => {
   it('lists archived own foods under Archived and never in the other scopes', async () => {
     await renderKit(<FoodSearchScreen />);
     expect(screen.queryByText('Old dal')).toBeNull();
+    fireEvent.press(screen.getByText('My foods'));
     fireEvent.press(screen.getByText('Archived'));
     expect(screen.getByText('Old dal')).toBeOnTheScreen();
     expect(screen.queryByText('My dal')).toBeNull();
@@ -261,6 +262,7 @@ describe('finding archived foods (H-04)', () => {
   });
   it('opens an archived food to restore it instead of adding it to a meal', async () => {
     await renderKit(<FoodSearchScreen />);
+    fireEvent.press(screen.getByText('My foods'));
     fireEvent.press(screen.getByText('Archived'));
     fireEvent.press(screen.getByText('Old dal'));
     expect(mockPush).toHaveBeenCalledWith({
@@ -269,10 +271,11 @@ describe('finding archived foods (H-04)', () => {
     });
     expect(screen.queryByTestId('sheet')).toBeNull();
   });
-  it('says nothing is archived when there is nothing, apart from filtering', async () => {
+  it('offers no Archived filter while the member has nothing archived', async () => {
     mockMember = memberFixture({ data: { foods: [mine] } });
     await renderKit(<FoodSearchScreen />);
-    fireEvent.press(screen.getByText('Archived'));
-    expect(screen.getByText('Nothing archived')).toBeOnTheScreen();
+    fireEvent.press(screen.getByText('My foods'));
+    expect(screen.getByText('My dal')).toBeOnTheScreen();
+    expect(screen.queryByText('Archived')).toBeNull();
   });
 });

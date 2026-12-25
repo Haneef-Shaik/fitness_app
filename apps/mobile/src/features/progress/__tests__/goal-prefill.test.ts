@@ -10,6 +10,7 @@ const draft = {
   baseline: '',
   baselineEdited: '',
   baselineKg: '',
+  baselineFrom: '',
   target: '',
   rangeMin: '',
   rangeMax: '',
@@ -44,6 +45,15 @@ describe('starting weight', () => {
     expect(startingWeight(draft, [], 'kg')).toEqual({ text: '', kg: null, from: null });
     const sent = { ...draft, baseline: '78.6', baselineEdited: 'yes', baselineKg: '78.6' };
     expect(startingWeight(sent, [...weighIns, body(TODAY, 77)], 'kg').kg).toBe(78.6);
+  });
+
+  it('still says which weigh-in it came from after a send that failed', () => {
+    const sent = { ...draft, baseline: '78.6', baselineKg: '78.6', baselineFrom: '2026-12-04' };
+    expect(startingWeight(sent, [...weighIns, body(TODAY, 77)], 'kg')).toEqual({
+      text: '78.6',
+      kg: 78.6,
+      from: '2026-12-04',
+    });
   });
 });
 

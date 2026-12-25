@@ -130,6 +130,43 @@ describe('AnalyticsViewScreen (G-02…G-07)', () => {
     expect(screen.getByRole('radio', { name: 'Bench press' })).toBeChecked();
   });
 
+  it('opened from a pull-up done with added weight, it charts the pull-up', async () => {
+    const pullUp = exercise({
+      id: '20000000-0000-4000-8000-000000000004',
+      name: 'Pull-up',
+      type: 'bodyweight',
+      loadBasis: 'total',
+    });
+    mockMember = memberFixture({
+      data: { sessions: [ac03(), session(TODAY, [[8, 10]], { exercise: pullUp })] },
+    });
+    mockParams = { view: 'progression', lift: `${pullUp.id}:1:total` };
+    await renderKit(<AnalyticsViewScreen />);
+    expect(screen.getByRole('radio', { name: /Pull-up/ })).toBeChecked();
+    expect(screen.queryByRole('radio', { name: 'Bench press' })).toBeNull();
+  });
+
+  it('a lift with no estimate opens on its heaviest set, and says how it changed', async () => {
+    mockMember = memberFixture({
+      data: { sessions: [session('2026-11-20', [[40, 20]]), session(TODAY, [[40, 25]])] },
+    });
+    mockParams = { view: 'progression' };
+    await renderKit(<AnalyticsViewScreen />);
+    expect(screen.getByTestId('lift-change')).toHaveTextContent('Up 5 kg since 20 Nov');
+    fireEvent.press(screen.getByRole('radio', { name: 'Estimated max' }));
+    expect(screen.queryByTestId('lift-change')).toBeNull();
+  });
+
+  it('shows lifts and the total lifted in pounds to a member who uses pounds', async () => {
+    const base = memberFixture({ data: { sessions: [ac03()] } });
+    mockMember = { ...base, profile: { ...base.profile, weightUnit: 'lb' } };
+    mockParams = { view: 'records' };
+    await renderKit(<AnalyticsViewScreen />);
+    expect(screen.getByText('176.37 lb')).toBeOnTheScreen();
+    expect(screen.getByText('4,232.88 lb')).toBeOnTheScreen();
+    expect(screen.queryByText(/ kg/)).toBeNull();
+  });
+
   it('G-04 lists records per exercise, each figure beside its name', async () => {
     mockMember = memberFixture({ data: { sessions: [ac03()] } });
     mockParams = { view: 'records' };

@@ -211,7 +211,7 @@ export function memberFixture(over: FixtureOptions = {}) {
       displayName: 'Asha',
       timezone: over.timezone ?? ZONE,
       locale: 'en' as const,
-      weightUnit: 'kg' as const,
+      weightUnit: 'kg' as 'kg' | 'lb',
       lengthUnit: 'cm' as const,
       weeklyGoal: over.weeklyGoal ?? 4,
     },

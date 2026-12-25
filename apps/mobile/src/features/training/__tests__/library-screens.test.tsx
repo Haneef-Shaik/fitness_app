@@ -326,11 +326,20 @@ describe('D-02 Exercise detail', () => {
     await renderKit(<ExerciseDetailScreen />);
     expect(screen.getByText('Lie flat. Press up.')).toBeOnTheScreen();
     expect(screen.getByText('Chest')).toBeOnTheScreen();
-    expect(screen.getByText(/Your best/)).toBeOnTheScreen();
+    expect(screen.getByText(/Your best.*76 kg/)).toBeOnTheScreen();
     expect(screen.queryByText('Edit')).toBeNull();
     expect(
       screen.getByText('This exercise comes with the app, so it can’t be edited.'),
     ).toBeOnTheScreen();
+  });
+  it('converts the member’s best to pounds, not only its label', async () => {
+    mockParams = { id: bench.id };
+    const base = trainMember({
+      data: { exercises: [bench], sessions: [session('2026-12-01', [[8, 60]])] },
+    });
+    mockMember = { ...base, profile: { ...base.profile, weightUnit: 'lb' } };
+    await renderKit(<ExerciseDetailScreen />);
+    expect(screen.getByText(/167.55 lb/)).toBeOnTheScreen();
   });
   it('lets the member edit and archive their own exercise, archiving only after confirming', async () => {
     mockParams = { id: mine.id };

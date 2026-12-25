@@ -47,7 +47,7 @@ name: AC17 Remove the strongest set of a past workout
 - extendedWaitUntil:
     visible: 'Saved'
     timeout: 30000
-- assertVisible: 'Barbell bench press: best estimated max 116.67 kg to 101.33 kg'
+- assertVisible: 'Barbell bench press: best estimated max 116.7 kg to 101.3 kg'
 - assertVisible: 'Same as before: .*'
 - takeScreenshot: ms-t-saved
 # The edit is saved on the phone first and goes to the account afterwards: go back to the workout's page and wait until its

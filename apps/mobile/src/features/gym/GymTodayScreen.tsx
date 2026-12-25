@@ -27,7 +27,10 @@ function Stat(props: {
       accessibilityLabel={`${props.label}, ${props.value}`}
       onPress={props.onPress}
       style={({ pressed }) => ({
-        flex: 1,
+        // As wide as its figure: a long amount takes a row of its own instead of breaking in two.
+        flexGrow: 1,
+        flexBasis: 'auto',
+        maxWidth: '100%',
         minWidth: theme.dimensions.summaryMinWidth,
         opacity: pressed ? 0.8 : 1,
       })}

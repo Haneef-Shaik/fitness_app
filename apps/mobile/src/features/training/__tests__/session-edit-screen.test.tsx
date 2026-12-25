@@ -337,9 +337,7 @@ describe('F-04 edit a workout from three days ago', () => {
     await renderKit(<SessionEditScreen />);
     await press('Remove set 2');
     await save();
-    expect(
-      screen.getByText(/Bench: best estimated max 264\.6 lb to 257\.2 lb/),
-    ).toBeOnTheScreen();
+    expect(screen.getByText(/Bench: best estimated max 264\.6 lb to 257\.2 lb/)).toBeOnTheScreen();
   });
 
   it('a set that changes while the editor is open follows the sync until it is touched', async () => {

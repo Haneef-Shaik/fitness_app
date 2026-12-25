@@ -19,11 +19,7 @@ name: AC16 Weight unit change keeps the records
     visible: 'App language'
     timeout: 15000
 - tapOn: 'lb'
-- scrollUntilVisible:
-    element: 'Save preferences'
-    timeout: 60000
-    visibilityPercentage: 50
-- tapOn: 'Save preferences'
+# There is no Save: a choice is saved as it is made.
 - extendedWaitUntil:
     visible: 'Saved\.'
     timeout: 30000

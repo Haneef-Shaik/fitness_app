@@ -41,11 +41,7 @@ name: PERM Notifications denied
     timeout: 60000
     visibilityPercentage: 50
 - tapOn: 'Mon'
-- scrollUntilVisible:
-    element: 'Save preferences'
-    timeout: 60000
-    visibilityPercentage: 50
-- tapOn: 'Save preferences'
+# There is no Save: a choice is saved as it is made.
 - extendedWaitUntil:
     visible: 'Saved.*'
     timeout: 30000

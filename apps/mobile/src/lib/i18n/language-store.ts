@@ -56,30 +56,21 @@ export function createLanguageStore(storage: LanguageStorage, locale: LocaleBind
 
   function apply(choice: Locale) {
     applyingLocally = true;
-    try {
-      locale.set(choice);
-    } finally {
-      applyingLocally = false;
-    }
+    try { locale.set(choice); } finally { applyingLocally = false; }
   }
 
   return {
     getSnapshot: () => snapshot,
     subscribe(listener: () => void) {
       listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
+      return () => { listeners.delete(listener); };
     },
     /** Saves every explicit language change made elsewhere in the app until the returned stop runs. */
     start() {
       unsubscribe ??= locale.subscribe((explicit) => {
         if (!applyingLocally && explicit !== undefined) void persist(explicit);
       });
-      return () => {
-        unsubscribe?.();
-        unsubscribe = undefined;
-      };
+      return () => { unsubscribe?.(); unsubscribe = undefined; };
     },
     /** Reads the saved language once. A choice made while reading wins over the older saved value. */
     hydrate() {

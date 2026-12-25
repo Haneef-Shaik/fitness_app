@@ -6,13 +6,17 @@ import { useMember } from '@/data/MemberProvider';
 import { sendOperation } from '@/data/api';
 import { formatDate, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Chip, Choice, Field, Sheet } from '@/ui';
+import { AppButton, AppText, Chip, Choice, DateField, Sheet } from '@/ui';
+import { showDiaryNotice } from './diary-notice';
 import { categoryLabel } from './food-categories';
 import { failureText, mealCopyOperation, submitFoodOperation } from './food-commands';
 import { isDate, shiftDay } from './food-diary';
+import { MealChips } from './MealChips';
 
 type Scope = 'meal' | 'day';
 type When = 'today' | 'tomorrow' | 'other';
+/** A year either way: a copy is for a day the member is living through or planning. */
+const COPY_RANGE_DAYS = 365;
 
 export interface CopySheetProps {
   category: string;
@@ -31,7 +35,7 @@ export function CopySheet({ category, date, categories, onDismiss, onCopied }: C
   const { theme } = useTheme();
   const today = localDateAt(new Date(), profile.timezone);
   const [scope, setScope] = useState<Scope>('meal');
-  const [when, setWhen] = useState<When>('today');
+  const [when, setWhen] = useState<When>(date === today ? 'tomorrow' : 'today');
   const [other, setOther] = useState('');
   const [into, setInto] = useState<string>(category);
   const [operation, setOperation] = useState(() => Crypto.randomUUID());
@@ -55,10 +59,6 @@ export function CopySheet({ category, date, categories, onDismiss, onCopied }: C
 
   async function copy() {
     setError('');
-    if (!dateOk) {
-      setError(t('foodCopyBadDate'));
-      return;
-    }
     setBusy(true);
     try {
       await submitFoodOperation(
@@ -72,6 +72,7 @@ export function CopySheet({ category, date, categories, onDismiss, onCopied }: C
           timezone: profile.timezone,
         }),
       );
+      showDiaryNotice({ kind: 'copied', ownerId: profile.id, date: destination });
       onCopied();
     } catch (e) {
       setError(failureText(e));
@@ -138,35 +139,29 @@ export function CopySheet({ category, date, categories, onDismiss, onCopied }: C
         />
       </View>
       {when === 'other' && (
-        <Field
-          label={t('dateLabel')}
+        <DateField
+          label={t('foodCopyOtherDate')}
           value={other}
-          placeholder={t('dateFormat')}
-          onChangeText={(v) => {
+          placeholder={t('foodCopyPickDate')}
+          openYear={Number(today.slice(0, 4))}
+          min={shiftDay(today, -COPY_RANGE_DAYS)}
+          max={shiftDay(today, COPY_RANGE_DAYS)}
+          onChange={(v) => {
             touch();
             setOther(v);
           }}
         />
       )}
       {scope === 'meal' && (
-        <>
-          <AppText variant="label" tone="muted">
-            {t('foodCopyAs')}
-          </AppText>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-            {categories.map((name) => (
-              <Chip
-                key={name}
-                label={categoryLabel(name)}
-                selected={into === name}
-                onPress={() => {
-                  touch();
-                  setInto(name);
-                }}
-              />
-            ))}
-          </View>
-        </>
+        <MealChips
+          label={t('foodCopyAs')}
+          categories={categories}
+          value={into}
+          onChange={(name) => {
+            touch();
+            setInto(name);
+          }}
+        />
       )}
       {scope === 'day' && <AppText tone="muted">{t('foodCopyKeepEach')}</AppText>}
       {occupied && <AppText tone="muted">{t('foodCopyAppends')}</AppText>}
@@ -176,13 +171,14 @@ export function CopySheet({ category, date, categories, onDismiss, onCopied }: C
         </AppText>
       )}
       <AppButton
-        label={tf('foodCopyButton', {
-          items,
-          date: dateOk ? formatDate(destination, 'dayMonth') : '…',
-        })}
+        label={
+          dateOk
+            ? tf('foodCopyButton', { items, date: formatDate(destination, 'dayMonth') })
+            : t('foodCopyBadDate')
+        }
         icon="check"
         loading={busy}
-        disabled={count === 0}
+        disabled={count === 0 || !dateOk}
         onPress={() => void copy()}
       />
     </Sheet>

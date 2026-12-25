@@ -14,7 +14,6 @@ name: AC18 AC04 Diary with unknown macros and a manual meal
 - assertVisible: 'Known for 1 of 2 logged'
 - assertNotVisible: '0 kcal'
 - takeScreenshot: ms-f-diary
-- assertVisible: 'Known for 2 of 2 logged'
 - scrollUntilVisible:
     element: 'Add food'
     timeout: 60000
@@ -57,5 +56,5 @@ name: AC18 AC04 Diary with unknown macros and a manual meal
     timeout: 60000
     visibilityPercentage: 50
 - assertVisible: '500 kcal over target'
-- assertVisible: 'Known for 3 of 3 logged'
+- assertVisible: 'Known for 1 of 3 logged'
 - takeScreenshot: ms-f-over-target

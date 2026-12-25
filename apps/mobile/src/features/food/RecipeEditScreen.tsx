@@ -234,7 +234,7 @@ function Form({ existing, foods, offline, store, profileId, router }: FormProps)
       {existing && (
         <>
           <AppText variant="caption" tone="muted">
-            {tf('foodVersionLine', { version: existing.version })}
+            {t('foodEditNote')}
           </AppText>
           <AppText variant="titleMedium">
             {`${t('recipePerServing')}: ${formatMeasure(existing.nutrients.kcal, 'kcal')}`}

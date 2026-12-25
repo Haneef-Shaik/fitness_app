@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Image } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
-import { localDateAt } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { asFoodAiError } from '@/data/food-ai';
 import { t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Banner, Header, Screen } from '@/ui';
 import { categoryLabel } from '../food-categories';
+import { useMealDestination } from '../useMealDestination';
 import { AiGate } from './AiGate';
 import { errorCopy } from './copy';
 import { MealCamera } from './MealCamera';
@@ -33,8 +33,7 @@ export function FoodAiPhotoScreen() {
   const router = useRouter();
   const client = useFoodAiClient();
   const { theme } = useTheme();
-  const { category = 'breakfast', date = localDateAt(new Date(), profile.timezone) } =
-    useLocalSearchParams<{ category?: string; date?: string }>();
+  const { category, date } = useMealDestination();
   const [photo, setPhoto] = useState<Pending | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);

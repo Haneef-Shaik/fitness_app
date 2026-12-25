@@ -1,8 +1,13 @@
 /** H-01 Food diary: AC18 through the screen, the §19.3 states, and the way into every food destination. */
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { fixedReducedMotionStore, ReducedMotionProvider } from '@/motion';
+import { ThemeProvider } from '@/theme';
+import { createPreferenceStore } from '@/theme/preference-store';
 import { renderKit, words } from '@/ui/__tests__/kit-harness';
+import { clearDiaryNotice, NOTICE_MS, showDiaryNotice } from '../diary-notice';
 import { FoodScreen } from '../FoodScreen';
-import { meal, memberFixture, recipe, target, TODAY } from './food-fixtures';
+import { meal, memberFixture, OWNER, recipe, target, TODAY } from './food-fixtures';
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -19,16 +24,40 @@ jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: jest.requireActual('react-native').View,
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
+jest.mock('expo-crypto', () => ({ randomUUID: () => '00000000-0000-4000-8000-000000007001' }));
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush, back: jest.fn(), canGoBack: () => true, replace: jest.fn() }),
-}));
+const mockSetParams = jest.fn();
+const mockReplace = jest.fn();
+let mockParams: { add?: string } = {};
+let mockCanGoBack = true;
+jest.mock('expo-router', () => {
+  const router = {
+    push: (...args: unknown[]) => mockPush(...args),
+    setParams: (...args: unknown[]) => mockSetParams(...args),
+    replace: (...args: unknown[]) => mockReplace(...args),
+    canGoBack: () => mockCanGoBack,
+    back: jest.fn(),
+  };
+  return {
+    useRouter: () => router,
+    useLocalSearchParams: () => mockParams,
+    useFocusEffect: (run: () => void) => jest.requireActual('react').useEffect(run, [run]),
+  };
+});
+const mockSend = jest.fn();
+jest.mock('@/data/api', () => ({ sendOperation: (...args: unknown[]) => mockSend(...args) }));
 let mockMember = memberFixture();
 jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
 
 beforeEach(() => {
   jest.useFakeTimers().setSystemTime(new Date('2026-12-05T06:00:00Z'));
   mockPush.mockReset();
+  mockSetParams.mockReset();
+  mockReplace.mockReset();
+  mockSend.mockReset().mockResolvedValue({});
+  mockParams = {};
+  mockCanGoBack = true;
+  clearDiaryNotice();
   mockMember = memberFixture();
 });
 afterEach(() => jest.useRealTimers());
@@ -36,20 +65,22 @@ afterEach(() => jest.useRealTimers());
 const text = () => words().join(' | ');
 
 describe('FoodScreen (H-01), AC18', () => {
-  it('an unlogged day says Not logged, with an empty state and no zero figure anywhere', async () => {
+  it('a day with nothing logged says so once, with the targets it aims for and no zero figure', async () => {
+    mockMember = memberFixture({ data: { targets: [target()] } });
     await renderKit(<FoodScreen />);
-    expect(screen.getByText('Not logged')).toBeOnTheScreen();
-    expect(screen.getByText('Nothing logged for this day')).toBeOnTheScreen();
+    expect(screen.getAllByText('Nothing logged for this day')).toHaveLength(1);
+    expect(screen.getByText(/^Target 2,300 kcal · Protein 140 g/)).toBeOnTheScreen();
     expect(words().filter((w) => /^0(\.0+)?$/.test(w.trim()))).toEqual([]);
     expect(text()).not.toMatch(/\b0 kcal\b|\b0 g\b/);
   });
 
-  it('shows a value no item states as a dash and the day as a known subtotal, never as zero', async () => {
+  it('shows a value no item states as a dash, says how many items state it, and never shows zero', async () => {
     mockMember = memberFixture({
       data: { meals: [meal({ nutrients: { kcal: null, protein: 20 } })], targets: [target()] },
     });
     await renderKit(<FoodScreen />);
-    expect(screen.getAllByText('Known subtotal · some values unknown').length).toBeGreaterThan(0);
+    // There is no subtotal to speak of when nothing states the value.
+    expect(screen.queryByText('Known subtotal · some values unknown')).toBeNull();
     expect(screen.getByText(/^— of 2,300 kcal$/)).toBeOnTheScreen();
     expect(screen.getAllByText('Known for 0 of 1 logged').length).toBeGreaterThan(0);
   });
@@ -65,10 +96,19 @@ describe('FoodScreen (H-01), AC18', () => {
     });
     const first = await renderKit(<FoodScreen />);
     expect(screen.getByText('Known for 1 of 2 logged')).toBeOnTheScreen();
+    expect(screen.getByText('Known subtotal · some values unknown')).toBeOnTheScreen();
     first.unmount();
     mockMember = memberFixture();
     await renderKit(<FoodScreen />);
     expect(screen.queryByText(/Known for/)).toBeNull();
+  });
+
+  it('says a meal’s calories are a lower bound when an item in it does not state them', async () => {
+    mockMember = memberFixture({
+      data: { meals: [meal({ nutrients: { kcal: 300 } }), meal({ nutrients: { kcal: null } })] },
+    });
+    await renderKit(<FoodScreen />);
+    expect(screen.getByText('At least 300 kcal')).toBeOnTheScreen();
   });
 
   it('says nothing about coverage when every logged item states the value', async () => {
@@ -88,12 +128,20 @@ describe('FoodScreen (H-01), AC18', () => {
     expect(screen.getByText('20 g left')).toBeOnTheScreen();
   });
 
+  it('calls more protein than the target the target reached, not a limit passed', async () => {
+    mockMember = memberFixture({
+      data: { meals: [meal({ nutrients: { kcal: 900, protein: 150 } })], targets: [target()] },
+    });
+    await renderKit(<FoodScreen />);
+    expect(screen.getByText('Target reached, 10 g over')).toBeOnTheScreen();
+  });
+
   it('does not count a deleted item', async () => {
     mockMember = memberFixture({
       data: { meals: [meal({ nutrients: { kcal: 900 }, deletedAt: '2026-12-05T08:00:00Z' })] },
     });
     await renderKit(<FoodScreen />);
-    expect(screen.getByText('Not logged')).toBeOnTheScreen();
+    expect(screen.getByText('Nothing logged for this day')).toBeOnTheScreen();
   });
 });
 
@@ -136,8 +184,12 @@ describe('FoodScreen states and navigation', () => {
       'New food',
     ])
       expect(screen.getByRole('button', { name: new RegExp(label) })).toBeOnTheScreen();
-    // The plan's locked state lives on the AI screens (G15), never on this sheet.
-    expect(text()).not.toMatch(/Snap|Pro\b/);
+    // Only the AI ways need the plan, and each says so before the tap.
+    const pro = screen.getAllByRole('button', { name: /, Pro$/ });
+    expect(pro.map((row) => row.props.accessibilityLabel.split(',')[0])).toEqual([
+      'Describe a meal',
+      'Photograph a meal',
+    ]);
   });
 
   it.each([
@@ -197,5 +249,155 @@ describe('FoodScreen states and navigation', () => {
     await renderKit(<FoodScreen />);
     fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(mockMember.store.sync).toHaveBeenCalled();
+  });
+});
+
+const redraw = async (view: Awaited<ReturnType<typeof renderKit>>) => {
+  const store = createPreferenceStore({ getItem: async () => 'dark', setItem: async () => {} });
+  await store.hydrate();
+  await act(async () =>
+    view.rerender(
+      <ThemeProvider store={store}>
+        <ReducedMotionProvider store={fixedReducedMotionStore(false)}>
+          <FoodScreen />
+        </ReducedMotionProvider>
+      </ThemeProvider>,
+    ),
+  );
+};
+const addSheetTitle = () => screen.queryByRole('header', { name: /^Add to / });
+
+describe('the meal the add sheet starts on', () => {
+  // The member is in India (UTC+5:30).
+  it.each([
+    ['2026-12-05T02:30:00Z', 'Add to Breakfast'],
+    ['2026-12-05T07:30:00Z', 'Add to Lunch'],
+    ['2026-12-05T11:00:00Z', 'Add to Snack'],
+    ['2026-12-05T15:30:00Z', 'Add to Dinner'],
+  ])('at %s it is the one for the time of day', async (now, title) => {
+    jest.setSystemTime(new Date(now));
+    await renderKit(<FoodScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'Add food' }));
+    expect(addSheetTitle()).toHaveTextContent(title);
+  });
+
+  it('is the meal pressed, when an empty meal is pressed', async () => {
+    await renderKit(<FoodScreen />);
+    fireEvent.press(screen.getByRole('button', { name: /^Snack/ }));
+    expect(addSheetTitle()).toHaveTextContent('Add to Snack');
+  });
+});
+
+describe('a link that asks for the add sheet (/food?add=1)', () => {
+  it('opens it on today and drops the parameter, so it does not open again', async () => {
+    const view = await renderKit(<FoodScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'Previous day' }));
+    mockParams = { add: '1' };
+    await redraw(view);
+    expect(addSheetTitle()).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /Back to today/ })).toBeNull();
+    expect(mockSetParams).toHaveBeenCalledWith({ add: undefined });
+    mockParams = {};
+    await redraw(view);
+    fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    await redraw(view);
+    expect(addSheetTitle()).toBeNull();
+    // The same link works a second time.
+    mockParams = { add: '1' };
+    await redraw(view);
+    expect(addSheetTitle()).toBeOnTheScreen();
+  });
+
+  it('replaces the address when the link itself opened the app', async () => {
+    mockCanGoBack = false;
+    mockParams = { add: '1' };
+    await renderKit(<FoodScreen />);
+    expect(addSheetTitle()).toBeOnTheScreen();
+    expect(mockReplace).toHaveBeenCalledWith('/food');
+  });
+});
+
+describe('the confirmation after adding', () => {
+  const added = meal({ label: 'Poha', category: 'dinner', localDate: '2026-12-04' });
+  const show = () =>
+    showDiaryNotice({
+      kind: 'added',
+      ownerId: OWNER,
+      id: added.id,
+      category: 'dinner',
+      date: '2026-12-04',
+    });
+
+  it('says where the food went, on the day it went to, and leaves by itself', async () => {
+    mockMember = memberFixture({ data: { meals: [added] } });
+    show();
+    await renderKit(<FoodScreen />);
+    expect(screen.getByText('Added to Dinner')).toBeOnTheScreen();
+    expect(screen.getByText('Poha')).toBeOnTheScreen();
+    await act(async () => jest.advanceTimersByTime(NOTICE_MS));
+    expect(screen.queryByText('Added to Dinner')).toBeNull();
+  });
+
+  it('undoes it by deleting the item, and says so', async () => {
+    mockMember = memberFixture({ data: { meals: [added] } });
+    show();
+    await renderKit(<FoodScreen />);
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+    });
+    expect(mockSend.mock.calls[0]![0]).toMatchObject({
+      kind: 'meal.delete',
+      entityId: added.id,
+      baseRevision: 1,
+    });
+    expect(screen.getByText('Poha deleted.')).toBeOnTheScreen();
+    expect(screen.queryByText('Added to Dinner')).toBeNull();
+  });
+
+  it('keeps saying a failed undo until it is dismissed, and claims nothing was removed', async () => {
+    mockSend.mockReset().mockRejectedValue({ code: '', message: 'Network request failed' });
+    show();
+    const view = await renderKit(<FoodScreen />);
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+    });
+    await act(async () => jest.advanceTimersByTime(NOTICE_MS * 2));
+    // Fresh data redraws the diary meanwhile.
+    await redraw(view);
+    expect(screen.getByText(/You’re offline, so this wasn’t saved/)).toBeOnTheScreen();
+    expect(screen.queryByText(/deleted\./)).toBeNull();
+  });
+
+  it.each([
+    [1, 'absolute'],
+    [2, undefined],
+  ])('at text size %i keeps Add another clear of Undo', async (fontScale, position) => {
+    show();
+    await renderKit(<FoodScreen />, { fontScale });
+    expect(StyleSheet.flatten(screen.getByTestId('diary-notice-again').props.style).position).toBe(
+      position,
+    );
+  });
+
+  it('goes straight to the next food for the same meal and day', async () => {
+    show();
+    await renderKit(<FoodScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'Add another' }));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/food-search',
+      params: { category: 'dinner', date: '2026-12-04' },
+    });
+  });
+
+  it('is not shown to another member', async () => {
+    showDiaryNotice({
+      kind: 'added',
+      ownerId: '00000000-0000-4000-8000-0000000000bb',
+      id: added.id,
+      category: 'dinner',
+      date: '2026-12-04',
+    });
+    await renderKit(<FoodScreen />);
+    expect(screen.queryByText('Added to Dinner')).toBeNull();
   });
 });

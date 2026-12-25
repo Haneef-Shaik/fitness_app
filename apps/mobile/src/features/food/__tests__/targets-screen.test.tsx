@@ -44,7 +44,7 @@ const type = (label: string, value: string) =>
   fireEvent.changeText(screen.getByLabelText(label), value);
 const save = async () => {
   await act(async () => {
-    fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Save targets' }));
   });
 };
 
@@ -64,6 +64,10 @@ describe('TargetsScreen Save', () => {
     await save();
     expect(mockSend.mock.calls[1]![0].payload.replace).toBe(true);
     expect(mockMember.store.saveDraft).toHaveBeenCalledWith('nutrition-targets', null);
+    // The member stays, with a confirmation and the way back.
+    expect(screen.getByText('Targets saved. They count from today.')).toBeOnTheScreen();
+    expect(mockBack).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByRole('button', { name: 'Done' }));
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
@@ -82,7 +86,9 @@ describe('TargetsScreen Save', () => {
     await renderKit(<TargetsScreen />);
     await save();
     expect(mockSend).not.toHaveBeenCalled();
-    expect(screen.getByText('Enter calories or at least one nutrient.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Enter the calories, or at least one of the other values.'),
+    ).toBeOnTheScreen();
   });
 
   it('sends blank nutrients as unknown, not zero, and never draws a server refusal’s words', async () => {
@@ -104,10 +110,54 @@ describe('TargetsScreen Save', () => {
     });
   });
 
-  it('shows the target in effect', async () => {
+  const shown = () =>
+    ['Calories', 'Protein (g)', 'Carbs (g)', 'Fat (g)', 'Fibre (g)'].map(
+      (label) => screen.getByLabelText(label).props.value,
+    );
+  const CURRENT = ['2300', '140', '260', '70', ''];
+
+  it('starts from the targets in effect, so changing one keeps the others', async () => {
     mockMember = memberFixture({ data: { targets: [target()] } });
     await renderKit(<TargetsScreen />);
-    expect(screen.getByText(/In effect since/)).toBeOnTheScreen();
-    expect(screen.getByText(/2,300 kcal/)).toBeOnTheScreen();
+    expect(screen.getByText('Your targets since 1 Nov 2026')).toBeOnTheScreen();
+    expect(shown()).toEqual(CURRENT);
+    type('Calories', '2100');
+    mockSend.mockResolvedValueOnce({});
+    await save();
+    expect(mockSend.mock.calls[0]![0].payload.target).toMatchObject({
+      effectiveDate: '2026-12-05',
+      kcal: 2100,
+      protein: 140,
+      carbs: 260,
+      fat: 70,
+      fibre: null,
+    });
+  });
+
+  it('keeps an unsaved draft, but not the blank one an earlier version saved by itself', async () => {
+    const blank = { id: 'a', operation: 'b', kcal: '', protein: '', carbs: '', fat: '', fibre: '' };
+    mockMember = memberFixture({
+      data: { targets: [target()] },
+      drafts: { 'nutrition-targets': { ...blank, kcal: '1900' } },
+    });
+    const first = await renderKit(<TargetsScreen />);
+    expect(shown()).toEqual(['1900', '', '', '', '']);
+    first.unmount();
+    mockMember = memberFixture({
+      data: { targets: [target()] },
+      drafts: { 'nutrition-targets': blank },
+    });
+    await renderKit(<TargetsScreen />);
+    expect(shown()).toEqual(CURRENT);
+  });
+
+  it('says that targets already set today are replaced, and one Save does it', async () => {
+    mockMember = memberFixture({ data: { targets: [target({ effectiveDate: '2026-12-05' })] } });
+    await renderKit(<TargetsScreen />);
+    expect(screen.getByText('You set these today. Saving replaces them.')).toBeOnTheScreen();
+    type('Calories', '2100');
+    mockSend.mockResolvedValueOnce({});
+    await save();
+    expect(mockSend.mock.calls[0]![0].payload.replace).toBe(true);
   });
 });

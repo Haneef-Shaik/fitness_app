@@ -50,8 +50,14 @@ name: AC17 Remove the strongest set of a past workout
 - assertVisible: 'Barbell bench press: best estimated max 116.67 kg to 101.33 kg'
 - assertVisible: 'Same as before: .*'
 - takeScreenshot: ms-t-saved
-# The edit is saved on the phone first and goes to the account afterwards: wait until the "still to upload" note is gone, so the
-# runner's server check (run29: it read the server before the edit arrived) sees the edit.
+# The edit is saved on the phone first and goes to the account afterwards: go back to the workout's page and wait until its
+# "Saved on this device" chip is gone, so the runner's server check (run29: it read the server before the edit arrived) sees the edit.
+- tapOn: 'Done'
+- scrollUntilVisible:
+    element: 'Total weight lifted: .*'
+    direction: UP
+    timeout: 20000
 - extendedWaitUntil:
-    notVisible: 'Saved on this device · still to upload.*'
+    notVisible:
+      id: 'sync-pending'
     timeout: 90000

@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
-import { AI_TEXT_MAX, localDateAt } from '@fitlog/domain';
+import { AI_TEXT_MAX } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { useDraft } from '@/data/useDraft';
 import { asFoodAiError } from '@/data/food-ai';
 import { t, tf } from '@/lib/i18n';
 import { AppButton, AppText, Banner, Field, Header, Screen } from '@/ui';
 import { categoryLabel } from '../food-categories';
+import { useMealDestination } from '../useMealDestination';
 import { AiGate } from './AiGate';
 import { errorCopy } from './copy';
 import { useFoodAiClient } from './use-food-ai';
@@ -20,8 +21,7 @@ export function FoodAiDescribeScreen() {
   const { profile, offline } = useMember();
   const router = useRouter();
   const client = useFoodAiClient();
-  const { category = 'breakfast', date = localDateAt(new Date(), profile.timezone) } =
-    useLocalSearchParams<{ category?: string; date?: string }>();
+  const { category, date } = useMealDestination();
   const draft = useDraft(`ai-describe:${date}:${category}`, {
     id: Crypto.randomUUID(),
     operation: Crypto.randomUUID(),

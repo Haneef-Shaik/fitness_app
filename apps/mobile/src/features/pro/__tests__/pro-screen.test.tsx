@@ -85,7 +85,7 @@ beforeEach(() => {
 describe('the paywall (P-01)', () => {
   test('with no store it says purchase is not available and shows no price, buy or restore', async () => {
     await open();
-    expect(screen.getByText('Purchases are not available')).toBeOnTheScreen();
+    expect(screen.getByText('FitLog Pro isn’t on sale yet')).toBeOnTheScreen();
     expect(words().join(' ')).not.toMatch(/₹|\$|Rs|INR|per month|a month/);
     expect(button('Subscribe')).toBeNull();
     expect(button('Restore purchase')).toBeNull();
@@ -159,7 +159,7 @@ describe('the paywall (P-01)', () => {
   test('it reads in Hindi', async () => {
     setCurrentLocale('hi');
     await open();
-    expect(screen.getByText('ख़रीद उपलब्ध नहीं है')).toBeOnTheScreen();
+    expect(screen.getByText('FitLog Pro अभी बिक्री पर नहीं है')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'अभी नहीं' })).toBeOnTheScreen();
   });
 });
@@ -463,6 +463,8 @@ describe('manage (P-03)', () => {
     expect(screen.getByText('Renews on 20 Jan 2027')).toBeOnTheScreen();
     expect(screen.getByText('Described meals: 3 of 20')).toBeOnTheScreen();
     expect(screen.getByText('Meal photos: 1 of 10')).toBeOnTheScreen();
+    // Midnight UTC, in the member’s own time (India).
+    expect(screen.getByText('Your count starts again at 5:30 am.')).toBeOnTheScreen();
     await press('Manage subscription');
     expect(openURL).toHaveBeenCalledWith('https://play.google.com/store/account/subscriptions');
     openURL.mockRejectedValueOnce(new Error('no browser'));

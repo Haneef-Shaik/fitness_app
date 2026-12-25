@@ -3,7 +3,7 @@ export const authEn = {
   authLanguageChip: 'English · हिन्दी',
   authLanguageToggle: 'Change language',
   authWelcomeHeadline: 'Train. Eat. Track. Grow.',
-  authWelcomeBody: 'Log a set in three seconds, a meal from a photo, and see your records climb.',
+  authWelcomeBody: 'Log your workouts and meals in a few taps, and watch your lifts go up.',
   authGetStarted: 'Get started',
   authHaveAccount: 'I already have an account',
   authContinueGoogle: 'Continue with Google',
@@ -205,7 +205,7 @@ export const authHi = {
   authLanguageToggle: 'भाषा बदलें',
   authWelcomeHeadline: 'ट्रेन करें। खाएँ। ट्रैक करें। बढ़ें।',
   authWelcomeBody:
-    'तीन सेकंड में सेट दर्ज करें, फ़ोटो से भोजन दर्ज करें और अपने रिकॉर्ड बढ़ते देखें।',
+    'अपने वर्कआउट और भोजन कुछ ही टैप में दर्ज करें और अपनी ताकत बढ़ते देखें।',
   authGetStarted: 'शुरू करें',
   authHaveAccount: 'मेरे पास पहले से खाता है',
   authContinueGoogle: 'Google से जारी रखें',

@@ -45,7 +45,7 @@ const type = (label: string, value: string) =>
   fireEvent.changeText(screen.getByLabelText(label), value);
 const save = async () => {
   await act(async () => {
-    fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Add to Lunch' }));
   });
 };
 
@@ -96,10 +96,12 @@ describe('QuickAddScreen Save', () => {
 
   it('refuses a quick add with no value before any send', async () => {
     await renderKit(<QuickAddScreen />);
-    type('Label (optional)', 'Water');
+    type('Name (optional)', 'Water');
     await save();
     expect(mockSend).not.toHaveBeenCalled();
-    expect(screen.getByText('Enter calories or at least one nutrient.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Enter the calories, or at least one of the other values.'),
+    ).toBeOnTheScreen();
   });
 
   it('keeps blank macros unknown in what it sends, and names a blank label from the app', async () => {
@@ -137,7 +139,9 @@ describe('QuickAddScreen Save', () => {
     type('Protein (g)', '50');
     type('Carbs (g)', '50');
     type('Fat (g)', '20');
-    expect(screen.getByText(/The calories don’t match the macros/)).toBeOnTheScreen();
+    expect(
+      screen.getByText(/The calories don’t match the protein, carbs and fat/),
+    ).toBeOnTheScreen();
     mockSend.mockResolvedValueOnce({});
     await save();
     expect(mockSend.mock.calls[0]![0].payload.meal.nutrients.kcal).toBe(100);
@@ -148,7 +152,7 @@ describe('QuickAddScreen draft (offline relaunch)', () => {
   it('saves what is typed as a draft after a pause, and a new mount reads it back from the cache', async () => {
     const first = await renderKit(<QuickAddScreen />);
     type('Calories', '180');
-    type('Label (optional)', 'Office samosa');
+    type('Name (optional)', 'Office samosa');
     await act(async () => {
       jest.advanceTimersByTime(400);
     });
@@ -162,7 +166,7 @@ describe('QuickAddScreen draft (offline relaunch)', () => {
     mockMember = memberFixture({ offline: true, drafts: { [saved[0]]: saved[1] } });
     await renderKit(<QuickAddScreen />);
     expect(screen.getByLabelText('Calories').props.value).toBe('180');
-    expect(screen.getByLabelText('Label (optional)').props.value).toBe('Office samosa');
+    expect(screen.getByLabelText('Name (optional)').props.value).toBe('Office samosa');
     expect(mockSend).not.toHaveBeenCalled();
   });
 });

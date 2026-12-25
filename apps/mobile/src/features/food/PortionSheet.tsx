@@ -1,22 +1,16 @@
 import { useState } from 'react';
 import * as Crypto from 'expo-crypto';
 import { View } from 'react-native';
-import {
-  instantForDiaryDate,
-  scaleNutrients,
-  scaleMicronutrients,
-  type Food,
-  type Micronutrients,
-  scalePortion,
-  type FoodAmount,
-  type Nutrients,
-} from '@fitlog/domain';
+import { instantForDiaryDate } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { useDraft } from '@/data/useDraft';
 import { sendOperation } from '@/data/api';
-import { formatMeasure, t, tf, type CopyKey } from '@/lib/i18n';
+import { formatMeasure, formatNumber, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Banner, Card, Chip, Field, Sheet } from '@/ui';
+import { AppButton, AppText, Banner, Card, Sheet } from '@/ui';
+import { ExternalLink } from './barcode/ExternalLink';
+import { offPageOf } from './barcode/saved-food';
+import { showDiaryNotice } from './diary-notice';
 import { categoryLabel } from './food-categories';
 import {
   FieldError,
@@ -29,95 +23,17 @@ import {
   submitFoodOperation,
 } from './food-commands';
 import { subjectId, subjectName, type Subject } from './food-search';
+import { MealChips } from './MealChips';
 import { FoodMicronutrients } from './micronutrients/MicronutrientViews';
-
-interface Choice {
-  key: string;
-  label: string;
-  /** What the amount field holds when this measure is chosen. */
-  start: string;
-}
-
-const UNIT_COPY: Record<'g' | 'ml' | 'serving', CopyKey> = {
-  g: 'unitG',
-  ml: 'foodUnitMl',
-  serving: 'foodUnitServing',
-};
-
-/** The measures a food or recipe can be logged in: its reference unit, and the household portions given in that unit. */
-export function choicesFor(subject: Subject): Choice[] {
-  if (subject.kind === 'recipe') {
-    const { cookedYield } = subject.recipe;
-    return [
-      { key: 'serving', label: t('foodUnitServings'), start: '1' },
-      ...(cookedYield
-        ? [
-            {
-              key: cookedYield.unit,
-              label: t(UNIT_COPY[cookedYield.unit]),
-              start: String(cookedYield.quantity),
-            },
-          ]
-        : []),
-    ];
-  }
-  const { food } = subject;
-  return [
-    {
-      key: 'reference',
-      label: t(UNIT_COPY[food.referenceUnit]),
-      start: String(food.referenceQuantity),
-    },
-    ...food.servings
-      .filter((s) => s.unit === food.referenceUnit)
-      .map((s) => ({ key: `portion:${s.name}`, label: s.name, start: '1' })),
-  ];
-}
-
-/** The values for an amount, or null when the amount cannot be read: the preview never guesses. */
-export function previewNutrients(
-  subject: Subject,
-  choice: string,
-  amount: string,
-): Nutrients | null {
-  try {
-    const n = parseNumber(amount);
-    if (n === null || n <= 0) return null;
-    if (subject.kind === 'recipe') {
-      const { recipe } = subject;
-      const servings =
-        choice === 'serving' || !recipe.cookedYield
-          ? n
-          : (n / recipe.cookedYield.quantity) * recipe.yieldServings;
-      return scaleNutrients(recipe.nutrients, servings);
-    }
-    return scalePortion(subject.food, amountOfChoice(subject.food, choice, n)).nutrients;
-  } catch {
-    return null;
-  }
-}
-
-const amountOfChoice = (food: Food, choice: string, count: number): FoodAmount =>
-  choice.startsWith('portion:')
-    ? { kind: 'portion', name: choice.slice('portion:'.length), count }
-    : { kind: 'reference', quantity: count, unit: food.referenceUnit };
-
-/** What the chosen amount of a food states beyond the macros. A recipe's are worked out by the server on Add. */
-function previewMicronutrients(
-  subject: Subject,
-  choice: string,
-  amount: string,
-): Micronutrients | undefined {
-  if (subject.kind === 'recipe' || !subject.food.micronutrients) return undefined;
-  try {
-    const n = parseNumber(amount);
-    if (n === null || n <= 0) return undefined;
-    const { ratio } = scalePortion(subject.food, amountOfChoice(subject.food, choice, n));
-    return scaleMicronutrients(subject.food.micronutrients, ratio);
-  } catch {
-    return undefined;
-  }
-}
+import { PortionAmount } from './PortionAmount';
+import {
+  amountOfChoice,
+  choicesFor,
+  portionWeight,
+  previewMicronutrients,
+  previewNutrients,
+  UNIT_COPY,
+} from './portions';
 
 const TILES = [
   ['kcal', 'calories', 'kcal'],
@@ -133,19 +49,69 @@ export interface PortionSheetProps {
   date: string;
   favourite: boolean;
   onDismiss: () => void;
+  /** Added, and the diary's confirmation is waiting: leave for a screen that shows it. */
   onAdded: () => void;
-  /** Edit the food itself (only the member's own foods): a new version, past meals unchanged. */
+  /** Edit the food or recipe itself (only the member's own): meals already logged keep their values. */
   onEdit?: () => void;
   /**
    * A food that is not on the server yet (a scanned product, AP-7): runs on Add, before the meal is logged, and must be
    * safe to repeat. Such a food cannot be a favourite until it exists, so that button is not shown.
    */
   save?: () => Promise<void>;
-  /** A line under the preview saying where the values came from. */
-  attribution?: string;
 }
 
-/** H-05: how much, in which measure, to which meal. The values are a preview; the server prices the item on Add. */
+/** What the amount holds, with what a counted portion weighs, so the member sees exactly what will be added. */
+function Preview({
+  subject,
+  choice,
+  amount,
+}: {
+  subject: Subject;
+  choice: string;
+  amount: string;
+}) {
+  const { theme } = useTheme();
+  const nutrients = previewNutrients(subject, choice, amount);
+  const weight = portionWeight(subject, choice, amount);
+  // Open Food Facts asks for its credit and a link wherever its values are shown.
+  const page = subject.kind === 'food' ? offPageOf(subject.food) : null;
+  return (
+    <Card tone="high" testID="portion-preview">
+      {weight && (
+        <AppText variant="label" tone="muted">
+          {tf('foodPortionWeight', {
+            portion:
+              weight.count === 1 ? weight.name : `${formatNumber(weight.count)} × ${weight.name}`,
+            weight: `${formatNumber(weight.quantity)} ${t(UNIT_COPY[weight.unit])}`,
+          })}
+        </AppText>
+      )}
+      {nutrients ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.lg }}>
+          {TILES.map(([key, label, unit]) => (
+            <View key={key}>
+              <AppText variant="caption" tone="muted">
+                {t(label)}
+              </AppText>
+              <AppText variant="title">{formatMeasure(nutrients[key], unit)}</AppText>
+            </View>
+          ))}
+        </View>
+      ) : (
+        <AppText tone="muted">{t('foodPreviewUnavailable')}</AppText>
+      )}
+      {subject.kind === 'recipe' && subject.recipe.incomplete && (
+        <AppText variant="caption" tone="muted">
+          {t('recipeIncomplete')}
+        </AppText>
+      )}
+      <FoodMicronutrients micronutrients={previewMicronutrients(subject, choice, amount)} />
+      {page && <ExternalLink label={t('barcodeFromOff')} about={subjectName(subject)} url={page} />}
+    </Card>
+  );
+}
+
+/** H-05: how much, in which measure, to which meal. The server works out the item's own values on Add. */
 export function PortionSheet({
   subject,
   category,
@@ -156,10 +122,8 @@ export function PortionSheet({
   onAdded,
   onEdit,
   save,
-  attribution,
 }: PortionSheetProps) {
   const { profile, store, offline } = useMember();
-  const { theme } = useTheme();
   const id = subjectId(subject);
   const choices = choicesFor(subject);
   const first = choices[0]!;
@@ -175,7 +139,6 @@ export function PortionSheet({
   const [busy, setBusy] = useState(false);
   const chosen = choices.find((c) => c.key === draft.value.choice) ?? first;
   const preview = previewNutrients(subject, chosen.key, draft.value.amount);
-  const micros = previewMicronutrients(subject, chosen.key, draft.value.amount);
   const edit = (patch: Partial<typeof draft.value>) =>
     draft.setValue((d) => ({ ...d, ...patch, operation: Crypto.randomUUID() }));
 
@@ -203,9 +166,7 @@ export function PortionSheet({
           : foodAmountMealDraft(
               when,
               subject.food,
-              chosen.key.startsWith('portion:')
-                ? { kind: 'portion', name: chosen.key.slice('portion:'.length), count: amount }
-                : { kind: 'reference', quantity: amount, unit: subject.food.referenceUnit },
+              amountOfChoice(subject.food, chosen.key, amount),
             );
       await save?.();
       await submitFoodOperation(
@@ -214,6 +175,13 @@ export function PortionSheet({
         mealLogOperation(profile.id, draft.value.operation, mealDraft),
       );
       await draft.clear();
+      showDiaryNotice({
+        kind: 'added',
+        ownerId: profile.id,
+        id: draft.value.id,
+        category: meal,
+        date,
+      });
       onAdded();
     } catch (e) {
       setError(failureText(e));
@@ -242,72 +210,38 @@ export function PortionSheet({
       closeLabel={t('close')}
       onDismiss={onDismiss}
       testID="portion-sheet"
+      footer={
+        <>
+          {!!(error || draft.storageError) && (
+            <AppText tone="error" accessibilityRole="alert">
+              {error || t('saveFailedDraft')}
+            </AppText>
+          )}
+          <AppButton
+            label={tf('foodAddTo', { category: categoryLabel(meal) })}
+            loading={busy}
+            disabled={preview === null}
+            onPress={() => void add()}
+          />
+        </>
+      }
     >
       {offline && <Banner kind="offline" message={t('foodOfflineAdd')} />}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-        {choices.map((c) => (
-          <Chip
-            key={c.key}
-            label={c.label}
-            selected={c.key === chosen.key}
-            onPress={() => edit({ choice: c.key, amount: c.start })}
-          />
-        ))}
-      </View>
-      <Field
-        label={t('quantity')}
-        value={draft.value.amount}
-        inputMode="decimal"
-        onChangeText={(amount) => edit({ amount })}
+      <PortionAmount
+        choices={choices}
+        chosen={chosen}
+        amount={draft.value.amount}
+        onChange={edit}
       />
-      <Card tone="high" testID="portion-preview">
-        {preview ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.lg }}>
-            {TILES.map(([key, label, unit]) => (
-              <View key={key}>
-                <AppText variant="caption" tone="muted">
-                  {t(label)}
-                </AppText>
-                <AppText variant="title">{formatMeasure(preview[key], unit)}</AppText>
-              </View>
-            ))}
-          </View>
-        ) : (
-          <AppText tone="muted">{t('foodPreviewUnavailable')}</AppText>
-        )}
-        <FoodMicronutrients micronutrients={micros} />
-        <AppText variant="caption" tone="muted">
-          {t('foodServerCalc')}
-        </AppText>
-        {!!attribution && (
-          <AppText variant="caption" tone="muted">
-            {attribution}
-          </AppText>
-        )}
-      </Card>
-      <AppText variant="label" tone="muted">
-        {t('foodChooseCategory')}
-      </AppText>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-        {categories.map((name) => (
-          <Chip
-            key={name}
-            label={categoryLabel(name)}
-            selected={name === meal}
-            onPress={() => setMeal(name)}
-          />
-        ))}
-      </View>
-      {!!(error || draft.storageError) && (
-        <AppText tone="error" accessibilityRole="alert">
-          {error || t('saveFailedDraft')}
-        </AppText>
-      )}
-      <AppButton
-        label={tf('foodAddTo', { category: categoryLabel(meal) })}
-        loading={busy}
-        disabled={preview === null}
-        onPress={() => void add()}
+      <Preview subject={subject} choice={chosen.key} amount={draft.value.amount} />
+      <MealChips
+        categories={categories}
+        value={meal}
+        onChange={(name) => {
+          setMeal(name);
+          // Another meal is another request: a resend must not be answered with the one that went before.
+          edit({});
+        }}
       />
       {!save && (
         <AppButton
@@ -316,7 +250,13 @@ export function PortionSheet({
           onPress={() => void toggleFavourite()}
         />
       )}
-      {onEdit && <AppButton label={t('foodEditTitle')} variant="outline" onPress={onEdit} />}
+      {onEdit && (
+        <AppButton
+          label={t(subject.kind === 'recipe' ? 'recipeEditTitle' : 'foodEditTitle')}
+          variant="outline"
+          onPress={onEdit}
+        />
+      )}
     </Sheet>
   );
 }

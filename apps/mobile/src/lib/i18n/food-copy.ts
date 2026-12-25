@@ -17,6 +17,7 @@ export const foodEn = {
   foodReached: 'Target reached, {value} over',
   foodReachedAtLeast: 'Target reached, at least {value} over',
   foodTargetOf: '{known} of {target}',
+  foodAtLeast: 'At least {value}',
   foodDayEmptyTitle: 'Nothing logged for this day',
   foodOfflineAdd:
     'You’re offline. You can add food when you’re back online. What you type stays on this device.',
@@ -203,6 +204,7 @@ export const foodHi = {
   foodReached: 'लक्ष्य पूरा, {value} ज़्यादा',
   foodReachedAtLeast: 'लक्ष्य पूरा, कम से कम {value} ज़्यादा',
   foodTargetOf: '{target} में से {known}',
+  foodAtLeast: 'कम से कम {value}',
   foodDayEmptyTitle: 'इस दिन कुछ दर्ज नहीं है',
   foodOfflineAdd:
     'आप ऑफ़लाइन हैं। ऑनलाइन आने पर खाना जोड़ सकते हैं। आपका लिखा इसी डिवाइस पर रहेगा।',

@@ -105,7 +105,8 @@ export function ScheduleFields({ form, onChange }: FieldsProps) {
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel={t('authDaysPick')}
-        style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}
+        // Seven across on every phone: a week reads as one row, never six and one.
+        style={{ flexDirection: 'row', gap: theme.spacing.xs }}
       >
         {DAY_COUNTS.map((count) => (
           <DayCount
@@ -207,8 +208,9 @@ function DayCount({
       {...spaceKey(onPress)}
       onPress={onPress}
       style={({ pressed }) => ({
-        width: side,
-        height: side,
+        flex: 1,
+        maxWidth: side,
+        minHeight: side,
         borderRadius: theme.radius.full,
         alignItems: 'center',
         justifyContent: 'center',

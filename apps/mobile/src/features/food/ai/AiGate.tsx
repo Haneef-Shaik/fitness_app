@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useRouter } from 'expo-router';
+import { billingStore } from '@/features/pro/store-adapter';
 import { useRefocus } from '@/features/pro/use-refocus';
 import { t } from '@/lib/i18n';
 import { AppButton, AppText, Card, StatePanel } from '@/ui';
@@ -31,13 +32,16 @@ export function AiGate({ onManual, children }: { onManual: () => void; children:
     );
   }
   if (!status.entitled) {
+    // Until a store sells it, the free way is the one to offer first.
+    const onSale = billingStore() !== null;
+    const plan = { label: t('proSee'), onPress: () => router.push('/pro') };
     return (
       <StatePanel
         kind="unauthorized"
-        title={t('foodAiProTitle')}
-        body={t('foodAiProBody')}
-        action={{ label: t('proSee'), onPress: () => router.push('/pro') }}
-        secondaryAction={manual}
+        title={t(onSale ? 'foodAiProTitle' : 'foodAiSoonTitle')}
+        body={t(onSale ? 'foodAiProBody' : 'foodAiSoonBody')}
+        action={onSale ? plan : manual}
+        secondaryAction={onSale ? manual : plan}
         testID="food-ai-locked"
       />
     );

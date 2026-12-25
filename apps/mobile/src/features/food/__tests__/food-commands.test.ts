@@ -117,8 +117,8 @@ describe('failureText', () => {
     expect(failureText({ code: '', message: 'TypeError: Network request failed' })).toContain(
       'offline',
     );
-    expect(failureText(new Error('boom'))).toBe('Couldn’t save. Your draft is still here.');
-    expect(failureText(undefined)).toBe('Couldn’t save. Your draft is still here.');
+    expect(failureText(new Error('boom'))).toBe('That didn’t save. Nothing was lost. Try again.');
+    expect(failureText(undefined)).toBe('That didn’t save. Nothing was lost. Try again.');
   });
 });
 

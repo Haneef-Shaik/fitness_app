@@ -1,5 +1,7 @@
+import { View } from 'react-native';
 import { NUTRIENT_KEYS, energyMismatch, type NutrientKey } from '@fitlog/domain';
 import { t, labelWithUnit, type CopyKey } from '@/lib/i18n';
+import { useTheme } from '@/theme';
 import { AppText, Field } from '@/ui';
 import { parseNumber } from './food-commands';
 
@@ -12,26 +14,41 @@ const LABELS: Record<NutrientKey, CopyKey> = {
   fibre: 'fibre',
 };
 
-/** The five nutrient fields as one block: calories, then the macros and fibre in grams. A blank field is unknown. */
+/** Everything but the calories: the part of a form a member may well not know. */
+export const GRAM_KEYS = NUTRIENT_KEYS.filter((key) => key !== 'kcal');
+
+/** The nutrient fields as one block: calories across, then the ones in grams two to a row. A blank field is unknown. */
 export function NutrientFields({
   values,
   onChange,
+  keys = NUTRIENT_KEYS,
 }: {
   values: NutrientValues;
+  /** Only these fields, for a form that groups them. */
+  keys?: readonly NutrientKey[];
   onChange: (key: NutrientKey, value: string) => void;
 }) {
+  const { theme } = useTheme();
   return (
-    <>
-      {NUTRIENT_KEYS.map((key) => (
-        <Field
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.md }}>
+      {keys.map((key) => (
+        <View
           key={key}
-          label={key === 'kcal' ? t(LABELS[key]) : labelWithUnit(t(LABELS[key]), 'g')}
-          value={values[key]}
-          inputMode="decimal"
-          onChangeText={(value) => onChange(key, value)}
-        />
+          style={{
+            flexGrow: 1,
+            flexBasis: key === 'kcal' ? '100%' : '45%',
+            minWidth: theme.dimensions.summaryMinWidth,
+          }}
+        >
+          <Field
+            label={key === 'kcal' ? t(LABELS[key]) : labelWithUnit(t(LABELS[key]), 'g')}
+            value={values[key]}
+            inputMode="decimal"
+            onChangeText={(value) => onChange(key, value)}
+          />
+        </View>
       ))}
-    </>
+    </View>
   );
 }
 

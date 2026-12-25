@@ -77,7 +77,7 @@ export const proEn = {
   proUsageTitle: 'Today’s AI suggestions',
   proUsageText: 'Described meals: {used} of {limit}',
   proUsagePhoto: 'Meal photos: {used} of {limit}',
-  proUsageReset: 'Counts reset at midnight UTC.',
+  proUsageReset: 'Your count starts again at {time}.',
   proManage: 'Manage subscription',
   proManageFailed: 'The store page could not be opened.',
 
@@ -162,7 +162,7 @@ export const proHi = {
   proUsageTitle: 'आज के AI सुझाव',
   proUsageText: 'बताए गए भोजन: {limit} में से {used}',
   proUsagePhoto: 'भोजन की फ़ोटो: {limit} में से {used}',
-  proUsageReset: 'गिनती UTC आधी रात को फिर शुरू होती है।',
+  proUsageReset: 'गिनती {time} पर फिर से शुरू होती है।',
   proManage: 'सदस्यता प्रबंधित करें',
   proManageFailed: 'स्टोर पेज नहीं खुल सका।',
 

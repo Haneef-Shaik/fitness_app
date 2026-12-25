@@ -7,10 +7,11 @@ import type { BarcodeProduct } from '../barcode/off-product';
 import { productFood } from '../barcode/saved-food';
 import type { ProductIds } from '../barcode/useProductIds';
 import { FoodResultRow } from '../FoodResultRow';
+import { OffCredit } from '../OffCredit';
 import type { PackagedRow } from './packaged-food';
 import type { PackagedSearch } from './usePackagedSearch';
 
-/** Packaged products under the results on the device, each with its credit and a link to its page in Open Food Facts. */
+/** Packaged products under the results on the device, with one credit for the list. */
 export function PackagedResults({
   search,
   rows,
@@ -53,9 +54,12 @@ export function PackagedResults({
   if (!rows.length) return null;
   return (
     <View style={{ gap: theme.spacing.sm }}>
-      <AppText variant="label" tone="muted" accessibilityRole="header">
-        {t('packagedTitle')}
-      </AppText>
+      <View>
+        <AppText variant="titleSmall" accessibilityRole="header">
+          {t('packagedTitle')}
+        </AppText>
+        <OffCredit />
+      </View>
       {rows.map((row) =>
         row.kind === 'saved' ? (
           <FoodResultRow key={row.food.id} food={row.food} onPress={() => onPick(row.food, null)} />

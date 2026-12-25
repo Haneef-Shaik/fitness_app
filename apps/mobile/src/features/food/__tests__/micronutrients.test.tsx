@@ -25,6 +25,8 @@ jest.mock('react-native-safe-area-context', () => ({
 jest.mock('expo-crypto', () => ({ randomUUID: () => '00000000-0000-4000-8000-000000000042' }));
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn(), back: jest.fn(), canGoBack: () => true }),
+  useLocalSearchParams: () => ({}),
+  useFocusEffect: (run: () => void) => jest.requireActual('react').useEffect(run, [run]),
 }));
 jest.mock('@/data/api', () => ({ sendOperation: jest.fn() }));
 let mockMember = memberFixture();
@@ -119,6 +121,7 @@ describe('the portion preview', () => {
         onAdded={jest.fn()}
       />,
     );
+    fireEvent.press(screen.getByRole('checkbox', { name: 'Grams' }));
     fireEvent.changeText(screen.getByLabelText('Quantity'), '150');
     expect(screen.getByLabelText('Iron, 6 mg')).toBeOnTheScreen();
     fireEvent.changeText(screen.getByLabelText('Quantity'), '');

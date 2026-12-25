@@ -1,6 +1,6 @@
 /** Copy for the member import (O-06) and the errors every gym command screen shares (G17.app). The Hindi is unreviewed (OW-13). */
 export const gymImportEn = {
-  ownErrChanged: 'This changed while you were working. Refresh and check it again.',
+  ownErrChanged: 'This changed while you were working. Go back, open it again and check it.',
   ownErrReadOnly: 'This gym is closed and can’t be changed.',
   ownErrDenied: 'Your role can’t do this any more.',
   ownErrRejected: 'Some details aren’t accepted. Check them and try again.',
@@ -105,7 +105,7 @@ export const gymImportEn = {
 } as const;
 
 export const gymImportHi = {
-  ownErrChanged: 'काम करते समय यह बदल गया। रिफ़्रेश करके दोबारा जाँचें।',
+  ownErrChanged: 'काम करते समय यह बदल गया। वापस जाकर इसे फिर से खोलें और जाँचें।',
   ownErrReadOnly: 'यह जिम बंद हो चुका है और इसमें बदलाव नहीं हो सकता।',
   ownErrDenied: 'आपकी भूमिका अब यह नहीं कर सकती।',
   ownErrRejected: 'कुछ जानकारी स्वीकार नहीं हुई। जाँचकर फिर कोशिश करें।',

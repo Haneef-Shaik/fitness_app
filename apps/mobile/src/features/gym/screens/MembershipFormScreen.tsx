@@ -12,7 +12,7 @@ import { AppButton, AppText, Banner, Card, Choice, Field, Header, Screen, StateP
 import { useGym } from '../GymProvider';
 import { DayField } from '../member/DayField';
 import { pauseText, planEnd, planOption } from '../plans/plan-words';
-import { commandErrorKey, isSavedBefore } from './command-error';
+import { commandErrorKey, isSavedBefore, readAgain } from './command-error';
 import { defaultRenewalStart, overlapping, renewalTarget } from './renewal';
 import { SavedBefore } from './SavedBefore';
 import { LoadGate, useLoad } from './use-load';
@@ -53,7 +53,7 @@ function MembershipForm(props: {
   readonly reload: () => void;
 }) {
   const { account, mode, reload } = props;
-  const { gym, plans } = useGym();
+  const { gym, plans, refresh } = useGym();
   const router = useRouter();
   const memberId = account.member.id;
   const today = localDateAt(new Date(), gym.timezone);
@@ -118,9 +118,10 @@ function MembershipForm(props: {
         return setSavedBefore(true);
       }
       const key = commandErrorKey(error);
-      setProblem(key);
-      // The member changed elsewhere: read the account again so the next try names the revision that is there now.
-      if (key === 'ownErrChanged') reload();
+      if (key !== 'ownErrChanged') return setProblem(key);
+      // The member or the plan changed elsewhere: both are read again, so the next try names the ones that are there now.
+      reload();
+      setProblem((await readAgain(refresh)) ? 'deskChangedUpdated' : key);
     } finally {
       setBusy(false);
     }

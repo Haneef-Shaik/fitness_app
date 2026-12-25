@@ -1,9 +1,10 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { resetScreenState, show } from './harness';
+import { mockRefreshGym, resetScreenState, show } from './harness';
 import { gymCommand, type GymAccount } from '@/data/gym-api';
 import { t } from '@/lib/i18n';
 import { PauseForm } from '../../freeze/PauseForm';
 import type { Pauses } from '../../freeze/use-pauses';
+import { GymPlansScreen } from '../../GymPlansScreen';
 import { PlanForm } from '../../plans/PlanForm';
 
 // A form that adds something must not stay one tap from adding it twice, once an earlier try is known to have been saved.
@@ -69,4 +70,39 @@ test('a pause saved by an earlier try leaves a form that has to be filled in aga
   expect(send).toHaveBeenCalledTimes(1);
   expect(screen.getByLabelText(t('freezeReason')).props.value).toBe('');
   expect(ask()).toBeDisabled();
+});
+
+describe('a plan that was saved is never called unsaved because the list could not be read after it', () => {
+  const offline = () => new TypeError('Network request failed');
+
+  test('a new plan', async () => {
+    jest.mocked(gymCommand).mockResolvedValue(undefined as never);
+    mockRefreshGym.mockRejectedValue(offline());
+    await show(<GymPlansScreen />);
+    fireEvent.press(screen.getByText(t('newPlan')));
+    fireEvent.changeText(screen.getByLabelText(t('planName')), 'Quarterly');
+    fireEvent.changeText(screen.getByLabelText(t('fee')), '4000');
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: t('save') }));
+    });
+    expect(screen.queryByText(t('ownErrOffline'))).toBeNull();
+    expect(screen.queryByLabelText(t('planName'))).toBeNull();
+    expect(screen.getByText(t('deskSavedNotRead'))).toBeOnTheScreen();
+    mockRefreshGym.mockResolvedValue(undefined);
+    await act(async () => {
+      fireEvent.press(screen.getByText(t('tryAgain')));
+    });
+    expect(screen.queryByText(t('deskSavedNotRead'))).toBeNull();
+  });
+
+  test('a plan taken off sale', async () => {
+    jest.mocked(gymCommand).mockResolvedValue(undefined as never);
+    mockRefreshGym.mockRejectedValue(offline());
+    await show(<GymPlansScreen />);
+    await act(async () => {
+      fireEvent.press(screen.getByText(t('archive')));
+    });
+    expect(screen.queryByText(t('ownErrOffline'))).toBeNull();
+    expect(screen.getByText(t('deskSavedNotRead'))).toBeOnTheScreen();
+  });
 });

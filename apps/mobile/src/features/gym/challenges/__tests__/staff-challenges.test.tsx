@@ -218,6 +218,28 @@ describe('O-18 edges', () => {
     await press(t('chlCreate'));
     expect(screen.getByRole('header', { name: t('chlTitleMonthly') })).toBeTruthy();
     expect(screen.queryByRole('button', { name: t('chlCreate') })).toBeNull();
+    // Not closed as if this send had worked: a target changed since the first try was not saved.
+    expect(screen.getByText(t('deskSavedBefore'))).toBeTruthy();
+    await press(t('chlSavedSee'));
+    expect(screen.queryByText(t('deskSavedBefore'))).toBeNull();
+  });
+
+  it('asks for the same challenge again after a lost answer, even from a form opened anew', async () => {
+    answer({
+      ...reads(),
+      gym_challenge_command_v1: () => {
+        throw new TypeError('Network request failed');
+      },
+    });
+    await show(<StaffChallengesScreen />);
+    await press(t('chlNew'));
+    await press(t('chlCreate'));
+    await press(t('chlCancel'));
+    await press(t('chlNew'));
+    await press(t('chlCreate'));
+    const ids = sent('gym_challenge_command_v1').map((command) => command.payload.challengeId);
+    expect(ids).toHaveLength(2);
+    expect(ids[1]).toBe(ids[0]);
   });
 
   it('keeps a challenge open when closing is cancelled', async () => {

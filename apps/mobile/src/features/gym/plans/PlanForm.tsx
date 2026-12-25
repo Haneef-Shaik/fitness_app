@@ -27,7 +27,8 @@ const emptyPlan = () => ({
 
 /** A new membership plan: a name, a price and a length. The code is filled in, because only the import file needs it. */
 export function PlanForm(props: {
-  readonly onSaved: () => Promise<void>;
+  /** Closes the form and shows the plans; the plan is saved whatever becomes of reading them again. */
+  readonly onSaved: () => void;
   readonly onCancel: () => void;
 }) {
   const { gym, plans } = useGym();
@@ -71,7 +72,7 @@ export function PlanForm(props: {
         value.operation,
       );
       await draft.clear();
-      await props.onSaved();
+      props.onSaved();
     } catch (error) {
       if (isSavedBefore(error)) {
         await draft.clear();
@@ -84,13 +85,7 @@ export function PlanForm(props: {
     }
   }
 
-  if (savedBefore)
-    return (
-      <SavedBefore
-        label={t('deskSavedSeePlans')}
-        onOpen={() => void props.onSaved().catch(() => undefined)}
-      />
-    );
+  if (savedBefore) return <SavedBefore label={t('deskSavedSeePlans')} onOpen={props.onSaved} />;
   return (
     <View style={{ gap: theme.spacing.lg }}>
       <Field

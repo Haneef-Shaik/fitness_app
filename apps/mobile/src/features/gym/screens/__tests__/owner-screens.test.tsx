@@ -8,6 +8,7 @@ import {
   resetScreenState,
   setRole,
   show,
+  mockRefreshGym,
 } from './harness';
 import { gymCommand, loadGymAccount } from '@/data/gym-api';
 import * as api from '@/data/gym-register-api';
@@ -388,6 +389,26 @@ describe('O-20 coverage', () => {
       openingDays: [1, 2, 3, 4, 5, 6],
     });
   });
+
+  test('is still saved when the gym cannot be read again after it', async () => {
+    jest.mocked(api.adminCommand).mockResolvedValue({});
+    mockRefreshGym.mockRejectedValue(new TypeError('Network request failed'));
+    await show(<CoverageScreen />);
+    await act(async () => {
+      fireEvent.press(screen.getByText(t('ownCoverageSave')));
+    });
+    expect(screen.getByText(t('ownCoverageSaved'))).toBeOnTheScreen();
+  });
+
+  test('reads the gym again when it was changed on another phone', async () => {
+    jest.mocked(api.adminCommand).mockRejectedValue(coded('PT409', 'Gym changed'));
+    await show(<CoverageScreen />);
+    await act(async () => {
+      fireEvent.press(screen.getByText(t('ownCoverageSave')));
+    });
+    expect(mockRefreshGym).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(t('deskChangedUpdated'))).toBeOnTheScreen();
+  });
 });
 
 describe('O-08 renewal and the front-desk request (AC43)', () => {
@@ -423,6 +444,16 @@ describe('O-08 renewal and the front-desk request (AC43)', () => {
     await screen.findByText('Asha Rao · #12');
     fireEvent.press(screen.getByText(/^Monthly · ₹1,500 · /));
   }
+
+  test('a plan changed on another phone is read again, so the next try can work', async () => {
+    jest.mocked(gymCommand).mockRejectedValueOnce(coded('40001', 'Plan changed; review price'));
+    await choosePlanAndSend('renew');
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: t('ownMembersRenew') }));
+    });
+    expect(mockRefreshGym).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(t('deskChangedUpdated'))).toBeOnTheScreen();
+  });
 
   test('owner and manager issue a renewal that continues the open membership', async () => {
     await choosePlanAndSend('renew');

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import * as Crypto from 'expo-crypto';
 import { View } from 'react-native';
 import { CHALLENGE_RULES, CHALLENGE_TITLES, localDateAt } from '@fitlog/domain';
 import { challengeCommand, type Challenge } from '@/data/gym-challenges-api';
@@ -7,6 +6,7 @@ import { t, type CopyKey } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, ButtonGroup, Card, Chip, Field } from '@/ui';
 import { DayField } from '../member/DayField';
+import { SavedBefore } from '../screens/SavedBefore';
 import { addDays, daysBetween, isDate, TITLE_KEYS } from './challenge-view';
 import { ErrorLine } from './ErrorLine';
 import { useCommand } from './use-command';
@@ -61,15 +61,25 @@ function lastWithin(first: string, last: string): string {
 export function NewChallengeForm({
   gymId,
   timezone,
+  challengeId,
   onCreated,
+  onSavedBefore,
 }: {
   readonly gymId: string;
   readonly timezone: string;
+  /** Kept by the screen, so that a form opened anew after a lost answer asks for the same challenge and not a second one. */
+  readonly challengeId: string;
   readonly onCreated: () => void;
+  /** An earlier try turns out to have been saved: the list is behind. */
+  readonly onSavedBefore: () => void;
 }) {
   const { theme } = useTheme();
-  const command = useCommand(onCreated);
-  const [challengeId] = useState(() => Crypto.randomUUID());
+  const [savedBefore, setSavedBefore] = useState(false);
+  // The one refusal of a new challenge that means the list is behind is that this challenge is there already.
+  const command = useCommand(() => {
+    setSavedBefore(true);
+    onSavedBefore();
+  });
   const [refusal, setRefusal] = useState<CopyKey | null>(null);
   const today = localDateAt(new Date(), timezone);
   const [draft, setDraft] = useState<Draft>(() => ({
@@ -97,6 +107,7 @@ export function NewChallengeForm({
     if (done) onCreated();
   }
 
+  if (savedBefore) return <SavedBefore label={t('chlSavedSee')} onOpen={onCreated} />;
   return (
     <Card>
       <AppText variant="label">{t('chlNameLabel')}</AppText>

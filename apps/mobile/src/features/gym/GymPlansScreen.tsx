@@ -6,7 +6,7 @@ import { useGym } from './GymProvider';
 import { inr } from './hooks';
 import { PlanForm } from './plans/PlanForm';
 import { pauseText, planLength } from './plans/plan-words';
-import { commandErrorKey } from './screens/command-error';
+import { commandErrorKey, readAgain } from './screens/command-error';
 
 export { GymMembershipScreen } from './screens/MembershipFormScreen';
 
@@ -16,8 +16,12 @@ export function GymPlansScreen() {
   const manager = can('plan.manage');
   const [adding, setAdding] = useState(false);
   const [problem, setProblem] = useState<CopyKey | null>(null);
+  /** Something was saved, and the plans on show are from before it. */
+  const [behind, setBehind] = useState(false);
   const sending = useRef(false);
   const ordered = [...plans.filter((p) => !p.archived), ...plans.filter((p) => p.archived)];
+
+  const reread = async () => setBehind(!(await readAgain(refresh)));
 
   async function toggleArchive(plan: GymPlan) {
     if (sending.current) return;
@@ -35,9 +39,12 @@ export function GymPlansScreen() {
         freezeDays: plan.freeze_days,
         archived: !plan.archived,
       });
-      await refresh();
+      await reread();
     } catch (error) {
-      setProblem(commandErrorKey(error));
+      const key = commandErrorKey(error);
+      // Changed on another phone: read again, or every later try would name the old version.
+      const updated = key === 'ownErrChanged' && (await readAgain(refresh));
+      setProblem(updated ? 'deskChangedUpdated' : key);
     } finally {
       sending.current = false;
     }
@@ -47,11 +54,19 @@ export function GymPlansScreen() {
     <Screen>
       <Header title={t('plans')} back />
       {problem && <Banner kind="error" message={t(problem)} />}
+      {behind && (
+        <Banner
+          kind="warning"
+          message={t('deskSavedNotRead')}
+          actionLabel={t('tryAgain')}
+          onAction={() => void reread()}
+        />
+      )}
       {adding ? (
         <PlanForm
-          onSaved={async () => {
-            await refresh();
+          onSaved={() => {
             setAdding(false);
+            void reread();
           }}
           onCancel={() => setAdding(false)}
         />

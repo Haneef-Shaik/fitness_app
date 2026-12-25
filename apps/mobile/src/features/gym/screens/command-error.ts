@@ -34,3 +34,16 @@ export function commandErrorKey(error: unknown): CopyKey {
   }
   return 'ownErrGeneral';
 }
+
+/**
+ * Reads something again after a command. A read that fails is not the command failing: what was saved stays saved, so the caller
+ * gets false and never the error.
+ */
+export async function readAgain(read: () => Promise<unknown>): Promise<boolean> {
+  try {
+    await read();
+    return true;
+  } catch {
+    return false;
+  }
+}

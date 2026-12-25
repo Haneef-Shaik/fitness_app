@@ -144,7 +144,7 @@ test('a record changed elsewhere is said as that, even when the phone was edited
   await show(<GymMemberEditScreen />);
   fireEvent.changeText(screen.getByLabelText(optional('phone')), '9876500002');
   await save();
-  expect(screen.getByText(t('ownErrChanged'))).toBeOnTheScreen();
+  expect(screen.getByText(t('deskChangedUpdated'))).toBeOnTheScreen();
   expect(screen.queryByText(t('deskPhoneShared'))).toBeNull();
 });
 
@@ -215,7 +215,7 @@ describe('an earlier try was saved, but its answer never came', () => {
     expect(sent().map((x) => (x as { expectedRevision: number }).expectedRevision)).toEqual([
       4, 4, 5,
     ]);
-    expect(screen.getByText(t('ownErrChanged'))).toBeOnTheScreen();
+    expect(screen.getByText(t('deskChangedUpdated'))).toBeOnTheScreen();
   });
 
   test('a record someone else has changed since is not written over', async () => {
@@ -225,6 +225,57 @@ describe('an earlier try was saved, but its answer never came', () => {
     jest.mocked(loadGymAccount).mockResolvedValue(at(9));
     await save();
     expect(sent()[1]).toMatchObject({ expectedRevision: 5 });
+    expect(screen.getByText(t('deskChangedUpdated'))).toBeOnTheScreen();
+  });
+});
+
+describe('someone else saves this member while an edit is open', () => {
+  const at = (revision: number, patch: object = {}) =>
+    ({ ...ACCOUNT, member: { ...ACCOUNT.member, revision, ...patch } }) as never;
+  const revisions = () => sent().map((x) => (x as { expectedRevision: number }).expectedRevision);
+
+  test('an edit left unfinished is not sent over what was saved since', async () => {
+    mockDrafts.kept = new Map();
+    const first = await show(<GymMemberEditScreen />);
+    fireEvent.changeText(screen.getByLabelText(t('memberName')), 'Asha R');
+    first.unmount();
+    jest.mocked(loadGymAccount).mockResolvedValue(at(5));
+    jest.mocked(gymCommand).mockRejectedValueOnce(coded('PT409', 'Member changed'));
+    await show(<GymMemberEditScreen />);
+    expect(screen.getByLabelText(t('memberName')).props.value).toBe('Asha R');
+    await save();
+    expect(revisions()).toEqual([4]);
+    expect(screen.getByText(t('deskChangedUpdated'))).toBeOnTheScreen();
+  });
+
+  test('their change is shown, what was typed is kept, and the next save works', async () => {
+    await show(<GymMemberEditScreen />);
+    fireEvent.changeText(screen.getByLabelText(t('memberName')), 'Asha R');
+    jest.mocked(gymCommand).mockRejectedValueOnce(coded('PT409', 'Member changed'));
+    jest
+      .mocked(loadGymAccount)
+      .mockResolvedValue(at(5, { email: 'new@example.invalid', tags: ['vip'] }));
+    await save();
+    expect(screen.getByLabelText(optional('email')).props.value).toBe('new@example.invalid');
+    expect(screen.getByLabelText(t('memberName')).props.value).toBe('Asha R');
+    await save();
+    expect(revisions()).toEqual([4, 5]);
+    expect(sent()[1]).toMatchObject({
+      name: 'Asha R',
+      email: 'new@example.invalid',
+      tags: ['vip'],
+    });
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+  });
+
+  test('when the record cannot be read again, the next try is still refused, not written over', async () => {
+    await show(<GymMemberEditScreen />);
+    fireEvent.changeText(screen.getByLabelText(t('memberName')), 'Asha R');
+    jest.mocked(gymCommand).mockRejectedValue(coded('PT409', 'Member changed'));
+    jest.mocked(loadGymAccount).mockRejectedValue(new TypeError('Network request failed'));
+    await save();
     expect(screen.getByText(t('ownErrChanged'))).toBeOnTheScreen();
+    await save();
+    expect(revisions()).toEqual([4, 4]);
   });
 });

@@ -6,7 +6,7 @@ import type { CopyKey } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Banner, Choice, Header, Screen } from '@/ui';
 import { useGym } from '../GymProvider';
-import { commandErrorKey } from './command-error';
+import { commandErrorKey, readAgain } from './command-error';
 
 const DAYS: readonly CopyKey[] = [
   'ownDay0',
@@ -38,10 +38,13 @@ export function CoverageScreen() {
         coverageMode: mode,
         openingDays: [...days].sort((a, b) => a - b),
       });
-      await refresh();
+      await readAgain(refresh);
       setMessage({ kind: 'success', key: 'ownCoverageSaved' });
     } catch (error) {
-      setMessage({ kind: 'error', key: commandErrorKey(error) });
+      const key = commandErrorKey(error);
+      // Changed on another phone: the gym is read again, or every later try would name the old revision.
+      const updated = key === 'ownErrChanged' && (await readAgain(refresh));
+      setMessage({ kind: 'error', key: updated ? 'deskChangedUpdated' : key });
     } finally {
       setBusy(false);
     }

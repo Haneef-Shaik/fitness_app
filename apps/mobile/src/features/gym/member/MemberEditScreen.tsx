@@ -22,9 +22,9 @@ export function GymMemberEditScreen() {
 }
 
 function ExistingMemberForm({ memberId }: { memberId: string }) {
-  const { account, failure, reload } = useGymAccount(memberId);
+  const { account, failure, reload, refresh } = useGymAccount(memberId);
   return account ? (
-    <MemberForm member={account.member} />
+    <MemberForm member={account.member} reread={async () => (await refresh()).member} />
   ) : (
     <AccountPending title={t('deskEditMember')} failure={failure} reload={reload} />
   );
@@ -33,6 +33,14 @@ function ExistingMemberForm({ memberId }: { memberId: string }) {
 /** What the form takes from the member's record: never kept on the phone unless staff change it (PRD 20.1.1). */
 const FROM_RECORD = ['name', 'phone', 'email', 'notes', 'joinedOn', 'age'] as const;
 
+const recordFields = (member?: GymMember) => ({
+  name: member?.name ?? '',
+  phone: member?.phone ?? '',
+  email: member?.email ?? '',
+  notes: member?.notes ?? '',
+  age: member?.age_status ?? 'unknown',
+});
+
 function useMemberDraft(member?: GymMember) {
   const { gym } = useGym();
   return useDraft(
@@ -40,14 +48,10 @@ function useMemberDraft(member?: GymMember) {
     {
       id: member?.id ?? Crypto.randomUUID(),
       operation: Crypto.randomUUID(),
-      /** The revision `operation` was last sent against, as text; empty until it is sent. */
+      /** The revision this edit began from, or was last sent against, as text; empty until something is typed. */
       base: '',
-      name: member?.name ?? '',
-      phone: member?.phone ?? '',
-      email: member?.email ?? '',
+      ...recordFields(member),
       joinedOn: member?.joined_on ?? localDateAt(new Date(), gym.timezone),
-      notes: member?.notes ?? '',
-      age: member?.age_status ?? 'unknown',
     },
     undefined,
     { fromServer: FROM_RECORD },
@@ -65,7 +69,9 @@ const isConflict = (error: unknown) =>
 const samePhone = (error: unknown) =>
   isConflict(error) && /duplicate phone/i.test(String((error as { message?: unknown }).message));
 
-function useSaveMember(draft: MemberDraft, member?: GymMember) {
+type Reread = () => Promise<GymMember>;
+
+function useSaveMember(draft: MemberDraft, opened?: number, member?: GymMember, reread?: Reread) {
   const { gym } = useGym();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -80,6 +86,17 @@ function useSaveMember(draft: MemberDraft, member?: GymMember) {
       pathname: '/gym/[gymId]/member',
       params: { gymId: gym.id, memberId: value.id },
     });
+
+  /** Someone else saved this member: takes in what they changed, so that staff see it before they send theirs again. */
+  async function takeInTheirs(): Promise<CopyKey> {
+    const latest = await reread?.().catch(() => null);
+    // Not read: the draft keeps its old revision, so the server goes on refusing it.
+    if (!latest) return 'ownErrChanged';
+    draft.refill({ ...recordFields(latest), joinedOn: latest.joined_on });
+    const next = { operation: Crypto.randomUUID(), base: String(latest.revision) };
+    draft.setValue((d) => ({ ...d, ...next }));
+    return 'deskChangedUpdated';
+  }
 
   async function save(reviewSharedPhone: boolean) {
     if (sending.current) return;
@@ -107,7 +124,7 @@ function useSaveMember(draft: MemberDraft, member?: GymMember) {
         },
         operation,
       );
-    const revision = value.base === '' ? member?.revision : Number(value.base);
+    const revision = value.base === '' ? opened : Number(value.base);
     // Kept with the operation: if this answer is lost and the form opened again, the record may have moved on more than once.
     if (revision !== undefined) draft.setValue((d) => ({ ...d, base: String(revision) }));
     try {
@@ -136,10 +153,7 @@ function useSaveMember(draft: MemberDraft, member?: GymMember) {
     } catch (error) {
       if (samePhone(error) && !reviewSharedPhone) return setShared(true);
       const key = commandErrorKey(error);
-      setProblem(key);
-      // Changed by someone else: the next try starts from the record as it is then.
-      if (key === 'ownErrChanged')
-        draft.setValue((d) => ({ ...d, operation: Crypto.randomUUID(), base: '' }));
+      setProblem(key === 'ownErrChanged' ? await takeInTheirs() : key);
     } finally {
       sending.current = false;
       setBusy(false);
@@ -148,15 +162,23 @@ function useSaveMember(draft: MemberDraft, member?: GymMember) {
   return { save, busy, problem, shared, savedBefore, openMember };
 }
 
-function MemberForm({ member }: { member?: GymMember }) {
+function MemberForm({ member, reread }: { member?: GymMember; reread?: Reread }) {
   const { gym, can } = useGym();
   const draft = useMemberDraft(member);
-  const { save, busy, problem, shared, savedBefore, openMember } = useSaveMember(draft, member);
+  // The record is read again whenever the screen is returned to; the edit still began from this one.
+  const [opened] = useState(member?.revision);
+  const { save, busy, problem, shared, savedBefore, openMember } = useSaveMember(
+    draft,
+    opened,
+    member,
+    reread,
+  );
   const [tried, setTried] = useState(false);
   const value = draft.value;
   const problems = memberFormProblems(value);
   const today = localDateAt(new Date(), gym.timezone);
-  const set = (patch: Partial<typeof value>) => draft.setValue((d) => ({ ...d, ...patch }));
+  const set = (patch: Partial<typeof value>) =>
+    draft.setValue((d) => ({ ...d, base: d.base || String(opened ?? ''), ...patch }));
   const errorOf = (key: CopyKey | undefined) => (tried && key ? { error: t(key) } : {});
   const optional = (key: CopyKey) => tf('deskOptional', { label: t(key) });
   // The same roles the server lets put one phone on two members (a parent and a child, say).

@@ -45,7 +45,7 @@ The Sheet's **Reports** tab is the control panel. **Status** says where each rep
 - To stop a report being worked on, set its status to anything else, such as `held`.
 - To stop all new sessions, set the script property `AGENT_ON` to `no`.
 - To stop publishing, set the repository variable `PLAY_RELEASE` to `off`.
-- You get an email when a report arrives and when a session ends, up to 20 a day. It names the report and links to the Sheet; the
+- You get an email when a report arrives and when a session ends, up to 20 of each a day. It names the report and links to the Sheet; the
   tester's words and screenshot stay in the Sheet and Drive, so that clearing them after 90 days really clears them.
 - An open sheet or dialog has a button of its own, near the top. Its screenshot shows that sheet on a dark background, without the
   screen behind it. (Android only: an iPhone build would have no button there.)
@@ -82,7 +82,8 @@ You do these once.
 - **Part B is optional**: Claude starts on each report by itself.
 - **Part C is optional**: merged fixes are published to testers by themselves.
 
-With a few testers, Part A alone works well: open the Sheet, and ask Claude Code to fix what is there.
+With a few testers, Part A alone works well: when an email comes, open the Sheet and ask Claude Code to fix what is there. Set
+**Status** to `released` once testers have the fix, so that Part B does not start on it again if you turn it on later.
 
 ## Part A: turn the button on
 
@@ -95,11 +96,12 @@ With a few testers, Part A alone works well: open the Sheet, and ask Claude Code
    Sheets, Drive, sending email as you and external requests. Drive is for the screenshots; the email goes only to you.
 4. **Deploy → New deployment → Web app**, execute as **Me**, access **Anyone**. Copy the address that ends in `/exec`.
 
-After any later change to the script, use **Deploy → Manage deployments → Edit → New version**, which keeps the address.
+After any later change to the script, run `setup` again and allow anything new it asks for, then use **Deploy → Manage deployments → Edit → New version**, which keeps the address.
 
 ### 2. The address on this Mac
 
-`apps/mobile/.env.staging`: `EXPO_PUBLIC_REPORT_URL=` the `/exec` address. It is not a secret: it ships inside the app.
+`apps/mobile/.env.staging`: `EXPO_PUBLIC_REPORT_URL=` the `/exec` address. Treat it like
+a password: it ends up inside the app, but never put it in an issue, a pull request or anywhere else public.
 
 ### 3. A build with the button
 
@@ -124,7 +126,7 @@ green checks, yours included. (_For pull requests only_ is not enough: it still 
 4. Network access: **Limited**, with package managers, plus `script.google.com` and `script.googleusercontent.com`.
 5. Add an **API** trigger and press **Generate token**. In the Sheet's script properties, set `ROUTINE_ID` (starts `trig_`),
    `ROUTINE_TOKEN`, and `WEBAPP_URL` (the `/exec` address).
-6. Set `AGENT_ON` to `yes`. Send yourself one report and watch it go through. Look at its row first: **Comment** should show no
+6. Set old `new` rows you do not want worked on to `held`, then set `AGENT_ON` to `yes`. Send yourself one report and watch it go through. Look at its row first: **Comment** should show no
    apostrophe in front of your words.
 
 API triggers are a research preview, so Claude may change them. If starts begin to fail, the script turns `AGENT_ON` off and
@@ -170,7 +172,7 @@ draft releases: the run then says so, and you press **Roll out** in Play Console
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | "That didn't send" in the app                                  | Open the `/exec` address in a browser: it should answer `{"ok":false,"error":"NOT_FOUND"}`. If it asks for a sign-in, the deployment's access is not **Anyone**. |
 | No bug button in the app                                       | The build ended with `report button: OFF`. Set the address (step 2) and build again.                                                                             |
-| Reports arrive but no email does                               | Run `setup` again and allow email. After 20 in a day the rest are only in the Sheet.                                                                             |
+| Reports arrive but no email does                               | Look in spam. After 20 in a day the rest are only in the Sheet.                                                                                                  |
 | Reports stay `new`                                             | `AGENT_ON` is not `yes`, today's limit is reached, or the note says why                                                                                          |
 | A row stays `fixing`                                           | The session stopped before it reported. Open **Session**.                                                                                                        |
 | The release run says a check was cancelled                     | A newer push overtook it and publishes both                                                                                                                      |

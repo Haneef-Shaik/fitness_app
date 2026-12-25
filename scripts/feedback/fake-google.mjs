@@ -20,6 +20,7 @@ export function loadScript({
   fetch = () => ({ code: 200, body: {} }),
   now = Date.now,
   mail = () => {},
+  lock = () => {},
 } = {}) {
   const props = {};
   const sheets = {};
@@ -89,7 +90,9 @@ export function loadScript({
         mails.push({ to, subject, body });
       },
     },
-    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    LockService: {
+      getScriptLock: () => ({ waitLock: () => lock(true), releaseLock: () => lock(false) }),
+    },
     ContentService: {
       MimeType: { JSON: 'json' },
       createTextOutput: (text) => ({ text, setMimeType: () => ({ text }) }),

@@ -45,7 +45,7 @@ const MAX_PICTURE = 5 * 1024 * 1024;
 const MAX_A_DAY = { app: 200, form: 100 };
 /** Base64 characters of app screenshots a day: later reports are kept without theirs. */
 const MAX_PICTURES_A_DAY = 100 * 1024 * 1024;
-/** Emails a day. The Sheet has the rest. */
+/** Emails a day of each kind, so that a flood of reports cannot shut out the results. The Sheet has the rest. */
 const MAX_MAILS_A_DAY = 20;
 const KEEP_DAYS = 90;
 const STUCK_MS = 10 * 60000;
@@ -72,13 +72,16 @@ const day_ = (date) => Utilities.formatDate(date, 'Asia/Kolkata', 'yyyy-MM-dd');
 function locked_(work) {
   const lock = LockService.getScriptLock();
   lock.waitLock(LOCK_MS);
+  let result;
   try {
-    const result = work();
+    result = work();
     SpreadsheetApp.flush();
-    return result;
   } finally {
     lock.releaseLock();
   }
+  // Sending takes a second or two, so no other report waits for it.
+  outbox_.splice(0).forEach(send_);
+  return result;
 }
 
 /** Every report as { row, <column>: value }. */
@@ -129,17 +132,24 @@ function admit_(name, amount, limit) {
   return true;
 }
 
+/** Emails that go once the lock is free. A run of the script starts with none. */
+const outbox_ = [];
+
 /**
- * Emails the owner. Never what a tester wrote or showed: the app promises that is cleared after KEEP_DAYS, and an email is
- * not. A failure is only logged, because the report itself is safe in the Sheet.
+ * Emails the owner, from inside locked_. Never what a tester wrote or showed: the app promises that is cleared after
+ * KEEP_DAYS, and an email is not.
  */
-function tell_(subject, lines) {
+function tell_(kind, subject, line) {
+  if (admit_(`MAILS_${kind}`, 1, MAX_MAILS_A_DAY)) outbox_.push({ subject, line });
+}
+
+/** A failure is only logged, because the report itself is safe in the Sheet. */
+function send_({ subject, line }) {
   try {
-    if (!admit_('MAILS', 1, MAX_MAILS_A_DAY)) return;
     MailApp.sendEmail(
       Session.getEffectiveUser().getEmail(),
       `FitLog: ${subject}`,
-      [...lines, `Open the Reports tab: ${SpreadsheetApp.getActive().getUrl()}`].join('\n\n'),
+      `${line}\n\nOpen the Reports tab: ${SpreadsheetApp.getActive().getUrl()}`,
     );
   } catch (error) {
     console.error(error);
@@ -161,7 +171,7 @@ function store_(report) {
   tab_().appendRow(
     COLUMNS.map((name) => cell_(name, values[name] === undefined ? '' : values[name])),
   );
-  tell_(`new problem report ${ref}`, ['A tester sent a report.']);
+  tell_('NEW', `new problem report ${ref}`, 'A tester sent a report.');
   return ref;
 }
 
@@ -396,9 +406,11 @@ function status_(body) {
     return refuse_('INVALID');
   if (String(report.Status) === 'released') return refuse_('RELEASED');
   set_(report.row, { Status: status, 'Pull request': pr, Note: text_(body.note, 1000) });
-  tell_(`${report.Ref} is now "${status}"`, [
-    pr ? `Review and merge: ${pr}` : 'The note says why.',
-  ]);
+  tell_(
+    'RESULT',
+    `${report.Ref} is now "${status}"`,
+    body.outcome === 'pr' ? `Review and merge: ${pr}` : 'The note says why.',
+  );
   return json_({ ok: true });
 }
 

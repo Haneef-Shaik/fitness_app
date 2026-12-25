@@ -85,6 +85,41 @@ describe('the report button over an open window', () => {
     expect(pictured()[0]).toBeTruthy();
   });
 
+  it('pictures the window on top when one opened over another', async () => {
+    let ask = () => {};
+    const Page = () => {
+      const [asking, setAsking] = useState(false);
+      ask = () => setAsking(true);
+      return (
+        <ReportProvider>
+          <Sheet visible title="Meal" closeLabel="Close" onDismiss={() => {}}>
+            <Text>Oats</Text>
+          </Sheet>
+          <Dialog
+            visible={asking}
+            title="Delete?"
+            message="It cannot be undone."
+            confirmLabel="Keep"
+            cancelLabel="Delete"
+            onConfirm={() => {}}
+            onCancel={() => {}}
+          />
+        </ReportProvider>
+      );
+    };
+    await renderKit(<Page />);
+    fireEvent.press(windowButton()!);
+    await screen.findByTestId('report-comment');
+    fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+    act(() => ask());
+    const buttons = screen.getAllByTestId('report-window-button', { includeHiddenElements: true });
+    fireEvent.press(buttons.at(-1)!);
+    await screen.findByTestId('report-comment');
+    const [sheet, dialog] = pictured();
+    expect(dialog).toBeTruthy();
+    expect(dialog).not.toBe(sheet);
+  });
+
   it('is not on the report itself', async () => {
     await renderKit(filters(false));
     fireEvent.press(screen.getByTestId('report-button'));

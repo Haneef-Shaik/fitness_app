@@ -100,6 +100,24 @@ test('a report is kept when the email fails, and a flood does not fill the inbox
   for (let i = 0; i < 30; i += 1) flooded.post(report({ screenshot: null }));
   assert.equal(flooded.reports().length, 30);
   assert.equal(flooded.mails.length, 20);
+  flooded.script.dispatch();
+  const { Ref: ref, Key: key } = flooded.reports()[0];
+  flooded.post({ kind: 'status', ref, key, outcome: 'duplicate', pr: PR });
+  const last = flooded.mails.at(-1);
+  assert.equal(last.subject, 'FitLog: BUG-0001 is now "duplicate"');
+  assert.ok(!last.body.includes(PR), 'only a pull request for this report is one to merge');
+});
+
+test('no other report waits while an email is sent', () => {
+  let locked = false;
+  const hub = ready({
+    lock: (held) => {
+      locked = held;
+    },
+    mail: () => assert.equal(locked, false),
+  });
+  hub.post(report());
+  assert.equal(hub.mails.length, 1);
 });
 
 test('emails the result of a session, with the pull request to merge', () => {

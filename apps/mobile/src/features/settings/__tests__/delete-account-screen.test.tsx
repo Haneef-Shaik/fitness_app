@@ -118,6 +118,23 @@ const press = (name: string | RegExp) =>
   act(async () => fireEvent.press(screen.getByRole('button', { name })));
 
 describe('DeleteAccountScreen (K-07b)', () => {
+  it.each([
+    [{ reauthenticationRequired: true }, 'Delete account · confirm it’s you first'],
+    [
+      { soleOwnerGyms: [{ gymId: uuid(5), name: 'Northwind' }], reauthenticationRequired: true },
+      'Delete account · transfer your gym first',
+    ],
+  ])(
+    'the button names what is still missing, not a word already typed (%#)',
+    async (over, label) => {
+      mockPreview.mockResolvedValue(preview(over));
+      await renderKit(<DeleteAccountScreen />);
+      await flush();
+      typeWord('DELETE');
+      expect(screen.getByRole('button', { name: label })).toBeDisabled();
+    },
+  );
+
   it('shows the consequences from the preview, including this phone’s unsynced changes', async () => {
     mockMember = memberFixture({
       operations: [{ status: 'pending' }, { status: 'failed' }, { status: 'synced' }],

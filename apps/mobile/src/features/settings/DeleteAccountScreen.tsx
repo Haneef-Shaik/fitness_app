@@ -103,6 +103,13 @@ function Review({
   const needsReauth = preview.reauthenticationRequired;
   const ready = typed === word && !needsReauth && !soleOwner;
 
+  /** The button names the first thing still missing. A sign-in can also grow too old while the page is open. */
+  function deleteLabel() {
+    if (soleOwner) return t('setDeleteTransferFirst');
+    if (needsReauth) return t('setDeleteConfirmFirst');
+    return ready ? t('setDeleteNow') : tf('setDeleteTypeFirst', { word });
+  }
+
   async function confirmIdentity() {
     if (!identity.email) return;
     setBusy(true);
@@ -235,7 +242,7 @@ function Review({
       />
       <StatusLine text={status.text} tone="error" reference={status.reference} />
       <AppButton
-        label={ready ? t('setDeleteNow') : tf('setDeleteTypeFirst', { word })}
+        label={deleteLabel()}
         disabled={!ready}
         loading={busy}
         onPress={() => void confirmDeletion()}

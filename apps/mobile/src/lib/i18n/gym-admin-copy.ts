@@ -18,7 +18,8 @@ export const gymAdminEn = {
   ownStaffRevokeInvite: 'Cancel invite',
   ownStaffChangeRole: 'Change role',
   ownStaffRevoke: 'Remove access',
-  ownStaffRevokeConfirm: 'Remove {name}’s access now? They lose the register and money at once.',
+  ownStaffRevokeConfirm:
+    'Remove {name}’s access now? They can’t open the member list or money any more.',
   ownStaffRevoked: 'Access removed',
   ownStaffUnnamed: 'Staff member',
   ownStaffRoleChanged: 'Role changed.',
@@ -83,7 +84,8 @@ export const gymAdminHi = {
   ownStaffRevokeInvite: 'इनवाइट रद्द करें',
   ownStaffChangeRole: 'भूमिका बदलें',
   ownStaffRevoke: 'एक्सेस हटाएँ',
-  ownStaffRevokeConfirm: '{name} की एक्सेस अभी हटाएँ? रजिस्टर और पैसे की एक्सेस तुरंत चली जाएगी।',
+  ownStaffRevokeConfirm:
+    '{name} की एक्सेस अभी हटाएँ? सदस्य सूची और पैसे की एक्सेस तुरंत चली जाएगी।',
   ownStaffRevoked: 'एक्सेस हटा दी गई',
   ownStaffUnnamed: 'स्टाफ़ सदस्य',
   ownStaffRoleChanged: 'भूमिका बदल गई।',

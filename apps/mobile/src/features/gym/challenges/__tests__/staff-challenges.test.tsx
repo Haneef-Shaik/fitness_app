@@ -2,6 +2,7 @@ import { answer, gymState, mockRpc, reset, sent, settle, show } from './harness'
 import { fireEvent, screen } from '@testing-library/react-native';
 import { formatDate, t, tf } from '@/lib/i18n';
 import { schemes, words } from '@/ui/__tests__/kit-harness';
+import { challengePayload } from '../NewChallengeForm';
 import { StaffChallengesScreen } from '../StaffChallengesScreen';
 import { CHALLENGE, MEMBER, list, listed, staffStandings } from './fixtures';
 
@@ -56,6 +57,13 @@ describe.each(['en', 'hi'] as const)('O-18 in %s', (locale) => {
   });
 });
 
+/** Chooses a day on the calendar of a date field, `months` pages after the one it opens on. */
+function pickDay(field: 'chlFirstDay' | 'chlLastDay', day: string, months = 0) {
+  fireEvent.press(screen.getByLabelText(new RegExp(`^${t(field)}, `)));
+  for (let i = 0; i < months; i += 1) fireEvent.press(screen.getByLabelText(t('dateNextMonth')));
+  fireEvent.press(screen.getByLabelText(day));
+}
+
 describe('O-18 set up', () => {
   it('creates this month’s challenge with no dates, so the gym’s own month is used', async () => {
     answer({ ...reads(), gym_challenge_command_v1: created });
@@ -70,14 +78,14 @@ describe('O-18 set up', () => {
     ]);
   });
 
-  it('sends the day after the typed last day, because the end date is exclusive', async () => {
+  it('sends the day after the chosen last day, because the end date is exclusive', async () => {
     answer({ ...reads(), gym_challenge_command_v1: created });
     await show(<StaffChallengesScreen />);
     await press(t('chlNew'));
     fireEvent.press(screen.getByRole('checkbox', { name: t('chlTitleWinter') }));
     fireEvent.press(screen.getByRole('radio', { name: t('chlDatesCustom') }));
-    fireEvent.changeText(screen.getByLabelText(t('chlFirstDay')), '2026-12-28');
-    fireEvent.changeText(screen.getByLabelText(t('chlLastDay')), '2027-01-31');
+    pickDay('chlFirstDay', '28 December 2026');
+    pickDay('chlLastDay', '31 January 2027');
     fireEvent.changeText(screen.getByLabelText(t('chlTargetLabel')), '20');
     await press(t('chlCreate'));
     expect(sent('gym_challenge_command_v1')[0]!.payload).toEqual({
@@ -97,21 +105,24 @@ describe('O-18 set up', () => {
     ['2026-12-01', '2027-04-01', '12', 'chlErrDates'],
     ['2026-12-28', '2026-12-31', '5', 'chlErrTarget'],
     ['2026-12-28', '2027-01-31', '0', 'chlErrTarget'],
-  ] as const)(
-    'refuses %s to %s with target %s before sending',
-    async (first, last, target, key) => {
-      answer(reads());
-      await show(<StaffChallengesScreen />);
-      await press(t('chlNew'));
-      fireEvent.press(screen.getByRole('radio', { name: t('chlDatesCustom') }));
-      fireEvent.changeText(screen.getByLabelText(t('chlFirstDay')), first);
-      fireEvent.changeText(screen.getByLabelText(t('chlLastDay')), last);
-      fireEvent.changeText(screen.getByLabelText(t('chlTargetLabel')), target);
-      await press(t('chlCreate'));
-      expect(screen.getByText(t(key))).toBeTruthy();
-      expect(sent('gym_challenge_command_v1')).toEqual([]);
-    },
-  );
+  ] as const)('refuses %s to %s with target %s before sending', (first, last, target, refusal) => {
+    const draft = { title: 'monthly', custom: true, first, last, target } as const;
+    expect(challengePayload(draft, CHALLENGE, '2026-12-23')).toEqual({ refusal });
+  });
+
+  it('starts from today, and the last day follows the first when that moves past it', async () => {
+    answer({ ...reads(), gym_challenge_command_v1: created });
+    await show(<StaffChallengesScreen />);
+    await press(t('chlNew'));
+    fireEvent.press(screen.getByRole('radio', { name: t('chlDatesCustom') }));
+    pickDay('chlFirstDay', '28 February 2027', 2);
+    fireEvent.changeText(screen.getByLabelText(t('chlTargetLabel')), '1');
+    await press(t('chlCreate'));
+    expect(sent('gym_challenge_command_v1')[0]!.payload).toMatchObject({
+      startsOn: '2027-02-28',
+      endsOn: '2027-03-01',
+    });
+  });
 
   it('says why the gym refused a challenge', async () => {
     answer({
@@ -163,8 +174,8 @@ describe('O-18 edges', () => {
     await show(<StaffChallengesScreen />);
     await press(t('chlNew'));
     fireEvent.press(screen.getByRole('radio', { name: t('chlDatesCustom') }));
-    fireEvent.changeText(screen.getByLabelText(t('chlFirstDay')), '2027-01-01');
-    fireEvent.changeText(screen.getByLabelText(t('chlLastDay')), '2027-04-02');
+    pickDay('chlFirstDay', '1 January 2027', 1);
+    pickDay('chlLastDay', '2 April 2027', 3);
     await press(t('chlCreate'));
     expect(sent('gym_challenge_command_v1')[0]!.payload).toMatchObject({ endsOn: '2027-04-03' });
   });

@@ -1,7 +1,6 @@
 /** Copy for O-23, O-24 and N-06, the gym programme templates and offers (G21.app). The Hindi is unreviewed (OW-13). */
 export const gymProgrammeEn = {
   gpEntry: 'Workout plans',
-  gpEyebrow: '{gym} · Programmes',
   gpHubTitle: 'Workout plans',
   gpHubEmptyTitle: 'No workout plans yet',
   gpHubEmptyBody: 'Make a plan here, then send it to a member who uses the app.',
@@ -68,7 +67,7 @@ export const gymProgrammeEn = {
   gpChooseMember: 'Choose a member',
   gpSearchMembers: 'Search members',
   gpNoMembers: 'No members match.',
-  gpEligible: '{member} · eligible linked adult',
+  gpEligible: '{member} · can be sent this',
   gpBlocked: '{member} cannot be sent this now',
   gpBlock_gym_offboarded: 'This gym is closed.',
   gpBlock_template_archived: 'This plan is archived.',
@@ -141,7 +140,6 @@ export const gymProgrammeEn = {
 
 export const gymProgrammeHi: Readonly<Record<keyof typeof gymProgrammeEn, string>> = {
   gpEntry: 'वर्कआउट प्लान',
-  gpEyebrow: '{gym} · प्रोग्राम',
   gpHubTitle: 'वर्कआउट प्लान',
   gpHubEmptyTitle: 'अभी कोई वर्कआउट प्लान नहीं',
   gpHubEmptyBody: 'यहाँ प्लान बनाएँ, फिर ऐप इस्तेमाल करने वाले सदस्य को भेजें।',

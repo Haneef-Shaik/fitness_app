@@ -110,8 +110,8 @@ export const gymJoinEn = {
   joinReqIntro:
     'Confirm only the person in front of you. Check who they are, then type the 6-digit code shown on their phone.',
   joinReqMember: '{name} · #{number}',
-  joinReqPhone: 'Register phone {phone}',
-  joinReqNoPhone: 'No phone on the register',
+  joinReqPhone: 'Phone on your list: {phone}',
+  joinReqNoPhone: 'No phone on your list',
   joinReqJoined: 'Member since {date}',
   joinReqAsked: 'Asked on {date}',
   joinReqEmail: 'Email: {email}',
@@ -130,8 +130,8 @@ export const gymJoinEn = {
   joinReqErrClosed: 'This request is no longer open.',
   joinReqErrExpired: 'This request has expired. Send a new invite.',
   joinReqErrCode: 'The invite is no longer valid. Send a new one.',
-  joinReqErrRegister: 'The register entry changed. Send a new invite.',
-  joinReqErrArchived: 'This register entry is archived.',
+  joinReqErrRegister: 'The member’s record changed. Send a new invite.',
+  joinReqErrArchived: 'This member is archived.',
   joinReqErrLinked: 'This member is already linked to an account.',
   joinReqErrDuplicate: 'This account is already linked to another member here.',
   joinReqErrAccount: 'This account cannot be linked.',
@@ -139,7 +139,7 @@ export const gymJoinEn = {
   unlinkAccount: 'Unlink app account',
   unlinkAccountTitle: 'Unlink the account from {name}?',
   unlinkAccountBody:
-    'Use this if the wrong person was linked. Their access to this gym ends now. The register entry stays.',
+    'Use this if the wrong person was linked. Their access to this gym ends now. Their member record stays.',
   unlinkAccountConfirm: 'Unlink',
   unlinkAccountDone: 'The account was unlinked.',
 } as const;
@@ -250,8 +250,8 @@ export const gymJoinHi = {
   joinReqIntro:
     'केवल सामने मौजूद व्यक्ति की पुष्टि करें। पहचान जाँचें, फिर उनके फ़ोन पर दिखा 6 अंकों का कोड डालें।',
   joinReqMember: '{name} · #{number}',
-  joinReqPhone: 'रजिस्टर का फ़ोन {phone}',
-  joinReqNoPhone: 'रजिस्टर में फ़ोन नहीं है',
+  joinReqPhone: 'आपकी सूची का फ़ोन: {phone}',
+  joinReqNoPhone: 'आपकी सूची में फ़ोन नहीं है',
   joinReqJoined: '{date} से सदस्य',
   joinReqAsked: '{date} को अनुरोध किया',
   joinReqEmail: 'ईमेल: {email}',
@@ -270,8 +270,8 @@ export const gymJoinHi = {
   joinReqErrClosed: 'यह अनुरोध अब खुला नहीं है।',
   joinReqErrExpired: 'इस अनुरोध का समय निकल गया। नया इनवाइट भेजें।',
   joinReqErrCode: 'इनवाइट अब मान्य नहीं है। नया भेजें।',
-  joinReqErrRegister: 'रजिस्टर एंट्री बदल गई है। नया इनवाइट भेजें।',
-  joinReqErrArchived: 'यह रजिस्टर एंट्री संग्रहित है।',
+  joinReqErrRegister: 'सदस्य का रिकॉर्ड बदल गया है। नया इनवाइट भेजें।',
+  joinReqErrArchived: 'यह सदस्य संग्रहित है।',
   joinReqErrLinked: 'यह सदस्य पहले से किसी खाते से जुड़ा है।',
   joinReqErrDuplicate: 'यह खाता यहाँ पहले से दूसरे सदस्य से जुड़ा है।',
   joinReqErrAccount: 'यह खाता जोड़ा नहीं जा सकता।',
@@ -279,7 +279,7 @@ export const gymJoinHi = {
   unlinkAccount: 'ऐप खाता अलग करें',
   unlinkAccountTitle: '{name} से खाता अलग करें?',
   unlinkAccountBody:
-    'गलत व्यक्ति जुड़ गया हो तो इसका उपयोग करें। इस जिम तक उनकी पहुँच अभी खत्म हो जाएगी। रजिस्टर एंट्री बनी रहेगी।',
+    'गलत व्यक्ति जुड़ गया हो तो इसका उपयोग करें। इस जिम तक उनकी पहुँच अभी खत्म हो जाएगी। उनका सदस्य रिकॉर्ड बना रहेगा।',
   unlinkAccountConfirm: 'अलग करें',
   unlinkAccountDone: 'खाता अलग कर दिया गया।',
 } as const;

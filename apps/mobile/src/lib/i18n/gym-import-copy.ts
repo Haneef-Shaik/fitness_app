@@ -1,7 +1,7 @@
 /** Copy for the member import (O-06) and the errors every gym command screen shares (G17.app). The Hindi is unreviewed (OW-13). */
 export const gymImportEn = {
   ownErrChanged: 'This changed while you were working. Refresh and check it again.',
-  ownErrReadOnly: 'This gym has been offboarded and can’t be changed.',
+  ownErrReadOnly: 'This gym is closed and can’t be changed.',
   ownErrDenied: 'Your role can’t do this any more.',
   ownErrRejected: 'Some details aren’t accepted. Check them and try again.',
   ownErrOffline: 'No connection, so this may not be saved. Try again when you are online.',
@@ -32,7 +32,7 @@ export const gymImportEn = {
   ownImportSelected: '{count} selected to save',
   ownImportReviewDuplicate: 'Possible duplicate. Select it only if this is a different person.',
   ownImportNotice:
-    'I confirm I may add these people to this gym’s register. No invite, payment or message is sent.',
+    'I confirm I may add these people to this gym’s member list. No invite, payment or message is sent.',
   ownImportCommit: 'Save {count} members',
   ownImportSaving: 'Saving the members',
   ownImportDoneTitle: 'Import finished',
@@ -106,7 +106,7 @@ export const gymImportEn = {
 
 export const gymImportHi = {
   ownErrChanged: 'काम करते समय यह बदल गया। रिफ़्रेश करके दोबारा जाँचें।',
-  ownErrReadOnly: 'इस जिम को ऑफ़बोर्ड कर दिया गया है और इसमें बदलाव नहीं हो सकता।',
+  ownErrReadOnly: 'यह जिम बंद हो चुका है और इसमें बदलाव नहीं हो सकता।',
   ownErrDenied: 'आपकी भूमिका अब यह नहीं कर सकती।',
   ownErrRejected: 'कुछ जानकारी स्वीकार नहीं हुई। जाँचकर फिर कोशिश करें।',
   ownErrOffline: 'कनेक्शन नहीं है, इसलिए शायद यह सेव नहीं हुआ। ऑनलाइन होने पर फिर कोशिश करें।',
@@ -137,13 +137,13 @@ export const gymImportHi = {
   ownImportSelected: 'सेव के लिए {count} चुनी गईं',
   ownImportReviewDuplicate: 'संभावित डुप्लिकेट। इसे तभी चुनें जब यह अलग व्यक्ति हो।',
   ownImportNotice:
-    'मैं पुष्टि करता/करती हूँ कि मैं इन लोगों को इस जिम के रजिस्टर में जोड़ सकता/सकती हूँ। कोई इनवाइट, भुगतान या संदेश नहीं भेजा जाता।',
+    'मैं पुष्टि करता/करती हूँ कि मैं इन लोगों को इस जिम की सदस्य सूची में जोड़ सकता/सकती हूँ। कोई इनवाइट, भुगतान या संदेश नहीं भेजा जाता।',
   ownImportCommit: '{count} सदस्य सेव करें',
   ownImportSaving: 'सदस्य सेव हो रहे हैं',
   ownImportDoneTitle: 'इम्पोर्ट पूरा हुआ',
   ownImportDone: '{saved} सेव · {updated} अपडेट · {skipped} छोड़े गए · {errors} सेव नहीं हुए',
   ownImportAnother: 'दूसरी फ़ाइल इम्पोर्ट करें',
-  ownImportOpenRegister: 'रजिस्टर खोलें',
+  ownImportOpenRegister: 'सदस्य सूची खोलें',
   ownImportStale: 'सर्वर पर फ़ाइल बदल गई। सेव से पहले फिर जाँचें।',
   ownImportNoRows: 'सेव करने के लिए कम से कम एक पंक्ति चुनें।',
   ownImportIgnored: 'ये कॉलम इस्तेमाल नहीं होंगे: {columns}',

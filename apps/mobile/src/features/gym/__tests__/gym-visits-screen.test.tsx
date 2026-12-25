@@ -168,6 +168,9 @@ async function show(scheme: 'dark' | 'light' = 'dark', fontScale = 1) {
   return view;
 }
 
+/** The one visit's row: its button is named by all its words. */
+const openVisit = () => fireEvent.press(screen.getByRole('button', { name: /Asha · #12/ }));
+
 beforeEach(() => {
   setCurrentLocale('en');
   mockRole = 'owner';
@@ -191,8 +194,8 @@ describe('the list', () => {
     ]);
     await show();
     expect(screen.getByText(/Asha · #12/)).toBeOnTheScreen();
-    expect(screen.getByText(/6 Dec 2026, 2:00 pm/)).toBeOnTheScreen();
-    expect(screen.getByText(new RegExp(t('visitStandingStaff')))).toBeOnTheScreen();
+    expect(screen.getByText('6 Dec 2026')).toBeOnTheScreen();
+    expect(screen.getByText(`2:00 pm · ${t('visitStandingStaff')}`)).toBeOnTheScreen();
   });
 
   it('a recoverable error, never the raw message, and a retry', async () => {
@@ -222,7 +225,7 @@ describe('the evidence of one visit can be inspected', () => {
   it('shows when it happened, when it reached the gym, where it came from, and why it does not count', async () => {
     serve([visit()]);
     await show();
-    fireEvent.press(screen.getByText(t('visitDetailOpen')));
+    openVisit();
     expect(screen.getByText(`${t('visitDetailHappened')}: 6 Dec 2026, 2:00 pm`)).toBeOnTheScreen();
     expect(screen.getByText(`${t('visitDetailReceived')}: 9 Dec 2026, 2:30 pm`)).toBeOnTheScreen();
     expect(screen.getByText(t('visitSourceSelf'))).toBeOnTheScreen();
@@ -240,7 +243,7 @@ describe('the evidence of one visit can be inspected', () => {
   it('lists every eligibility version with its cause, so a later change can be told from the first judgement', async () => {
     serve([visit()]);
     await show();
-    fireEvent.press(screen.getByText(t('visitDetailOpen')));
+    openVisit();
     expect(screen.getByText(t('visitDetailHistory'))).toBeOnTheScreen();
     expect(
       screen.getByText(new RegExp(`Version 1 · ${t('visitCauseOccurrence')}`)),
@@ -261,7 +264,7 @@ describe('the evidence of one visit can be inspected', () => {
       }),
     ]);
     await show();
-    fireEvent.press(screen.getByText(t('visitDetailOpen')));
+    openVisit();
     expect(screen.getByText(t('visitSourceDevice'))).toBeOnTheScreen();
     expect(screen.getByText(tf('visitDetailDevice', { device: 'door-1' }))).toBeOnTheScreen();
     expect(screen.getByText(t('visitDetailReconciled'))).toBeOnTheScreen();
@@ -270,7 +273,7 @@ describe('the evidence of one visit can be inspected', () => {
   it('a counted, eligible visit says it counts', async () => {
     serve([visit({ eligible: true, reasons: [] })]);
     await show();
-    fireEvent.press(screen.getByText(t('visitDetailOpen')));
+    openVisit();
     expect(screen.getByText(t('visitEligibleYes'))).toBeOnTheScreen();
   });
 });
@@ -285,7 +288,7 @@ describe('reviewing a time (owner and manager only)', () => {
       serve([needsReview()]);
       jest.mocked(gymCommand).mockResolvedValue({} as never);
       await show();
-      fireEvent.press(screen.getByText(t('visitDetailOpen')));
+      openVisit();
       expect(screen.getByText(t('visitReviewReject'))).toBeOnTheScreen();
       await act(async () => {
         fireEvent.press(screen.getByText(t('visitReviewAccept')));
@@ -304,7 +307,7 @@ describe('reviewing a time (owner and manager only)', () => {
     jest.mocked(gymCommand).mockReset();
     jest.mocked(gymCommand).mockRejectedValue(Object.assign(new Error('x'), { code: 'PT422' }));
     await show();
-    fireEvent.press(screen.getByText(t('visitDetailOpen')));
+    openVisit();
     for (const label of ['visitReviewAccept', 'visitReviewAccept', 'visitReviewReject'] as const) {
       await act(async () => {
         fireEvent.press(screen.getByText(t(label)));
@@ -320,7 +323,7 @@ describe('reviewing a time (owner and manager only)', () => {
     mockRole = 'front_desk';
     serve([needsReview()]);
     await show();
-    fireEvent.press(screen.getByText(t('visitDetailOpen')));
+    openVisit();
     expect(screen.queryByText(t('visitReviewAccept'))).toBeNull();
     expect(screen.queryByText(t('visitReviewReject'))).toBeNull();
   });
@@ -328,7 +331,7 @@ describe('reviewing a time (owner and manager only)', () => {
   it('a visit that is not under review has no review control for anyone', async () => {
     serve([visit()]);
     await show();
-    fireEvent.press(screen.getByText(t('visitDetailOpen')));
+    openVisit();
     expect(screen.queryByText(t('visitReviewAccept'))).toBeNull();
   });
 
@@ -338,7 +341,7 @@ describe('reviewing a time (owner and manager only)', () => {
       .mocked(gymCommand)
       .mockRejectedValue(Object.assign(new Error('raw server words'), { code: 'PT422' }));
     await show();
-    fireEvent.press(screen.getByText(t('visitDetailOpen')));
+    openVisit();
     await act(async () => {
       fireEvent.press(screen.getByText(t('visitReviewReject')));
     });
@@ -417,7 +420,7 @@ describe('both themes, 200% text, Hindi', () => {
     async (scheme, scale) => {
       serve([visit({ verification: 'needs_review' })]);
       await show(scheme, scale);
-      fireEvent.press(screen.getByText(t('visitDetailOpen')));
+      openVisit();
       expect(screen.getByText(t('visitDetailHistory'))).toBeOnTheScreen();
     },
   );
@@ -426,8 +429,9 @@ describe('both themes, 200% text, Hindi', () => {
     setCurrentLocale('hi');
     serve([visit()]);
     await show();
-    expect(screen.getByText(t('visitDetailOpen'))).toBeOnTheScreen();
-    expect(t('visitDetailOpen')).toMatch(/[\u0900-\u097F]/);
+    openVisit();
+    expect(screen.getByText(t('visitDetailHistory'))).toBeOnTheScreen();
+    expect(t('visitDetailHistory')).toMatch(/[\u0900-\u097F]/);
   });
 });
 

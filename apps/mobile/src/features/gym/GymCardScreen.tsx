@@ -237,11 +237,8 @@ function CardBody(props: {
         {card.receipts.map((receipt) => (
           <ListRow
             key={receipt.id}
-            title={tf('cardReceiptRow', {
-              number: receipt.number,
-              amount: receipt.amountPaise === null ? '' : inr(receipt.amountPaise),
-            }).replace(/ · $/, '')}
-            supporting={formatDate(localDateAt(new Date(receipt.issuedAt), card.gym.timezone))}
+            title={receipt.amountPaise === null ? receipt.number : inr(receipt.amountPaise)}
+            supporting={`${formatDate(localDateAt(new Date(receipt.issuedAt), card.gym.timezone))} · ${receipt.number}`}
             {...(!offline && {
               onPress: () =>
                 open('/gym/[gymId]/receipt', { gymId, memberId, receiptId: receipt.id }),

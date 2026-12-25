@@ -1,77 +1,106 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { View } from 'react-native';
 import * as Crypto from 'expo-crypto';
-import { addDays, localDateAt, membershipEndExclusive } from '@fitlog/domain';
-import { gymCommand, loadGymAccount } from '@/data/gym-api';
+import { addDays, localDateAt } from '@fitlog/domain';
+import { gymCommand, loadGymAccount, type GymAccount } from '@/data/gym-api';
+import { useDraft } from '@/data/useDraft';
 import { formatDate, formatMoney, t, tf } from '@/lib/i18n';
 import type { CopyKey } from '@/lib/i18n';
-import { AppButton, AppText, Banner, Card, Choice, Field, Header, Screen } from '@/ui';
+import { useTheme } from '@/theme';
+import { AppButton, AppText, Banner, Card, Choice, Field, Header, Screen, StatePanel } from '@/ui';
 import { useGym } from '../GymProvider';
+import { DayField } from '../member/DayField';
+import { pauseText, planEnd, planOption } from '../plans/plan-words';
 import { commandErrorKey } from './command-error';
 import { defaultRenewalStart, renewalTarget } from './renewal';
 import { LoadGate, useLoad } from './use-load';
 
+type Mode = 'start' | 'renew' | 'request';
+const WORDS = {
+  start: { title: 'issueMembership', send: 'issueMembership' },
+  renew: { title: 'ownRenewTitle', send: 'ownMembersRenew' },
+  request: { title: 'ownRequestTitle', send: 'ownRequestSend' },
+} as const satisfies Record<Mode, { title: CopyKey; send: CopyKey }>;
+
 /**
- * Renew a membership. The owner or manager issues it (O-08, `membership.renew`). Front desk prepares a REQUEST
- * instead (`membership.request`): a request is not a charge or an activation, and only an owner or manager
- * approves it (PRD 9, AC43). Both screens are this form; the route's action decides who ever sees which.
+ * Starts or renews a membership (O-08). The owner or manager issues it. Front desk prepares a REQUEST instead
+ * (`membership.request`): a request is not a charge or an activation, and only an owner or manager approves it (PRD 9, AC43).
+ * All three are this form; the route's action decides who ever sees which.
  */
-export function MembershipFormScreen({ mode }: { readonly mode: 'renew' | 'request' }) {
+export function MembershipFormScreen({ mode }: { readonly mode: Mode }) {
   const { memberId = '' } = useLocalSearchParams<{ memberId: string }>();
+  const { gym } = useGym();
+  const { state, reload } = useLoad(() => loadGymAccount(gym.id, memberId), [gym.id, memberId]);
+  return (
+    <Screen>
+      <Header title={t(WORDS[mode].title)} back />
+      <LoadGate state={state} onRetry={reload}>
+        {(account) => <MembershipForm account={account} mode={mode} reload={reload} />}
+      </LoadGate>
+    </Screen>
+  );
+}
+
+function MembershipForm(props: {
+  readonly account: GymAccount;
+  readonly mode: Mode;
+  readonly reload: () => void;
+}) {
+  const { account, mode, reload } = props;
   const { gym, plans } = useGym();
   const router = useRouter();
-  const { state, reload } = useLoad(() => loadGymAccount(gym.id, memberId), [gym.id, memberId]);
+  const memberId = account.member.id;
   const today = localDateAt(new Date(), gym.timezone);
-  const ids = useRef({ record: Crypto.randomUUID(), operation: Crypto.randomUUID() });
-  const [planId, setPlanId] = useState('');
-  const [startsOn, setStartsOn] = useState<string | null>(null);
-  const [reason, setReason] = useState('');
+  // One operation for one membership, kept with the draft: a send that got no answer is safe to press again, even after a restart.
+  const draft = useDraft(`gym:${gym.id}:membership:${mode}:${memberId}`, {
+    record: Crypto.randomUUID(),
+    operation: Crypto.randomUUID(),
+    planId: '',
+    startsOn: '',
+    reason: '',
+  });
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
+  const [sent, setSent] = useState(false);
   const [problem, setProblem] = useState<CopyKey | null>(null);
-  const open = plans.filter((p) => !p.archived);
-  const plan = open.find((p) => p.id === planId);
+  const target = renewalTarget(account.memberships);
+  // The gym's records only take a renewal of a running membership from the day it ends, so there is no date to choose.
+  const fixedStart = mode !== 'start' && target !== null && target.ends_on >= today;
+  const start = fixedStart
+    ? target.ends_on
+    : draft.value.startsOn || defaultRenewalStart(target, today);
+  const plan = plans.find((p) => p.id === draft.value.planId && !p.archived);
+  const end = plan ? planEnd(plan, start) : null;
+  const set = (patch: Partial<typeof draft.value>) => draft.setValue((d) => ({ ...d, ...patch }));
 
-  async function send(account: Awaited<ReturnType<typeof loadGymAccount>>, start: string) {
+  async function send() {
     if (!plan || busy) return;
-    const target = renewalTarget(account.memberships);
     setBusy(true);
     setProblem(null);
+    const { record, operation, reason } = draft.value;
+    const term = {
+      memberId,
+      planId: plan.id,
+      planVersion: plan.version,
+      startsOn: start,
+      ...(mode !== 'start' && target ? { renewalOf: target.id } : {}),
+    };
     try {
-      if (mode === 'renew') {
-        await gymCommand(
-          gym.id,
-          'membership.issue',
-          {
-            memberId,
-            expectedRevision: account.member.revision,
-            membershipId: ids.current.record,
-            planId: plan.id,
-            planVersion: plan.version,
-            startsOn: start,
-            ...(target ? { renewalOf: target.id } : {}),
-          },
-          ids.current.operation,
-        );
-        router.back();
+      if (mode === 'request') {
+        const type = target ? 'membership.renew' : 'membership.issue';
+        const request = { ...term, requestId: record, type, reason: reason.trim() };
+        await gymCommand(gym.id, 'request.prepare', request, operation);
+        setSent(true);
       } else {
-        await gymCommand(
-          gym.id,
-          'request.prepare',
-          {
-            requestId: ids.current.record,
-            memberId,
-            type: target ? 'membership.renew' : 'membership.issue',
-            planId: plan.id,
-            planVersion: plan.version,
-            startsOn: start,
-            ...(target ? { renewalOf: target.id } : {}),
-            reason: reason.trim(),
-          },
-          ids.current.operation,
-        );
-        setDone(true);
+        const issue = {
+          ...term,
+          membershipId: record,
+          expectedRevision: account.member.revision,
+        };
+        await gymCommand(gym.id, 'membership.issue', issue, operation);
       }
+      await draft.clear();
+      if (mode !== 'request') router.back();
     } catch (error) {
       const key = commandErrorKey(error);
       setProblem(key);
@@ -82,96 +111,118 @@ export function MembershipFormScreen({ mode }: { readonly mode: 'renew' | 'reque
     }
   }
 
+  if (sent) return <RequestSent memberId={memberId} />;
   return (
-    <Screen>
-      <Header title={t(mode === 'renew' ? 'ownRenewTitle' : 'ownRequestTitle')} back />
-      <LoadGate state={state} onRetry={reload}>
-        {(account) => {
-          const target = renewalTarget(account.memberships);
-          const start = startsOn ?? defaultRenewalStart(target, today);
-          let end = '';
-          try {
-            if (plan) {
-              end =
-                plan.duration_unit === 'days'
-                  ? addDays(start, plan.duration_value)
-                  : membershipEndExclusive(start, plan.duration_value);
-            }
-          } catch {
-            // An unreadable date shows no preview and keeps the button off.
-          }
-          if (done) {
-            return (
-              <>
-                <Banner kind="success" message={t('ownRequestSent')} />
-                <AppButton
-                  label={t('ownRequestPay')}
-                  onPress={() =>
-                    router.replace({
-                      pathname: '/gym/[gymId]/payment',
-                      params: { gymId: gym.id, memberId },
-                    })
-                  }
-                />
-                <AppButton label={t('done')} variant="secondary" onPress={() => router.back()} />
-              </>
-            );
-          }
-          return (
-            <>
-              <AppText variant="title">{`${account.member.name} · #${account.member.number}`}</AppText>
-              {mode === 'request' && <AppText tone="muted">{t('ownRequestHint')}</AppText>}
-              <AppText tone="muted">
-                {target
-                  ? tf('ownRenewFrom', { date: formatDate(addDays(target.ends_on, -1)) })
-                  : t('ownRenewNone')}
-              </AppText>
-              {open.map((p) => (
-                <Choice
-                  key={p.id}
-                  label={`${p.name} · ${formatMoney(p.fee_paise)}`}
-                  selected={p.id === planId}
-                  onPress={() => setPlanId(p.id)}
-                />
-              ))}
-              <Field
-                label={t('startsOn')}
-                value={start}
-                onChangeText={setStartsOn}
-                autoCapitalize="none"
-              />
-              {plan && end !== '' && (
-                <Card>
-                  <AppText variant="title">
-                    {tf('ownValidThrough', { date: formatDate(addDays(end, -1)) })}
-                  </AppText>
-                  <AppText>{`${t('fee')}: ${formatMoney(plan.fee_paise)}`}</AppText>
-                </Card>
-              )}
-              {mode === 'request' && (
-                <Field
-                  label={t('ownRequestReason')}
-                  value={reason}
-                  onChangeText={setReason}
-                  multiline
-                />
-              )}
-              {problem && <Banner kind="error" message={t(problem)} />}
-              <AppButton
-                label={t(mode === 'renew' ? 'confirm' : 'ownRequestSend')}
-                loading={busy}
-                disabled={!plan || end === '' || (mode === 'request' && reason.trim() === '')}
-                onPress={() => {
-                  void send(account, start);
-                }}
-              />
-            </>
-          );
-        }}
-      </LoadGate>
-    </Screen>
+    <>
+      <AppText variant="title">{`${account.member.name} · #${account.member.number}`}</AppText>
+      <AppText tone="muted">
+        {t(mode === 'request' ? 'ownRequestHint' : 'membershipReviewHint')}
+      </AppText>
+      {mode !== 'start' && (
+        <AppText tone="muted">
+          {fixedStart
+            ? tf('deskStartsFixed', { date: formatDate(start) })
+            : target
+              ? tf('cardMembershipEnded', { date: formatDate(addDays(target.ends_on, -1)) })
+              : t('ownRenewNone')}
+        </AppText>
+      )}
+      <PlanChoices selected={plan?.id ?? ''} onSelect={(planId) => set({ planId })} />
+      {!fixedStart && (
+        <DayField
+          label={t('startsOn')}
+          value={start}
+          onChange={(startsOn) => set({ startsOn })}
+          today={today}
+        />
+      )}
+      {plan && end !== null && (
+        <Card tone="tonal">
+          <AppText variant="title">
+            {tf('ownValidThrough', { date: formatDate(addDays(end, -1)) })}
+          </AppText>
+          <AppText>{`${t('fee')}: ${formatMoney(plan.fee_paise, { wholeUnits: true })}`}</AppText>
+          <AppText>{pauseText(plan.freeze_days)}</AppText>
+        </Card>
+      )}
+      {mode === 'request' && (
+        <Field
+          label={t('ownRequestReason')}
+          value={draft.value.reason}
+          onChangeText={(reason) => set({ reason })}
+          multiline
+        />
+      )}
+      {problem && <Banner kind="error" message={t(problem)} />}
+      <AppButton
+        label={t(WORDS[mode].send)}
+        loading={busy}
+        disabled={!plan || end === null || (mode === 'request' && draft.value.reason.trim() === '')}
+        onPress={() => void send()}
+      />
+    </>
   );
 }
 
+function PlanChoices(props: {
+  readonly selected: string;
+  readonly onSelect: (planId: string) => void;
+}) {
+  const { gym, plans, can } = useGym();
+  const router = useRouter();
+  const { theme } = useTheme();
+  const open = plans.filter((p) => !p.archived);
+  if (open.length === 0)
+    return (
+      <StatePanel
+        kind="empty"
+        title={t('planRequired')}
+        {...(can('plan.manage')
+          ? {
+              action: {
+                label: t('newPlan'),
+                onPress: () =>
+                  router.push({ pathname: '/gym/[gymId]/plans', params: { gymId: gym.id } }),
+              },
+            }
+          : {})}
+      />
+    );
+  return (
+    <View style={{ gap: theme.spacing.sm }}>
+      <AppText variant="label">{t('deskChoosePlan')}</AppText>
+      {open.map((p) => (
+        <Choice
+          key={p.id}
+          label={planOption(p)}
+          selected={p.id === props.selected}
+          onPress={() => props.onSelect(p.id)}
+        />
+      ))}
+    </View>
+  );
+}
+
+function RequestSent({ memberId }: { readonly memberId: string }) {
+  const { gym } = useGym();
+  const router = useRouter();
+  return (
+    <>
+      <Banner kind="success" message={t('ownRequestSent')} />
+      <AppButton
+        label={t('ownRequestPay')}
+        onPress={() =>
+          router.replace({
+            pathname: '/gym/[gymId]/payment',
+            params: { gymId: gym.id, memberId },
+          })
+        }
+      />
+      <AppButton label={t('done')} variant="secondary" onPress={() => router.back()} />
+    </>
+  );
+}
+
+export const GymMembershipScreen = () => <MembershipFormScreen mode="start" />;
 export const RenewScreen = () => <MembershipFormScreen mode="renew" />;
 export const RequestScreen = () => <MembershipFormScreen mode="request" />;

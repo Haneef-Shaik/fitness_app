@@ -1,0 +1,219 @@
+import { useRef, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { View } from 'react-native';
+import * as Crypto from 'expo-crypto';
+import { localDateAt } from '@fitlog/domain';
+import { gymCommand, type GymMember } from '@/data/gym-api';
+import { useDraft } from '@/data/useDraft';
+import { formatDate, t, tf, type CopyKey } from '@/lib/i18n';
+import { useTheme } from '@/theme';
+import { AppButton, AppText, Banner, Choice, Field, Header, Screen } from '@/ui';
+import { useGym } from '../GymProvider';
+import { useGymAccount } from '../hooks';
+import { commandErrorKey } from '../screens/command-error';
+import { AccountPending } from './AccountPending';
+import { DayField } from './DayField';
+import { memberFormProblems, phoneToSend } from './member-form';
+
+export function GymMemberEditScreen() {
+  const { memberId } = useLocalSearchParams<{ memberId: string }>();
+  return memberId === 'new' ? <MemberForm /> : <ExistingMemberForm memberId={memberId} />;
+}
+
+function ExistingMemberForm({ memberId }: { memberId: string }) {
+  const { account, failure, reload } = useGymAccount(memberId);
+  return account ? (
+    <MemberForm member={account.member} />
+  ) : (
+    <AccountPending title={t('edit')} failure={failure} reload={reload} />
+  );
+}
+
+/** What the form takes from the member's record: never kept on the phone unless staff change it (PRD 20.1.1). */
+const FROM_RECORD = ['name', 'phone', 'email', 'notes', 'joinedOn', 'age'] as const;
+
+function useMemberDraft(member?: GymMember) {
+  const { gym } = useGym();
+  return useDraft(
+    `gym:${gym.id}:member:${member?.id ?? 'new'}`,
+    {
+      id: member?.id ?? Crypto.randomUUID(),
+      operation: Crypto.randomUUID(),
+      name: member?.name ?? '',
+      phone: member?.phone ?? '',
+      email: member?.email ?? '',
+      joinedOn: member?.joined_on ?? localDateAt(new Date(), gym.timezone),
+      notes: member?.notes ?? '',
+      age: member?.age_status ?? 'unknown',
+    },
+    undefined,
+    { fromServer: FROM_RECORD },
+  );
+}
+type MemberDraft = ReturnType<typeof useMemberDraft>;
+
+/** A phone that belongs to someone else at the gym is refused with the same code as a record that changed (Postgres 40001). */
+const isConflict = (error: unknown) => (error as { code?: unknown } | null)?.code === '40001';
+
+function useSaveMember(draft: MemberDraft, member?: GymMember) {
+  const { gym } = useGym();
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<CopyKey | null>(null);
+  const [shared, setShared] = useState(false);
+  const sending = useRef(false);
+  const value = draft.value;
+  const phone = phoneToSend(value.phone) ?? '';
+
+  async function save(reviewSharedPhone: boolean) {
+    if (sending.current) return;
+    sending.current = true;
+    setBusy(true);
+    setProblem(null);
+    setShared(false);
+    try {
+      await gymCommand(
+        gym.id,
+        'member.save',
+        {
+          memberId: value.id,
+          expectedRevision: member?.revision,
+          name: value.name.trim(),
+          phone,
+          email: value.email.trim(),
+          ageStatus: value.age,
+          joinedOn: value.joinedOn,
+          notes: value.notes,
+          noticeVersion: 'development-notice:v1',
+          // The server replaces the tags with what it is sent, so an edit that left them out would erase them.
+          ...(member ? { tags: member.tags ?? [] } : {}),
+          ...(reviewSharedPhone ? { reviewSharedPhone: true } : {}),
+        },
+        value.operation,
+      );
+      await draft.clear();
+      router.replace({
+        pathname: '/gym/[gymId]/member',
+        params: { gymId: gym.id, memberId: value.id },
+      });
+    } catch (error) {
+      const phoneIsNew = phone !== '' && phone !== (member?.phone ?? '');
+      if (isConflict(error) && phoneIsNew && !reviewSharedPhone) setShared(true);
+      else setProblem(commandErrorKey(error));
+    } finally {
+      sending.current = false;
+      setBusy(false);
+    }
+  }
+  return { save, busy, problem, shared };
+}
+
+function MemberForm({ member }: { member?: GymMember }) {
+  const { gym, can } = useGym();
+  const draft = useMemberDraft(member);
+  const { save, busy, problem, shared } = useSaveMember(draft, member);
+  const [tried, setTried] = useState(false);
+  const value = draft.value;
+  const problems = memberFormProblems(value);
+  const today = localDateAt(new Date(), gym.timezone);
+  const set = (patch: Partial<typeof value>) => draft.setValue((d) => ({ ...d, ...patch }));
+  const errorOf = (key: CopyKey | undefined) => (tried && key ? { error: t(key) } : {});
+  const optional = (key: CopyKey) => tf('deskOptional', { label: t(key) });
+  // The same roles the server lets put one phone on two members (a parent and a child, say).
+  const mayShare = can('membership.issue');
+
+  return (
+    <Screen>
+      <Header title={t(member ? 'edit' : 'addMember')} back />
+      {!member && <AppText tone="muted">{t('deskOnlyName')}</AppText>}
+      <Field
+        label={t('memberName')}
+        value={value.name}
+        autoCapitalize="words"
+        autoComplete="off"
+        onChangeText={(name) => set({ name })}
+        {...errorOf(problems.name)}
+      />
+      <Field
+        label={optional('phone')}
+        value={value.phone}
+        inputMode="tel"
+        autoComplete="off"
+        onChangeText={(phone) => set({ phone })}
+        {...errorOf(problems.phone)}
+      />
+      <Field
+        label={optional('email')}
+        value={value.email}
+        inputMode="email"
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="off"
+        onChangeText={(email) => set({ email })}
+        {...errorOf(problems.email)}
+      />
+      <AgeChoice value={value.age} onChange={(age) => set({ age })} />
+      {member ? (
+        <AppText tone="muted">{tf('deskJoinedOn', { date: formatDate(member.joined_on) })}</AppText>
+      ) : (
+        <DayField
+          label={t('joinedOn')}
+          value={value.joinedOn}
+          onChange={(joinedOn) => set({ joinedOn })}
+          today={today}
+          min={`${Number(today.slice(0, 4)) - 30}-01-01`}
+          max={today}
+        />
+      )}
+      <Field
+        label={optional('administrativeNotes')}
+        value={value.notes}
+        multiline
+        onChangeText={(notes) => set({ notes })}
+      />
+      <AppText variant="caption" tone="muted">
+        {t('operationalPrivacy')}
+      </AppText>
+      {shared && (
+        <Banner
+          kind="warning"
+          message={t(mayShare ? 'deskPhoneShared' : 'deskPhoneSharedAsk')}
+          {...(mayShare
+            ? { actionLabel: t('deskPhoneSharedYes'), onAction: () => void save(true) }
+            : {})}
+        />
+      )}
+      {problem && <Banner kind="error" message={t(problem)} />}
+      <AppButton
+        label={t('save')}
+        loading={busy}
+        onPress={() => {
+          setTried(true);
+          if (Object.keys(problems).length === 0) void save(false);
+        }}
+      />
+    </Screen>
+  );
+}
+
+function AgeChoice(props: {
+  readonly value: string;
+  readonly onChange: (age: 'adult' | 'unknown') => void;
+}) {
+  const { theme } = useTheme();
+  return (
+    <View style={{ gap: theme.spacing.sm }}>
+      <AppText variant="label">{t('ageStatus')}</AppText>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+        {(['adult', 'unknown'] as const).map((age) => (
+          <Choice
+            key={age}
+            label={t(age)}
+            selected={props.value === age}
+            onPress={() => props.onChange(age)}
+          />
+        ))}
+      </View>
+    </View>
+  );
+}

@@ -1,51 +1,46 @@
-import { moreEntries } from '../more-entries';
+import { moreGroups } from '../more-entries';
 
 const ids = (role: 'owner' | 'manager' | 'front_desk') =>
-  moreEntries(role).map((entry) => entry.id);
+  moreGroups(role).map((group) => [group.id, group.entries.map((entry) => entry.id)]);
 
 describe('More offers exactly the screens the permission matrix gives each role', () => {
-  test('owner: every owner, manager and front-desk screen', () => {
+  test('owner: every group and every entry', () => {
     expect(ids('owner')).toEqual([
-      'plans',
-      'programmes',
-      'staff',
-      'coverage',
-      'export',
-      'import',
-      'reports',
-      'dues',
-      'joinRequests',
-      'reconcile',
-      'challenges',
-      'referrals',
+      ['members', ['joinRequests', 'import']],
+      ['grow', ['programmes', 'challenges', 'referrals']],
+      ['gym', ['plans', 'staff', 'coverage', 'export']],
     ]);
   });
 
   test('manager: no staff, coverage or export (owner only)', () => {
     expect(ids('manager')).toEqual([
-      'plans',
-      'programmes',
-      'import',
-      'reports',
-      'dues',
-      'joinRequests',
-      'reconcile',
-      'challenges',
-      'referrals',
+      ['members', ['joinRequests', 'import']],
+      ['grow', ['programmes', 'challenges', 'referrals']],
+      ['gym', ['plans']],
     ]);
   });
 
-  test('front desk: import, reconcile and referrals; no plans, staff, money reports, export or challenge set-up', () => {
-    expect(ids('front_desk')).toEqual(['import', 'reconcile', 'referrals']);
+  test('front desk: import and referrals; a group with nothing to offer is not there', () => {
+    expect(ids('front_desk')).toEqual([
+      ['members', ['import']],
+      ['grow', ['referrals']],
+    ]);
   });
 
   test('an unknown or retired role is offered nothing', () => {
-    expect(moreEntries('trainer' as never)).toEqual([]);
+    expect(moreGroups('trainer' as never)).toEqual([]);
   });
 
-  test('every entry opens a route that is in the route table with the same action', () => {
+  test('every entry opens a gym screen, and none is listed twice', () => {
     // route-permissions-g17.test.ts pins each route's action; here the entry's path is checked to be a gym screen.
-    for (const entry of moreEntries('owner'))
-      expect(entry.pathname).toMatch(/^\/gym\/\[gymId\]\/[a-z-]+$/);
+    const paths = moreGroups('owner').flatMap((group) => group.entries.map((e) => e.pathname));
+    for (const path of paths) expect(path).toMatch(/^\/gym\/\[gymId\]\/[a-z-]+$/);
+    expect(new Set(paths).size).toBe(paths.length);
+  });
+
+  test('dues, reports and payments to check are in Money, not here', () => {
+    const paths = moreGroups('owner').flatMap((group) => group.entries.map((e) => e.pathname));
+    for (const name of ['dues', 'reports', 'reconcile'])
+      expect(paths).not.toContain(`/gym/[gymId]/${name}`);
   });
 });

@@ -70,10 +70,12 @@ jest.mock('expo-router', () => {
     useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
   };
 });
+const EMPTY_SNAPSHOT = { drafts: {} };
 /** The member store the mocked provider hands screens. A test replaces `store` with a real one when it needs the outbox or roster. */
 export const memberState: { store: unknown; data?: unknown } = {
   store: {
-    getSnapshot: () => ({ drafts: {} }),
+    getSnapshot: () => EMPTY_SNAPSHOT,
+    subscribe: () => () => undefined,
     saveDraft: async () => {},
     mutateDraft: async () => {},
   },

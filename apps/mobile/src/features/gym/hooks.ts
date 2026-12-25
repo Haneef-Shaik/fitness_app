@@ -1,18 +1,27 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
+import * as Crypto from 'expo-crypto';
 import { accountBalance } from '@fitlog/domain';
 import { loadGymAccount, type GymAccount } from '@/data/gym-api';
 import { useGym } from './GymProvider';
 import { formatMoney, t } from '@/lib/i18n';
 
+export interface AccountFailure {
+  readonly error: unknown;
+  readonly referenceId: string;
+}
+
 export function useGymAccount(memberId: string) {
   const { gym } = useGym();
   const [account, setAccount] = useState<GymAccount | null>(null);
   const [error, setError] = useState('');
+  const [failure, setFailure] = useState<AccountFailure | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const refresh = useCallback(async () => {
     const next = await loadGymAccount(gym.id, memberId);
     setAccount(next);
     setError('');
+    setFailure(null);
     return next;
   }, [gym.id, memberId]);
   useFocusEffect(
@@ -23,17 +32,27 @@ export function useGymAccount(memberId: string) {
           if (active) {
             setAccount(next);
             setError('');
+            setFailure(null);
           }
         })
-        .catch(() => {
-          if (active) setError(t('loadFailed'));
+        .catch((caught: unknown) => {
+          if (!active) return;
+          setError(t('ownErrGeneral'));
+          setFailure({ error: caught, referenceId: Crypto.randomUUID() });
         });
       return () => {
         active = false;
       };
-    }, [gym.id, memberId]),
+      // `attempt` is the retry: a press runs the load again.
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- `attempt` is the retry trigger, not a value the effect reads
+    }, [gym.id, memberId, attempt]),
   );
-  return { account, error, setError, refresh };
+  /** Try again after a load that failed: back to loading, then the answer. */
+  const reload = useCallback(() => {
+    setFailure(null);
+    setAttempt((n) => n + 1);
+  }, []);
+  return { account, error, setError, refresh, failure, reload };
 }
 export function gymAccountBalance(account: GymAccount) {
   return accountBalance(

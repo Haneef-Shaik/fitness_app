@@ -58,47 +58,46 @@ describe('AppButton sizes (PRD §19.1 and §23.1)', () => {
   });
 });
 
-describe.each(['primary', 'secondary', 'outline'] as const satisfies readonly ButtonVariant[])(
-  'AppButton %s',
-  (variant) => {
-    it.each(schemes)(
-      'reads its label at 4.5:1 or better on what it sits on (%s)',
-      async (scheme) => {
-        await renderKit(<AppButton label="Log set" variant={variant} onPress={jest.fn()} />, {
-          scheme,
-        });
-        const { colors } = themeFor(scheme);
-        const style = flat(button().props.style);
-        const ground =
-          typeof style.backgroundColor === 'string' ? style.backgroundColor : colors.surface;
-        const ink = String(flat(screen.getByText('Log set').props.style).color);
-        expect(contrastRatio(ink, ground)).toBeGreaterThanOrEqual(4.5);
-      },
+describe.each([
+  'primary',
+  'secondary',
+  'outline',
+  'danger',
+] as const satisfies readonly ButtonVariant[])('AppButton %s', (variant) => {
+  it.each(schemes)('reads its label at 4.5:1 or better on what it sits on (%s)', async (scheme) => {
+    await renderKit(<AppButton label="Log set" variant={variant} onPress={jest.fn()} />, {
+      scheme,
+    });
+    const { colors } = themeFor(scheme);
+    const style = flat(button().props.style);
+    const ground =
+      typeof style.backgroundColor === 'string' ? style.backgroundColor : colors.surface;
+    const ink = String(flat(screen.getByText('Log set').props.style).color);
+    expect(contrastRatio(ink, ground)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('presses once per tap, and not when disabled or loading', async () => {
+    const press = jest.fn();
+    const view = await renderKit(<AppButton label="Log set" variant={variant} onPress={press} />);
+    fireEvent.press(button());
+    expect(press).toHaveBeenCalledTimes(1);
+    view.unmount();
+    await renderKit(<AppButton label="Log set" variant={variant} disabled onPress={press} />);
+    fireEvent.press(button());
+    expect(press).toHaveBeenCalledTimes(1);
+  });
+
+  it('says disabled and busy to a screen reader', async () => {
+    const view = await renderKit(
+      <AppButton label="Log set" variant={variant} disabled onPress={jest.fn()} />,
     );
-
-    it('presses once per tap, and not when disabled or loading', async () => {
-      const press = jest.fn();
-      const view = await renderKit(<AppButton label="Log set" variant={variant} onPress={press} />);
-      fireEvent.press(button());
-      expect(press).toHaveBeenCalledTimes(1);
-      view.unmount();
-      await renderKit(<AppButton label="Log set" variant={variant} disabled onPress={press} />);
-      fireEvent.press(button());
-      expect(press).toHaveBeenCalledTimes(1);
-    });
-
-    it('says disabled and busy to a screen reader', async () => {
-      const view = await renderKit(
-        <AppButton label="Log set" variant={variant} disabled onPress={jest.fn()} />,
-      );
-      expect(button()).toBeDisabled();
-      view.unmount();
-      await renderKit(<AppButton label="Log set" variant={variant} loading onPress={jest.fn()} />);
-      expect(button()).toBeBusy();
-      expect(button()).toBeDisabled();
-    });
-  },
-);
+    expect(button()).toBeDisabled();
+    view.unmount();
+    await renderKit(<AppButton label="Log set" variant={variant} loading onPress={jest.fn()} />);
+    expect(button()).toBeBusy();
+    expect(button()).toBeDisabled();
+  });
+});
 
 describe('AppButton states beyond colour', () => {
   it('draws an outline button with no fill and a visible boundary at 3:1', async () => {

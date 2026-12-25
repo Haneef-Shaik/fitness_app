@@ -54,9 +54,14 @@ jest.mock('expo-router', () => {
     useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
   };
 });
+const mockStore = {
+  snapshot: { drafts: {} },
+  getSnapshot: () => mockStore.snapshot,
+  subscribe: () => () => undefined,
+};
 jest.mock('@/data/MemberProvider', () => ({
   useMember: () => ({
-    store: {},
+    store: mockStore,
     profile: { id: 'user-1', locale: 'en', timezone: 'Asia/Kolkata' },
   }),
 }));
@@ -151,9 +156,17 @@ const ACCOUNT = {
   allocations: [],
   visits: [],
 };
+let mockAccount: unknown = ACCOUNT;
 jest.mock('../hooks', () => ({
   ...jest.requireActual<typeof import('../hooks')>('../hooks'),
-  useGymAccount: () => ({ account: ACCOUNT, error: '', setError: jest.fn(), refresh: jest.fn() }),
+  useGymAccount: () => ({
+    account: mockAccount,
+    error: '',
+    failure: null,
+    setError: jest.fn(),
+    refresh: jest.fn(),
+    reload: jest.fn(),
+  }),
 }));
 
 async function show(element: React.ReactElement, scheme: 'dark' | 'light' = 'dark') {
@@ -164,25 +177,40 @@ async function show(element: React.ReactElement, scheme: 'dark' | 'light' = 'dar
 beforeEach(() => {
   setCurrentLocale('en');
   mockRole = 'owner';
+  mockAccount = ACCOUNT;
   mockListMembers.mockResolvedValue(emptyPage);
 });
 
 describe('member screen: staff actions the matrix withholds are absent', () => {
   it.each(['owner', 'manager'])(
-    '%s may issue a membership, record a payment and mark a visit',
+    '%s may renew a running membership, record a payment and mark a visit',
     async (role) => {
       mockRole = role;
       await show(<GymMemberScreen />);
-      expect(screen.getByText(t('issueMembership'))).toBeOnTheScreen();
+      expect(screen.getByText(t('ownMembersRenew'))).toBeOnTheScreen();
       expect(screen.getByText(t('recordPayment'))).toBeOnTheScreen();
       expect(screen.getByText(t('markVisit'))).toBeOnTheScreen();
+      // A second membership beside a running one is refused by the server, so it is not offered.
+      expect(screen.queryByText(t('issueMembership'))).toBeNull();
     },
   );
 
-  it('front desk records a payment and marks a visit but is not offered Review membership', async () => {
+  it.each(['owner', 'manager'])(
+    '%s is offered to start a membership when there is none',
+    async (role) => {
+      mockRole = role;
+      mockAccount = { ...ACCOUNT, memberships: [], freezes: [] };
+      await show(<GymMemberScreen />);
+      expect(screen.getByText(t('issueMembership'))).toBeOnTheScreen();
+      expect(screen.queryByText(t('ownMembersRenew'))).toBeNull();
+    },
+  );
+
+  it('front desk records a payment and marks a visit but cannot start or renew a membership', async () => {
     mockRole = 'front_desk';
     await show(<GymMemberScreen />);
     expect(screen.queryByText(t('issueMembership'))).toBeNull();
+    expect(screen.queryByText(t('ownMembersRenew'))).toBeNull();
     expect(screen.getByText(t('recordPayment'))).toBeOnTheScreen();
     expect(screen.getByText(t('markVisit'))).toBeOnTheScreen();
   });
@@ -204,7 +232,7 @@ describe('member screen: staff actions the matrix withholds are absent', () => {
 
   it('shows membership dates as dates, not ISO strings', async () => {
     await show(<GymMemberScreen />);
-    expect(screen.getByText(/1 Dec 2026/)).toBeOnTheScreen();
+    expect(screen.getAllByText(/\b1 Dec 2026/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/2026-12-01/)).toBeNull();
   });
 });
@@ -294,7 +322,7 @@ describe('members list: §19.3 states and the add action', () => {
   it('staff may add a member; a linked member is not offered Add member', async () => {
     mockRole = 'front_desk';
     const view = await show(<GymMembersScreen />);
-    expect(screen.getByText(t('addMember'))).toBeOnTheScreen();
+    expect(screen.getAllByText(t('addMember')).length).toBeGreaterThan(0);
     view.unmount();
     mockRole = 'member';
     await show(<GymMembersScreen />);
@@ -306,7 +334,7 @@ describe('members list: §19.3 states and the add action', () => {
     for (const scheme of schemes) {
       const view = await show(<GymMembersScreen />, scheme);
       expect(screen.getByText(t('noMembers'))).toBeOnTheScreen();
-      expect(screen.getByText(t('addMember'))).toBeOnTheScreen();
+      expect(screen.getAllByText(t('addMember')).length).toBeGreaterThan(0);
       view.unmount();
     }
   });

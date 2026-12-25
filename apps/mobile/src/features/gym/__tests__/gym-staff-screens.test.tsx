@@ -1,6 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { renderKit, schemes } from '@/ui/__tests__/kit-harness';
-import { setCurrentLocale, t } from '@/lib/i18n';
+import { setCurrentLocale, t, tf } from '@/lib/i18n';
 import { canDo as mockCanDo, type StaffAction } from '@/shell/staff-actions';
 import type { GymRole } from '../roles';
 import { GymMoneyScreen, GymMoreScreen, GymTodayScreen, GymVisitsScreen } from '../GymHomeScreens';
@@ -52,16 +52,27 @@ jest.mock('@/data/MemberProvider', () => ({
     profile: { id: '00000000-0000-4000-8000-0000000000aa' },
   }),
 }));
-jest.mock('@/data/gym-register-api', () => ({ loadRegister: jest.fn() }));
-jest.mock('@/data/gym-outbox', () => ({ gymOperations: () => [], syncGymOutbox: jest.fn() }));
+const mockRegister = jest.fn(async () => ({
+  rows: [] as unknown[],
+  nextCursor: null,
+  today: '2026-12-06',
+}));
+jest.mock('@/data/gym-register-api', () => ({ loadRegister: () => mockRegister() }));
+const mockOperations = jest.fn((): unknown[] => []);
+jest.mock('@/data/gym-outbox', () => ({
+  gymOperations: () => mockOperations(),
+  syncGymOutbox: jest.fn(async () => {}),
+}));
 
 const GYM = '11111111-1111-4111-8111-111111111111';
 const MEMBER = '33333333-3333-4333-8333-333333333333';
+const PLAN = { id: 'plan-1', archived: false };
+let mockPlans: readonly unknown[] = [PLAN];
 let mockRole: GymRole = 'owner';
 jest.mock('../GymProvider', () => ({
   useGym: () => ({
     gym: { id: GYM, name: 'Iron Works', timezone: 'Asia/Kolkata' },
-    plans: [],
+    plans: mockPlans,
     role: mockRole,
     can: (action: StaffAction) => mockCanDo(mockRole, action),
     refresh: jest.fn(),
@@ -111,6 +122,9 @@ const FRONT_DESK_DASHBOARD = { date: '2026-12-06', visitsToday: 7, activeMembers
 beforeEach(() => {
   setCurrentLocale('en');
   mockRole = 'owner';
+  mockPlans = [PLAN];
+  mockPush.mockClear();
+  mockOperations.mockReturnValue([]);
   // G19.app: the visits screen reads gym_visits_v1; every other call answers with the dashboard, as before.
   mockRpc.mockImplementation(async (name: string, ...rest: unknown[]) =>
     name === 'gym_visits_v1'
@@ -188,6 +202,68 @@ describe('Today: restricted figures are absent for front desk, not disabled', ()
   });
 });
 
+describe('Today: the desk’s jobs come first, and every figure opens its list', () => {
+  const opens = (label: string, name: string) => {
+    fireEvent.press(screen.getByRole('button', { name: label }));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: `/gym/[gymId]/${name}`,
+      params: { gymId: GYM },
+    });
+  };
+
+  it('front desk marks a visit, records a payment or adds a member in one tap', async () => {
+    mockRole = 'front_desk';
+    mockRpc.mockResolvedValue({ data: FRONT_DESK_DASHBOARD, error: null });
+    await show(<GymTodayScreen />);
+    opens(t('markVisit'), 'mark-visit');
+    opens(t('recordPayment'), 'payment');
+    fireEvent.press(screen.getByRole('button', { name: t('addMember') }));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/gym/[gymId]/member-edit',
+      params: { gymId: GYM, memberId: 'new' },
+    });
+  });
+
+  it('the jobs are there when the figures could not be read', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: new Error('down') });
+    await show(<GymTodayScreen />);
+    expect(screen.getByText(t('errorTitle'))).toBeOnTheScreen();
+    opens(t('markVisit'), 'mark-visit');
+  });
+
+  it('each figure opens the list it counts', async () => {
+    await show(<GymTodayScreen />);
+    opens(`${t('visitsToday')}, 7`, 'visits');
+    opens(`${t('activeRegister')}, 42`, 'members');
+    opens(`${t('dues')}, ₹1,500`, 'dues');
+    opens(`${t('ownCollectedAllTime')}, ₹9,875`, 'reports');
+  });
+
+  it('a gym that has a plan and has taken money is not shown the first steps', async () => {
+    await show(<GymTodayScreen />);
+    expect(screen.queryByText(t('deskStepsTitle'))).toBeNull();
+  });
+
+  it('a new gym is walked through a plan, a member and a payment, ticked from its own records', async () => {
+    const empty = { ...OWNER_DASHBOARD, activeMembers: 0, collections: 0, recentPayments: [] };
+    mockRpc.mockResolvedValue({ data: empty, error: null });
+    mockPlans = [];
+    const view = await show(<GymTodayScreen />);
+    expect(screen.getByText(tf('deskStepsCount', { done: 0, total: 3 }))).toBeOnTheScreen();
+    fireEvent.press(screen.getByText(t('deskStepPlan')));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/gym/[gymId]/plans',
+      params: { gymId: GYM },
+    });
+    view.unmount();
+    mockPlans = [PLAN];
+    mockRegister.mockResolvedValueOnce({ rows: [{}], nextCursor: null, today: '2026-12-06' });
+    await show(<GymTodayScreen />);
+    expect(screen.getByText(tf('deskStepsCount', { done: 2, total: 3 }))).toBeOnTheScreen();
+    expect(screen.getAllByText(t('deskStepDone'))).toHaveLength(2);
+  });
+});
+
 describe('Money', () => {
   it('owner and manager read the report and may record a payment', async () => {
     for (const role of ['owner', 'manager'] as const) {
@@ -228,6 +304,29 @@ describe('More', () => {
     });
   });
 
+  it('what is waiting to upload is named in words, with a way to send it, and never by its id', async () => {
+    const waiting = (id: string, kind: string, payload: object) => ({
+      id,
+      kind,
+      payload,
+      gymId: GYM,
+      status: 'pending',
+      createdAt: '2026-12-06T08:30:00.000Z',
+    });
+    mockOperations.mockReturnValue([
+      waiting('op-pay', 'payment.record', { amountPaise: 150000 }),
+      waiting('op-visit', 'visit.record', {}),
+    ]);
+    await show(<GymMoreScreen />);
+    expect(screen.getByText(t('syncNow'))).toBeOnTheScreen();
+    expect(screen.queryByText(/op-pay|op-visit/)).toBeNull();
+    fireEvent.press(screen.getByText(tf('deskUploadPayment', { amount: '₹1,500' })));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/gym/[gymId]/reconcile',
+      params: { gymId: GYM },
+    });
+  });
+
   it('front desk is not offered Membership plans, and the role reads by name', async () => {
     mockRole = 'front_desk';
     await show(<GymMoreScreen />);
@@ -243,7 +342,10 @@ describe('More', () => {
     for (const scheme of schemes) {
       const view = await show(<GymMoreScreen />, scheme);
       expect(screen.getByText(t('plans'))).toBeOnTheScreen();
-      expect(screen.getByText(t('pendingOperations'))).toBeOnTheScreen();
+      expect(screen.getByText(t('deskMoreGym'))).toBeOnTheScreen();
+      // Nothing is waiting, so nothing is said about it.
+      expect(screen.queryByText(t('pendingOperations'))).toBeNull();
+      expect(screen.queryByText(t('syncNow'))).toBeNull();
       view.unmount();
     }
   });
@@ -286,7 +388,8 @@ describe('Visits', () => {
     });
     await show(<GymVisitsScreen />);
     expect(screen.getByText(/Asha · #12/)).toBeOnTheScreen();
-    expect(screen.getByText(/6 Dec 2026, 2:00 pm/)).toBeOnTheScreen();
+    expect(screen.getByText('6 Dec 2026')).toBeOnTheScreen();
+    expect(screen.getByText(/^2:00 pm · /)).toBeOnTheScreen();
   });
 
   it('shows a recoverable error, never the raw message', async () => {

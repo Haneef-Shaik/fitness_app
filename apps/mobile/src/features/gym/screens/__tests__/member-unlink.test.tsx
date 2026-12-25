@@ -7,7 +7,7 @@ import { GymMemberScreen } from '../../GymMembersScreen';
 
 // G18.join: an owner or manager removes an account that was linked to the wrong register row.
 jest.mock('@/data/gym-api', () => ({ gymCommand: jest.fn(), loadGymAccount: jest.fn() }));
-jest.mock('@/data/gym-outbox', () => ({ queueGymCommand: jest.fn() }));
+jest.mock('@/data/gym-outbox', () => ({ queueGymCommand: jest.fn(), gymOperations: () => [] }));
 jest.mock('@/data/gym-join-api', () => ({
   unlinkMember: jest.fn(),
   joinFailureHint: jest.requireActual('@/data/gym-join-api').joinFailureHint,
@@ -27,6 +27,7 @@ const account = (linked: boolean) => ({
     linked_user_id: linked ? '66666666-6666-4666-8666-666666666666' : null,
   },
   memberships: [],
+  freezes: [],
   charges: [],
   adjustments: [],
   payments: [],

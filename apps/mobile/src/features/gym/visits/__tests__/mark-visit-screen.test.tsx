@@ -1,16 +1,17 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { renderKit } from '@/ui/__tests__/kit-harness';
-import { setCurrentLocale, t } from '@/lib/i18n';
+import { setCurrentLocale, t, tf } from '@/lib/i18n';
 import { createMemberStore } from '@/data/member-store';
 import { emptyMemberData, type LocalCache, type Profile } from '@/data/types';
 import { gymOperations } from '@/data/gym-outbox';
 import { gymCommand } from '@/data/gym-api';
+import { loadRegister } from '@/data/gym-register-api';
 import { refreshRoster } from '../../roster/roster-store';
 import { ROSTER_MUTATION_STOP_MS } from '../../roster/roster-policy';
 import { MarkVisitScreen } from '../MarkVisitScreen';
 
-// G19.app: marking a visit from the downloaded member list. Online or off, the list must be at most 24 hours old; past that the
-// names stay readable and nothing can be marked.
+// G19.app: marking a visit. Online it asks the gym's own member list; without a connection it uses the list saved on the phone,
+// which must be at most 24 hours old: past that the names stay readable and nothing can be marked.
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
 );
@@ -151,57 +152,136 @@ async function show() {
   return view;
 }
 
+const offline = () => Object.assign(new Error('TypeError: Network request failed'), { code: '' });
+const page = (rows: unknown[]) =>
+  ({ rows, limit: 30, nextCursor: null, today: '2026-12-21' }) as never;
+
 beforeEach(() => {
   setCurrentLocale('en');
   mockStore = newStore();
   jest.mocked(gymCommand).mockClear();
+  jest
+    .mocked(loadRegister)
+    .mockReset()
+    .mockResolvedValue(page([row(ASHA, 12, 'Asha Rao'), row(RAVI, 13, 'Ravi Kumar')]));
 });
 
-it('with no list on the phone, says to download it and offers the download', async () => {
-  await show();
-  expect(screen.getByText(t('visitMarkNoRoster'))).toBeOnTheScreen();
-  expect(screen.getByText(t('ownRosterDownload'))).toBeOnTheScreen();
-});
-
-it('with a fresh list, shows the members who are not archived, and a search narrows them', async () => {
-  await seedRoster(1000);
-  await show();
-  expect(screen.getByText(/Asha Rao/)).toBeOnTheScreen();
-  expect(screen.getByText(/Ravi Kumar/)).toBeOnTheScreen();
-  expect(screen.queryByText(/Old Member/)).toBeNull();
-  fireEvent.changeText(screen.getByLabelText(t('visitMarkSearch')), 'ravi');
-  expect(screen.queryByText(/Asha Rao/)).toBeNull();
-  fireEvent.changeText(screen.getByLabelText(t('visitMarkSearch')), '12');
-  expect(screen.getByText(/Asha Rao/)).toBeOnTheScreen();
-});
-
-it('marking saves the visit on the phone, with the time of the mark and when the list was synced', async () => {
-  await seedRoster(1000);
-  await show();
-  await act(async () => {
-    fireEvent.press(screen.getByText(/Asha Rao/));
+describe('with a connection', () => {
+  it('lists the gym’s members at once: nothing has to be downloaded first', async () => {
+    await show();
+    expect(screen.getByText('Asha Rao · #12')).toBeOnTheScreen();
+    expect(screen.queryByText(t('ownRosterDownload'))).toBeNull();
+    expect(jest.mocked(loadRegister).mock.calls[0]![1]).toMatchObject({ archived: 'active' });
   });
-  const [operation] = gymOperations(mockStore);
-  expect(operation).toMatchObject({ kind: 'visit.record', gymId: GYM, status: 'pending' });
-  expect(operation!.payload).toMatchObject({ memberId: ASHA });
-  expect(typeof operation!.payload.rosterSyncedAt).toBe('string');
-  expect(screen.getByText(t('visitMarkSaved'))).toBeOnTheScreen();
-});
 
-it('a list more than 24 hours old says so, keeps the names, and marks nothing', async () => {
-  await seedRoster(ROSTER_MUTATION_STOP_MS + 60_000);
-  await show();
-  expect(screen.getByText(t('visitMarkStale'))).toBeOnTheScreen();
-  expect(screen.getByText(/Asha Rao/)).toBeOnTheScreen();
-  await act(async () => {
-    fireEvent.press(screen.getByText(/Asha Rao/));
+  it('a search asks the gym’s own list', async () => {
+    jest.useFakeTimers();
+    await show();
+    fireEvent.changeText(screen.getByLabelText(t('searchMembers')), ' ravi ');
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
+    expect(jest.mocked(loadRegister).mock.calls.at(-1)![1]).toMatchObject({ q: 'ravi' });
+    jest.useRealTimers();
   });
-  expect(gymOperations(mockStore)).toHaveLength(0);
+
+  it('one tap marks the visit once: the row then says so and is no longer a button', async () => {
+    await show();
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: /Asha Rao/ }));
+    });
+    const [operation] = gymOperations(mockStore);
+    expect(operation).toMatchObject({ kind: 'visit.record', gymId: GYM, status: 'pending' });
+    expect(operation!.payload).toMatchObject({ memberId: ASHA });
+    // The gym's own list was used, so no saved list is named as the source.
+    expect(operation!.payload.rosterSyncedAt).toBeUndefined();
+    expect(screen.getByText(t('deskHereToday'))).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /Asha Rao/ })).toBeNull();
+    fireEvent.press(screen.getByText('Asha Rao · #12'));
+    expect(gymOperations(mockStore)).toHaveLength(1);
+    expect(screen.getByRole('button', { name: /Ravi Kumar/ })).toBeOnTheScreen();
+  });
+
+  it('says a mark was taken once the gym has it', async () => {
+    jest.mocked(gymCommand).mockResolvedValueOnce({ id: 'v' } as never);
+    await show();
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: /Asha Rao/ }));
+    });
+    expect(await screen.findByText(tf('deskVisitDone', { name: 'Asha Rao' }))).toBeOnTheScreen();
+  });
+
+  it('a failed read that is not a lost connection offers another try, and no saved list', async () => {
+    await seedRoster(1000);
+    jest
+      .mocked(loadRegister)
+      .mockRejectedValueOnce(Object.assign(new Error('relation gym_members'), { code: '42P01' }));
+    await show();
+    expect(screen.getByText(t('errorTitle'))).toBeOnTheScreen();
+    expect(screen.queryByText(/gym_members|Asha Rao/)).toBeNull();
+    await act(async () => {
+      fireEvent.press(screen.getByText(t('tryAgain')));
+    });
+    expect(screen.getByText('Asha Rao · #12')).toBeOnTheScreen();
+  });
 });
 
-it('never shows a phone number, tag or external id from the list', async () => {
-  await seedRoster(1000);
-  await show();
-  const text = JSON.stringify(screen.toJSON());
-  expect(text).not.toMatch(/9876500001|staff-only|EXT-9/);
+describe('without a connection', () => {
+  const showOffline = async () => {
+    jest.mocked(loadRegister).mockRejectedValue(offline());
+    return show();
+  };
+
+  it('with no list on the phone, says how to get one', async () => {
+    await showOffline();
+    expect(screen.getByText(t('deskOfflineNoList'))).toBeOnTheScreen();
+  });
+
+  it('with a fresh list, shows the members who are not archived, and a search narrows them', async () => {
+    await seedRoster(1000);
+    await showOffline();
+    expect(screen.getByText(t('deskOfflineList'))).toBeOnTheScreen();
+    expect(screen.getByText(/Asha Rao/)).toBeOnTheScreen();
+    expect(screen.getByText(/Ravi Kumar/)).toBeOnTheScreen();
+    expect(screen.queryByText(/Old Member/)).toBeNull();
+    fireEvent.changeText(screen.getByLabelText(t('searchMembers')), 'ravi');
+    expect(screen.queryByText(/Asha Rao/)).toBeNull();
+    fireEvent.changeText(screen.getByLabelText(t('searchMembers')), '12');
+    expect(screen.getByText(/Asha Rao/)).toBeOnTheScreen();
+  });
+
+  it('marking saves the visit on the phone, with the time of the mark and when the list was synced', async () => {
+    await seedRoster(1000);
+    await showOffline();
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: /Asha Rao/ }));
+    });
+    const [operation] = gymOperations(mockStore);
+    expect(operation).toMatchObject({ kind: 'visit.record', gymId: GYM, status: 'pending' });
+    expect(operation!.payload).toMatchObject({ memberId: ASHA });
+    expect(typeof operation!.payload.rosterSyncedAt).toBe('string');
+    expect(screen.getByText(t('deskVisitWaiting'))).toBeOnTheScreen();
+  });
+
+  it('a list more than 24 hours old says so, keeps the names, and marks nothing', async () => {
+    await seedRoster(ROSTER_MUTATION_STOP_MS + 60_000);
+    await showOffline();
+    expect(screen.getByText(t('visitMarkStale'))).toBeOnTheScreen();
+    expect(screen.getByText(/Asha Rao/)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /Asha Rao/ })).toBeNull();
+    fireEvent.press(screen.getByText(/Asha Rao/));
+    expect(gymOperations(mockStore)).toHaveLength(0);
+  });
 });
+
+it.each(['online', 'offline'])(
+  'never shows a phone number, tag or external id (%s)',
+  async (mode) => {
+    await seedRoster(1000);
+    if (mode === 'offline') jest.mocked(loadRegister).mockRejectedValue(offline());
+    await show();
+    expect(screen.getByText(/Asha Rao/)).toBeOnTheScreen();
+    const text = JSON.stringify(screen.toJSON());
+    expect(text).not.toMatch(/9876500001|staff-only|EXT-9/);
+  },
+);

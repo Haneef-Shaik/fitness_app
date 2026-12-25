@@ -1,7 +1,7 @@
 import '@/features/gym/challenges/__tests__/harness';
 import { resolveDeepLink, type AccessContext, type Source } from '../deep-link';
 import { ROUTES } from '../routes';
-import { moreEntries } from '@/features/gym/more-entries';
+import { moreGroups } from '@/features/gym/more-entries';
 
 // G22.app: challenge and referral routes. A member opens only their own two screens; set-up and standings are owner and manager;
 // recording a referral is every staff role.
@@ -41,7 +41,9 @@ describe('G22 routes', () => {
   it('More offers each staff screen to exactly the roles its route admits', () => {
     for (const role of ['owner', 'manager', 'front_desk'] as const) {
       for (const id of ['challenges', 'referrals'] as const) {
-        const entry = moreEntries(role).find((e) => e.id === id);
+        const entry = moreGroups(role)
+          .flatMap((group) => group.entries)
+          .find((e) => e.id === id);
         expect([role, id, entry !== undefined]).toEqual([role, id, opens(id, staff(role))]);
         if (entry) {
           const rule = ROUTES.find((r) => r.pattern === entry.pathname);

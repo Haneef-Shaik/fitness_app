@@ -15,8 +15,21 @@ import { formatMoney, t, tf } from '@/lib/i18n';
 import type { CopyKey } from '@/lib/i18n';
 import { ErrorState } from '@/states/ErrorState';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Banner, Card, Choice, Field, Header, Screen, StatePanel } from '@/ui';
+import {
+  AppButton,
+  AppText,
+  Banner,
+  Card,
+  Chip,
+  Choice,
+  Field,
+  Header,
+  Screen,
+  StatePanel,
+} from '@/ui';
 import { useGym } from '../GymProvider';
+import { inr } from '../hooks';
+import { MemberPicker } from '../member/MemberPicker';
 import { buildPaymentPayload, conflictKind, paymentPreview } from '../payment/payment-command';
 import { RosterStaleError } from '../roster/roster-store';
 import { paymentMethodLabel } from '../payment-method';
@@ -33,6 +46,10 @@ function amountOf(text: string): number {
   }
 }
 
+/** Paise as the amount field takes them: 150000 is "1500", 150050 is "1500.50". */
+const rupeesText = (paise: number): string =>
+  paise % 100 === 0 ? String(paise / 100) : (paise / 100).toFixed(2);
+
 /**
  * O-09: record a payment received. Online it is confirmed by the server, which issues the one receipt. Offline
  * (from the downloaded roster, at most 24 hours old) the screen shows a provisional acknowledgement and nothing
@@ -41,6 +58,29 @@ function amountOf(text: string): number {
  */
 export function PaymentScreen() {
   const { memberId = '' } = useLocalSearchParams<{ memberId: string }>();
+  return memberId === '' ? <WhoPaid /> : <PaymentForm key={memberId} memberId={memberId} />;
+}
+
+/** Record payment opened from Today or Money: the member is the first question, and choosing one replaces this step. */
+function WhoPaid() {
+  const { gym } = useGym();
+  const router = useRouter();
+  return (
+    <Screen>
+      <Header title={t('deskWhoPaid')} back />
+      <MemberPicker
+        onPick={(member) =>
+          router.replace({
+            pathname: '/gym/[gymId]/payment',
+            params: { gymId: gym.id, memberId: member.id },
+          })
+        }
+      />
+    </Screen>
+  );
+}
+
+function PaymentForm({ memberId }: { readonly memberId: string }) {
   const { gym, role } = useGym();
   const { store, profile } = useMember();
   const router = useRouter();
@@ -96,6 +136,11 @@ export function PaymentScreen() {
   const label = `${member.name} · #${member.number}`;
   const preview = paymentPreview(balance, amount);
   const staffRole = role === 'member' ? 'front_desk' : role;
+
+  const setAmount = (text: string) => {
+    setReview(false);
+    draft.setValue((d) => ({ ...d, amount: text }));
+  };
 
   async function save() {
     if (sending.current || amount <= 0) return;
@@ -158,7 +203,6 @@ export function PaymentScreen() {
                 name: member.name,
               })}
             </AppText>
-            <AppText variant="caption">{`${t('operationId')}: ${submitted}`}</AppText>
           </Card>
         )}
         {attention && operation && (
@@ -187,7 +231,14 @@ export function PaymentScreen() {
           />
         )}
         {problem && <Banner kind="error" message={t(problem)} />}
-        <AppButton label={t('done')} variant="secondary" onPress={() => router.back()} />
+        <AppButton
+          label={t('deskNextPayment')}
+          variant="secondary"
+          onPress={() =>
+            router.replace({ pathname: '/gym/[gymId]/payment', params: { gymId: gym.id } })
+          }
+        />
+        <AppButton label={t('done')} variant="outline" onPress={() => router.back()} />
       </Screen>
     );
   }
@@ -195,17 +246,31 @@ export function PaymentScreen() {
   return (
     <Screen>
       <Header title={t('recordPayment')} back />
-      <AppText variant="title">{label}</AppText>
+      <Card tone="tonal">
+        <AppText variant="title">{label}</AppText>
+        <AppText variant="headlineSmall">
+          {balance.due > 0 ? tf('deskOwes', { amount: inr(balance.due) }) : t('deskOwesNothing')}
+        </AppText>
+        {balance.credit > 0 && (
+          <AppText>{tf('deskCreditLine', { amount: inr(balance.credit) })}</AppText>
+        )}
+      </Card>
       <AppText tone="muted">{t('receivedPaymentHint')}</AppText>
       <Field
         label={t('amount')}
         value={draft.value.amount}
         inputMode="decimal"
-        onChangeText={(v) => {
-          setReview(false);
-          draft.setValue((d) => ({ ...d, amount: v }));
-        }}
+        onChangeText={setAmount}
+        {...(draft.value.amount.trim() !== '' && amount <= 0
+          ? { error: t('deskAmountNeeded') }
+          : {})}
       />
+      {balance.due > 0 && amount !== balance.due && (
+        <Chip
+          label={tf('deskPayAll', { amount: inr(balance.due) })}
+          onPress={() => setAmount(rupeesText(balance.due))}
+        />
+      )}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
         {METHODS.map((method) => (
           <Choice
@@ -232,7 +297,7 @@ export function PaymentScreen() {
         {t('paymentReferenceMemberVisible')}
       </AppText>
       <Field
-        label={t('notes')}
+        label={tf('deskOptional', { label: t('notes') })}
         value={draft.value.note}
         onChangeText={(note) => draft.setValue((d) => ({ ...d, note }))}
       />
@@ -241,9 +306,16 @@ export function PaymentScreen() {
       </AppText>
       {review && (
         <Card>
-          <AppText>{`${t('amount')}: ${formatMoney(amount)}`}</AppText>
-          <AppText>{`${t('dues')}: ${formatMoney(preview.dueAfter)}`}</AppText>
-          <AppText>{`${t('credit')}: ${formatMoney(preview.creditAfter)}`}</AppText>
+          <AppText variant="number">{inr(amount)}</AppText>
+          <AppText variant="label">{t('deskAfterPayment')}</AppText>
+          <AppText>
+            {preview.dueAfter > 0
+              ? tf('deskPayDueLeft', { amount: inr(preview.dueAfter) })
+              : t('deskOwesNothing')}
+          </AppText>
+          {preview.creditAfter > 0 && (
+            <AppText>{tf('deskPayCreditLeft', { amount: inr(preview.creditAfter) })}</AppText>
+          )}
           <AppText tone="muted">{t('allocationHint')}</AppText>
         </Card>
       )}

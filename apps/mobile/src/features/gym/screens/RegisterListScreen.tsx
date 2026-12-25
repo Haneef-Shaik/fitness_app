@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'expo-router';
-import { Pressable, View } from 'react-native';
-import type { GymRegisterQuery } from '@fitlog/domain';
-import { formatDate, formatMoney, t, tf } from '@/lib/i18n';
+import { View } from 'react-native';
+import type { GymRegisterPage, GymRegisterQuery } from '@fitlog/domain';
+import { t, tf } from '@/lib/i18n';
 import { ErrorState } from '@/states/ErrorState';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Card, Chip, Choice, Field, Header, Screen, StatePanel } from '@/ui';
+import { AppButton, Choice, Field, Header, Icon, ListRow, Screen, StatePanel } from '@/ui';
 import { useGym } from '../GymProvider';
+import { inr } from '../hooks';
+import { registerStatusWords } from '../member/register-words';
+import { useGymOpen } from '../use-gym-open';
 import { useRegister } from './use-register';
 
 type Filter = 'all' | 'overdue' | 'archived';
+type Row = GymRegisterPage['rows'][number];
 
 /** The query for a search and a filter. Archived members are never mixed into the active register. */
 export function registerQuery(search: string, filter: Filter): GymRegisterQuery {
@@ -22,13 +25,48 @@ export function registerQuery(search: string, filter: Filter): GymRegisterQuery 
   };
 }
 
+/** The membership first, then what is owed or waiting: what someone at the desk looks a member up for. */
+const rowWords = (row: Row, showMoney: boolean): string =>
+  [
+    registerStatusWords(row),
+    ...(showMoney && row.dueAmountPaise > 0
+      ? [tf('deskOwes', { amount: inr(row.dueAmountPaise) })]
+      : []),
+    ...(row.pendingRequest ? [t('ownMembersPending')] : []),
+  ].join(' · ');
+
+/** A gym's first member is typed, or a list it already has is brought in. Both ways are offered while there is nobody. */
+function NoMembersYet() {
+  const { can } = useGym();
+  const open = useGymOpen();
+  return (
+    <>
+      <StatePanel
+        kind="empty"
+        title={t('noMembers')}
+        body={t('deskMembersEmptyBody')}
+        {...(can('member.create')
+          ? { action: { label: t('addMember'), onPress: open.newMember } }
+          : {})}
+      />
+      {can('member.import') && (
+        <AppButton
+          label={t('deskImportInstead')}
+          variant="secondary"
+          onPress={() => open.screen('import')}
+        />
+      )}
+    </>
+  );
+}
+
 /**
  * O-03: the register. It reads `gym_register_v1` (no staff notes, no account IDs), searches by name, phone or
  * number, filters overdue or archived members, and pages by cursor. Dues amounts show for roles that may see money.
  */
 export function RegisterListScreen() {
   const { gym, can } = useGym();
-  const router = useRouter();
+  const open = useGymOpen();
   const { theme } = useTheme();
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
@@ -43,34 +81,22 @@ export function RegisterListScreen() {
   );
   const filtered = query.trim() !== '' || filter !== 'all';
   const showMoney = can('report.view');
-  const open = (memberId: string) =>
-    router.push({ pathname: '/gym/[gymId]/member', params: { gymId: gym.id, memberId } });
+  const empty = register.state.status === 'ready' && register.rows.length === 0;
 
   return (
     <Screen>
       <Header
         title={t('members')}
-        {...(can('member.create')
-          ? {
-              action: t('addMember'),
-              onAction: () =>
-                router.push({
-                  pathname: '/gym/[gymId]/member-edit',
-                  params: { gymId: gym.id, memberId: 'new' },
-                }),
-            }
-          : {})}
+        {...(can('member.create') ? { action: t('addMember'), onAction: open.newMember } : {})}
       />
-      {can('member.import') && (
-        <AppButton
-          label={t('ownMembersImport')}
-          variant="secondary"
-          onPress={() =>
-            router.push({ pathname: '/gym/[gymId]/import', params: { gymId: gym.id } })
-          }
-        />
-      )}
-      <Field label={t('searchMembers')} value={search} onChangeText={setSearch} />
+      <Field
+        label={t('searchMembers')}
+        value={search}
+        onChangeText={setSearch}
+        autoCapitalize="none"
+        autoCorrect={false}
+        leading={<Icon name="search" role="onSurfaceVariant" size={theme.dimensions.icon} />}
+      />
       <View style={{ flexDirection: 'row', gap: theme.spacing.sm, flexWrap: 'wrap' }}>
         <Choice
           label={t('ownMembersFilterAll')}
@@ -100,28 +126,29 @@ export function RegisterListScreen() {
           onRetry={register.reload}
         />
       )}
-      {register.state.status === 'ready' && register.rows.length === 0 && (
+      {empty && !filtered && <NoMembersYet />}
+      {empty && filtered && (
         <StatePanel
-          kind={filtered ? 'filteredEmpty' : 'empty'}
-          title={t(filtered ? 'ownMembersEmptyFiltered' : 'noMembers')}
+          kind="filteredEmpty"
+          title={t('ownMembersEmptyFiltered')}
+          action={{
+            label: t('deskShowMembers'),
+            onPress: () => {
+              setSearch('');
+              setQuery('');
+              setFilter('all');
+            },
+          }}
         />
       )}
       {register.rows.map((row) => (
-        <Pressable key={row.id} accessibilityRole="button" onPress={() => open(row.id)}>
-          <Card>
-            <AppText variant="title">{row.name}</AppText>
-            <AppText tone="muted">{`#${row.number} · ${row.phone ?? t(row.ageStatus === 'adult' ? 'adult' : 'unknown')}`}</AppText>
-            {row.validThrough && (
-              <AppText variant="caption" tone="muted">
-                {tf('ownValidThrough', { date: formatDate(row.validThrough) })}
-              </AppText>
-            )}
-            {showMoney && row.dueAmountPaise > 0 && (
-              <AppText tone="error">{`${t('dues')}: ${formatMoney(row.dueAmountPaise)}`}</AppText>
-            )}
-            {row.pendingRequest && <Chip label={t('ownMembersPending')} tone="streak" />}
-          </Card>
-        </Pressable>
+        <ListRow
+          key={row.id}
+          title={row.name}
+          supporting={rowWords(row, showMoney)}
+          trailingText={`#${row.number}`}
+          onPress={() => open.member(row.id)}
+        />
       ))}
       {register.hasMore && (
         <AppButton

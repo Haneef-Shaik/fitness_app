@@ -9,7 +9,8 @@ import { Icon } from './Icon';
 import type { IconName } from './icon-glyphs';
 import { SurfaceInk } from './surface-ink';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'outline';
+/** `danger` is for an action that removes or ends something: outlined, with the error ink, never the page's main button. */
+export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger';
 /** `standard` is 56 dp, a logger secondary action; `logger` is the 96 dp primary action (PRD §19.1). */
 export type ButtonSize = 'standard' | 'logger';
 
@@ -18,6 +19,7 @@ export const buttonColors = {
   primary: { fill: 'primaryContainer', ink: 'onPrimaryContainer' },
   secondary: { fill: 'secondaryContainer', ink: 'onSecondaryContainer' },
   outline: { fill: null, ink: 'onSurface' },
+  danger: { fill: null, ink: 'error' },
 } as const satisfies Record<ButtonVariant, { fill: ColorRole | null; ink: ColorRole }>;
 
 interface AppButtonProps {
@@ -62,13 +64,14 @@ export function AppButton({
       : surface === 'tonal'
         ? 'onSecondaryContainer'
         : null;
+  const outlineKind = variant === 'outline' || variant === 'danger';
   const cardFill: ColorRole = surface === 'accent' ? 'primaryContainer' : 'secondaryContainer';
   const outlined =
-    cardInk !== null && (variant === 'outline' || (surface === 'tonal' && variant === 'secondary'));
+    cardInk !== null && (outlineKind || (surface === 'tonal' && variant === 'secondary'));
   const active = outlined && focused && !unavailable;
   // On the lime card a lime or olive button would vanish or read as off: a filled one inverts to the
   // card's ink.
-  const inverted = surface === 'accent' && variant !== 'outline';
+  const inverted = surface === 'accent' && !outlineKind;
   const fillRole: ColorRole | null = inverted
     ? 'onPrimaryContainer'
     : outlined

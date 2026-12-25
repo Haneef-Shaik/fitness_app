@@ -1,12 +1,20 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Switch, View } from 'react-native';
-import { activationSchema } from '@fitlog/domain';
+import { View } from 'react-native';
+import { activationSchema, localDateAt } from '@fitlog/domain';
 import type { EligibilityDraft } from '@/data/onboarding';
-import { getCurrentLocale, t, tf } from '@/lib/i18n';
+import { formatDate, getCurrentLocale, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Field, StatePanel } from '@/ui';
-import { AuthFrame, ErrorLine, FieldIcon, NoteCard, ProgressBar } from './AuthParts';
-import { ageCheck, authFailureKey } from './auth-rules';
+import { AppButton, AppText, DateField, Field, StatePanel } from '@/ui';
+import {
+  AuthFrame,
+  CheckRow,
+  ErrorLine,
+  FieldIcon,
+  NoteCard,
+  ProgressBar,
+  TextLink,
+} from './AuthParts';
+import { FIRST_BIRTH_DATE, ageCheck, authFailureKey } from './auth-rules';
 import {
   activateMember,
   loadCurrentNotices,
@@ -15,10 +23,25 @@ import {
 } from './onboarding-api';
 import { passwordNotKept } from './password-notice';
 import { eligibilityDrafts, signOutAndForget } from './session-actions';
+import { progressOf } from './setup-plan';
+import { TARGET_ESTIMATES_ENABLED } from './targets-flow';
 
 type View_ = 'form' | 'under18' | 'declined';
 
 const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+/** The calendar opens on the years most members were born in. It hints at no age limit: any past date can be chosen. */
+const TYPICAL_AGE_YEARS = 30;
+
+/** A notice version for a person: the date it ends in when it has one, such as 17 Oct 2026, else the version itself. */
+function versionLabel(version: string): string {
+  const date = /\d{4}-\d{2}-\d{2}$/.exec(version)?.[0];
+  if (!date) return version;
+  try {
+    return formatDate(date);
+  } catch {
+    return version; // digits that are not a date
+  }
+}
 
 /**
  * A-14 and A-07a: name, date of birth and the answer on the versioned notices, before anything is written to the cloud.
@@ -40,11 +63,13 @@ export function EligibilityScreen({
   const [name, setName] = useState('');
   const [dob, setDob] = useState('');
   const [timezone] = useState(deviceZone);
-  // null until the member touches the switch: then the draft's acceptance decides, if it is of the current versions.
+  // null until the member touches the checkbox: then the draft's acceptance decides, if it is of the current versions.
   const [ticked, setTicked] = useState<boolean | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // What is missing is said once the member has pressed Continue, beside the field, and goes when it is given.
+  const [asked, setAsked] = useState(false);
 
   // Said here because a newly confirmed account lands here; asked beside the form, which never waits for it.
   const [notKept, setNotKept] = useState(false);
@@ -82,7 +107,10 @@ export function EligibilityScreen({
         if (!active) return;
         // What the member typed wins over the provider's name, whichever of the two is read first.
         setName((shown) => draft.name ?? shown);
-        setDob(draft.dateOfBirth ?? '');
+        // An older version took any typed date: one the calendar would not offer is asked for again.
+        const kept = draft.dateOfBirth ?? '';
+        const age = ageCheck(kept, timezone);
+        setDob(age.ok || age.reason === 'under_18' ? kept : '');
         setDraftNotices({
           ...(draft.termsVersion ? { termsVersion: draft.termsVersion } : {}),
           ...(draft.privacyVersion ? { privacyVersion: draft.privacyVersion } : {}),
@@ -100,7 +128,7 @@ export function EligibilityScreen({
     return () => {
       active = false;
     };
-  }, [userId]);
+  }, [userId, timezone]);
 
   // An acceptance ticked earlier counts only if it was of the versions that are current now.
   const draftAccepted =
@@ -128,14 +156,13 @@ export function EligibilityScreen({
   }
 
   async function submit() {
-    if (!notices) return;
+    if (!notices || busy) return;
+    setAsked(true);
+    setError('');
     const zone = timezone;
     const age = ageCheck(dob, zone);
-    if (!name.trim()) return setError(t('authErrGeneric'));
-    if (!age.ok) {
-      if (age.reason === 'invalid') return setError(t('authDobInvalid'));
-      return void refuseUnder18();
-    }
+    if (!name.trim() || !accepted || (!age.ok && age.reason === 'invalid')) return;
+    if (!age.ok) return void refuseUnder18();
     const activation = activationSchema.safeParse({
       name: name.trim(),
       dateOfBirth: dob,
@@ -146,7 +173,6 @@ export function EligibilityScreen({
     });
     if (!activation.success) return setError(t('authErrGeneric'));
     setBusy(true);
-    setError('');
     try {
       await activateMember(activation.data);
       await eligibilityDrafts.clear(userId).catch(() => undefined); // activated: a draft left behind must not block
@@ -157,6 +183,8 @@ export function EligibilityScreen({
       if (key === 'authErrNoticesChanged') {
         // Newer notices were published while the form was open: an acceptance of the old versions is stale.
         setTicked(false);
+        setAsked(false);
+        setNotices(null); // the old versions must not be ticked again while the new ones load
         loadNotices();
       }
       setError(t(key));
@@ -166,7 +194,11 @@ export function EligibilityScreen({
   }
 
   async function decline() {
+    if (busy) return;
     await Promise.allSettled([eligibilityDrafts.clear(userId)]);
+    setTicked(false);
+    setAsked(false);
+    setError('');
     setView('declined');
   }
 
@@ -182,8 +214,10 @@ export function EligibilityScreen({
   if (view === 'declined')
     return (
       <AuthFrame title={t('authDeclinedTitle')} subtitle={t('authDeclinedBody')}>
+        <AppButton label={t('authDeclinedBack')} onPress={() => setView('form')} />
         <AppButton
-          label={t('authStartOver')}
+          label={t('authSignOut')}
+          variant="outline"
           onPress={() => void signOutAndForget(userId).catch(() => undefined)}
         />
       </AuthFrame>
@@ -200,27 +234,24 @@ export function EligibilityScreen({
     );
 
   const ready = loaded && notices !== null;
+  const today = localDateAt(new Date(), timezone);
+  const dobMissing = asked && !dob;
   return (
     <AuthFrame
       title={t('authEligTitle')}
       subtitle={t('authEligSub')}
       compact
-      above={<ProgressBar step={1} total={6} />}
+      above={<ProgressBar {...progressOf('about', TARGET_ESTIMATES_ENABLED)} />}
       footer={
         <View style={{ gap: theme.spacing.md }}>
           <ErrorLine message={error} />
           <AppButton
             label={t('continue')}
             loading={busy}
-            disabled={!ready || !accepted || !name.trim() || !dob}
+            disabled={!ready || busy}
             onPress={() => void submit()}
           />
-          <AppButton
-            label={t('authDecline')}
-            variant="outline"
-            disabled={!ready}
-            onPress={() => void decline()}
-          />
+          <TextLink label={t('authDecline')} disabled={busy} onPress={() => void decline()} />
         </View>
       }
     >
@@ -232,45 +263,45 @@ export function EligibilityScreen({
         value={name}
         maxLength={100}
         autoComplete="name"
+        {...(asked && !name.trim() ? { error: t('authNameMissing') } : {})}
         leading={<FieldIcon name="person" />}
         onChangeText={(text) => {
           setName(text);
           persist({ name: text, dob, accepted });
         }}
       />
-      <Field
-        label={t('authDob')}
-        placeholder={t('authDobHint')}
-        value={dob}
-        inputMode="numeric"
-        maxLength={10}
-        leading={<FieldIcon name="calendar_month" />}
-        onChangeText={(text) => {
-          setDob(text);
-          persist({ name, dob: text, accepted });
-        }}
-      />
-      <NoteCard body={t('authAdultNote')} />
+      <View style={{ gap: theme.spacing.sm }}>
+        <DateField
+          label={t('authDob')}
+          placeholder={t('datePlaceholder')}
+          value={dob}
+          min={FIRST_BIRTH_DATE}
+          max={today}
+          openYear={Number(today.slice(0, 4)) - TYPICAL_AGE_YEARS}
+          {...(dobMissing ? { error: t('authDobInvalid') } : {})}
+          onChange={(date) => {
+            setDob(date);
+            persist({ name, dob: date, accepted });
+          }}
+        />
+        <AppText tone="muted" variant="caption">
+          {t('authAdultNote')}
+        </AppText>
+      </View>
       {notices && (
-        <View style={{ flexDirection: 'row', gap: theme.spacing.lg, alignItems: 'center' }}>
-          <Switch
-            accessibilityLabel={tf('authAcceptNotices', {
-              terms: notices.terms,
-              privacy: notices.privacy,
-            })}
-            value={accepted}
-            onValueChange={(value) => {
-              setTicked(value);
-              persist({ name, dob, accepted: value });
-            }}
-            trackColor={{ false: theme.colors.outline, true: theme.colors.secondaryContainer }}
-            ios_backgroundColor={theme.colors.outline}
-            thumbColor={accepted ? theme.colors.primary : theme.colors.onSurface}
-          />
-          <AppText style={{ flex: 1 }}>
-            {tf('authAcceptNotices', { terms: notices.terms, privacy: notices.privacy })}
-          </AppText>
-        </View>
+        <CheckRow
+          label={t('authAcceptNotices')}
+          note={tf('authNoticeVersions', {
+            terms: versionLabel(notices.terms),
+            privacy: versionLabel(notices.privacy),
+          })}
+          checked={accepted}
+          {...(asked && !accepted ? { error: t('authAcceptMissing') } : {})}
+          onChange={(value) => {
+            setTicked(value);
+            persist({ name, dob, accepted: value });
+          }}
+        />
       )}
     </AuthFrame>
   );

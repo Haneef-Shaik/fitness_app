@@ -21,12 +21,15 @@ export function EmailCodeForm({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [asked, setAsked] = useState(false);
+  const issue = asked ? emailProblem(email) : null;
 
   async function submit() {
-    const problem = emailProblem(email);
-    if (problem) return setError(t(problem));
-    setBusy(true);
+    if (busy) return;
+    setAsked(true);
     setError('');
+    if (emailProblem(email)) return;
+    setBusy(true);
     try {
       const target = { kind: 'email', email: email.trim() } as const;
       await sendCode(target);
@@ -49,6 +52,9 @@ export function EmailCodeForm({
         autoCorrect={false}
         autoComplete="email"
         leading={<FieldIcon name="mail" />}
+        onSubmitEditing={() => void submit()}
+        returnKeyType="go"
+        {...(issue ? { error: t(issue) } : {})}
       />
       <ErrorLine message={error} />
       <AppButton label={t('authSendCode')} loading={busy} onPress={() => void submit()} />

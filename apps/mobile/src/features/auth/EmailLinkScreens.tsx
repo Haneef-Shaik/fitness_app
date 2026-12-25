@@ -1,13 +1,12 @@
-import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { useState } from 'react';
 import { requireBackend } from '@/lib/supabase';
-import { t, tf } from '@/lib/i18n';
-import { useTheme } from '@/theme';
-import { AppButton, AppText, Field, Icon } from '@/ui';
+import { t } from '@/lib/i18n';
+import { AppButton, Field } from '@/ui';
 import { AuthFrame, ErrorLine, NoteCard } from './AuthParts';
 import { authFailureKey, emailProblem } from './auth-rules';
 import { authRedirectTo, type EmailProps } from './auth-screen-props';
-import { RESEND_SECONDS } from './code-rules';
+import { CodeEntry } from './CodeEntry';
+import { SIGNUP_CODE_LIFE_SECONDS } from './code-rules';
 
 // The screens around an email link: the reset request (A-05a) and its sent state, and verify email (A-06).
 
@@ -68,61 +67,43 @@ export function ResetRequest({
   );
 }
 
+/**
+ * A-06: confirm the address of a new account. The email holds a code and a link, and either one works, so the code can be typed
+ * here when the mail is read on another device. The answer is the same whether or not the address already had an account.
+ */
 export function VerifyEmail({
   email,
+  sent = true,
   onChangeEmail,
 }: {
   email: string;
+  /** False from a log-in with an address never confirmed: nothing was emailed on the way here. */
+  sent?: boolean;
   onChangeEmail: () => void;
 }) {
-  const { theme } = useTheme();
-  const [seconds, setSeconds] = useState(RESEND_SECONDS);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
-  useEffect(() => {
-    if (seconds <= 0) return;
-    const timer = setTimeout(() => setSeconds((current) => current - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [seconds]);
+  const address = email.trim();
   async function resend() {
-    setBusy(true);
-    setError('');
-    setMessage('');
-    try {
-      const { error: failure } = await requireBackend().auth.resend({
-        type: 'signup',
-        email: email.trim(),
-        options: { emailRedirectTo: authRedirectTo() },
-      });
-      if (failure) throw failure;
-      setMessage(t('authResent'));
-      setSeconds(RESEND_SECONDS);
-    } catch (failure) {
-      setError(t(authFailureKey(failure)));
-    } finally {
-      setBusy(false);
-    }
+    const { error } = await requireBackend().auth.resend({
+      type: 'signup',
+      email: address,
+      options: { emailRedirectTo: authRedirectTo() },
+    });
+    if (error) throw error;
   }
   return (
-    <AuthFrame
-      title={t('authVerifyTitle')}
-      subtitle={tf('authVerifyBody', { email: email.trim() })}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-        <Icon name="schedule" role="onSurfaceVariant" />
-        <AppText tone="muted">{t('authVerifyChecking')}</AppText>
-      </View>
-      <ErrorLine message={error} />
-      {!!message && <AppText accessibilityLiveRegion="polite">{message}</AppText>}
-      <AppButton
-        label={seconds > 0 ? tf('authResendIn', { seconds }) : t('authResend')}
-        variant="secondary"
-        disabled={seconds > 0}
-        loading={busy}
-        onPress={() => void resend()}
-      />
-      <AppButton label={t('authChangeEmail')} variant="outline" onPress={onChangeEmail} />
-    </AuthFrame>
+    <CodeEntry
+      target={{ kind: 'email', email: address }}
+      onChange={onChangeEmail}
+      onResend={resend}
+      sent={sent}
+      lifeSeconds={SIGNUP_CODE_LIFE_SECONDS}
+      copy={{
+        titleKey: 'authVerifyTitle',
+        bodyKey: 'authVerifyBody',
+        unsentKey: 'authVerifyUnsent',
+        resendKey: 'authResend',
+        resentKey: 'authResent',
+      }}
+    />
   );
 }

@@ -125,13 +125,14 @@ describe('onboarding resumes at the right step (box 2)', () => {
   });
 
   it.each([
-    ['units', 'authUnitsTitle'],
+    ['units', 'authExpTitle'],
     ['experience', 'authExpTitle'],
     ['schedule', 'authDaysTitle'],
     ['goal', 'authGoalTitle'],
-    ['body', 'authBodyTitle'],
+    // Height and activity are not asked while no estimate can use them: the goal screen closes that server step.
+    ['body', 'authGoalTitle'],
   ] as const)(
-    'an activated account whose server step is %s opens that step, not the app',
+    'an activated account whose server step is %s opens the screen that asks it, not the app',
     async (step, title) => {
       mockApi.loadAccountSnapshot.mockResolvedValue(snapshot({ setupStep: step }));
       await open();
@@ -157,31 +158,33 @@ describe('onboarding resumes at the right step (box 2)', () => {
     expect(await createFirstRun(mockDevice).wasAdmitted(OWNER)).toBe(true);
   });
 
-  it("saving a step asks the server again, so the resume point is the server's, and shows the next step", async () => {
-    mockApi.loadAccountSnapshot
-      .mockResolvedValueOnce(snapshot({ setupStep: 'units' }))
-      .mockResolvedValueOnce(snapshot({ setupStep: 'experience' }));
-    mockApi.saveSetupStep.mockResolvedValue('experience');
+  it('saving a screen goes straight on to the next one, without checking the account again', async () => {
+    mockApi.loadAccountSnapshot.mockResolvedValueOnce(snapshot({ setupStep: 'units' }));
+    mockApi.saveSetupStep.mockResolvedValueOnce('experience').mockResolvedValueOnce('schedule');
     await open();
+    fireEvent.press(screen.getByLabelText(`${t('authExpNew')}. ${t('authExpNewBody')}`));
     fireEvent.press(screen.getByLabelText(t('authNext')));
     await settle();
     expect(mockApi.saveSetupStep).toHaveBeenCalledWith(
       'units',
       expect.objectContaining({ weightUnit: 'kg' }),
     );
-    expect(mockApi.loadAccountSnapshot).toHaveBeenCalledTimes(2);
-    expect(screen.getByText(t('authExpTitle'))).toBeTruthy();
+    expect(mockApi.saveSetupStep).toHaveBeenCalledWith('experience', { experience: 'new' });
+    expect(mockApi.loadAccountSnapshot).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(t('authDaysTitle'))).toBeTruthy();
   });
 
-  it('finishing the body step starts the first-run offers on this device, and then opens the app', async () => {
+  it('finishing the last screen starts the first-run offers on this device, and then opens the app', async () => {
     mockApi.loadAccountSnapshot
-      .mockResolvedValueOnce(snapshot({ setupStep: 'body' }))
+      .mockResolvedValueOnce(
+        snapshot({ setupStep: 'body', answers: { goal: { goal: 'strength' } } }),
+      )
       .mockResolvedValueOnce(snapshot({ setupStep: 'done' }));
-    mockApi.saveSetupStep.mockResolvedValue('done');
+    mockApi.saveSetupStep.mockResolvedValueOnce('body').mockResolvedValueOnce('done');
     await open();
-    fireEvent.press(screen.getByLabelText(t('authSkip')));
+    fireEvent.press(screen.getByLabelText(t('authNext')));
     await settle();
-    expect(mockApi.saveSetupStep).toHaveBeenCalledWith('body', {});
+    expect(mockApi.saveSetupStep).toHaveBeenLastCalledWith('body', {});
     expect(await createFirstRun(mockDevice).current(OWNER)).toBe('targets');
     expect(screen.getByText('The app')).toBeTruthy();
   });

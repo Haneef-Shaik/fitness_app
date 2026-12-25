@@ -1,6 +1,7 @@
 import { Pressable, View } from 'react-native';
 import { useTheme } from '@/theme';
 import { AppText } from './AppText';
+import { spaceKey } from './space-key';
 import { Icon } from './Icon';
 
 /**
@@ -23,6 +24,8 @@ export function Choice({
       accessibilityRole="radio"
       accessibilityLabel={label}
       accessibilityState={{ checked: selected }}
+      aria-checked={selected}
+      {...spaceKey(onPress)}
       onPress={onPress}
       style={{
         minHeight: theme.dimensions.touchTarget,

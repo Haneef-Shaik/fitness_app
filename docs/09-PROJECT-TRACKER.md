@@ -11764,3 +11764,23 @@ Shared files edited because a fix needed them: `supabase/config.toml`, `docs/PRD
 - Proof on fresh `fitlog_qa12_replay` projects (OrbStack), running `verify-denials`: without the file, 1 of 184 failed as
   hosted did; with the file written by the workflow's own line, 184 passed.
 - `journeys.yml` does not run `pnpm backend:test`. Hosted staging is not touched.
+
+## Onboarding rework (25 December 2026)
+
+A first-time walk of sign-up to Today found nine screens after the email was confirmed. Now there are six. The server steps,
+RPCs and stored answers are unchanged, so an account half way through the old setup resumes at the right screen.
+
+- **A-06 verify email** takes the code from the email as well as the link. The email always led with a code; the screen had no field for it.
+  This code is taken for the 30 minutes it lives on the server. A log-in with an unconfirmed address no longer says an email was
+  sent: it asks the member to send one.
+- **A-14 about you.** The date of birth is chosen on a calendar (`src/ui/DateField.tsx`: year, month, day; 1900 to today) and
+  shown in words. The terms are one checkbox row. Continue names what is missing beside each field. A decline can be taken back.
+- **A-07** is three screens (`setup-plan.ts` maps them to the server's steps): training and weight unit; days and equipment;
+  goal. Each has Back except the first, and answers are kept. The time zone is the phone's and is changed in Settings.
+- **A-07c height and activity, and A-08 targets,** show only while `TARGET_ESTIMATES_ENABLED` is on: nothing else reads those
+  answers. Until then the goal screen closes the server's `body` step with `{}`, and Settings has the target form.
+- **A-09** leads with the starter programme that fits the answers (`suggest-starter.ts`), and says it is looking until the
+  first sync ends. A starter chosen here is also scheduled from today, so Today shows its workouts; offline, the plan is kept
+  and the last screen says where to schedule it. Adding a starter from Train still does not schedule it.
+- Open: the Terms and the Privacy Policy have no text to read yet (OW-6). The goal is stored, but nothing in the app reads or
+  edits it yet.

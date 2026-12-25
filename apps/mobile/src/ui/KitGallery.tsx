@@ -9,6 +9,7 @@ import { Banner } from './Banner';
 import { ButtonGroup } from './ButtonGroup';
 import { Card } from './Card';
 import { Chip } from './Chip';
+import { DateField } from './DateField';
 import { Dialog } from './Dialog';
 import { ListRow } from './ListRow';
 import { ProgressRing } from './ProgressRing';
@@ -217,10 +218,20 @@ function SharedStates() {
 function Overlays() {
   const [sheet, setSheet] = useState(false);
   const [dialog, setDialog] = useState(false);
+  const [date, setDate] = useState('2026-12-25');
   return (
     <Section title={t('kitOverlays')}>
       <AppButton label={t('kitOpenSheet')} variant="secondary" onPress={() => setSheet(true)} />
       <AppButton label={t('kitOpenDialog')} variant="secondary" onPress={() => setDialog(true)} />
+      <DateField
+        label={t('scheduleFrom')}
+        placeholder={t('datePlaceholder')}
+        value={date}
+        min="2020-01-01"
+        max="2030-12-31"
+        openYear={2026}
+        onChange={setDate}
+      />
       <Sheet
         visible={sheet}
         title={t('kitSheetTitle')}

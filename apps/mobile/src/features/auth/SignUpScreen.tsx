@@ -60,11 +60,16 @@ function EmailPasswordSignUp({
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // Said on the field it is about, once the member has asked to go on, and gone as soon as that field is right.
+  const [asked, setAsked] = useState(false);
+  const emailIssue = asked ? emailProblem(email) : null;
+  const passwordIssue = asked ? passwordProblem(password) : null;
   async function submit() {
-    const problem = emailProblem(email) ?? passwordProblem(password);
-    if (problem) return setError(t(problem));
-    setBusy(true);
+    if (busy) return;
+    setAsked(true);
     setError('');
+    if (emailProblem(email) ?? passwordProblem(password)) return;
+    setBusy(true);
     try {
       const { error: failure } = await requireBackend().auth.signUp({
         email: email.trim(),
@@ -91,12 +96,15 @@ function EmailPasswordSignUp({
         autoCorrect={false}
         autoComplete="email"
         leading={<FieldIcon name="mail" />}
+        {...(emailIssue ? { error: t(emailIssue) } : {})}
       />
       <PasswordField
         label={t('authPassword')}
         value={password}
         onChangeText={setPassword}
         newPassword
+        onSubmit={() => void submit()}
+        {...(passwordIssue ? { error: t(passwordIssue) } : {})}
       />
       <AppText tone="muted" variant="caption">
         {t('authPasswordHelp')}

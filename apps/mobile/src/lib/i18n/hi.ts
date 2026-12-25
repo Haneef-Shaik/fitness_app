@@ -11,6 +11,7 @@ import { trainingHi } from './training-copy';
 import { progressHi } from './progress-copy';
 import { statesHi } from './states-copy';
 import { authHi } from './auth-copy';
+import { dateHi } from './date-copy';
 import { authCodeHi } from './auth-code-copy';
 import { workspaceHi } from './workspace-copy';
 import { gymOwnerHi } from './gym-owner-copy';
@@ -35,6 +36,7 @@ export const hi = {
   ...statesHi,
   ...authHi,
   ...authCodeHi,
+  ...dateHi,
   ...workspaceHi,
   ...gymOwnerHi,
   ...gymJoinHi,

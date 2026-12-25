@@ -98,6 +98,8 @@ describe('age in whole years for the target estimate', () => {
 
 describe('sign-in failures map to copy, never to raw server text', () => {
   const cases: readonly [string, { code?: string; status?: number; message?: string }][] = [
+    // What the server really answers for an account whose deletion was asked for, or one switched off.
+    ['authErrClosed', { code: 'user_banned', status: 400, message: 'User is banned' }],
     [
       'authErrBadLogin',
       { code: 'invalid_credentials', status: 400, message: 'Invalid login credentials' },

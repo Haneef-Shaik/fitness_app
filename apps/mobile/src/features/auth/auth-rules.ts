@@ -112,6 +112,8 @@ export function authFailureKey(error: unknown): CopyKey {
   const { code, status, message } = error as Failure;
   const text = typeof message === 'string' ? message : '';
   if (code === 'invalid_credentials') return 'authErrBadLogin';
+  // An account being erased or switched off: trying again can never work, so the words must not ask for it.
+  if (code === 'user_banned') return 'authErrClosed';
   // Auth answers a wrong code and an old one alike (403 otp_expired), so the screen says "wrong or expired".
   if (code === 'otp_expired') return 'authErrCodeWrong';
   if (code === 'email_not_confirmed') return 'authErrNotVerified';

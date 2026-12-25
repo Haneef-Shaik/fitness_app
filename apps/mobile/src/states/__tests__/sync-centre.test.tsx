@@ -51,7 +51,7 @@ describe('SyncCentre', () => {
     );
     expect(screen.getByText('Set')).toBeOnTheScreen();
     expect(screen.getByText('Workout')).toBeOnTheScreen();
-    expect(screen.getByText('Programme')).toBeOnTheScreen();
+    expect(screen.getByText('Plan')).toBeOnTheScreen();
     const drawn = words().join(' | ');
     expect(drawn).not.toMatch(/set\.commit|session\.finish|programme\.save/);
     expect(

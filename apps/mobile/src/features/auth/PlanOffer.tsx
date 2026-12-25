@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { localDateAt, type SetupAnswers } from '@fitlog/domain';
-import { scheduleProgramme } from '@/data/api';
+import type { SetupAnswers } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { StarterList } from '@/features/training/programmes/StarterList';
 import { availableStarters } from '@/features/training/programmes/starters';
 import { suggestStarter } from '@/features/training/programmes/suggest-starter';
+import { useAdoptPlan } from '@/features/training/schedule/use-adopt-plan';
 import { t } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Screen, StatePanel } from '@/ui';
@@ -34,30 +34,16 @@ export function PlanOffer({
   /** A starter was added; `scheduled` says whether its workouts are on the calendar too. */
   onStarter: (scheduled: boolean) => void;
 }) {
-  const { profile, data, store, lastLoadedAt, offline, authPaused, error } = useMember();
+  const { profile, data, lastLoadedAt, offline, authPaused, error } = useMember();
   const { theme } = useTheme();
   const answers = useSetupAnswers(profile.id);
   const starters = availableStarters(data.exercises);
   const offered = starters.length > 0;
   const synced = lastLoadedAt !== null || offline || authPaused || Boolean(error);
   const looking = answers === null || (!offered && !synced);
-  // A plan someone starts with belongs on Today, which shows scheduled workouts only. Scheduling needs the server, so without
-  // it the plan is still theirs and the next screen says where to schedule it.
-  const startFromToday = async (programmeId: string) => {
-    const scheduled = await withDeadline(
-      store.onlineWrite(async () => {
-        await store.sync(); // the server must hold the programme before it can schedule it
-        const saved = store.getSnapshot().data.programmes.find((p) => p.id === programmeId);
-        if (!saved) throw new Error('Programme missing');
-        const today = localDateAt(new Date(), profile.timezone);
-        await scheduleProgramme(saved.id, saved.version, today, profile.timezone);
-      }),
-    ).then(
-      () => true,
-      () => false,
-    );
-    onStarter(scheduled);
-  };
+  const adopt = useAdoptPlan();
+  // Without a connection the plan is still theirs, and the next screen says it is not on the calendar yet.
+  const startFromToday = async (programmeId: string) => onStarter(await adopt(programmeId));
   const suggested = answers ? suggestStarter(starters, answers) : null;
   return (
     <Screen fill>

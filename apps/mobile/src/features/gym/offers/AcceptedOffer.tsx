@@ -6,6 +6,8 @@ import { listProgrammeSources } from '@/data/gym-offers-api';
 import { formatDate, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Banner, Card } from '@/ui';
+import { PlanCalendarNotice } from '@/features/training/schedule/PlanCalendarNotice';
+import { useAdoptPlan } from '@/features/training/schedule/use-adopt-plan';
 import { LoadGate, useLoad } from '../screens/use-load';
 import type { MemberOffer } from './MemberOfferScreen';
 
@@ -48,6 +50,7 @@ export function AcceptedOffer({ offer }: { readonly offer: MemberOffer }) {
 function Copy({ programmeId }: { readonly programmeId: string | null }) {
   const { data, store } = useMember();
   const router = useRouter();
+  const adopt = useAdoptPlan();
   const [checks, setChecks] = useState(0);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -82,7 +85,8 @@ function Copy({ programmeId }: { readonly programmeId: string | null }) {
     setFailed(false);
     try {
       await store.saveProgramme({ ...programme!, current: true });
-      void store.sync();
+      // The plan in use is on the calendar, whichever way it came to be in use (docs/24, T1).
+      void adopt(programme!.id);
     } catch {
       setFailed(true);
     } finally {
@@ -93,7 +97,10 @@ function Copy({ programmeId }: { readonly programmeId: string | null }) {
   return (
     <>
       {programme.current ? (
-        <Banner kind="success" message={t('moIsCurrent')} />
+        <>
+          <Banner kind="success" message={t('moIsCurrent')} />
+          <PlanCalendarNotice programme={programme} />
+        </>
       ) : (
         <Card>
           <AppText variant="titleMedium">

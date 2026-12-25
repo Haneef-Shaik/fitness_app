@@ -12,7 +12,7 @@ export function signed(value: number): string {
   return `${value > 0 ? '+' : '\u2212'}${formatNumber(Math.abs(value))}`;
 }
 
-/** "5 working sets · 52 min": what a finished workout shows on a row and at the top of its page. */
+/** "5 sets · 52 min": what a finished workout shows on a row and at the top of its page. */
 export function summaryLine(session: WorkoutSession): string {
   const summary = sessionSummary(session);
   return tf('trainSessionSummary', {

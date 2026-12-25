@@ -48,7 +48,7 @@ describe('CustomizeTodayScreen (B-02)', () => {
   it('lists every card in order with a switch, shown by default', async () => {
     await renderKit(<CustomizeTodayScreen />);
     await act(async () => {});
-    for (const title of ['Workout', 'Protein', 'Body weight', 'Goals', 'This week'])
+    for (const title of ['Workout', 'Food', 'Body weight', 'Goals', 'This week'])
       expect(screen.getByLabelText(`Show ${title}`)).toBeOnTheScreen();
     expect(screen.getByLabelText('Show Body weight')).toBeChecked();
     expect(screen.getByText('A workout in progress always shows')).toBeOnTheScreen();

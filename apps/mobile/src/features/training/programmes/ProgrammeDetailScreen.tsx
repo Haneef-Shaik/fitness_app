@@ -1,34 +1,43 @@
-import { View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMember } from '@/data/MemberProvider';
-import { formatCount, t, tf } from '@/lib/i18n';
+import { formatCount, formatDate, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { isArchivedDay, type PlanDay, type Programme } from '@fitlog/domain';
+import { isArchivedDay, localDateAt, type PlanDay, type Programme } from '@fitlog/domain';
 import { DayManage } from '@/features/manage/DayManage';
 import { ProgrammeManage } from '@/features/manage/ProgrammeManage';
-import { AppButton, AppText, Banner, Card, Chip, ListRow } from '@/ui';
+import { AppButton, AppText, Banner, Card, Chip } from '@/ui';
 import { NotAvailable, SyncChip, TrainFrame, syncOf } from '../parts/TrainFrame';
 import { ActionFailure, useAction } from '../parts/use-action';
-import { activeDays, isSchedulable, weekdayLabelKeys } from './programme-model';
+import { nextPlanned } from '../schedule/plan-schedule';
+import { PlanCalendarNotice } from '../schedule/PlanCalendarNotice';
+import { useAdoptPlan } from '../schedule/use-adopt-plan';
+import { useStartDay } from '../start/use-start-day';
+import { activeDays, isSchedulable, weekdayText } from './programme-model';
 import { prescriptionLine } from './prescription-line';
 
-/** C-03 programme detail: days with Start, then make current, schedule, and Manage for rename, copy, archive, restore and delete (PRD 6.2). */
+/**
+ * C-03 plan detail: whether it is the plan in use and on the calendar, its days with Start (the next one is the loud one),
+ * then Manage for rename, copy, archive, restore and delete (PRD 6.2).
+ */
 export function ProgrammeDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, operations, store } = useMember();
+  const { data, operations, store, profile } = useMember();
   const router = useRouter();
   const { theme } = useTheme();
   const { run, busy, failure } = useAction();
+  const adopt = useAdoptPlan();
   const programme = data.programmes.find((p) => p.id === id);
   if (!programme) return <NotAvailable />;
-  const schedulable = isSchedulable(programme);
   const live = activeDays(programme);
   const retired = programme.days.filter(isArchivedDay);
-  const after = (work: () => Promise<unknown>, to?: () => void) =>
+  const today = localDateAt(new Date(), profile.timezone);
+  const next = programme.current ? nextPlanned(data.programmes, data.occurrences, today) : null;
+  const makeCurrent = () =>
     run(async () => {
-      await work();
-      void store.sync();
-      to?.();
+      await store.saveProgramme({ ...programme, current: true });
+      await adopt(programme.id);
     });
   return (
     <TrainFrame
@@ -36,18 +45,30 @@ export function ProgrammeDetailScreen() {
       action={programme.archived ? undefined : t('edit')}
       onAction={() => router.push({ pathname: '/programme-edit', params: { id: programme.id } })}
     >
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-        {programme.current && <Chip label={t('current')} tone="accent" />}
-        <SyncChip sync={syncOf(operations, programme.id)} />
-      </View>
-      {programme.archived && <Banner kind="info" message={t('trainProgArchivedBanner')} />}
-      {programme.description.trim() !== '' && (
-        <AppText tone="muted">{programme.description}</AppText>
+      {(programme.current || syncOf(operations, programme.id) !== 'synced') && (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+          {programme.current && <Chip label={t('planYours')} tone="tonal" icon="check" />}
+          <SyncChip sync={syncOf(operations, programme.id)} />
+        </View>
       )}
+      {programme.archived && <Banner kind="info" message={t('trainProgArchivedBanner')} />}
+      {!programme.archived &&
+        (programme.current ? (
+          <PlanCalendarNotice programme={programme} />
+        ) : (
+          <MakeCurrent ready={isSchedulable(programme)} busy={busy} onPress={makeCurrent} />
+        ))}
+      <ActionFailure failure={failure} />
       {programme.days.length === 0 && <AppText tone="muted">{t('trainProgNoDays')}</AppText>}
       {live.map((day) => (
-        <DayCard key={day.id} programme={programme} day={day} />
+        <DayCard
+          key={day.id}
+          programme={programme}
+          day={day}
+          nextDate={next?.day.id === day.id ? next.occurrence.date : null}
+        />
       ))}
+      <About text={programme.description} />
       {!programme.archived && retired.length > 0 && (
         <View style={{ gap: theme.spacing.sm }}>
           <AppText variant="titleMedium" accessibilityRole="header">
@@ -57,74 +78,131 @@ export function ProgrammeDetailScreen() {
             {t('manageArchivedDaysNote')}
           </AppText>
           {retired.map((day) => (
-            <DayCard key={day.id} programme={programme} day={day} />
+            <DayCard key={day.id} programme={programme} day={day} nextDate={null} />
           ))}
         </View>
       )}
-      <ActionFailure failure={failure} />
-      {!programme.archived && (
-        <>
-          {!schedulable && (
-            <AppText variant="caption" tone="muted">
-              {t('trainProgNotSchedulable')}
-            </AppText>
-          )}
-          <AppButton
-            label={t('makeCurrent')}
-            variant="secondary"
-            disabled={programme.current || busy || !schedulable}
-            onPress={() => {
-              void after(() => store.saveProgramme({ ...programme, current: true }));
-            }}
-          />
-          <AppButton
-            label={t('calendar')}
-            variant="secondary"
-            disabled={!schedulable}
-            onPress={() =>
-              router.push({ pathname: '/schedule', params: { programmeId: programme.id } })
-            }
-          />
-        </>
+      {!programme.archived && isSchedulable(programme) && (
+        <AppButton
+          label={t('calendar')}
+          icon="calendar_month"
+          variant="secondary"
+          onPress={() =>
+            router.push({ pathname: '/schedule', params: { programmeId: programme.id } })
+          }
+        />
       )}
       <ProgrammeManage programme={programme} />
     </TrainFrame>
   );
 }
 
-/** One day of a programme: its exercises and Start, with its manage control. An archived day shows no Start. */
-function DayCard({ programme, day }: { programme: Programme; day: PlanDay }) {
+function MakeCurrent({
+  ready,
+  busy,
+  onPress,
+}: {
+  ready: boolean;
+  busy: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <>
+      <AppText tone="muted">{t(ready ? 'planUseHint' : 'planNeedsExercises')}</AppText>
+      <AppButton label={t('makeCurrent')} loading={busy} disabled={!ready} onPress={onPress} />
+    </>
+  );
+}
+
+/** How the plan is meant to be followed. Long text starts closed, so the plan's days come first. */
+function About({ text }: { text: string }) {
+  const { theme } = useTheme();
+  const [open, setOpen] = useState(false);
+  if (text.trim() === '') return null;
+  return (
+    <Card>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        aria-expanded={open}
+        onPress={() => setOpen((o) => !o)}
+        style={{ minHeight: theme.dimensions.touchTarget, justifyContent: 'center' }}
+      >
+        <AppText variant="titleMedium">{t('planAbout')}</AppText>
+        {!open && (
+          <AppText tone="muted" numberOfLines={2}>
+            {text}
+          </AppText>
+        )}
+      </Pressable>
+      {open && <AppText tone="muted">{text}</AppText>}
+    </Card>
+  );
+}
+
+/** One day of a plan: its exercises, each opening how it is done, and Start. An archived day shows no Start. */
+function DayCard({
+  programme,
+  day,
+  nextDate,
+}: {
+  programme: Programme;
+  day: PlanDay;
+  /** The date this day comes up next, on the one day that does. */
+  nextDate: string | null;
+}) {
   const router = useRouter();
+  const { theme } = useTheme();
+  const { startDay, busy, failure } = useStartDay();
   const retired = isArchivedDay(day);
+  const when = retired ? '' : weekdayText(day.weekdays);
+  const count = formatCount('exerciseCount', day.exercises.length);
   return (
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <View style={{ flex: 1 }}>
-          <AppText variant="titleMedium">{day.name}</AppText>
+          <AppText variant="titleLarge" accessibilityRole="header">
+            {day.name}
+          </AppText>
+          <AppText tone={nextDate ? 'accent' : 'muted'}>
+            {nextDate
+              ? tf('planNextOn', { date: formatDate(nextDate, 'weekdayDayMonth') })
+              : when
+                ? tf('loggerPair', { first: when, second: count })
+                : count}
+          </AppText>
         </View>
         {!programme.archived && <DayManage programme={programme} day={day} />}
       </View>
-      <AppText tone="muted">
-        {formatCount('exerciseCount', day.exercises.length)}
-        {day.weekdays.length > 0 && !retired
-          ? ` · ${day.weekdays.map((w) => t(weekdayLabelKeys[w]!)).join(', ')}`
-          : ''}
-      </AppText>
-      {day.exercises.map((e) => (
-        <ListRow key={e.id} title={e.exercise.name} supporting={prescriptionLine(e)} />
-      ))}
+      <View>
+        {day.exercises.map((e) => (
+          <Pressable
+            key={e.id}
+            accessibilityRole="button"
+            accessibilityHint={t('planExerciseHint')}
+            onPress={() =>
+              router.push({ pathname: '/exercise-detail', params: { id: e.exercise.id } })
+            }
+            style={{ minHeight: theme.dimensions.touchTarget, justifyContent: 'center' }}
+          >
+            <AppText variant="titleSmall">{e.exercise.name}</AppText>
+            <AppText variant="bodyMedium" tone="muted">
+              {prescriptionLine(e)}
+            </AppText>
+          </Pressable>
+        ))}
+      </View>
       {!programme.archived && !retired && (
         <AppButton
           label={tf('trainProgStartDay', { name: day.name })}
+          variant={nextDate ? 'primary' : 'secondary'}
+          icon="play_arrow"
+          loading={busy}
           disabled={day.exercises.length === 0}
-          onPress={() =>
-            router.push({
-              pathname: '/workout-start',
-              params: { programmeId: programme.id, dayId: day.id },
-            })
-          }
+          onPress={() => startDay(programme, day)}
         />
       )}
+      <ActionFailure failure={failure} />
     </Card>
   );
 }

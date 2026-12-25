@@ -4,9 +4,9 @@
  */
 export const foodAiEn = {
   foodAiDescribeWay: 'Describe a meal',
-  foodAiDescribeHint: 'AI suggests items for you to check',
+  foodAiDescribeHint: 'Type what you ate and check what AI suggests',
   foodAiPhotoWay: 'Photograph a meal',
-  foodAiPhotoHint: 'AI suggests items from one photo',
+  foodAiPhotoHint: 'Take a photo and check what AI suggests',
   foodAiDescribeTitle: 'Describe your meal',
   foodAiDescribeLabel: 'What did you eat?',
   foodAiDescribeExample: 'For example: two boiled eggs, one roti and a cup of tea',
@@ -17,8 +17,11 @@ export const foodAiEn = {
   foodAiLoading: 'Checking AI access',
   foodAiOffline: 'AI suggestions need a connection. What you typed is kept on this device.',
 
-  foodAiProTitle: 'AI food suggestions are part of Pro',
-  foodAiProBody: 'Search, quick add and recipes stay free.',
+  foodAiProTitle: 'This is part of FitLog Pro',
+  foodAiProBody: 'Search, barcode, quick add and recipes are free.',
+  foodAiSoonTitle: 'FitLog Pro isn’t on sale yet',
+  foodAiSoonBody:
+    'AI suggestions will be part of it. Search, barcode, quick add and recipes are free.',
   foodAiConsentTitle: 'Send meals to an AI service?',
   foodAiConsentBody:
     'The words or photo you submit are sent to an AI service that suggests foods. Do not include faces, names or anything private. Photos are deleted within 30 days. You can turn this off in AI history.',
@@ -130,9 +133,9 @@ export const foodAiEn = {
 
 export const foodAiHi = {
   foodAiDescribeWay: 'भोजन के बारे में लिखें',
-  foodAiDescribeHint: 'AI चीज़ें सुझाएगा, आप जाँचेंगे',
+  foodAiDescribeHint: 'जो खाया लिखें, फिर AI के सुझाव जाँचें',
   foodAiPhotoWay: 'भोजन की फ़ोटो लें',
-  foodAiPhotoHint: 'AI एक फ़ोटो से चीज़ें सुझाएगा',
+  foodAiPhotoHint: 'फ़ोटो लें, फिर AI के सुझाव जाँचें',
   foodAiDescribeTitle: 'अपना भोजन बताएँ',
   foodAiDescribeLabel: 'आपने क्या खाया?',
   foodAiDescribeExample: 'जैसे: दो उबले अंडे, एक रोटी और एक कप चाय',
@@ -143,8 +146,10 @@ export const foodAiHi = {
   foodAiLoading: 'AI पहुँच जाँची जा रही है',
   foodAiOffline: 'AI सुझावों के लिए कनेक्शन चाहिए। आपका लिखा इस डिवाइस पर रहेगा।',
 
-  foodAiProTitle: 'AI भोजन सुझाव Pro का हिस्सा हैं',
-  foodAiProBody: 'खोज, झटपट जोड़ना और रेसिपी मुफ़्त रहते हैं।',
+  foodAiProTitle: 'यह FitLog Pro का हिस्सा है',
+  foodAiProBody: 'खोज, बारकोड, जल्दी जोड़ना और रेसिपी मुफ़्त हैं।',
+  foodAiSoonTitle: 'FitLog Pro अभी बिक्री पर नहीं है',
+  foodAiSoonBody: 'AI सुझाव उसका हिस्सा होंगे। खोज, बारकोड, जल्दी जोड़ना और रेसिपी मुफ़्त हैं।',
   foodAiConsentTitle: 'भोजन AI सेवा को भेजें?',
   foodAiConsentBody:
     'आपके भेजे शब्द या फ़ोटो एक AI सेवा को जाते हैं जो खाने की चीज़ें सुझाती है। चेहरे, नाम या कोई निजी बात न भेजें। फ़ोटो 30 दिनों के भीतर हटा दी जाती हैं। इसे आप AI इतिहास में बंद कर सकते हैं।',

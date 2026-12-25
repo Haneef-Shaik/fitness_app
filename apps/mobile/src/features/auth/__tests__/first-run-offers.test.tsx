@@ -374,6 +374,9 @@ describe('A-09 starting plan and A-10', () => {
     await act(async () => {
       press(screen.getByLabelText(new RegExp(`^${STARTERS[0]!.name}`)).props.accessibilityLabel);
     });
+    await act(async () => {
+      press(t('authPlanUse'));
+    });
     await settle();
     expect(mockStore.saveProgramme).toHaveBeenCalledTimes(1);
     expect(await firstRun.current(OWNER)).toBe('done');

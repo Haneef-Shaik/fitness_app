@@ -3,9 +3,11 @@ import {
   progressOf,
   savesFor,
   screenFor,
+  screenNeeds,
   setupScreens,
   suggestedWeightUnit,
   toggleEquipment,
+  type SetupForm,
 } from '../setup-plan';
 import { suggestStarter } from '@/features/training/programmes/suggest-starter';
 import { STARTERS } from '@/features/training/programmes/starters';
@@ -80,6 +82,21 @@ describe('what each screen saves', () => {
       'units',
       { weightUnit: 'lb', lengthUnit: 'in', timezone: 'Europe/London' },
     ]);
+  });
+});
+
+describe('what a screen still needs', () => {
+  const answered = formFrom({}, ZONE, 'en-IN');
+  it.each([
+    ['training', { experience: null }, 'authNeedsExperience'],
+    ['training', { experience: 'new' }, null],
+    ['schedule', { trainingDays: null, equipment: ['full_gym'] }, 'authNeedsDays'],
+    ['schedule', { trainingDays: 3, equipment: [] }, 'authNeedsEquipment'],
+    ['schedule', { trainingDays: 3, equipment: ['full_gym'] }, null],
+    ['goal', { goal: null }, 'authNeedsGoal'],
+    ['body', { heightCm: 'tall' }, 'authNeedsHeight'],
+  ] as const)('%s with %j: %s', (screen, form, needs) => {
+    expect(screenNeeds(screen, { ...answered, ...form } as SetupForm)).toBe(needs);
   });
 });
 

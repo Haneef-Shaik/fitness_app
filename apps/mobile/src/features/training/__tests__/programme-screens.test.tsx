@@ -10,6 +10,7 @@ import { TrainScreen } from '../TrainScreen';
 import {
   exercise,
   LOADED_AT,
+  occurrence,
   operation,
   programme,
   trainMember,
@@ -35,6 +36,8 @@ let mockUuid = 0;
 jest.mock('expo-crypto', () => ({
   randomUUID: () => `00000000-0000-4000-8000-0000000200${String(++mockUuid).padStart(2, '0')}`,
 }));
+const mockSchedule = jest.fn(async (..._a: unknown[]) => {});
+jest.mock('@/data/api', () => ({ scheduleProgramme: (...a: unknown[]) => mockSchedule(...a) }));
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
 let mockParams: Record<string, string> = {};
@@ -85,6 +88,7 @@ beforeEach(() => {
   jest.useFakeTimers().setSystemTime(new Date('2026-12-05T06:00:00Z'));
   mockPush.mockClear();
   mockReplace.mockClear();
+  mockSchedule.mockClear();
   mockParams = {};
   mockUuid = 0;
   mockMember = trainMember({ data: { programmes: [withBench(), archived] } });
@@ -94,7 +98,7 @@ afterEach(() => jest.useRealTimers());
 describe('C-02 Programmes and C-09 archive', () => {
   it('lists active programmes with the current one marked, and archived ones apart', async () => {
     await renderKit(<ProgrammesScreen />);
-    expect(screen.getAllByText('Current').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('In use').length).toBeGreaterThan(0);
     expect(screen.getByText('Push pull legs')).toBeOnTheScreen();
     expect(screen.getByText('Archived')).toBeOnTheScreen();
     expect(screen.getByText('Old plan')).toBeOnTheScreen();
@@ -118,8 +122,8 @@ describe('C-02 Programmes and C-09 archive', () => {
   it('says there are no programmes and offers to build one', async () => {
     mockMember = trainMember();
     await renderKit(<ProgrammesScreen />);
-    expect(screen.getByText('Your training, your way.')).toBeOnTheScreen();
-    fireEvent.press(screen.getByText('New programme'));
+    expect(screen.getByText(/A plan tells you what to train each day/)).toBeOnTheScreen();
+    fireEvent.press(screen.getByText('Build your own plan'));
     expect(mockPush).toHaveBeenCalledWith('/programme-edit');
   });
   it('shows offline, pending and a failed restore with a support reference', async () => {
@@ -145,10 +149,26 @@ describe('C-03 Programme detail', () => {
   beforeEach(() => {
     mockParams = { id: '30000000-0000-4000-8000-000000000001' };
   });
-  it('shows the days and exercises, and starts a day through the Counts toward step', async () => {
+  it('shows the days and exercises, and starts a day at once when no planned date could be meant', async () => {
     await renderKit(<ProgrammeDetailScreen />);
     expect(screen.getByText('Bench press')).toBeOnTheScreen();
+    await act(async () => {
+      fireEvent.press(screen.getByText('Start Push day'));
+    });
+    const plan = mockMember.data.programmes[0]!;
+    expect(mockMember.store.startWorkout).toHaveBeenCalledWith('Push day', plan.days[0], plan);
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/workout/[id]',
+      params: { id: 'started-session' },
+    });
+  });
+  it('asks which planned date it is when the day has one open', async () => {
+    mockMember = trainMember({
+      data: { programmes: [withBench()], occurrences: [occurrence('2026-12-04')] },
+    });
+    await renderKit(<ProgrammeDetailScreen />);
     fireEvent.press(screen.getByText('Start Push day'));
+    expect(mockMember.store.startWorkout).not.toHaveBeenCalled();
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/workout-start',
       params: {
@@ -161,7 +181,7 @@ describe('C-03 Programme detail', () => {
     await renderKit(<ProgrammeDetailScreen />);
     fireEvent.press(screen.getByText('Manage'));
     fireEvent.press(screen.getByText('Archive'));
-    expect(screen.getByText(/Future planned days are cancelled/)).toBeOnTheScreen();
+    expect(screen.getByText(/Its planned days come off your calendar/)).toBeOnTheScreen();
     expect(mockMember.store.archiveProgramme).not.toHaveBeenCalled();
     await act(async () => {
       fireEvent.press(screen.getByText('Confirm'));
@@ -175,10 +195,16 @@ describe('C-03 Programme detail', () => {
     mockMember = trainMember({ data: { programmes: [{ ...withBench(), current: false }] } });
     await renderKit(<ProgrammeDetailScreen />);
     await act(async () => {
-      fireEvent.press(screen.getByText('Use as current programme'));
+      fireEvent.press(screen.getByText('Use this plan'));
     });
     expect(mockMember.store.saveProgramme).toHaveBeenCalledWith(
       expect.objectContaining({ current: true }),
+    );
+    expect(mockSchedule).toHaveBeenCalledWith(
+      '30000000-0000-4000-8000-000000000001',
+      1,
+      '2026-12-05',
+      'Asia/Kolkata',
     );
     fireEvent.press(screen.getByText('Manage'));
     await act(async () => {
@@ -191,12 +217,14 @@ describe('C-03 Programme detail', () => {
   it('will not schedule or make current a programme with no exercise, and says why', async () => {
     mockMember = trainMember({ data: { programmes: [programme()] } });
     await renderKit(<ProgrammeDetailScreen />);
-    expect(screen.getByText('Add an exercise to a day before scheduling.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Add an exercise to a day to start using this plan.'),
+    ).toBeOnTheScreen();
   });
   it('is read-only and offers Restore when archived', async () => {
     mockParams = { id: archived.id };
     await renderKit(<ProgrammeDetailScreen />);
-    expect(screen.getByText(/This programme is archived/)).toBeOnTheScreen();
+    expect(screen.getByText(/This plan is archived/)).toBeOnTheScreen();
     expect(screen.queryByText('Start Push day')).toBeNull();
     fireEvent.press(screen.getByText('Manage'));
     expect(screen.getByText('Restore')).toBeOnTheScreen();
@@ -209,30 +237,50 @@ describe('C-03 Programme detail', () => {
 });
 
 describe('C-04, C-05, C-07 Programme editor', () => {
-  it('saves a new programme with a name and an empty day as a draft', async () => {
+  it('needs only a name: the first day already has one, and can be given another', async () => {
     mockMember = trainMember();
     await renderKit(<ProgrammeEditScreen />);
-    fireEvent.press(screen.getByText('Save'));
-    expect(screen.getByText('Give the programme a name.')).toBeOnTheScreen();
-    fireEvent.changeText(screen.getByLabelText('Programme name'), 'Chest day plan');
-    fireEvent.press(screen.getByText('Save'));
+    fireEvent.press(screen.getByText('Save plan'));
+    expect(screen.getByText('Give the plan a name.')).toBeOnTheScreen();
+    fireEvent.changeText(screen.getByLabelText('Plan name'), 'Chest day plan');
+    fireEvent.press(screen.getByText('Day 1'));
+    fireEvent.changeText(screen.getByLabelText('Day name'), '');
+    fireEvent.press(screen.getByText('Done'));
+    fireEvent.press(screen.getByText('Save plan'));
     expect(screen.getByText('Give every day a name.')).toBeOnTheScreen();
     fireEvent.press(screen.getByText('Untitled day'));
     fireEvent.changeText(screen.getByLabelText('Day name'), 'Chest');
-    fireEvent.press(screen.getByText('Done'));
+    // Back leaves the day, not the plan being written.
+    fireEvent.press(screen.getByLabelText('Back'));
     await act(async () => {
-      fireEvent.press(screen.getByText('Save'));
+      fireEvent.press(screen.getByText('Save plan'));
     });
     expect(mockMember.store.saveProgramme).toHaveBeenCalledWith(
       expect.objectContaining({
         name: 'Chest day plan',
+        current: true,
         days: [expect.objectContaining({ name: 'Chest', exercises: [] })],
       }),
     );
+    // Nothing to train yet, so nothing goes on the calendar.
+    expect(mockSchedule).not.toHaveBeenCalled();
     expect(mockReplace).toHaveBeenCalledWith({
       pathname: '/programme/[id]',
       params: { id: expect.any(String) },
     });
+  });
+  it('puts the plan in use on the calendar with the save that makes it ready', async () => {
+    mockParams = { id: '30000000-0000-4000-8000-000000000001' };
+    await renderKit(<ProgrammeEditScreen />);
+    await act(async () => {
+      fireEvent.press(screen.getByText('Save plan'));
+    });
+    expect(mockSchedule).toHaveBeenCalledWith(
+      '30000000-0000-4000-8000-000000000001',
+      1,
+      '2026-12-05',
+      'Asia/Kolkata',
+    );
   });
   it('edits a prescription inside its ranges and refuses a value outside them', async () => {
     mockParams = { id: '30000000-0000-4000-8000-000000000001' };
@@ -243,11 +291,11 @@ describe('C-04, C-05, C-07 Programme editor', () => {
     fireEvent.press(screen.getByText('Save'));
     expect(screen.getByText('Sets must be a whole number from 1 to 50.')).toBeOnTheScreen();
     fireEvent.changeText(screen.getByLabelText('Sets'), '5');
-    fireEvent.changeText(screen.getByLabelText('Minimum reps'), '10');
-    fireEvent.changeText(screen.getByLabelText('Maximum reps'), '8');
+    fireEvent.changeText(screen.getByLabelText('Min reps'), '10');
+    fireEvent.changeText(screen.getByLabelText('Max reps'), '8');
     fireEvent.press(screen.getByText('Save'));
-    expect(screen.getByText('The minimum reps cannot be more than the maximum.')).toBeOnTheScreen();
-    fireEvent.changeText(screen.getByLabelText('Maximum reps'), '12');
+    expect(screen.getByText('Min reps cannot be more than max reps.')).toBeOnTheScreen();
+    fireEvent.changeText(screen.getByLabelText('Max reps'), '12');
     fireEvent.press(screen.getByText('Save'));
     expect(screen.getByText(/5 × 10 to 12 reps/)).toBeOnTheScreen();
   });
@@ -265,9 +313,9 @@ describe('C-04, C-05, C-07 Programme editor', () => {
     mockParams = { id: '30000000-0000-4000-8000-000000000001' };
     mockMember.store.saveProgramme.mockRejectedValueOnce(new Error('x'));
     await renderKit(<ProgrammeEditScreen />);
-    fireEvent.changeText(screen.getByLabelText('Programme name'), 'Renamed');
+    fireEvent.changeText(screen.getByLabelText('Plan name'), 'Renamed');
     await act(async () => {
-      fireEvent.press(screen.getByText('Save'));
+      fireEvent.press(screen.getByText('Save plan'));
     });
     expect(screen.getByText(/Support reference: FL-/)).toBeOnTheScreen();
     expect(screen.getByDisplayValue('Renamed')).toBeOnTheScreen();
@@ -295,8 +343,11 @@ describe('C-02 starter programmes', () => {
     await renderKit(<ProgrammesScreen />);
     expect(screen.getByText(t('trainStartersTitle'))).toBeTruthy();
     for (const starter of STARTERS) expect(screen.getByText(starter.name)).toBeTruthy();
+    fireEvent.press(screen.getByLabelText(addLabel));
+    expect(mockMember.store.saveProgramme).not.toHaveBeenCalled();
+    expect(screen.getByText(first.days[0]!.name)).toBeOnTheScreen();
     await act(async () => {
-      fireEvent.press(screen.getByLabelText(addLabel));
+      fireEvent.press(screen.getByText('Start with this plan'));
     });
     expect(mockMember.store.saveProgramme).toHaveBeenCalledTimes(1);
     const saved = mockMember.store.saveProgramme.mock.calls[0]![0] as { id: string; name: string };
@@ -330,9 +381,10 @@ describe('C-02 starter programmes', () => {
   it('makes the first programme current, and two quick presses save one copy', async () => {
     mockMember = trainMember({ data: { programmes: [], exercises: library } });
     await renderKit(<ProgrammesScreen />);
+    fireEvent.press(screen.getByLabelText(addLabel));
     await act(async () => {
-      fireEvent.press(screen.getByLabelText(addLabel));
-      fireEvent.press(screen.getByLabelText(addLabel));
+      fireEvent.press(screen.getByText('Start with this plan'));
+      fireEvent.press(screen.getByText('Start with this plan'));
     });
     expect(mockMember.store.saveProgramme).toHaveBeenCalledTimes(1);
     expect(mockMember.store.saveProgramme.mock.calls[0]![0]).toMatchObject({ current: true });
@@ -341,19 +393,62 @@ describe('C-02 starter programmes', () => {
   it('makes it current when every programme the member had is archived', async () => {
     mockMember = trainMember({ data: { programmes: [archived], exercises: library } });
     await renderKit(<ProgrammesScreen />);
+    fireEvent.press(screen.getByLabelText(addLabel));
+    expect(mockMember.store.saveProgramme).not.toHaveBeenCalled();
+    expect(screen.getByText(first.days[0]!.name)).toBeOnTheScreen();
     await act(async () => {
-      fireEvent.press(screen.getByLabelText(addLabel));
+      fireEvent.press(screen.getByText('Start with this plan'));
     });
     expect(mockMember.store.saveProgramme.mock.calls[0]![0]).toMatchObject({ current: true });
+  });
+
+  it('makes it the plan in use when the member has plans but uses none, and schedules it', async () => {
+    const unused = programme({ current: false });
+    mockMember = trainMember({ data: { programmes: [unused], exercises: library } });
+    await renderKit(<ProgrammesScreen />);
+    fireEvent.press(screen.getByLabelText(addLabel));
+    await act(async () => {
+      fireEvent.press(screen.getByText('Start with this plan'));
+    });
+    expect(mockMember.store.saveProgramme.mock.calls[0]![0]).toMatchObject({ current: true });
+    // Scheduled through the server (the fixture has no saved copy to schedule, so only the attempt shows).
+    expect(mockMember.store.onlineWrite).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the plan without waiting for the calendar, so a slow connection moves no one later', async () => {
+    mockMember = trainMember({ data: { programmes: [], exercises: library } });
+    mockMember.store.onlineWrite.mockImplementation(() => new Promise(() => {}));
+    await renderKit(<TrainScreen />);
+    fireEvent.press(screen.getByLabelText(addLabel));
+    await act(async () => {
+      fireEvent.press(screen.getByText('Start with this plan'));
+    });
+    expect(mockMember.store.onlineWrite).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledTimes(1);
+  });
+
+  it('never puts a plan already added on the calendar again: its start date is kept', async () => {
+    const mine = programme({ name: first.name });
+    mockMember = trainMember({ data: { programmes: [mine], exercises: library } });
+    await renderKit(<ProgrammesScreen />);
+    await act(async () => {
+      fireEvent.press(screen.getAllByLabelText(addLabel).at(-1)!);
+    });
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockMember.store.onlineWrite).not.toHaveBeenCalled();
   });
 
   it('leaves the current programme alone when the member already has one', async () => {
     mockMember = trainMember({ data: { programmes: [programme()], exercises: library } });
     await renderKit(<ProgrammesScreen />);
+    fireEvent.press(screen.getByLabelText(addLabel));
+    expect(mockMember.store.saveProgramme).not.toHaveBeenCalled();
+    expect(screen.getByText(first.days[0]!.name)).toBeOnTheScreen();
     await act(async () => {
-      fireEvent.press(screen.getByLabelText(addLabel));
+      fireEvent.press(screen.getByText('Add to my plans'));
     });
     expect(mockMember.store.saveProgramme.mock.calls[0]![0]).toMatchObject({ current: false });
+    expect(mockMember.store.onlineWrite).not.toHaveBeenCalled();
   });
 
   it('offers them on the Train tab only while the member has no programme', async () => {

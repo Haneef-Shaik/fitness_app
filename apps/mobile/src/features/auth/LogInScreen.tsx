@@ -62,6 +62,7 @@ function EmailPasswordLogIn({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function submit() {
+    if (busy) return; // Enter may be pressed twice while the first try is on its way
     const problem = emailProblem(email);
     if (problem || !password) return setError(t(problem ?? 'authErrBadLogin'));
     setBusy(true);
@@ -92,7 +93,12 @@ function EmailPasswordLogIn({
         leading={<FieldIcon name="mail" />}
       />
       <View style={{ gap: theme.spacing.xs }}>
-        <PasswordField label={t('authPassword')} value={password} onChangeText={setPassword} />
+        <PasswordField
+          label={t('authPassword')}
+          value={password}
+          onChangeText={setPassword}
+          onSubmit={() => void submit()}
+        />
         <TextLink label={t('authForgot')} onPress={onForgot} align="end" />
       </View>
       <ErrorLine message={error} />

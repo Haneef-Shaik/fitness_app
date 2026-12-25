@@ -368,6 +368,19 @@ describe('A-04 log in', () => {
     });
   });
 
+  it('logs in from the keyboard’s own Enter in the password field', async () => {
+    mockAuth.signInWithPassword.mockResolvedValue({ data: {}, error: null });
+    await openLogIn();
+    type(t('authEmail'), 'a@example.com');
+    type(t('authPassword'), VALID_PASSWORD);
+    const calls = mockAuth.signInWithPassword.mock.calls.length;
+    await act(async () => {
+      fireEvent(screen.getByLabelText(t('authPassword')), 'submitEditing');
+    });
+    await settle();
+    expect(mockAuth.signInWithPassword).toHaveBeenCalledTimes(calls + 1);
+  });
+
   it('says the email and password do not match without saying which is wrong', async () => {
     mockAuth.signInWithPassword.mockResolvedValue({
       data: null,

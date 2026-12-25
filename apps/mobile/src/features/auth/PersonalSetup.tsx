@@ -3,7 +3,7 @@ import { BackHandler, Platform, View } from 'react-native';
 import type { SetupAnswers } from '@fitlog/domain';
 import { t, type CopyKey } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton } from '@/ui';
+import { AppButton, AppText } from '@/ui';
 import { AuthFrame, ErrorLine, ProgressBar, TextLink } from './AuthParts';
 import { authFailureKey } from './auth-rules';
 import { saveSetupStep } from './onboarding-api';
@@ -13,7 +13,7 @@ import {
   progressOf,
   savesFor,
   screenFor,
-  screenReady,
+  screenNeeds,
   setupScreens,
   type ActiveSetupStep,
   type SetupForm,
@@ -137,6 +137,7 @@ export function PersonalSetup({
 
   const [title, subtitle] = COPY[screen];
   const Fields = FIELDS[screen];
+  const needs = screenNeeds(screen, form);
   return (
     <AuthFrame
       // A new screen starts at its top, not where the last one was scrolled to.
@@ -149,10 +150,15 @@ export function PersonalSetup({
       footer={
         <View style={{ gap: theme.spacing.md }}>
           <ErrorLine message={error} />
+          {needs !== null && (
+            <AppText tone="muted" style={{ textAlign: 'center' }}>
+              {t(needs)}
+            </AppText>
+          )}
           <AppButton
             label={t('authNext')}
             loading={busy}
-            disabled={!screenReady(screen, form) || busy}
+            disabled={needs !== null || busy}
             onPress={() => void next(form)}
           />
           {screen === 'body' && (

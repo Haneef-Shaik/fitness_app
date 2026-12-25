@@ -7,6 +7,7 @@ import { proEn } from './pro-copy';
 import { loggerEn } from './logger-copy';
 import { progressionEn } from './progression-copy';
 import { trainingEn } from './training-copy';
+import { planEn } from './plan-copy';
 import { progressEn } from './progress-copy';
 import { statesEn } from './states-copy';
 import { authEn } from './auth-copy';
@@ -48,6 +49,7 @@ export const en = {
   ...loggerEn,
   ...progressionEn,
   ...trainingEn,
+  ...planEn,
   ...progressEn,
   ...settingsEn,
   ...manageEn,

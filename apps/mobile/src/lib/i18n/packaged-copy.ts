@@ -4,18 +4,16 @@
  */
 export const packagedEn = {
   packagedTitle: 'Packaged products',
-  packagedSource: 'Source: Open Food Facts',
   packagedLooking: 'Looking for packaged products…',
-  packagedOffline: 'Packaged products need a connection.',
-  packagedFailed: 'Packaged products could not be loaded.',
+  packagedOffline: 'You’re offline, so packaged products can’t be searched.',
+  packagedFailed: 'Packaged products didn’t load.',
   packagedRetry: 'Try again',
 } as const;
 
 export const packagedHi: Record<keyof typeof packagedEn, string> = {
   packagedTitle: 'पैकेट वाले उत्पाद',
-  packagedSource: 'स्रोत: Open Food Facts',
   packagedLooking: 'पैकेट वाले उत्पाद खोज रहे हैं…',
-  packagedOffline: 'पैकेट वाले उत्पादों के लिए कनेक्शन चाहिए।',
-  packagedFailed: 'पैकेट वाले उत्पाद लोड नहीं हो सके।',
+  packagedOffline: 'आप ऑफ़लाइन हैं, इसलिए पैकेट वाले उत्पाद नहीं खोजे जा सकते।',
+  packagedFailed: 'पैकेट वाले उत्पाद लोड नहीं हुए।',
   packagedRetry: 'फिर कोशिश करें',
 };

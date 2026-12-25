@@ -128,6 +128,7 @@ jest.mock('@/lib/auth-callback', () => ({
 jest.mock('expo-linking', () => ({
   createURL: () => 'fitlog://auth/callback',
   getInitialURL: async () => null,
+  getLinkingURL: () => null,
   addEventListener: () => ({ remove: () => {} }),
 }));
 jest.mock('expo-crypto', () => ({

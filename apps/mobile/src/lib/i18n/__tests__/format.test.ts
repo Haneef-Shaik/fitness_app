@@ -1,6 +1,22 @@
 import {
-  CM_PER_INCH, KG_PER_LB, formatCount, formatDate, formatDateTime, formatLength, formatMeasure, formatMeasureNumber, formatMoney,
-  formatNumber, formatTime, formatWeight, labelWithUnit, pluralCategory, setCurrentLocale, unitLabel, weekdayName, withUnit,
+  CM_PER_INCH,
+  KG_PER_LB,
+  formatCount,
+  formatDate,
+  formatDateTime,
+  formatLength,
+  formatMeasure,
+  formatMeasureNumber,
+  formatMoney,
+  formatNumber,
+  formatTime,
+  formatWeight,
+  labelWithUnit,
+  pluralCategory,
+  setCurrentLocale,
+  unitLabel,
+  weekdayName,
+  withUnit,
 } from '..';
 
 const locales = ['en', 'hi'] as const;
@@ -22,7 +38,9 @@ describe('numbers in en-IN and hi-IN', () => {
   it('rounds for display only, half away from zero on the decimal value', () => {
     expect(formatNumber(1.005, { maximumFractionDigits: 2 }, 'en')).toBe('1.01');
     expect(formatNumber(82.5, {}, 'en')).toBe('82.5');
-    expect(formatNumber(82.5, { minimumFractionDigits: 2, maximumFractionDigits: 2 }, 'en')).toBe('82.50');
+    expect(formatNumber(82.5, { minimumFractionDigits: 2, maximumFractionDigits: 2 }, 'en')).toBe(
+      '82.50',
+    );
     expect(formatNumber(2.5, { maximumFractionDigits: 0 }, 'en')).toBe('3');
     expect(formatNumber(-2.5, { maximumFractionDigits: 0 }, 'en')).toBe('-3');
     expect(formatNumber(-0.001, {}, 'en')).toBe('0');
@@ -30,8 +48,12 @@ describe('numbers in en-IN and hi-IN', () => {
 
   it('agrees with the CLDR grouping the platform ships', () => {
     for (const value of [1000, 100000, 1234567.25]) {
-      expect(formatNumber(value, {}, 'en')).toBe(new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(value));
-      expect(formatNumber(value, {}, 'hi')).toBe(new Intl.NumberFormat('hi-IN', { maximumFractionDigits: 2 }).format(value));
+      expect(formatNumber(value, {}, 'en')).toBe(
+        new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(value),
+      );
+      expect(formatNumber(value, {}, 'hi')).toBe(
+        new Intl.NumberFormat('hi-IN', { maximumFractionDigits: 2 }).format(value),
+      );
     }
   });
 
@@ -39,7 +61,9 @@ describe('numbers in en-IN and hi-IN', () => {
     expect(() => formatNumber(Number.NaN, {}, 'en')).toThrow(RangeError);
     expect(() => formatNumber(Number.POSITIVE_INFINITY, {}, 'en')).toThrow(RangeError);
     expect(() => formatNumber(1, { maximumFractionDigits: 7 }, 'en')).toThrow(RangeError);
-    expect(() => formatNumber(1, { minimumFractionDigits: 3, maximumFractionDigits: 2 }, 'en')).toThrow(RangeError);
+    expect(() =>
+      formatNumber(1, { minimumFractionDigits: 3, maximumFractionDigits: 2 }, 'en'),
+    ).toThrow(RangeError);
   });
 
   it('raises the default maximum to a requested minimum, as Intl does', () => {
@@ -67,8 +91,12 @@ describe('money in integer paise', () => {
   });
 
   it('agrees with CLDR currency formatting for INR', () => {
-    expect(formatMoney(10_000_000, {}, 'en')).toBe(new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(100000));
-    expect(formatMoney(10_000_000, {}, 'hi')).toBe(new Intl.NumberFormat('hi-IN', { style: 'currency', currency: 'INR' }).format(100000));
+    expect(formatMoney(10_000_000, {}, 'en')).toBe(
+      new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(100000),
+    );
+    expect(formatMoney(10_000_000, {}, 'hi')).toBe(
+      new Intl.NumberFormat('hi-IN', { style: 'currency', currency: 'INR' }).format(100000),
+    );
   });
 
   it('rejects fractional or unsafe amounts instead of rounding money', () => {
@@ -120,9 +148,13 @@ describe('times in the record time zone', () => {
   });
 
   it('places an instant on the local date of its zone', () => {
-    expect(formatDateTime('2026-10-27T19:00:00Z', 'Asia/Kolkata', 'en')).toBe('28 Oct 2026, 12:30 am');
+    expect(formatDateTime('2026-10-27T19:00:00Z', 'Asia/Kolkata', 'en')).toBe(
+      '28 Oct 2026, 12:30 am',
+    );
     expect(formatDateTime('2026-10-27T19:00:00Z', 'UTC', 'en')).toBe('27 Oct 2026, 7:00 pm');
-    expect(formatDateTime('2026-10-27T19:00:00Z', 'Asia/Kolkata', 'hi')).toBe('28 अक्तू॰ 2026, 12:30 am');
+    expect(formatDateTime('2026-10-27T19:00:00Z', 'Asia/Kolkata', 'hi')).toBe(
+      '28 अक्तू॰ 2026, 12:30 am',
+    );
   });
 
   it('rejects an invalid instant', () => {
@@ -173,7 +205,7 @@ describe('units', () => {
     expect(formatMeasure(102.456, 'kg', 'en')).toBe('102.46 kg');
     expect(formatMeasure(25.25, 'g', 'en')).toBe('25.3 g');
     expect(formatMeasure(1234.5, 'kcal', 'en')).toBe('1,235 kcal');
-    expect(formatMeasure(12345.5, 'kgReps', 'en')).toBe('12,345.5 kg·reps');
+    expect(formatMeasure(12345.5, 'kgReps', 'en')).toBe('12,345.5 kg');
     expect(formatMeasure(90, 's', 'en')).toBe('90 s');
     expect(formatMeasure(null, 'kg', 'en')).toBe('—');
   });

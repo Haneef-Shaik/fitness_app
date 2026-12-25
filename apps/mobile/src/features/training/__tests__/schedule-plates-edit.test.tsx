@@ -1,10 +1,12 @@
 /** C-08 schedule (AC38), E-12 plates, F-04 edit a set (SC-2). */
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { formatDate } from '@/lib/i18n';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { ScheduleScreen } from '../schedule/ScheduleScreen';
 import { PlatesScreen } from '../PlatesScreen';
 import { EditSetScreen } from '../EditSetScreen';
 import {
+  exercise,
   LOADED_AT,
   occurrence,
   programme,
@@ -65,17 +67,44 @@ beforeEach(() => {
 });
 afterEach(() => jest.useRealTimers());
 
+/** Opens the calendar for one plan that has an exercise and none of its days on the calendar. */
+const planned = (over: Parameters<typeof trainMember>[0] = {}) => {
+  const day = P.days[0]!;
+  const rx = {
+    id: '40000000-0000-4000-8000-000000000001',
+    exercise: exercise(),
+    sets: 3,
+    repsMin: 8,
+    repsMax: 12,
+    loadKg: null,
+    durationSeconds: null,
+    distanceMetres: null,
+    restSeconds: 90,
+    supersetId: null,
+  };
+  mockParams = { programmeId: P.id };
+  mockMember = trainMember({
+    ...over,
+    data: { programmes: [{ ...P, days: [{ ...day, exercises: [rx] }] }] },
+  });
+};
+
 describe('C-08 Schedule', () => {
-  it('shows a week back and a month ahead with each day’s own status, never cancelled days or older ones', async () => {
+  it('shows what is coming up, then the past week with what became of it, never cancelled days or older ones', async () => {
     await renderKit(<ScheduleScreen />);
+    expect(screen.getByText('Coming up')).toBeOnTheScreen();
+    expect(screen.getByText('Today, Saturday, 5 December')).toBeOnTheScreen();
+    expect(screen.getByText('Tuesday, 8 December')).toBeOnTheScreen();
+    expect(screen.getByText('Last 7 days')).toBeOnTheScreen();
     expect(screen.getByText('Completed late')).toBeOnTheScreen();
     expect(screen.getAllByText('Missed').length).toBe(1);
-    expect(screen.getAllByText('Planned').length).toBe(2);
-    expect(screen.queryByText(/2 Dec 2026/)).toBeNull();
-    expect(screen.queryByText(/20 Nov 2026/)).toBeNull();
+    expect(screen.queryByText(/ 2 December/)).toBeNull();
+    expect(screen.queryByText(/20 November/)).toBeNull();
   });
   it('starts a planned or missed day through the Counts toward step, never straight away', async () => {
     await renderKit(<ScheduleScreen />);
+    // Today and the missed one; the one on 8 December cannot be started early.
+    expect(screen.getAllByText('Start')).toHaveLength(2);
     fireEvent.press(screen.getAllByText('Start')[0]!);
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/workout-start',
@@ -88,28 +117,33 @@ describe('C-08 Schedule', () => {
       data: { programmes: [P], occurrences: [occurrence('2026-12-08'), occurrence('2026-12-08')] },
     });
     await renderKit(<ScheduleScreen />);
-    expect(
-      screen.getAllByText('More than one session is planned on this date.').length,
-    ).toBeGreaterThan(0);
+    expect(screen.getAllByText('Two workouts on this day')).toHaveLength(2);
   });
-  it('says nothing is scheduled, and why a programme with no exercise cannot be', async () => {
-    mockMember = trainMember({ data: { programmes: [P] } });
+  it('with no plan, says the calendar is empty and opens the plans', async () => {
+    mockMember = trainMember();
     await renderKit(<ScheduleScreen />);
-    expect(screen.getByText('Nothing scheduled')).toBeOnTheScreen();
+    expect(screen.getByText('Nothing on your calendar')).toBeOnTheScreen();
+    fireEvent.press(screen.getByText('See plans'));
+    expect(mockPush).toHaveBeenCalledWith('/programmes');
   });
-  it('schedules a programme from a date through the server, then refreshes', async () => {
-    mockParams = { programmeId: P.id };
+  /** Opens the calendar field and picks 7 December 2026. */
+  const pickMonday = () => {
+    fireEvent.press(screen.getByLabelText(/^Start on, /));
+    fireEvent.press(screen.getByLabelText(formatDate('2026-12-07', 'long')));
+  };
+  it('puts a plan on the calendar from a chosen day through the server, then refreshes', async () => {
+    planned();
     await renderKit(<ScheduleScreen />);
-    fireEvent.changeText(screen.getByLabelText('Schedule from'), '2026-12-07');
+    pickMonday();
     await act(async () => {
-      fireEvent.press(screen.getByText('Save'));
+      fireEvent.press(screen.getByText('Add to calendar'));
     });
     expect(mockSchedule).toHaveBeenCalledWith(P.id, P.version, '2026-12-07', 'Asia/Kolkata');
     expect(mockMember.store.onlineWrite).toHaveBeenCalled();
   });
-  it('sends a queued programme edit first and schedules the version the member now has', async () => {
+  it('sends a queued plan edit first and schedules the version the member now has', async () => {
     const calls: string[] = [];
-    mockParams = { programmeId: P.id };
+    planned();
     await renderKit(<ScheduleScreen />);
     mockMember.store.sync.mockImplementation(async () => {
       calls.push('sync');
@@ -120,41 +154,36 @@ describe('C-08 Schedule', () => {
     mockMember.store.getSnapshot.mockReturnValue({
       data: { programmes: [{ ...P, version: P.version + 1 }] },
     } as never);
-    fireEvent.changeText(screen.getByLabelText('Schedule from'), '2026-12-07');
+    pickMonday();
     await act(async () => {
-      fireEvent.press(screen.getByText('Save'));
+      fireEvent.press(screen.getByText('Add to calendar'));
     });
     expect(calls).toEqual(['sync', 'schedule']);
     expect(mockSchedule).toHaveBeenCalledWith(P.id, P.version + 1, '2026-12-07', 'Asia/Kolkata');
   });
-  it('refuses a malformed date, and needs a connection to schedule', async () => {
-    mockParams = { programmeId: P.id };
-    await renderKit(<ScheduleScreen />);
-    fireEvent.changeText(screen.getByLabelText('Schedule from'), 'next monday');
-    fireEvent.press(screen.getByText('Save'));
-    expect(screen.getByText('Use the form YYYY-MM-DD.')).toBeOnTheScreen();
-    expect(mockSchedule).not.toHaveBeenCalled();
-    mockMember = trainMember({
-      offline: true,
-      lastLoadedAt: LOADED_AT,
-      data: { programmes: [P], occurrences: ocs(), sessions: [late] },
-    });
+  it('needs a connection to change the calendar, and says so', async () => {
+    planned({ offline: true, lastLoadedAt: LOADED_AT });
     await renderKit(<ScheduleScreen />);
     expect(
-      screen.getAllByText('Scheduling needs a connection. Your plan is saved on this device.')
-        .length,
-    ).toBeGreaterThan(0);
+      screen.getByText(
+        'Changing the calendar needs a connection. Your plan is saved on this device.',
+      ),
+    ).toBeOnTheScreen();
+    fireEvent.press(screen.getByText('Add to calendar'));
+    expect(mockSchedule).not.toHaveBeenCalled();
   });
-  it('keeps the date and shows a reference when scheduling fails, and retries', async () => {
-    mockParams = { programmeId: P.id };
+  it('keeps the date and shows a reference when it fails, and retries', async () => {
+    planned();
     mockSchedule.mockRejectedValueOnce(new Error('x'));
     await renderKit(<ScheduleScreen />);
-    fireEvent.changeText(screen.getByLabelText('Schedule from'), '2026-12-07');
+    pickMonday();
     await act(async () => {
-      fireEvent.press(screen.getByText('Save'));
+      fireEvent.press(screen.getByText('Add to calendar'));
     });
     expect(screen.getByText(/Support reference: FL-/)).toBeOnTheScreen();
-    expect(screen.getByDisplayValue('2026-12-07')).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText(`Start on, ${formatDate('2026-12-07', 'long')}`),
+    ).toBeOnTheScreen();
     await act(async () => {
       fireEvent.press(screen.getByText('Try again'));
     });
@@ -166,7 +195,7 @@ describe('C-08 Schedule', () => {
     await renderKit(<ScheduleScreen />);
     // Missed (4 Dec), today (5 Dec) and 8 Dec can move; the completed 3 Dec cannot.
     expect(screen.getAllByText('Move')).toHaveLength(3);
-    fireEvent.press(screen.getAllByText('Move')[1]!);
+    fireEvent.press(screen.getAllByText('Move')[0]!);
     expect(screen.queryByText('Saturday, 5 December')).toBeNull();
     await act(async () => {
       fireEvent.press(screen.getByText('Monday, 7 December'));
@@ -186,7 +215,7 @@ describe('C-08 Schedule', () => {
       throw Object.assign(new Error('changed'), { code: '40001' });
     });
     await renderKit(<ScheduleScreen />);
-    fireEvent.press(screen.getAllByText('Move')[1]!);
+    fireEvent.press(screen.getAllByText('Move')[0]!);
     await act(async () => {
       fireEvent.press(screen.getByText('Monday, 7 December'));
     });
@@ -323,13 +352,34 @@ describe('F-04 Edit a set', () => {
     await renderKit(<EditSetScreen />);
     fireEvent.changeText(screen.getByLabelText('Reps'), '0');
     fireEvent.press(screen.getByText('Save'));
-    expect(screen.getByText(/Check the numbers/)).toBeOnTheScreen();
+    expect(screen.getByText(t('loggerCheckReps'))).toBeOnTheScreen();
     expect(mockMember.store.editSet).not.toHaveBeenCalled();
+    // It names the field and goes once the field is touched.
+    fireEvent.changeText(screen.getByLabelText('Reps'), '8');
+    expect(screen.queryByText(t('loggerCheckReps'))).toBeNull();
+    fireEvent.changeText(screen.getByLabelText('Weight (kg)'), '');
+    fireEvent.press(screen.getByText('Save'));
+    expect(screen.getByText('Enter the weight first')).toBeOnTheScreen();
+  });
+  it('asks a hold for its time only, never for a weight', async () => {
+    const plank = session('2026-12-01', [[1, null]], {
+      exercise: exercise({ name: 'Plank', type: 'timed', loadBasis: 'none' }),
+    });
+    const held = {
+      ...plank,
+      sets: plank.sets.map((x) => ({ ...x, reps: null, durationSeconds: 40 })),
+    };
+    mockParams = { sessionId: held.id, setId: held.sets[0]!.id };
+    mockMember = trainMember({ data: { sessions: [held] } });
+    await renderKit(<EditSetScreen />);
+    expect(screen.getByDisplayValue('40')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Weight (kg)')).toBeNull();
+    expect(screen.queryByLabelText('Reps')).toBeNull();
   });
   it('deletes a set, and offers Undo', async () => {
     await renderKit(<EditSetScreen />);
     await act(async () => {
-      fireEvent.press(screen.getByText('Remove'));
+      fireEvent.press(screen.getByText('Remove this set'));
     });
     expect(mockMember.store.deleteSet).toHaveBeenCalledWith(done.id, done.sets[0]!.id);
     expect(screen.getByText('Undo')).toBeOnTheScreen();

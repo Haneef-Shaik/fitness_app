@@ -7,7 +7,6 @@ import { useMember } from '@/data/MemberProvider';
 import {
   formatCount,
   formatDate,
-  formatMeasure,
   formatNumber,
   formatWeight,
   t,
@@ -16,150 +15,23 @@ import {
   weightFromKg,
 } from '@/lib/i18n';
 import { CachedContent } from '@/states/CachedContent';
+import { plannedForToday } from '@/features/training/schedule/plan-schedule';
 import { cachedState } from '@/features/progress/cached-state';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Card, ListRow, ProgressRing, Screen } from '@/ui';
+import { AppButton, AppText, Card, ListRow, Screen } from '@/ui';
 import { MomentumAsset } from '@/ui/MomentumAsset';
 import { goalStateLine } from '@/features/progress/goal-text';
 import { Figure } from '@/features/progress/Figure';
 import { IconButton } from '@/features/progress/IconButton';
 import { CardBoundary } from './CardBoundary';
+import { NutritionCard } from './NutritionCard';
 import { QuickActions } from './QuickActions';
-import { useWorkoutAction } from './use-workout-action';
+import { WorkoutCard } from './WorkoutCard';
 import { cardInput, visibleCards, weekLeft, type TodayCard } from './today-model';
 import { useLocalToday } from './use-local-today';
 import { useTodayLayout } from './use-today-layout';
 
 type Member = ReturnType<typeof useMember>;
-
-function WorkoutCard({ summary, member }: { summary: TodaySummary; member: Member }) {
-  const { theme } = useTheme();
-  const router = useRouter();
-  const { run, error } = useWorkoutAction(summary.workout);
-  const w = summary.workout;
-  const active =
-    w.action === 'resume' ? member.data.sessions.find((s) => s.id === w.sessionId) : null;
-  const day =
-    w.action === 'start'
-      ? member.data.programmes
-          .find((p) => p.id === w.programmeId)
-          ?.days.find((d) => d.id === w.dayId)
-      : undefined;
-  // A finished day is not an empty one: name what was done, and still offer another.
-  const done =
-    w.action === 'choose'
-      ? member.data.sessions.find(
-          (s) => s.localDate === summary.date && s.status === 'completed' && s.deletedAt === null,
-        )
-      : undefined;
-  const title = active?.name ?? day?.name ?? done?.name;
-  const ink = { color: theme.colors.onPrimaryContainer };
-  return (
-    <Card tone="accent" style={{ padding: theme.spacing.xl, borderRadius: theme.radius.hero }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-        <View style={{ flex: 1, gap: theme.spacing.sm }}>
-          <AppText variant="label" style={ink}>
-            {t(
-              w.action === 'resume'
-                ? 'activeWorkout'
-                : w.action === 'start'
-                  ? 'todayPlanLabel'
-                  : done
-                    ? 'workoutComplete'
-                    : 'todayChooseTitle',
-            )}
-          </AppText>
-          {(w.action !== 'choose' || done) && (
-            <AppText variant="display" style={ink}>
-              {title ?? t('scratchWorkout')}
-            </AppText>
-          )}
-          {day && (
-            <AppText style={ink}>{formatCount('exerciseCount', day.exercises.length)}</AppText>
-          )}
-        </View>
-        <MomentumAsset name="imgCookie12" size={theme.dimensions.heroArt} />
-      </View>
-      {w.action === 'choose' ? (
-        <AppButton
-          label={t('todayChoose')}
-          variant="secondary"
-          onPress={() => router.push('/train')}
-        />
-      ) : (
-        <AppButton
-          label={t(w.action === 'resume' ? 'resumeWorkout' : 'startWorkout')}
-          variant="secondary"
-          icon="play_arrow"
-          onPress={() => {
-            void run();
-          }}
-        />
-      )}
-      {!!error && <AppText tone="error">{error}</AppText>}
-    </Card>
-  );
-}
-
-function NutritionCard({ summary }: { summary: TodaySummary }) {
-  const { theme } = useTheme();
-  const router = useRouter();
-  const protein = summary.nutrition.nutrients.protein;
-  const logged = summary.nutrition.logged && protein.known !== null;
-  // A glance, not a lab reading: whole grams here; the food diary keeps every item's own figures.
-  const grams = (value: number | null) => (value === null ? value : Math.round(value));
-  // What is left comes from the rounded figure on screen, so the two always add up.
-  const remaining =
-    protein.target === null || protein.known === null
-      ? protein.remaining
-      : Math.round(protein.target - Math.round(protein.known));
-  const amount =
-    protein.target === null
-      ? formatMeasure(grams(protein.known), 'g')
-      : tf('todayProteinOf', {
-          value: formatNumber(grams(protein.known) ?? 0),
-          target: formatMeasure(protein.target, 'g'),
-        });
-  const left = protein.incomplete
-    ? t('incomplete')
-    : remaining === null
-      ? protein.target === null
-        ? t('noTargets')
-        : null
-      : remaining >= 0
-        ? tf('todayProteinLeft', { value: formatMeasure(remaining, 'g') })
-        : tf('todayProteinOver', { value: formatMeasure(-remaining, 'g') });
-  return (
-    <Card>
-      <AppText variant="title">{t('protein')}</AppText>
-      {logged ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.lg }}>
-          <ProgressRing
-            value={protein.known ?? 0}
-            target={protein.target}
-            label={t('protein')}
-            unit="g"
-            incomplete={protein.incomplete}
-          />
-          <View style={{ flex: 1, gap: theme.spacing.xs }}>
-            <AppText variant="title" testID="today-protein">
-              {amount}
-            </AppText>
-            {left !== null && <AppText tone="muted">{left}</AppText>}
-          </View>
-        </View>
-      ) : (
-        <AppText tone="muted">{t('todayNutritionEmpty')}</AppText>
-      )}
-      <AppButton
-        label={t('todayAddFood')}
-        variant="outline"
-        icon="add"
-        onPress={() => router.push('/food')}
-      />
-    </Card>
-  );
-}
 
 function BodyCard({ summary, member }: { summary: TodaySummary; member: Member }) {
   const router = useRouter();
@@ -345,7 +217,7 @@ export function TodayScreen() {
       date,
       weeklyGoal: profile.weeklyGoal,
       sessions: data.sessions,
-      occurrences: data.occurrences,
+      occurrences: plannedForToday(data.programmes, data.occurrences),
       meals: data.meals,
       targets: data.targets,
       body: data.body,

@@ -8,6 +8,7 @@ import { proHi } from './pro-copy';
 import { loggerHi } from './logger-copy';
 import { progressionHi } from './progression-copy';
 import { trainingHi } from './training-copy';
+import { planHi } from './plan-copy';
 import { progressHi } from './progress-copy';
 import { statesHi } from './states-copy';
 import { authHi } from './auth-copy';
@@ -50,6 +51,7 @@ export const hi = {
   ...loggerHi,
   ...progressionHi,
   ...trainingHi,
+  ...planHi,
   ...progressHi,
   ...settingsHi,
   ...manageHi,

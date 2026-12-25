@@ -1,4 +1,4 @@
-import type { CopyKey } from '@/lib/i18n';
+import { t, type CopyKey } from '@/lib/i18n';
 import {
   isArchivedDay,
   type Exercise,
@@ -12,14 +12,21 @@ import {
 
 export const weekdayLabelKeys = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 
+/** The days of the week in words, Monday first ("Mon, Wed"); empty when none is chosen. */
+export const weekdayText = (weekdays: readonly number[]): string =>
+  [...weekdays]
+    .sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
+    .map((w) => t(weekdayLabelKeys[w]!))
+    .join(', ');
+
 const mapDay = (p: Programme, dayId: string, change: (d: PlanDay) => PlanDay): Programme => ({
   ...p,
   days: p.days.map((d) => (d.id === dayId ? change(d) : d)),
 });
 
-export const addDay = (p: Programme, id: string): Programme => ({
+export const addDay = (p: Programme, id: string, name = ''): Programme => ({
   ...p,
-  days: [...p.days, { id, name: '', notes: '', exercises: [], weekdays: [] }],
+  days: [...p.days, { id, name, notes: '', exercises: [], weekdays: [] }],
 });
 export const removeDay = (p: Programme, dayId: string): Programme => ({
   ...p,

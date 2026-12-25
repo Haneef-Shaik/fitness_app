@@ -1,4 +1,5 @@
 import type { SetupAnswers, SetupStep } from '@fitlog/domain';
+import type { CopyKey } from '@/lib/i18n';
 
 // The personal setup as the member sees it (A-07), over the steps the server tracks (save_setup_step_v1). One screen may save
 // two server steps, and a server step nothing can use yet is closed without being asked, so the server's order, its resume point
@@ -95,6 +96,21 @@ export function screenReady(screen: SetupScreen, form: SetupForm): boolean {
 }
 
 export type SetupSave = readonly [ActiveSetupStep, Record<string, unknown>];
+
+/** What the screen still needs before Next, in words; null when there is nothing left to answer. */
+export function screenNeeds(screen: SetupScreen, form: SetupForm): CopyKey | null {
+  if (screenReady(screen, form)) return null;
+  switch (screen) {
+    case 'training':
+      return 'authNeedsExperience';
+    case 'schedule':
+      return form.trainingDays === null ? 'authNeedsDays' : 'authNeedsEquipment';
+    case 'goal':
+      return 'authNeedsGoal';
+    case 'body':
+      return 'authNeedsHeight';
+  }
+}
 
 /** What Next saves, in the server's order. */
 export function savesFor(

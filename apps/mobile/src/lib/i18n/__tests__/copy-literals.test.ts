@@ -571,7 +571,7 @@ describe('the app source tree', () => {
   });
 
   it('passes a real screen as it is and fails it with one planted literal', () => {
-    const file = 'src/features/today/TodayScreen.tsx';
+    const file = 'src/features/today/WorkoutCard.tsx';
     const source = scan.readSource(scan.appRoot, file);
     const anchor = '<AppText tone="error">{error}</AppText>';
     const plantedSource = source.replace(anchor, `${anchor}<AppText>Planted literal</AppText>`);
@@ -592,12 +592,12 @@ describe('the app source tree', () => {
   // M3 on a real screen: a planted const, alert button and screen title fail; a planted module const
   // that the screen's own useState `error` shadows does not.
   it('fails a real screen on a planted const, alert button or screen title, but not on a shadowed module const', () => {
-    const file = 'src/features/today/TodayScreen.tsx';
+    const file = 'src/features/today/WorkoutCard.tsx';
     const source = scan.readSource(scan.appRoot, file);
-    const screenStart = 'export function TodayScreen() {';
+    const screenStart = 'function StartOrResume({ summary, member }: CardProps) {';
     const errorLine = '<AppText tone="error">{error}</AppText>';
-    // SC-3 rewrote Today; the planted calls go in after a plain statement of the screen body.
-    const catchLine = "const pending = operations.some((o) => o.status !== 'synced');";
+    // The planted calls go in after a plain statement of the card's body.
+    const catchLine = 'const w = summary.workout;';
     for (const anchor of [screenStart, errorLine, catchLine])
       expect(source.split(anchor)).toHaveLength(2);
     const planted = source
@@ -617,10 +617,10 @@ describe('the app source tree', () => {
     const dirty = scan.writeScratchTree({ [file]: planted });
     try {
       expect(kindsAndTexts(scan.checkTree(dirty, []).unexpected)).toEqual([
-        // In source order: the card's error line now comes before the screen body (SC-3).
-        ['jsx-expression', 'Planted const'],
+        // In source order: the calls sit in the card's body, before the error line it returns.
         ['call:alert:text', 'Planted button'],
         ['call:setOptions:title', 'Planted title'],
+        ['jsx-expression', 'Planted const'],
       ]);
     } finally {
       scan.removeTree(dirty);

@@ -3,8 +3,8 @@
  * hi.ts, so the parity test covers every key. The Hindi is unreviewed (OW-13).
  */
 export const importEn = {
-  impTitle: 'Import history',
-  impRowSub: 'Workouts and food from FitNotes, Strong, Hevy or a CSV',
+  impTitle: 'Import your history',
+  impRowSub: 'Workouts and food from FitNotes, Strong, Hevy or a spreadsheet',
   impHeroTitle: 'Bring your history with you',
   impHeroBody: 'Choose an export file. You check everything before anything is saved.',
   impFormatFitnotes: 'FitNotes',
@@ -32,8 +32,8 @@ export const importEn = {
   impMapExisting: 'Saved as {name}',
   impMapNew: 'New exercise · {type}',
   impMapSkip: 'Left out',
-  impLoadTotal: 'Load is counted as the total weight lifted',
-  impLoadNone: 'No load is counted',
+  impLoadTotal: 'The weight counts as the total lifted',
+  impLoadNone: 'No weight is counted',
   impTypeResistance: 'Weight and reps',
   impTypeBodyweight: 'Bodyweight reps',
   impTypeTimed: 'Time',
@@ -102,8 +102,8 @@ export const importEn = {
 } as const;
 
 export const importHi = {
-  impTitle: 'पुराना रिकॉर्ड लाएँ',
-  impRowSub: 'FitNotes, Strong, Hevy या CSV से वर्कआउट और खाना',
+  impTitle: 'अपना इतिहास लाएँ',
+  impRowSub: 'FitNotes, Strong, Hevy या स्प्रेडशीट से वर्कआउट और खाना',
   impHeroTitle: 'अपना पुराना रिकॉर्ड साथ लाएँ',
   impHeroBody: 'एक एक्सपोर्ट फ़ाइल चुनें। कुछ भी सेव होने से पहले आप सब जाँचते हैं।',
   impFormatFitnotes: 'FitNotes',
@@ -131,7 +131,7 @@ export const importHi = {
   impMapExisting: '{name} के रूप में सेव होगा',
   impMapNew: 'नई एक्सरसाइज़ · {type}',
   impMapSkip: 'छोड़ी गई',
-  impLoadTotal: 'वज़न को कुल उठाया गया वज़न गिना जाता है',
+  impLoadTotal: 'वज़न कुल उठाया गया माना जाता है',
   impLoadNone: 'कोई वज़न नहीं गिना जाता',
   impTypeResistance: 'वज़न और रेप्स',
   impTypeBodyweight: 'बॉडीवेट रेप्स',

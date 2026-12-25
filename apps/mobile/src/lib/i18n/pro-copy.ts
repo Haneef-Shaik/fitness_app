@@ -15,9 +15,8 @@ export const proEn = {
   proNotNow: 'Not now',
   proLegal: 'Terms and privacy',
 
-  proUnavailableTitle: 'Purchases are not available',
-  proUnavailableBody:
-    'No store is set up for this app yet, so nothing can be bought or restored here.',
+  proUnavailableTitle: 'FitLog Pro isn’t on sale yet',
+  proUnavailableBody: 'You can’t buy it yet, and you don’t need it to log food or train.',
   proProductsFailed: 'The store’s prices could not be loaded.',
   proLoading: 'Checking your plan',
   proStatusOffline: 'Connect to the internet to see your plan.',
@@ -100,9 +99,9 @@ export const proHi = {
   proNotNow: 'अभी नहीं',
   proLegal: 'नियम और गोपनीयता',
 
-  proUnavailableTitle: 'ख़रीद उपलब्ध नहीं है',
+  proUnavailableTitle: 'FitLog Pro अभी बिक्री पर नहीं है',
   proUnavailableBody:
-    'इस ऐप के लिए अभी कोई स्टोर सेट नहीं है, इसलिए यहाँ कुछ ख़रीदा या बहाल नहीं किया जा सकता।',
+    'अभी इसे ख़रीदा नहीं जा सकता, और खाना या ट्रेनिंग दर्ज करने के लिए इसकी ज़रूरत नहीं है।',
   proProductsFailed: 'स्टोर की कीमतें लोड नहीं हो सकीं।',
   proLoading: 'आपका प्लान जाँचा जा रहा है',
   proStatusOffline: 'अपना प्लान देखने के लिए इंटरनेट से जुड़ें।',

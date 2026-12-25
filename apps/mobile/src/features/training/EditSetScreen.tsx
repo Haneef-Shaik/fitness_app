@@ -6,6 +6,7 @@ import { useMember } from '@/data/MemberProvider';
 import { KG_PER_LB, labelWithUnit, t, weightFromKg } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Choice, Field, StatePanel } from '@/ui';
+import { draftToInput, type DraftProblem } from './logger/set-draft';
 import { NotAvailable, TrainFrame } from './parts/TrainFrame';
 import { ActionFailure, useAction } from './parts/use-action';
 
@@ -36,13 +37,19 @@ export function EditSetScreen() {
     notes: set?.notes ?? '',
     type: (set?.type ?? 'working') as PerformedSet['type'],
   }));
-  const [invalid, setInvalid] = useState(false);
+  const [problem, setProblem] = useState<DraftProblem | null>(null);
   const [removed, setRemoved] = useState(false);
   if (!workout || !set || !instance) return <NotAvailable />;
   const lifts = instance.exercise.type === 'resistance' || instance.exercise.type === 'bodyweight';
+  const assisted = instance.exercise.loadBasis === 'assistance';
   const timed = instance.exercise.type === 'timed' || instance.exercise.type === 'distance';
-  const field = (key: keyof typeof form) => (v: string) => setForm({ ...form, [key]: v });
+  const field = (key: keyof typeof form) => (v: string) => {
+    setForm({ ...form, [key]: v });
+    setProblem(null);
+  };
   const save = () => {
+    const checked = draftToInput(form, instance, unit);
+    if (!checked.ok) return setProblem(checked.problem);
     const load = num(form.load);
     const next: PerformedSet = {
       ...set,
@@ -65,9 +72,10 @@ export function EditSetScreen() {
       performedSetSchema.parse(next);
       validateSetForExercise(next, instance.exercise);
     } catch {
-      return setInvalid(true);
+      // The draft is right for the exercise, so what is left is a weight kept on a hold or a run.
+      return setProblem('loggerCheckWeight');
     }
-    setInvalid(false);
+    setProblem(null);
     void run(async () => {
       await store.editSet(workout.id, next);
       void store.sync();
@@ -109,12 +117,15 @@ export function EditSetScreen() {
           inputMode="numeric"
         />
       )}
-      <Field
-        label={labelWithUnit(t('load'), unit)}
-        value={form.load}
-        onChangeText={field('load')}
-        inputMode="decimal"
-      />
+      {/* A hold or a run has no weight to ask for; one it was logged with stays editable. */}
+      {(lifts || set.loadKg !== null) && (
+        <Field
+          label={labelWithUnit(t(assisted ? 'loggerAssistance' : 'load'), unit)}
+          value={form.load}
+          onChangeText={field('load')}
+          inputMode="decimal"
+        />
+      )}
       {timed && (
         <Field
           label={t('durationSeconds')}
@@ -147,15 +158,15 @@ export function EditSetScreen() {
         ))}
       </View>
       <Field label={t('notes')} value={form.notes} multiline onChangeText={field('notes')} />
-      {invalid && (
+      {problem && (
         <AppText tone="error" accessibilityLiveRegion="polite">
-          {t('trainSetInvalid')}
+          {t(problem)}
         </AppText>
       )}
       <ActionFailure failure={failure} />
       <AppButton label={t('save')} loading={busy} onPress={save} />
       <AppButton
-        label={t('remove')}
+        label={t('trainSetRemove')}
         variant="secondary"
         disabled={busy}
         onPress={() => {

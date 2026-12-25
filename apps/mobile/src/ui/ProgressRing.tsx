@@ -1,5 +1,6 @@
 import Svg, { Circle } from 'react-native-svg';
 import { View } from 'react-native';
+import { formatNumber } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppText } from './AppText';
 
@@ -78,7 +79,7 @@ export function ProgressRing({
             transform={`rotate(-90 ${size / 2} ${size / 2})`}
           />
         </Svg>
-        <AppText variant="numberSmall">{figure}</AppText>
+        <AppText variant="numberSmall">{formatNumber(figure)}</AppText>
       </View>
       <AppText variant="caption" tone="muted" style={{ textAlign: 'center' }}>
         {label}

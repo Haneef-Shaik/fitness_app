@@ -5,6 +5,7 @@ import { renderKit } from '@/ui/__tests__/kit-harness';
 import { TrainScreen } from '../TrainScreen';
 import { WorkoutStartScreen } from '../start/WorkoutStartScreen';
 import {
+  exercise,
   LOADED_AT,
   occurrence,
   operation,
@@ -42,11 +43,36 @@ jest.mock('expo-router', () => ({
   }),
   useLocalSearchParams: () => mockParams,
 }));
+const mockSchedule = jest.fn(async (..._a: unknown[]) => {});
+jest.mock('@/data/api', () => ({ scheduleProgramme: (...a: unknown[]) => mockSchedule(...a) }));
 let mockMember: TrainMember = trainMember();
 jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
 
 const P = programme();
 const DAY = P.days[0]!;
+/** The same plan with something in its day, so it can be chosen and put on the calendar. */
+const FULL = {
+  ...P,
+  days: [
+    {
+      ...DAY,
+      exercises: [
+        {
+          id: '40000000-0000-4000-8000-000000000001',
+          exercise: exercise(),
+          sets: 3,
+          repsMin: 8,
+          repsMax: 12,
+          loadKg: null,
+          durationSeconds: null,
+          distanceMetres: null,
+          restSeconds: 90,
+          supersetId: null,
+        },
+      ],
+    },
+  ],
+};
 const mon = occurrence('2026-12-04', { id: '00000000-0000-4000-8000-0000000000b1' });
 const tue = occurrence('2026-12-05', { id: '00000000-0000-4000-8000-0000000000b2' });
 const live = {
@@ -67,6 +93,7 @@ beforeEach(() => {
   jest.useFakeTimers().setSystemTime(new Date('2026-12-05T06:00:00Z'));
   mockPush.mockClear();
   mockReplace.mockClear();
+  mockSchedule.mockClear();
   mockParams = {};
   mockMember = trainMember({ data: { programmes: [P], occurrences: [mon, tue] } });
 });
@@ -78,8 +105,8 @@ describe('E-01 Start: Counts toward (AC38)', () => {
   it('preselects the occurrence the member started from, and starts it only on Start', async () => {
     mockParams = { occurrenceId: tue.id };
     await renderKit(<WorkoutStartScreen />);
-    expect(screen.getByText('Counts toward')).toBeOnTheScreen();
-    expect(radio('Today, 5 Dec 2026', true)).toBeOnTheScreen();
+    expect(screen.getByText('Which planned day is this?')).toBeOnTheScreen();
+    expect(radio('Today, Saturday, 5 December', true)).toBeOnTheScreen();
     expect(mockMember.store.startWorkout).not.toHaveBeenCalled();
     await act(async () => {
       fireEvent.press(screen.getByText('Start workout'));
@@ -94,10 +121,10 @@ describe('E-01 Start: Counts toward (AC38)', () => {
   it('defaults a programme start to Unscheduled, offers Monday as missed, and links Monday only when chosen', async () => {
     mockParams = { programmeId: P.id, dayId: DAY.id };
     await renderKit(<WorkoutStartScreen />);
-    expect(radio('Unscheduled', true)).toBeOnTheScreen();
-    expect(radio('Missed 4 Dec 2026', false)).toBeOnTheScreen();
-    expect(radio('Today, 5 Dec 2026', false)).toBeOnTheScreen();
-    fireEvent.press(radio('Missed 4 Dec 2026', false));
+    expect(radio('Extra workout', true)).toBeOnTheScreen();
+    expect(radio('Missed Friday, 4 December', false)).toBeOnTheScreen();
+    expect(radio('Today, Saturday, 5 December', false)).toBeOnTheScreen();
+    fireEvent.press(radio('Missed Friday, 4 December', false));
     await act(async () => {
       fireEvent.press(screen.getByText('Start workout'));
     });
@@ -129,21 +156,22 @@ describe('E-01 Start: Counts toward (AC38)', () => {
     });
     mockParams = { programmeId: P.id, dayId: DAY.id };
     await renderKit(<WorkoutStartScreen />);
-    expect(screen.queryByText(/27 Nov 2026/)).toBeNull();
-    expect(screen.queryByText(/3 Dec 2026/)).toBeNull();
-    expect(screen.getByText('Today, 5 Dec 2026')).toBeOnTheScreen();
+    expect(screen.queryByText(/27 November/)).toBeNull();
+    expect(screen.queryByText(/3 December/)).toBeNull();
+    expect(screen.getByText('Today, Saturday, 5 December')).toBeOnTheScreen();
   });
 
   it('lets the member pick a plan day from a list, or start from scratch counting toward nothing', async () => {
+    mockMember = trainMember({ data: { programmes: [FULL], occurrences: [mon, tue] } });
     await renderKit(<WorkoutStartScreen />);
     fireEvent.press(screen.getByText('Push day'));
-    expect(screen.getByText('Counts toward')).toBeOnTheScreen();
+    expect(screen.getByText('Which planned day is this?')).toBeOnTheScreen();
     mockMember = trainMember({ data: { programmes: [P], occurrences: [] } });
     await renderKit(<WorkoutStartScreen />);
     await act(async () => {
-      fireEvent.press(screen.getByText('Start from scratch'));
+      fireEvent.press(screen.getByText('Start without a plan'));
     });
-    expect(mockMember.store.startWorkout).toHaveBeenCalledWith('Empty workout');
+    expect(mockMember.store.startWorkout).toHaveBeenCalledWith('Morning workout');
   });
 
   it('shows a start that failed with a reference, keeps the choice and retries it', async () => {
@@ -155,7 +183,7 @@ describe('E-01 Start: Counts toward (AC38)', () => {
     });
     expect(screen.getByText(/Support reference: FL-/)).toBeOnTheScreen();
     expect(screen.queryByText(/Occurrence unavailable/)).toBeNull();
-    expect(radio('Today, 5 Dec 2026', true)).toBeOnTheScreen();
+    expect(radio('Today, Saturday, 5 December', true)).toBeOnTheScreen();
     await act(async () => {
       fireEvent.press(screen.getByText('Try again'));
     });
@@ -168,17 +196,34 @@ describe('E-01 Start: Counts toward (AC38)', () => {
     expect(screen.getByText('This is not available')).toBeOnTheScreen();
   });
 
-  it('says there is no programme yet, and still offers a scratch workout', async () => {
+  it('opens the exercise list with a workout that has no plan, since choosing one is all there is to do', async () => {
     mockMember = trainMember();
     await renderKit(<WorkoutStartScreen />);
-    expect(screen.getByText('No programme yet')).toBeOnTheScreen();
-    expect(screen.getByText('Start from scratch')).toBeOnTheScreen();
+    await act(async () => {
+      fireEvent.press(screen.getByText('Start without a plan'));
+    });
+    expect(mockPush.mock.calls).toEqual([
+      [{ pathname: '/workout/[id]', params: { id: 'started-session' } }],
+      [{ pathname: '/exercises', params: { sessionId: 'started-session' } }],
+    ]);
+  });
+
+  it('asks nothing when no planned day could be meant, and shows what is in the workout', async () => {
+    mockParams = { programmeId: P.id, dayId: DAY.id };
+    mockMember = trainMember({ data: { programmes: [P] } });
+    await renderKit(<WorkoutStartScreen />);
+    expect(screen.queryByText('Which planned day is this?')).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
+    await act(async () => {
+      fireEvent.press(screen.getByText('Start workout'));
+    });
+    expect(mockMember.store.startWorkout).toHaveBeenCalledWith('Push day', DAY, P);
   });
 
   it('offers Resume, not a second start, while a workout is in progress', async () => {
     mockMember = trainMember({ data: { programmes: [P], sessions: [live] } });
     await renderKit(<WorkoutStartScreen />);
-    expect(screen.queryByText('Start from scratch')).toBeNull();
+    expect(screen.queryByText('Start without a plan')).toBeNull();
     fireEvent.press(screen.getByText('Resume'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/workout/[id]', params: { id: live.id } });
   });
@@ -213,7 +258,7 @@ describe('E-10 Recovery', () => {
     fireEvent.press(screen.getByText('Finish workout'));
     expect(mockMember.store.finishWorkout).not.toHaveBeenCalled();
     await act(async () => {
-      fireEvent.press(screen.getByText('Confirm'));
+      fireEvent.press(screen.getAllByText('Finish workout').at(-1)!);
     });
     expect(mockMember.store.finishWorkout).toHaveBeenCalledWith(live.id, false);
   });
@@ -223,7 +268,7 @@ describe('E-10 Recovery', () => {
     expect(screen.queryByText('Finish workout')).toBeNull();
     fireEvent.press(screen.getByText('Discard workout'));
     await act(async () => {
-      fireEvent.press(screen.getByText('Confirm'));
+      fireEvent.press(screen.getAllByText('Discard workout').at(-1)!);
     });
     expect(mockMember.store.finishWorkout).toHaveBeenCalledWith(live.id, true);
   });
@@ -232,7 +277,7 @@ describe('E-10 Recovery', () => {
     await renderKit(<TrainScreen />);
     fireEvent.press(screen.getByText('Finish workout'));
     await act(async () => {
-      fireEvent.press(screen.getByText('Confirm'));
+      fireEvent.press(screen.getAllByText('Finish workout').at(-1)!);
     });
     expect(screen.getByText(/Support reference: FL-/)).toBeOnTheScreen();
     expect(screen.getByText('Workout in progress')).toBeOnTheScreen();
@@ -246,25 +291,89 @@ describe('C-01 Train hub', () => {
     await renderKit(<TrainScreen />);
     expect(screen.queryByTestId('recovery-card')).toBeNull();
     expect(screen.queryByText('Empty workout')).toBeNull();
-    fireEvent.press(screen.getByText('Start a workout'));
-    expect(mockPush).toHaveBeenCalledWith('/workout-start');
+    expect(screen.getByText('Start a workout now')).toBeOnTheScreen();
   });
 
-  it('leads with today’s planned day and starts it through the Counts toward step', async () => {
+  it('leads with today’s workout and starts exactly that one', async () => {
     await renderKit(<TrainScreen />);
-    expect(screen.getByText('Next up')).toBeOnTheScreen();
-    fireEvent.press(screen.getByText('Start Push day'));
+    expect(screen.getByText('Today’s workout')).toBeOnTheScreen();
+    await act(async () => {
+      fireEvent.press(screen.getByText('Start Push day'));
+    });
+    expect(mockMember.store.startWorkout).toHaveBeenCalledWith('Push day', DAY, P, tue);
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/workout/[id]',
+      params: { id: 'started-session' },
+    });
+  });
+  it('left open past midnight, never completes yesterday’s workout without asking', async () => {
+    await renderKit(<TrainScreen />);
+    const start = screen.getByText('Start Push day');
+    // The next day in the member's zone, before the screen has had a chance to redraw.
+    jest.setSystemTime(new Date('2026-12-05T18:45:00Z'));
+    await act(async () => {
+      fireEvent.press(start);
+    });
+    expect(mockMember.store.startWorkout).not.toHaveBeenCalled();
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/workout-start',
       params: { occurrenceId: tue.id },
     });
   });
-  it('links to programmes, the exercise library, the schedule and history', async () => {
+  it('says when the next workout is on a day with none', async () => {
+    const thursday = occurrence('2026-12-10');
+    mockMember = trainMember({ data: { programmes: [P], occurrences: [thursday] } });
+    await renderKit(<TrainScreen />);
+    expect(screen.getByText('Next workout')).toBeOnTheScreen();
+    expect(screen.getByText(/Thursday, 10 December/)).toBeOnTheScreen();
+    expect(screen.queryByText('Start Push day')).toBeNull();
+  });
+  it('offers to put a plan in use on the calendar when none of its days are there', async () => {
+    mockMember = trainMember({ data: { programmes: [FULL] } });
+    mockMember.store.getSnapshot.mockReturnValue({ data: { programmes: [FULL] } } as never);
+    await renderKit(<TrainScreen />);
+    await act(async () => {
+      fireEvent.press(screen.getByText('Add to calendar'));
+    });
+    expect(mockSchedule).toHaveBeenCalledWith(P.id, P.version, '2026-12-05', 'Asia/Kolkata');
+  });
+  it('says so, with a reference, when the plan could not be put on the calendar', async () => {
+    mockSchedule.mockRejectedValueOnce(new Error('x'));
+    mockMember = trainMember({ data: { programmes: [FULL] } });
+    await renderKit(<TrainScreen />);
+    await act(async () => {
+      fireEvent.press(screen.getByText('Add to calendar'));
+    });
+    expect(screen.getByText(/Support reference: FL-/)).toBeOnTheScreen();
+    expect(screen.getByText('Add to calendar')).toBeOnTheScreen();
+  });
+  it('offline, says the plan is waiting for a connection and offers no button that cannot work', async () => {
+    mockMember = trainMember({ offline: true, data: { programmes: [FULL] } });
+    await renderKit(<TrainScreen />);
+    expect(screen.getByText('Your workouts are not on the calendar yet')).toBeOnTheScreen();
+    expect(screen.queryByText('Add to calendar')).toBeNull();
+  });
+  it('points to a plan the member moved on from while its days are still on the calendar', async () => {
+    const old = { ...P, id: '30000000-0000-4000-8000-000000000009', name: 'Old', current: false };
+    mockMember = trainMember({
+      data: {
+        programmes: [FULL, old],
+        occurrences: [occurrence('2026-12-10'), occurrence('2026-12-11', { programmeId: old.id })],
+      },
+    });
+    await renderKit(<TrainScreen />);
+    fireEvent.press(screen.getByText('Open Old'));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/programme/[id]',
+      params: { id: old.id },
+    });
+  });
+  it('links to the exercise library, the calendar, plans and history', async () => {
     await renderKit(<TrainScreen />);
     for (const [label, path] of [
-      ['Programmes', '/programmes'],
       ['Exercise library', '/exercises'],
-      ['Schedule', '/schedule'],
+      ['Calendar', '/schedule'],
+      ['Plans', '/programmes'],
       ['Workout history', '/history'],
     ] as const) {
       fireEvent.press(screen.getByText(label));
@@ -281,15 +390,17 @@ describe('C-01 Train hub', () => {
   it('welcomes a new member with a way to start, and never invents a plan', async () => {
     mockMember = trainMember();
     await renderKit(<TrainScreen />);
-    expect(screen.getByText('No programmes yet')).toBeOnTheScreen();
-    expect(screen.queryByText('Next up')).toBeNull();
-    fireEvent.press(screen.getByText('Start a workout'));
-    expect(mockPush).toHaveBeenCalledWith('/workout-start');
+    expect(screen.getByText('Build your own plan')).toBeOnTheScreen();
+    expect(screen.queryByTestId('next-workout')).toBeNull();
+    await act(async () => {
+      fireEvent.press(screen.getByText('Start a workout now'));
+    });
+    expect(mockMember.store.startWorkout).toHaveBeenCalledWith('Morning workout');
   });
   it('keeps the hub under an offline banner', async () => {
     mockMember = trainMember({ offline: true, lastLoadedAt: LOADED_AT, data: { programmes: [P] } });
     await renderKit(<TrainScreen />);
     expect(screen.getByText(/Last updated/)).toBeOnTheScreen();
-    expect(screen.getByText('Programmes')).toBeOnTheScreen();
+    expect(screen.getByText('Plans')).toBeOnTheScreen();
   });
 });

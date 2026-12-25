@@ -44,6 +44,7 @@ async function show(
         onEdit={onEdit}
         unit="kg"
         prior={null}
+        started={false}
         recordPace={null}
       />
     </ThemeProvider>,
@@ -77,6 +78,7 @@ describe('the figure keeps what is typed while the screen around it is slow to r
           }}
           unit="kg"
           prior={null}
+          started={false}
           recordPace={null}
         />
       );

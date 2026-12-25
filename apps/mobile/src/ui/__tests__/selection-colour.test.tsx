@@ -66,6 +66,7 @@ describe('the text selection highlight', () => {
               onEdit={() => {}}
               unit="kg"
               prior={null}
+              started={false}
               recordPace={null}
             />
           </ThemeProvider>,

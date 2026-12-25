@@ -36,6 +36,7 @@ export {
   formatNumber,
   formatTime,
   formatWeight,
+  liftedFromKg,
   liftedUnit,
   labelWithUnit,
   lengthFromCm,

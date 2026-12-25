@@ -11,8 +11,8 @@ import {
   t,
   tf,
   type CopyKey,
+  liftedFromKg,
   liftedUnit,
-  weightFromKg,
 } from '@/lib/i18n';
 import { CachedContent } from '@/states/CachedContent';
 import { cachedState } from './cached-state';
@@ -126,7 +126,7 @@ export function AnalyticsScreen() {
                 {...(o.volumeKgReps === null ? { note: t('analyticsNoLoad') } : {})}
               >
                 <Figure
-                  value={o.volumeKgReps === null ? null : weightFromKg(o.volumeKgReps, unit)}
+                  value={o.volumeKgReps === null ? null : liftedFromKg(o.volumeKgReps, unit)}
                   unit={liftedUnit(unit)}
                   testID="analytics-volume"
                 />

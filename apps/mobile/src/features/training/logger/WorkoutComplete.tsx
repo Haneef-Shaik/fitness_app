@@ -6,11 +6,11 @@ import {
   formatDate,
   formatMeasureNumber,
   formatNumber,
+  liftedFromKg,
   liftedUnit,
   t,
   tf,
   unitLabel,
-  weightFromKg,
 } from '@/lib/i18n';
 import { Pop } from '@/motion';
 import { useTheme } from '@/theme';
@@ -148,7 +148,7 @@ export function WorkoutComplete({
           icon="monitoring"
           label={t('completeVolume')}
           figure={formatMeasureNumber(
-            summary.volume === null ? null : weightFromKg(summary.volume, unit),
+            summary.volume === null ? null : liftedFromKg(summary.volume, unit),
             liftedUnit(unit),
           )}
           unit={summary.volume === null ? undefined : unitLabel(liftedUnit(unit))}

@@ -165,15 +165,24 @@ describe('SyncCentre', () => {
     expect(screen.queryByText(/workout logging is available/i)).toBeNull();
   });
 
-  it('runs a sync when asked, and shows the button busy while one runs', async () => {
+  it('uploads what waits when asked, and shows the button busy while it runs', async () => {
     const sync = jest.fn();
-    const view = await renderKit(<SyncCentre {...base} items={[]} onSync={sync} />);
+    const items = [item({ id: 'a', kind: 'set.commit', status: 'pending' })];
+    const view = await renderKit(<SyncCentre {...base} items={items} onSync={sync} />);
     fireEvent.press(screen.getByRole('button', { name: 'Upload now' }));
     expect(sync).toHaveBeenCalledTimes(1);
     view.unmount();
-    await renderKit(<SyncCentre {...base} items={[]} syncing onSync={sync} />);
+    await renderKit(<SyncCentre {...base} items={items} syncing onSync={sync} />);
     expect(screen.getByRole('button', { name: 'Upload now' })).toBeBusy();
     fireEvent.press(screen.getByRole('button', { name: 'Upload now' }));
+    expect(sync).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers a check, not an upload, when nothing waits', async () => {
+    const sync = jest.fn();
+    await renderKit(<SyncCentre {...base} items={[]} onSync={sync} />);
+    expect(screen.queryByRole('button', { name: 'Upload now' })).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Check again' }));
     expect(sync).toHaveBeenCalledTimes(1);
   });
 

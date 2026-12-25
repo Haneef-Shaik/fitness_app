@@ -163,7 +163,7 @@ describe('AnalyticsViewScreen (G-02…G-07)', () => {
     mockParams = { view: 'records' };
     await renderKit(<AnalyticsViewScreen />);
     expect(screen.getByText('176.37 lb')).toBeOnTheScreen();
-    expect(screen.getByText('4,232.88 lb')).toBeOnTheScreen();
+    expect(screen.getByText('4,233 lb')).toBeOnTheScreen();
     expect(screen.queryByText(/ kg/)).toBeNull();
   });
 

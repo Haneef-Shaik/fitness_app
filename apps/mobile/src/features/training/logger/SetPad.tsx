@@ -253,12 +253,14 @@ export interface SetPadProps {
   onEdit: (update: (draft: SetDraft) => SetDraft) => void;
   unit: WeightUnit;
   prior: { sets: readonly PerformedSet[]; localDate: string } | null;
+  /** A set of the exercise is logged in this workout. */
+  started: boolean;
   /** e1RM of the set being entered when it would beat the member's best; null otherwise. */
   recordPace: number | null;
 }
 
 /** E-03: the set being entered, big enough to hit one-handed. */
-export function SetPad({ instance, draft, onEdit, unit, prior, recordPace }: SetPadProps) {
+export function SetPad({ instance, draft, onEdit, unit, prior, started, recordPace }: SetPadProps) {
   const { theme } = useTheme();
   const [details, setDetails] = useState(false);
   const { type } = instance.exercise;
@@ -328,7 +330,7 @@ export function SetPad({ instance, draft, onEdit, unit, prior, recordPace }: Set
                 value: setValueText(first, instance.exercise, unit),
                 date: formatDate(prior.localDate, 'dayMonth'),
               })
-            : t('noPrevious')}
+            : !started && t('noPrevious')}
         </AppText>
         {recordPace !== null && (
           <Chip

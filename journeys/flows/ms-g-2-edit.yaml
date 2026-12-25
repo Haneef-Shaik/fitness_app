@@ -38,13 +38,10 @@ name: AC05 Delete a weight and see every screen agree
     visible: 'Delete this entry\?'
     timeout: 15000
 - tapOn: 'Delete'
+# Back on the page where it was left, at the list.
 - extendedWaitUntil:
-    visible: 'Log weight'
+    visible: 'Entries'
     timeout: 30000
-- scrollUntilVisible:
-    element: 'Entries'
-    timeout: 60000
-    visibilityPercentage: 50
 - assertNotVisible:
     id: 'entry-${LATEST_ID}'
 - takeScreenshot: ms-g-trend-after-delete

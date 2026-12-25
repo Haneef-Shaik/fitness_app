@@ -16,12 +16,13 @@ name: AC29 Open the old workout in the editor while online
     visible: 'Chest day.*${OLD_DATE}.*'
     timeout: 30000
 - tapOn: 'Chest day.*${OLD_DATE}.*'
-- extendedWaitUntil:
-    visible: 'Edit workout'
+- scrollUntilVisible:
+    element: 'Edit workout'
     timeout: 20000
+    visibilityPercentage: 50
 - tapOn: 'Edit workout'
 - extendedWaitUntil:
-    visible: 'Records, totals and planned credit recompute when you save'
+    visible: 'Your totals and bests update when you save'
     timeout: 20000
 - scrollUntilVisible:
     element: 'Remove set 2'

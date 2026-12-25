@@ -201,9 +201,7 @@ describe('O-11 dues', () => {
       due: 'overdue',
       archived: 'active',
     });
-    expect(
-      screen.getByText(tf('ownDueLine', { due: formatMoney(90000), overdue: formatMoney(40000) })),
-    ).toBeOnTheScreen();
+    expect(screen.getByText(tf('ownDuePart', { overdue: formatMoney(40000) }))).toBeOnTheScreen();
     fireEvent.press(screen.getByText('Member 3 · #3'));
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/gym/[gymId]/member',

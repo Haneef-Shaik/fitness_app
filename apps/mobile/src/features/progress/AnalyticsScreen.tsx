@@ -17,6 +17,7 @@ import { cachedState } from './cached-state';
 import { useTheme } from '@/theme';
 import { AppText, Card, Header, ListRow, Screen, StatePanel } from '@/ui';
 import { analyticsOverview, weeklyVolumes, type AnalyticsView } from './analytics-model';
+import { mostWeekText } from './change-text';
 import { Figure } from './Figure';
 import { percentText } from './goal-text';
 import { RangePicker, useRange } from './RangePicker';
@@ -86,6 +87,7 @@ export function AnalyticsScreen() {
           : tf('chartPoint', { date: tf('analyticsWeekOf', { date }), value: valueText }),
     };
   });
+  const most = mostWeekText(weeks);
   const open = (view: AnalyticsView) =>
     router.push({
       pathname: '/analytics/[view]',
@@ -135,6 +137,7 @@ export function AnalyticsScreen() {
             </View>
             <Card>
               <AppText variant="title">{t('analyticsWeekly')}</AppText>
+              {most && <AppText>{most}</AppText>}
               <TrendChart points={points} kind="bar" />
             </Card>
           </View>

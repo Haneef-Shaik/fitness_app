@@ -9,38 +9,45 @@ name: AC19 AC42 Body trend and goals
 - runFlow: common/sign-in.yaml
 # Today first: the same weight figures as the source screens (AC05).
 - scrollUntilVisible:
-    element: 'Latest on ${LATEST_DATE}'
+    element: 'Logged on ${LATEST_DATE}'
     timeout: 60000
     visibilityPercentage: 50
-- assertVisible: '7-day average 79.2 kg · 3 days measured'
+- assertVisible: '7-day average 79.2 kg, from 3 days'
 - takeScreenshot: ms-g-today
 - tapOn: 'Progress'
-- extendedWaitUntil:
-    visible: 'Body'
-    timeout: 20000
-- tapOn: 'Body'
-- extendedWaitUntil:
-    visible: 'Latest on ${LATEST_DATE}'
-    timeout: 20000
-- assertVisible: '7-day average 79.2 kg · 3 days measured'
+- scrollUntilVisible:
+    element: 'Logged on ${LATEST_DATE}'
+    timeout: 60000
+    visibilityPercentage: 50
+- assertVisible: '7-day average 79.2 kg, from 3 days'
 - takeScreenshot: ms-g-progress-body
-- tapOn: 'Body weight'
+- scrollUntilVisible:
+    element: 'See your trend'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'See your trend'
 - extendedWaitUntil:
     visible: 'Entries'
     timeout: 20000
 - takeScreenshot: ms-g-trend
 - back
-- tapOn: 'Goals'
+- scrollUntilVisible:
+    element: 'All goals'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'All goals'
 - extendedWaitUntil:
     visible: 'Cut to 75.*'
     timeout: 20000
-- assertVisible: '.*40% · 78 kg on ${LATEST_DATE}.*'
+- assertVisible: '.*40% of the way · 78 kg on ${LATEST_DATE}.*'
 - takeScreenshot: ms-g-goals
 - tapOn: 'Bench strength.*'
 - extendedWaitUntil:
     visible: '50%'
     timeout: 20000
-- assertVisible: '90 kg now · 80 kg baseline → 100 kg target'
-- assertVisible: 'Window · .*'
-- assertVisible: '.*100 kg on .* is outside this goal’s window and does not count.*'
+- assertVisible: 'of the way to 100 kg'
+- assertVisible: 'Start.*80 kg.*'
+- assertVisible: 'Now.*90 kg.*'
+- assertVisible: 'Target.*100 kg.*'
+- assertVisible: '.*100 kg on .* came after your target date, so it doesn’t count.*'
 - takeScreenshot: ms-g-strength-goal

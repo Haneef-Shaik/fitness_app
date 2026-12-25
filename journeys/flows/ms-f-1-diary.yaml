@@ -44,10 +44,10 @@ name: AC18 AC04 Diary with unknown macros and a manual meal
 - hideKeyboard
 - takeScreenshot: ms-f-quick-add
 - scrollUntilVisible:
-    element: 'Save'
+    element: 'Add to (Breakfast|Lunch|Dinner|Snack)'
     timeout: 60000
     visibilityPercentage: 50
-- tapOn: 'Save'
+- tapOn: 'Add to (Breakfast|Lunch|Dinner|Snack)'
 - extendedWaitUntil:
     visible: 'Meals'
     timeout: 60000

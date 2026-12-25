@@ -132,7 +132,7 @@ describe('Today: restricted figures are absent for front desk, not disabled', ()
   it('owner sees the dues and collections report, the role by name and the date formatted', async () => {
     await show(<GymTodayScreen />);
     expect(screen.getByText(t('dues'))).toBeOnTheScreen();
-    expect(screen.getByText(t('collections'))).toBeOnTheScreen();
+    expect(screen.getByText(t('ownCollectedAllTime'))).toBeOnTheScreen();
     expect(screen.getByText(`${t('roleOwner')} · 6 Dec 2026`)).toBeOnTheScreen();
     expect(screen.queryByText(/2026-12-06|front_desk/)).toBeNull();
     expect(screen.getByText('Asha')).toBeOnTheScreen();
@@ -145,7 +145,7 @@ describe('Today: restricted figures are absent for front desk, not disabled', ()
     expect(screen.getByText(t('visitsToday'))).toBeOnTheScreen();
     expect(screen.getByText(t('activeRegister'))).toBeOnTheScreen();
     expect(screen.queryByText(t('dues'))).toBeNull();
-    expect(screen.queryByText(t('collections'))).toBeNull();
+    expect(screen.queryByText(t('ownCollectedAllTime'))).toBeNull();
     expect(screen.queryByText('Asha')).toBeNull();
     expect(screen.getByText(t('frontDeskTodayNote'))).toBeOnTheScreen();
     expect(screen.getByText(`${t('roleFrontDesk')} · 6 Dec 2026`)).toBeOnTheScreen();
@@ -155,7 +155,7 @@ describe('Today: restricted figures are absent for front desk, not disabled', ()
     mockRole = 'front_desk';
     await show(<GymTodayScreen />);
     expect(screen.queryByText(t('dues'))).toBeNull();
-    expect(screen.queryByText(t('collections'))).toBeNull();
+    expect(screen.queryByText(t('ownCollectedAllTime'))).toBeNull();
     expect(screen.queryByText('Asha')).toBeNull();
   });
 
@@ -203,7 +203,7 @@ describe('Money', () => {
     mockRole = 'front_desk';
     await show(<GymMoneyScreen />);
     expect(screen.queryByText(t('dues'))).toBeNull();
-    expect(screen.queryByText(t('collections'))).toBeNull();
+    expect(screen.queryByText(t('ownCollectedAllTime'))).toBeNull();
     expect(screen.getByText(t('frontDeskMoneyNote'))).toBeOnTheScreen();
     expect(screen.getByText(t('recordPayment'))).toBeOnTheScreen();
   });
@@ -316,7 +316,7 @@ describe('Today and Money: manager, loading, payment methods and bad money', () 
     mockRole = 'manager';
     await show(<GymTodayScreen />);
     expect(screen.getByText(t('dues'))).toBeOnTheScreen();
-    expect(screen.getByText(t('collections'))).toBeOnTheScreen();
+    expect(screen.getByText(t('ownCollectedAllTime'))).toBeOnTheScreen();
     expect(screen.getByText(`${t('roleManager')} · 6 Dec 2026`)).toBeOnTheScreen();
   });
 

@@ -107,6 +107,19 @@ describe('NotificationSettingsScreen (K-06)', () => {
     expect(screen.getByText('Saved. Your reminders are set.')).toBeOnTheScreen();
   });
 
+  it('says a change is not saved yet, until it is', async () => {
+    mockLoad.mockResolvedValueOnce({ reminderDays: [1], reminderTime: '07:00' });
+    await renderKit(<NotificationSettingsScreen />);
+    await flush();
+    const unsaved = () => screen.queryByText('You have changes that aren’t saved yet.');
+    expect(unsaved()).toBeNull();
+    fireEvent.press(screen.getByRole('switch', { name: /^Rest timer alert/ }));
+    expect(unsaved()).toBeOnTheScreen();
+    await save();
+    expect(screen.getByText('Saved. Your reminders are set.')).toBeOnTheScreen();
+    expect(unsaved()).toBeNull();
+  });
+
   it('turning reminders off saves the opt-out and cancels them', async () => {
     mockLoad.mockResolvedValueOnce({ reminderDays: [1, 2], reminderTime: '07:00' });
     mockApply.mockResolvedValueOnce('off');

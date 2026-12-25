@@ -1,5 +1,5 @@
 # D17 (QA-3), part 4: the account is active again. The app is relaunched and admits it again (or signs in again): the parked set comes back on the
-# workout and is delivered once; the workout shows both sets and, in the end, Synced.
+# workout and is delivered once; the workout shows both sets and, in the end, Saved.
 appId: ${APP_ID}
 name: D17 part 4, signed in again, the parked set returns
 ---
@@ -22,7 +22,7 @@ name: D17 part 4, signed in again, the parked set returns
       - runFlow: common/sign-in.yaml
 - runFlow: common/open-active-workout.yaml
 - scrollUntilVisible:
-    element: 'Synced'
+    element: 'Saved'
     timeout: 90000
     visibilityPercentage: 50
 - scrollUntilVisible:

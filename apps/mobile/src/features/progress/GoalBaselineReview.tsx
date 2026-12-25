@@ -4,13 +4,13 @@ import type { Goal, WorkoutSession } from '@fitlog/domain';
 import { labelWithUnit, t, type CopyKey } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, Choice, Field } from '@/ui';
-import { baselineCandidates, strengthOptions, type StrengthMetric } from './goal-model';
+import {
+  baselineCandidates,
+  strengthOptions,
+  typedNumber,
+  type StrengthMetric,
+} from './goal-model';
 import { candidateLabel } from './goal-text';
-
-const num = (text: string) => {
-  const v = text.trim().replace(',', '.');
-  return /^\d+(\.\d+)?$/.test(v) ? Number(v) : null;
-};
 
 /**
  * J-03a: the set a strength baseline came from was changed or deleted, so progress is paused. The member picks a new
@@ -48,7 +48,7 @@ export function GoalBaselineReview({
         baselineSetId: chosen.setId,
         baselineCutoff: chosen.performedAt,
       });
-    const value = num(reference);
+    const value = typedNumber(reference);
     if (value === null || value <= 0) return setProblem('goalErrBaselineSet');
     onSave({ baseline: value, baselineSetId: null, baselineCutoff: new Date().toISOString() });
   }
@@ -57,6 +57,7 @@ export function GoalBaselineReview({
     <Card tone="high" testID="goal-review">
       <AppText variant="title">{t('goalReviewTitle')}</AppText>
       <AppText tone="muted">{t('goalReviewBody')}</AppText>
+      {!candidates.length && <AppText tone="muted">{t('goalNoCandidates')}</AppText>}
       <View accessibilityRole="radiogroup" style={{ gap: theme.spacing.sm }}>
         {candidates.slice(0, 12).map((c) => (
           <Choice

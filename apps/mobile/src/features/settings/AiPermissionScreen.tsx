@@ -12,7 +12,7 @@ import { AppButton, AppText, Card, Dialog, Header, Screen } from '@/ui';
 import type { IconName } from '@/ui/icon-glyphs';
 import { ShapeBadge } from '@/ui/ShapeBadge';
 import { latestConsent, SettingsFailure } from './account-api';
-import { Eyebrow, RemoteView, useRemote } from './parts';
+import { RemoteView, useRemote } from './parts';
 
 interface AiPermission {
   readonly status: AiFoodStatus;
@@ -65,7 +65,6 @@ export function AiPermissionScreen() {
   return (
     <Screen>
       <Header title={t('setAiTitle')} back />
-      <Eyebrow>{t('setEyebrowAi')}</Eyebrow>
       <RemoteView remote={remote} timeZone={profile.timezone} loadingLabel={t('setAiTitle')}>
         {({ status, decision }) => (
           <>

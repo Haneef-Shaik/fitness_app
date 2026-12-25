@@ -238,7 +238,7 @@ describe('pending: a move waiting to sync', () => {
       operations: [relinkOp('pending', w.id, nov30.id)],
     });
     await open();
-    expect(screen.getByText('Move waiting to sync')).toBeOnTheScreen();
+    expect(screen.getByText('Move not saved to your account yet')).toBeOnTheScreen();
     expect(
       screen.getByText(
         'This workout will count toward Push day, Monday, 30 November once it reaches your account.',

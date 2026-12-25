@@ -10,11 +10,11 @@ name: AC05 Delete a weight and see every screen agree
     visible: 'Train'
     timeout: 60000
 - tapOn: 'Progress'
-- extendedWaitUntil:
-    visible: 'Body'
-    timeout: 20000
-- tapOn: 'Body'
-- tapOn: 'Body weight'
+- scrollUntilVisible:
+    element: 'See your trend'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'See your trend'
 - extendedWaitUntil:
     visible: 'Entries'
     timeout: 20000
@@ -42,20 +42,24 @@ name: AC05 Delete a weight and see every screen agree
 - takeScreenshot: ms-g-trend-after-delete
 - back
 - extendedWaitUntil:
-    visible: 'Latest on ${PREV_DATE}'
+    visible: 'Logged on ${PREV_DATE}'
     timeout: 20000
-- assertVisible: '7-day average 79.8 kg · 2 days measured'
-- tapOn: 'Goals'
+- assertVisible: '7-day average 79.8 kg, from 2 days'
+- scrollUntilVisible:
+    element: 'All goals'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'All goals'
 - extendedWaitUntil:
     visible: 'Cut to 75.*'
     timeout: 20000
-- assertVisible: '.*20% · 79 kg on ${PREV_DATE}.*'
+- assertVisible: '.*20% of the way · 79 kg on ${PREV_DATE}.*'
 - takeScreenshot: ms-g-goals-after-delete
 - back
 - tapOn: 'Today'
 - scrollUntilVisible:
-    element: 'Latest on ${PREV_DATE}'
+    element: 'Logged on ${PREV_DATE}'
     timeout: 60000
     visibilityPercentage: 50
-- assertVisible: '7-day average 79.8 kg · 2 days measured'
+- assertVisible: '7-day average 79.8 kg, from 2 days'
 - takeScreenshot: ms-g-today-after-delete

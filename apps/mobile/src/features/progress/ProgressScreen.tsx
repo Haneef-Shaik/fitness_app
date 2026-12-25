@@ -1,35 +1,43 @@
-import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
+import { localDateAt } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { t } from '@/lib/i18n';
 import { CachedContent } from '@/states/CachedContent';
-import { cachedState } from './cached-state';
 import { useTheme } from '@/theme';
-import { Choice, Header, Screen } from '@/ui';
-import { ProgressBodyView } from './ProgressBodyView';
-import { ProgressHabitsView, ProgressStrengthView } from './ProgressStrengthView';
+import { AppButton, Header, Screen } from '@/ui';
+import { cachedState } from './cached-state';
+import {
+  ProgressGoals,
+  ProgressLifts,
+  ProgressMeasurements,
+  ProgressWeek,
+  ProgressWeight,
+} from './ProgressSections';
 
-type Mode = 'strength' | 'body' | 'habits';
-
-/** I-01 Progress: strength, body and habits, each from the member's own records only. */
+/** I-01 Progress: this week, each lift, body weight and goals at a glance, from the member's own records only. */
 export function ProgressScreen() {
   const member = useMember();
   const { theme } = useTheme();
   const router = useRouter();
-  const [mode, setMode] = useState<Mode>('strength');
+  const today = localDateAt(new Date(), member.profile.timezone);
   return (
     <Screen>
-      <Header title={t('progress')} action={t('goals')} onAction={() => router.push('/goals')} />
-      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-        {(['strength', 'body', 'habits'] as const).map((v) => (
-          <Choice key={v} label={t(v)} selected={mode === v} onPress={() => setMode(v)} />
-        ))}
-      </View>
+      <Header title={t('progress')} />
       <CachedContent {...cachedState(member)}>
-        {mode === 'strength' && <ProgressStrengthView />}
-        {mode === 'body' && <ProgressBodyView />}
-        {mode === 'habits' && <ProgressHabitsView />}
+        <View style={{ gap: theme.spacing.xl }}>
+          <ProgressWeek today={today} />
+          <ProgressLifts today={today} />
+          <ProgressWeight today={today} />
+          <ProgressGoals today={today} />
+          <AppButton
+            label={t('progressAllTrends')}
+            icon="monitoring"
+            variant="secondary"
+            onPress={() => router.push('/analytics')}
+          />
+          <ProgressMeasurements />
+        </View>
       </CachedContent>
     </Screen>
   );

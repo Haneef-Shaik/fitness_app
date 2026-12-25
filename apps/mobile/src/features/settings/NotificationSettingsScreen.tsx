@@ -6,7 +6,7 @@ import { useMember } from '@/data/MemberProvider';
 import { t, weekdayName } from '@/lib/i18n';
 import { usePermissionPrimer } from '@/states/PermissionGate';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Field, Header, Screen, StatePanel } from '@/ui';
+import { AppButton, AppText, Banner, Field, Header, Screen, StatePanel } from '@/ui';
 import { failureKind, loadPreferences, savePreferences } from './account-api';
 import { notificationGateway } from './device-notifier';
 import {
@@ -218,6 +218,7 @@ function NotificationForm({
         />
       </SettingsGroup>
       <AppText tone="muted">{t('setNotificationsNote')}</AppText>
+      {edited !== null && <Banner kind="info" message={t('setUnsaved')} />}
       <StatusLine text={status.text} tone={status.tone} reference={status.reference} />
       <AppButton label={t('setSavePreferences')} loading={busy} onPress={() => void save()} />
     </View>

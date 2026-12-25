@@ -12,17 +12,11 @@ import {
   type Locale,
 } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Choice, Field, Header, Screen } from '@/ui';
+import { AppButton, AppText, Banner, Choice, Field, Header, Screen } from '@/ui';
 import { failureKind, savePreferences } from './account-api';
-import {
-  Eyebrow,
-  NO_STATUS,
-  StatusLine,
-  failedStatus,
-  saveFailureText,
-  type ActionStatus,
-} from './parts';
+import { NO_STATUS, StatusLine, failedStatus, saveFailureText, type ActionStatus } from './parts';
 import { resyncReminders } from './reminder-sync';
+import { sameTimeZone } from './time-zone';
 
 export function isTimeZone(zone: string): boolean {
   if (!zone.trim()) return false;
@@ -82,6 +76,12 @@ export function UnitsLanguageScreen() {
   const [busy, setBusy] = useState(false);
   const deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+  const unsaved =
+    weightUnit !== profile.weightUnit ||
+    lengthUnit !== profile.lengthUnit ||
+    locale !== profile.locale ||
+    zone.trim() !== profile.timezone;
+
   async function save() {
     const timezone = zone.trim();
     if (!isTimeZone(timezone)) {
@@ -109,7 +109,6 @@ export function UnitsLanguageScreen() {
   return (
     <Screen>
       <Header title={t('setUnitsTitle')} back />
-      <Eyebrow>{t('setEyebrowPrefs')}</Eyebrow>
       <ChoiceRow
         label={t('setWeightUnit')}
         options={['kg', 'lb'] as const}
@@ -139,11 +138,14 @@ export function UnitsLanguageScreen() {
         autoCapitalize="none"
         autoCorrect={false}
       />
-      <AppButton
-        variant="outline"
-        label={tf('setUseDeviceZone', { zone: deviceZone })}
-        onPress={() => setZone(deviceZone)}
-      />
+      {!sameTimeZone(zone.trim(), deviceZone) && (
+        <AppButton
+          variant="outline"
+          label={tf('setUseDeviceZone', { zone: deviceZone })}
+          onPress={() => setZone(deviceZone)}
+        />
+      )}
+      {unsaved && <Banner kind="info" message={t('setUnsaved')} />}
       <StatusLine text={status.text} tone={status.tone} reference={status.reference} />
       <AppButton label={t('setSavePreferences')} loading={busy} onPress={() => void save()} />
     </Screen>

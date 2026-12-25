@@ -112,7 +112,7 @@ describe('ConnectedAppsScreen (K-09)', () => {
     expect(
       screen.getByText(tf('healthResult', { ...APP, imported: 1, written: 0, removed: 0 })),
     ).toBeOnTheScreen();
-    expect(screen.getByText(/^Last synced /)).toBeOnTheScreen();
+    expect(screen.getByText(/^Last updated /)).toBeOnTheScreen();
   });
 
   it('sends an imported weight as a new entry that keeps where it came from', async () => {

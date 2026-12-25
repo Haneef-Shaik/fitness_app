@@ -3,6 +3,7 @@ import { fixedReducedMotionStore, ReducedMotionProvider } from '@/motion';
 import { useEffect, useState } from 'react';
 import { Text } from 'react-native';
 import { Redirect, Stack } from 'expo-router';
+import * as Linking from 'expo-linking';
 import { act } from '@testing-library/react-native';
 import { renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { ThemeProvider } from '@/theme';
@@ -10,6 +11,8 @@ import { createPreferenceStore } from '@/theme/preference-store';
 import { shellScreenLayout } from '../ShellGate';
 import { WorkspaceReady, WORKSPACE_WAIT_MS } from '../WorkspaceReady';
 import StaffTabs from '@/app/gym/[gymId]/(tabs)/_layout';
+import GymLayout from '@/app/gym/[gymId]/_layout';
+import { gymTab, useGym } from '@/features/gym/GymProvider';
 import type { ShellValue } from '../ShellProvider';
 
 /**
@@ -28,6 +31,15 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
+
+const mockLoadGym = jest.fn();
+jest.mock('expo-linking', () => ({
+  ...jest.requireActual<typeof import('expo-linking')>('expo-linking'),
+  getLinkingURL: jest.fn(() => null),
+}));
+const getLinkingURL = jest.mocked(Linking.getLinkingURL);
+jest.mock('@/data/gym-api', () => ({ loadGym: (...args: unknown[]) => mockLoadGym(...args) }));
+jest.mock('expo-crypto', () => ({ randomUUID: () => 'fixed-reference-id' }));
 
 const GYM = '11111111-1111-4111-8111-111111111111';
 const MEMBER = '33333333-3333-4333-8333-333333333333';
@@ -124,6 +136,7 @@ const tree = {
 };
 
 beforeEach(() => {
+  getLinkingURL.mockReturnValue(null);
   currentGym = null;
   mockShell = shell();
 });
@@ -398,5 +411,74 @@ describe('G17.app screens through a cold link and through revocation', () => {
     await waitFor(() => expect(screen.getByTestId('personal-today')).toBeOnTheScreen());
     expect(screen.queryByTestId('member-card')).toBeNull();
     expect(app.getPathname()).toBe('/today');
+  });
+});
+
+describe('W1: a staff tab opened by its address, with the real gym layout loading the gym first', () => {
+  const Members = gymTab(() => <Text testID="staff-members">{useGym().gym.name}</Text>);
+  const Money = gymTab(() => <Text testID="staff-money">{useGym().gym.name}</Text>);
+  const gymTree = {
+    ...tree,
+    'gym/[gymId]/_layout': GymLayout,
+    'gym/[gymId]/(tabs)/members': Members,
+    'gym/[gymId]/(tabs)/money': Money,
+  };
+  let gymArrives: (value: unknown) => void;
+  beforeEach(() => {
+    mockLoadGym.mockReset().mockReturnValue(new Promise((resolve) => (gymArrives = resolve)));
+  });
+  async function openAt(url: string, ms = 200) {
+    jest.useFakeTimers();
+    const app = renderRouter(gymTree, { initialUrl: url });
+    // The root layout's own delay first: the navigator's wait starts only after it.
+    await act(async () => {
+      jest.advanceTimersByTime(100);
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(ms);
+    });
+    jest.useRealTimers();
+    return app;
+  }
+  const arrive = () =>
+    act(async () => gymArrives({ gym: { id: GYM, name: 'Northwind' }, plans: [] }));
+
+  it.each(['members', 'money'])('stays on %s while the gym loads and after', async (tab) => {
+    const app = await openAt(`/gym/${GYM}/${tab}`);
+    expect(app.getPathname()).toBe(`/gym/${GYM}/${tab}`);
+    expect(screen.queryByTestId(`staff-${tab}`)).toBeNull();
+    await arrive();
+    await waitFor(() => expect(screen.getByTestId(`staff-${tab}`)).toHaveTextContent('Northwind'));
+    expect(app.getPathname()).toBe(`/gym/${GYM}/${tab}`);
+  });
+
+  it('keeps the address when the roles take longer than a personal start waits', async () => {
+    const loadedRoles = shell();
+    mockShell = { ...loadedRoles, gyms: { status: 'loading' } };
+    getLinkingURL.mockReturnValue(`fitlog://gym/${GYM}/members`);
+    const app = await openAt(`/gym/${GYM}/members`, WORKSPACE_WAIT_MS + 500);
+    expect(mockLoadGym).not.toHaveBeenCalled();
+    await act(async () => {
+      setShell(loadedRoles);
+    });
+    await arrive();
+    await waitFor(() => expect(screen.getByTestId('staff-members')).toBeOnTheScreen());
+    expect(app.getPathname()).toBe(`/gym/${GYM}/members`);
+  });
+
+  it.each([
+    ['no role', '/today', shell({ gyms: ready({ roles: new Map(), linked: new Map() }) })],
+    [
+      'a link but no role',
+      `/gym/${GYM}/card`,
+      shell({ gyms: ready({ roles: new Map(), linked: new Map([[GYM, MEMBER]]) }) }),
+    ],
+    ['roles that cannot be read', '/today', shell({ gyms: { status: 'unavailable' } })],
+  ])('asks for no gym data and shows none with %s', async (_, lands, value) => {
+    mockShell = value;
+    const app = await openAt(`/gym/${GYM}/members`);
+    await waitFor(() => expect(app.getPathname()).toBe(lands));
+    expect(mockLoadGym).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('staff-members')).toBeNull();
   });
 });

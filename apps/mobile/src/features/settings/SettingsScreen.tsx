@@ -7,6 +7,7 @@ import { clearLinkedGyms } from '@/data/gym-linked-cache';
 import { gymOperations } from '@/data/gym-outbox';
 import type { Profile } from '@/data/types';
 import { signOutAndForget } from '@/features/auth/session-actions';
+import { useReportProblem } from '@/features/report/report-context';
 import { LANGUAGE_NAMES, formatNumber, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppText, Card, Header, Icon, ListRow, Screen } from '@/ui';
@@ -42,18 +43,158 @@ function initials(name: string): string {
     .join('');
 }
 
-interface Section {
+interface Row {
   readonly title: string;
   readonly supporting: string;
   readonly icon: IconName;
-  readonly route: Href;
+  /** The screen the row opens, or what it does. */
+  readonly opens: Href | (() => void);
+}
+interface Group {
+  readonly title: string;
+  readonly rows: readonly Row[];
 }
 
-/** K-01: the profile at the top, then one row per settings screen, then sign out. */
+/** Every settings screen, under the heading a member would look for it. */
+function settingsGroups(
+  profile: Pick<Profile, 'weightUnit' | 'lengthUnit' | 'locale' | 'timezone'>,
+  report: (() => void) | null,
+): readonly Group[] {
+  return [
+    {
+      title: t('setGroupProfile'),
+      rows: [
+        {
+          title: t('setEditProfile'),
+          supporting: t('setRowProfileSub'),
+          icon: 'person',
+          opens: '/profile',
+        },
+        {
+          title: t('setRowUnits'),
+          supporting: tf('setRowUnitsSub', {
+            units: unitsSummary(profile),
+            language: LANGUAGE_NAMES[profile.locale],
+            zone: profile.timezone,
+          }),
+          icon: 'settings',
+          opens: '/units-language',
+        },
+        {
+          title: t('workspaces'),
+          supporting: t('setRowWorkspacesSub'),
+          icon: 'home',
+          opens: '/gyms',
+        },
+      ],
+    },
+    {
+      title: t('setGroupTraining'),
+      rows: [
+        {
+          title: t('setRowLogging'),
+          supporting: t('setRowLoggingSub'),
+          icon: 'fitness_center',
+          opens: '/logging-preferences',
+        },
+        {
+          title: t('nutritionTargets'),
+          supporting: t('setRowTargetsSub'),
+          icon: 'restaurant',
+          opens: '/nutrition-targets',
+        },
+        {
+          title: t('setRowAi'),
+          supporting: t('setRowAiSub'),
+          icon: 'psychology',
+          opens: '/ai-permission',
+        },
+        {
+          title: t('healthTitle'),
+          supporting: t('healthRowSub'),
+          icon: 'monitoring',
+          opens: '/connected-apps',
+        },
+        {
+          title: t('impTitle'),
+          supporting: t('impRowSub'),
+          icon: 'history',
+          opens: '/import-history',
+        },
+      ],
+    },
+    {
+      title: t('setGroupApp'),
+      rows: [
+        {
+          title: t('setRowNotifications'),
+          supporting: t('setRowNotificationsSub'),
+          icon: 'notifications',
+          opens: '/notification-settings',
+        },
+        {
+          title: t('appearance'),
+          supporting: t('setRowAppearanceSub'),
+          icon: 'visibility',
+          opens: '/appearance',
+        },
+        {
+          title: t('widgetTitle'),
+          supporting: t('widgetRowSub'),
+          icon: 'smartphone',
+          opens: '/widgets',
+        },
+        { title: t('proTitle'), supporting: t('proSettingsSub'), icon: 'star', opens: '/pro' },
+      ],
+    },
+    {
+      title: t('setGroupPrivacy'),
+      rows: [
+        {
+          title: t('setRowAccount'),
+          supporting: t('setRowAccountSub'),
+          icon: 'password',
+          opens: '/account-security',
+        },
+        {
+          title: t('setRowPrivacy'),
+          supporting: t('setRowPrivacySub'),
+          icon: 'lock',
+          opens: '/data-privacy',
+        },
+        { title: t('syncCentre'), supporting: t('setRowSyncSub'), icon: 'sync', opens: '/sync' },
+      ],
+    },
+    {
+      title: t('setGroupHelp'),
+      rows: [
+        ...(report
+          ? [
+              {
+                title: t('reportTitle'),
+                supporting: t('setRowReportSub'),
+                icon: 'bug_report' as const,
+                opens: report,
+              },
+            ]
+          : []),
+        {
+          title: t('setRowAbout'),
+          supporting: tf('setRowAboutSub', { version: appVersion() }),
+          icon: 'info',
+          opens: '/about',
+        },
+      ],
+    },
+  ];
+}
+
+/** K-01: the profile at the top, then the settings screens under short headings, then sign out. */
 export function SettingsScreen() {
   const { profile, operations, store, data } = useMember();
   const router = useRouter();
   const { theme } = useTheme();
+  const report = useReportProblem();
   const [status, setStatus] = useState<ActionStatus>(NO_STATUS);
   const [busy, setBusy] = useState(false);
   const logged = (data.sessions ?? []).filter(
@@ -85,97 +226,7 @@ export function SettingsScreen() {
     }
   }
 
-  const sections: readonly Section[] = [
-    {
-      title: t('setRowAccount'),
-      supporting: t('setRowAccountSub'),
-      icon: 'person',
-      route: '/account-security',
-    },
-    {
-      title: t('setRowUnits'),
-      supporting: tf('setRowUnitsSub', {
-        units: unitsSummary(profile),
-        language: LANGUAGE_NAMES[profile.locale],
-        zone: profile.timezone,
-      }),
-      icon: 'settings',
-      route: '/units-language',
-    },
-    {
-      title: t('setRowLogging'),
-      supporting: t('setRowLoggingSub'),
-      icon: 'timer',
-      route: '/logging-preferences',
-    },
-    {
-      title: t('widgetTitle'),
-      supporting: t('widgetRowSub'),
-      icon: 'smartphone',
-      route: '/widgets',
-    },
-    {
-      title: t('setRowNotifications'),
-      supporting: t('setRowNotificationsSub'),
-      icon: 'notifications',
-      route: '/notification-settings',
-    },
-    {
-      title: t('proTitle'),
-      supporting: t('proSettingsSub'),
-      icon: 'star',
-      route: '/pro',
-    },
-    {
-      title: t('setRowAi'),
-      supporting: t('setRowAiSub'),
-      icon: 'psychology',
-      route: '/ai-permission',
-    },
-    {
-      title: t('setRowPrivacy'),
-      supporting: t('setRowPrivacySub'),
-      icon: 'lock',
-      route: '/data-privacy',
-    },
-    {
-      title: t('healthTitle'),
-      supporting: t('healthRowSub'),
-      icon: 'smartphone',
-      route: '/connected-apps',
-    },
-    {
-      title: t('impTitle'),
-      supporting: t('impRowSub'),
-      icon: 'history',
-      route: '/import-history',
-    },
-    {
-      title: t('appearance'),
-      supporting: t('setRowAppearanceSub'),
-      icon: 'star',
-      route: '/appearance',
-    },
-    { title: t('syncCentre'), supporting: t('setRowSyncSub'), icon: 'sync', route: '/sync' },
-    {
-      title: t('nutritionTargets'),
-      supporting: t('setRowTargetsSub'),
-      icon: 'restaurant',
-      route: '/nutrition-targets',
-    },
-    {
-      title: t('workspaces'),
-      supporting: t('setRowWorkspacesSub'),
-      icon: 'fitness_center',
-      route: '/gyms',
-    },
-    {
-      title: t('setRowAbout'),
-      supporting: tf('setRowAboutSub', { version: appVersion() }),
-      icon: 'info',
-      route: '/about',
-    },
-  ];
+  const groups = settingsGroups(profile, report);
 
   const stats = [
     { value: formatNumber(logged), label: t('setStatSessions') },
@@ -184,12 +235,7 @@ export function SettingsScreen() {
 
   return (
     <Screen>
-      <Header
-        title={t('settings')}
-        back
-        action={t('setEditProfile')}
-        onAction={() => router.push('/profile')}
-      />
+      <Header title={t('settings')} back />
       <View
         style={{
           flexDirection: 'row',
@@ -228,17 +274,19 @@ export function SettingsScreen() {
           </Card>
         ))}
       </View>
-      <SettingsGroup>
-        {sections.map((section) => (
-          <ListRow
-            key={section.title}
-            title={section.title}
-            supporting={section.supporting}
-            leading={<RowIcon name={section.icon} />}
-            onPress={() => router.push(section.route)}
-          />
-        ))}
-      </SettingsGroup>
+      {groups.map((group) => (
+        <SettingsGroup key={group.title} title={group.title}>
+          {group.rows.map(({ opens, ...row }) => (
+            <ListRow
+              key={row.title}
+              title={row.title}
+              supporting={row.supporting}
+              leading={<RowIcon name={row.icon} />}
+              onPress={() => (typeof opens === 'function' ? opens() : router.push(opens))}
+            />
+          ))}
+        </SettingsGroup>
+      ))}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('signOut')}

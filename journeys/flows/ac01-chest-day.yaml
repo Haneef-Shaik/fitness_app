@@ -75,7 +75,7 @@ name: AC01 Chest day planned, logged, finished and reloaded
 - scrollUntilVisible:
     element: 'Finish workout'
 - tapOn: 'Finish workout'
-- tapOn: 'Confirm'
+- tapOn: 'Save workout'
 # E-08: the completion screen.
 - extendedWaitUntil:
     visible: 'Work put in\.'
@@ -93,7 +93,7 @@ name: AC01 Chest day planned, logged, finished and reloaded
     env:
       WAITFOR: 'History'
 - tapOn: 'History'
-- assertVisible: '.*3 working sets.*'
+- assertVisible: '.*3 sets.*'
 - tapOn: 'Chest day'
 # The session's page: its sets, and no "Saved on this device" chip once the server has it.
 - extendedWaitUntil:

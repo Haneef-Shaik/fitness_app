@@ -52,7 +52,7 @@ describe('ProfileScreen (K-01 edit)', () => {
     mockEq.mockResolvedValueOnce({ error: null });
     await renderKit(<ProfileScreen />);
     fireEvent.changeText(screen.getByLabelText('Your name'), '  Asha R  ');
-    fireEvent.changeText(screen.getByLabelText('Weekly goal'), '4');
+    fireEvent.changeText(screen.getByLabelText('Workouts a week'), '4');
     await save();
     expect(mockUpdate.mock.calls[0]![0]).toMatchObject({ display_name: 'Asha R', weekly_goal: 4 });
     expect(mockEq).toHaveBeenCalledWith('id', mockMember.profile.id);
@@ -71,7 +71,7 @@ describe('ProfileScreen (K-01 edit)', () => {
   ])('refuses %s before anything is sent', async (_case, name, goal) => {
     await renderKit(<ProfileScreen />);
     fireEvent.changeText(screen.getByLabelText('Your name'), name);
-    fireEvent.changeText(screen.getByLabelText('Weekly goal'), goal);
+    fireEvent.changeText(screen.getByLabelText('Workouts a week'), goal);
     await save();
     expect(mockUpdate).not.toHaveBeenCalled();
     expect(screen.getByText('Enter a name and a weekly target between 1 and 7.')).toBeOnTheScreen();

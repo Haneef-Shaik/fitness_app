@@ -106,11 +106,30 @@ describe('UnitsLanguageScreen (K-03)', () => {
     expect(screen.getByText('Enter a time zone like Asia/Kolkata.')).toBeOnTheScreen();
   });
 
-  it('offers this phone’s time zone', async () => {
+  it('offers this phone’s time zone when it keeps another time', async () => {
+    mockMember = memberFixture({ profile: { timezone: 'America/New_York' } });
     await renderKit(<UnitsLanguageScreen />);
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     fireEvent.press(screen.getByRole('button', { name: `Use this phone’s time zone (${zone})` }));
     expect(screen.getByLabelText('Time zone').props.value).toBe(zone);
+  });
+
+  it('does not offer another name for the same time zone', async () => {
+    mockMember = memberFixture({
+      profile: { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone },
+    });
+    await renderKit(<UnitsLanguageScreen />);
+    expect(screen.queryByText(/^Use this phone’s time zone/)).toBeNull();
+  });
+
+  it('says there are unsaved changes until they are saved or put back', async () => {
+    await renderKit(<UnitsLanguageScreen />);
+    const unsaved = () => screen.queryByText('You have changes that aren’t saved yet.');
+    expect(unsaved()).toBeNull();
+    fireEvent.press(screen.getByRole('radio', { name: 'lb' }));
+    expect(unsaved()).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('radio', { name: 'kg' }));
+    expect(unsaved()).toBeNull();
   });
 
   it('a failed save keeps the choices and never shows the server words', async () => {

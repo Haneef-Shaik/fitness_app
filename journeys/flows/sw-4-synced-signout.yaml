@@ -1,11 +1,11 @@
-# AC29, part 4: back online the queue drains (both sets Synced) and only then signing out works; the phone returns to the welcome screen.
+# AC29, part 4: back online the queue drains (both sets Saved) and only then signing out works; the phone returns to the welcome screen.
 appId: ${APP_ID}
 name: AC29 part 4, synced, then sign out
 ---
 - launchApp
 - runFlow: common/open-active-workout.yaml
 - scrollUntilVisible:
-    element: 'Synced'
+    element: 'Saved'
     timeout: 90000
     visibilityPercentage: 50
 - scrollUntilVisible:

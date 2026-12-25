@@ -25,6 +25,7 @@ export function AnalyticsViewScreen() {
     range?: string;
     from?: string;
     to?: string;
+    lift?: string;
   }>();
   const member = useMember();
   const { data, profile } = member;
@@ -64,7 +65,11 @@ export function AnalyticsViewScreen() {
         ) : !dates ? null : view === 'volume' ? (
           <VolumeView sessions={data.sessions} range={dates} />
         ) : view === 'progression' ? (
-          <ProgressionView sessions={data.sessions} range={dates} />
+          <ProgressionView
+            sessions={data.sessions}
+            range={dates}
+            {...(params.lift ? { initialLift: params.lift } : {})}
+          />
         ) : view === 'balance' ? (
           <BalanceView sessions={data.sessions} range={dates} />
         ) : (

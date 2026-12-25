@@ -5,11 +5,11 @@ import { useMember } from '@/data/MemberProvider';
 import { deleteGoal, saveGoal } from '@/data/api';
 import { formatDate, t, tf, type CopyKey } from '@/lib/i18n';
 import { NotFoundState } from '@/states/NotFoundState';
-import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, Dialog, Header, Screen } from '@/ui';
 import { GoalBaselineReview } from './GoalBaselineReview';
 import { goalProgressFor } from './goal-model';
-import { goalStateLine, goalValue, percentText } from './goal-text';
+import { goalValue } from './goal-text';
+import { GoalStateCard } from './GoalStateCard';
 import { writeFailureCopy } from './write-errors';
 import { useWriteIntents } from './use-write-intents';
 
@@ -37,7 +37,6 @@ const outsideOf = (p: TodayGoalProgress): Measure | null =>
 export function GoalDetailScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { store, profile, data } = useMember();
-  const { theme } = useTheme();
   const router = useRouter();
   const [confirm, setConfirm] = useState<'complete' | 'delete' | null>(null);
   const [problem, setProblem] = useState<CopyKey | null>(null);
@@ -89,63 +88,14 @@ export function GoalDetailScreen() {
     return write(
       key,
       () => deleteGoal(g, profile.id, { operationId: intent.operationId }),
-      () => router.back(),
+      () => (router.canGoBack() ? router.back() : router.replace('/goals')),
     );
   };
-  const ink = { color: theme.colors.onPrimaryContainer };
 
-  const reached = progress.state === 'progress' && progress.reached;
   return (
     <Screen>
       <Header title={goal.name} back />
-      <Card tone="accent" testID="goal-state">
-        {progress.state === 'progress' && !reached && (
-          <AppText variant="numberLarge" style={ink}>
-            {percentText(progress.progress)}
-          </AppText>
-        )}
-        {progress.state === 'baseline_only' ? (
-          <AppText variant="title" style={ink}>
-            {t('goalNoMeasurement')}
-          </AppText>
-        ) : (
-          progress.state !== 'baseline_needs_review' && (
-            <AppText variant="title" style={ink}>
-              {goalStateLine(goal, progress, zone, profile.weightUnit)}
-            </AppText>
-          )
-        )}
-        {current && goal.type !== 'maintenance' ? (
-          <AppText style={ink}>
-            {tf('goalNowLine', {
-              current: value(current.value),
-              baseline: value(goal.baseline),
-              target: value(goal.target),
-            })}
-          </AppText>
-        ) : goal.type === 'maintenance' ? (
-          <AppText style={ink}>
-            {tf('goalRangeLine', {
-              low: value(goal.rangeMin ?? goal.target),
-              high: value(goal.rangeMax ?? goal.target),
-            })}
-          </AppText>
-        ) : (
-          <AppText style={ink}>
-            {tf('goalBaselineLine', { baseline: value(goal.baseline), target: value(goal.target) })}
-          </AppText>
-        )}
-        {progress.state === 'not_measured' && (
-          <AppText style={ink}>{t('goalNotMeasuredBody')}</AppText>
-        )}
-        {reached && goal.status === 'active' && (
-          <AppButton
-            label={t('goalMarkComplete')}
-            variant="secondary"
-            onPress={() => setConfirm('complete')}
-          />
-        )}
-      </Card>
+      <GoalStateCard goal={goal} progress={progress} onComplete={() => setConfirm('complete')} />
       {outside && (
         <AppText tone="muted" testID="goal-outside">
           {tf('goalOutside', {

@@ -8,7 +8,7 @@ import {
   tf,
   t,
 } from '@/lib/i18n';
-import type { BaselineCandidate, StrengthMetric } from './goal-model';
+import type { BaselineCandidate, StrengthMetric, StrengthOption } from './goal-model';
 
 // How a goal's state reads, on Today and in Goals (PRD 11.2). Every figure comes from the domain status: no data is
 // "Not measured", a strength goal without a post-baseline set is "Baseline only", and a changed baseline is "needs
@@ -30,7 +30,8 @@ export function goalValue(
   return goal.metric === 'weight' ? formatWeight(value, weightUnit) : formatMeasure(value, 'kg');
 }
 
-function measuredOn(progress: TodayGoalProgress, timezone: string): string | null {
+/** The local day a goal's current value was measured; null while there is none. */
+export function measuredOn(progress: TodayGoalProgress, timezone: string): string | null {
   if (!('current' in progress) || !progress.current) return null;
   const current = progress.current;
   return 'localDate' in current ? current.localDate : localDateAt(current.performedAt, timezone);
@@ -71,9 +72,18 @@ export function goalStateLine(
   }
 }
 
-/** A baseline candidate as the member picks it: "1 Dec 2026 · 80 kg × 8 · 101.33 kg". */
+/** An exercise as the member picks it. How its load is counted is said only when it is not the whole weight. */
+export const strengthOptionName = (o: Pick<StrengthOption, 'name' | 'loadBasis'>) =>
+  o.loadBasis === 'total'
+    ? o.name
+    : tf('goalOption', {
+        name: o.name,
+        basis: t(o.loadBasis === 'per_hand' ? 'basisPerHand' : 'basisNone'),
+      });
+
+/** A starting set as the member picks it: "1 Dec 2026 · 80 kg × 8 · estimated max 101.33 kg". */
 export function candidateLabel(c: BaselineCandidate, metric: StrengthMetric): string {
-  return tf('goalCandidate', {
+  return tf(metric === 'e1rm' ? 'goalCandidateMax' : 'goalCandidate', {
     date: formatDate(c.localDate),
     set: tf('goalSetLoadReps', {
       load: formatMeasure(c.loadKg, 'kg'),

@@ -71,7 +71,68 @@ describe('BodyEntryScreen (I-02, I-02a)', () => {
       expect.objectContaining({ weightKg: 78.4, localDate: TODAY, revision: 1 }),
       { baseRevision: 0, operationId: '00000000-0000-4000-8000-00000000c0de' },
     );
+    // The entry says it is saved, and there is nothing left to save twice.
+    expect(screen.getByText('Saved for 5 Dec')).toBeOnTheScreen();
+    expect(screen.queryByText('Save')).toBeNull();
+    fireEvent.press(screen.getByText('Done'));
     expect(mockBack).toHaveBeenCalled();
+  });
+
+  it('an older entry is compared with the weigh-in before it, not with a later one', async () => {
+    const older = body('2026-12-02', 79.4);
+    mockMember = memberFixture({
+      data: { body: [body('2026-12-01', 80), older, body('2026-12-04', 78.6)] },
+    });
+    mockParams = { id: older.id };
+    await renderKit(<BodyEntryScreen />);
+    expect(screen.getByText('Last time: 80 kg on 1 Dec')).toBeOnTheScreen();
+  });
+
+  it('asks for the weight alone, shows the last one as a hint, and does not save that hint', async () => {
+    mockMember = memberFixture({ data: { body: [body('2026-12-04', 78.6)] } });
+    await renderKit(<BodyEntryScreen />);
+    const weight = screen.getByLabelText('Weight (kg)');
+    expect(weight.props.value).toBe('');
+    expect(weight.props.placeholder).toBe('78.6');
+    expect(screen.getByText('Last time: 78.6 kg on 4 Dec')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Body fat (%)')).toBeNull();
+    expect(screen.getByLabelText('Date, 5 December 2026')).toBeOnTheScreen();
+    await act(async () => fireEvent.press(screen.getByText('Save')));
+    expect(mockSaveBody).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByText('Add more'));
+    expect(screen.getByLabelText('Body fat (%)')).toBeOnTheScreen();
+  });
+
+  it('asks first for the field the member came from', async () => {
+    mockParams = { field: 'waist' };
+    await renderKit(<BodyEntryScreen />);
+    expect(screen.getByText('Log waist')).toBeOnTheScreen();
+    fireEvent.changeText(screen.getByLabelText('Waist (cm)'), '84');
+    await act(async () => fireEvent.press(screen.getByText('Save')));
+    expect(mockSaveBody).toHaveBeenCalledWith(
+      expect.objectContaining({ weightKg: null, measurements: { waist: 84 } }),
+      expect.anything(),
+    );
+  });
+
+  it('dates a weigh-in today when an empty draft was left on an earlier day', async () => {
+    mockMember = memberFixture();
+    mockMember.drafts['body-entry'] = { date: '2026-12-01', at: '2026-12-01T06:00:00.000Z' };
+    await renderKit(<BodyEntryScreen />);
+    fireEvent.changeText(screen.getByLabelText('Weight (kg)'), '78');
+    await act(async () => fireEvent.press(screen.getByText('Save')));
+    expect(mockSaveBody).toHaveBeenCalledWith(
+      expect.objectContaining({ localDate: TODAY }),
+      expect.anything(),
+    );
+  });
+
+  it('opens the rest at once when an edited entry has more than a weight', async () => {
+    const entry = body('2026-12-04', 78, { measurements: { waist: 84 } });
+    mockMember = memberFixture({ data: { body: [entry] } });
+    mockParams = { id: entry.id };
+    await renderKit(<BodyEntryScreen />);
+    expect(screen.getByLabelText('Waist (cm)').props.value).toBe('84');
   });
 
   it('says which health app an imported weight came from, and keeps it an edit', async () => {
@@ -104,7 +165,9 @@ describe('BodyEntryScreen (I-02, I-02a)', () => {
   it('refuses an empty entry and a weight out of range, without sending', async () => {
     await renderKit(<BodyEntryScreen />);
     await act(async () => fireEvent.press(screen.getByText('Save')));
-    expect(screen.getByText('Enter a measurement or a note.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Enter your weight, or add a measurement or a note.'),
+    ).toBeOnTheScreen();
     fireEvent.changeText(screen.getByLabelText('Weight (kg)'), '600');
     await act(async () => fireEvent.press(screen.getByText('Save')));
     expect(screen.getByText('Weight must be above 0 and at most 500 kg.')).toBeOnTheScreen();
@@ -116,9 +179,9 @@ describe('BodyEntryScreen (I-02, I-02a)', () => {
     await renderKit(<BodyEntryScreen />);
     fireEvent.changeText(screen.getByLabelText('Weight (kg)'), '72.4');
     await settle();
-    expect(screen.getByText('Draft kept on this phone')).toBeOnTheScreen();
-    expect(screen.getByText('Save record · connect first')).toBeOnTheScreen();
-    await act(async () => fireEvent.press(screen.getByText('Save record · connect first')));
+    expect(screen.getByText('Not saved yet')).toBeOnTheScreen();
+    expect(screen.getByText('Connect to save')).toBeOnTheScreen();
+    await act(async () => fireEvent.press(screen.getByText('Connect to save')));
     expect(mockSaveBody).not.toHaveBeenCalled();
     expect(mockMember.store.saveDraft).toHaveBeenCalledWith(
       'body-entry',
@@ -181,22 +244,24 @@ describe('BodyTrendScreen (I-03, I-04)', () => {
     expect(screen.queryByTestId('trend-chart')).toBeNull();
   });
 
-  it('shows start, now and change, gaps as not measured, and a read-out for a touched day', async () => {
+  it('says the change since the first day in words, gaps as not measured, and a read-out for a touched day', async () => {
     mockParams = { metric: 'weight' };
     mockMember = memberFixture({
       data: { body: [body('2026-12-01', 80), body('2026-12-03', 79), body(TODAY, 78)] },
     });
     await renderKit(<BodyTrendScreen />);
     fireEvent.press(screen.getByText('7 days'));
-    expect(screen.getByTestId('body-change')).toHaveTextContent('−2 kg');
+    expect(screen.getByTestId('body-change')).toHaveTextContent(
+      'Down 2 kg since 1 Dec, from 80 kg',
+    );
     expect(screen.getByLabelText('Wednesday, 2 December 2026: not measured')).toBeOnTheScreen();
     fireEvent.press(
       screen.getByLabelText(
-        'Thursday, 3 December 2026: 79 kg · 7-day average 79.5 kg · 2 days measured',
+        'Thursday, 3 December 2026: 79 kg · 7-day average 79.5 kg, from 2 days',
       ),
     );
     expect(screen.getByTestId('trend-readout')).toHaveTextContent(
-      'Thursday, 3 December 2026: 79 kg · 7-day average 79.5 kg · 2 days measured',
+      'Thursday, 3 December 2026: 79 kg · 7-day average 79.5 kg, from 2 days',
     );
   });
 
@@ -240,8 +305,8 @@ describe('BodyFieldsScreen (I-06)', () => {
   it('switches a field on and keeps it on this device', async () => {
     await renderKit(<BodyFieldsScreen />);
     await act(async () => {});
-    expect(screen.getByLabelText('Track Chest')).not.toBeChecked();
-    await act(async () => fireEvent(screen.getByLabelText('Track Chest'), 'valueChange', true));
+    expect(screen.getByLabelText('Chest')).not.toBeChecked();
+    await act(async () => fireEvent.press(screen.getByLabelText('Chest')));
     expect(JSON.parse(mockStorage.get(`fitlog.body.fields.v1.${mockMember.profile.id}`)!)).toEqual([
       'weight',
       'bodyFat',
@@ -254,8 +319,7 @@ describe('BodyFieldsScreen (I-06)', () => {
 describe('Progress body view (I-01)', () => {
   it('shows nothing invented to a new member', async () => {
     await renderKit(<ProgressScreen />);
-    fireEvent.press(screen.getByText('Body'));
-    expect(screen.getAllByText('Not measured yet').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Not logged yet').length).toBeGreaterThan(0);
     expect(screen.queryByTestId('progress-weight-latest')).toBeNull();
     expect(screen.queryByText(/\b0 kg/)).toBeNull();
   });
@@ -263,8 +327,14 @@ describe('Progress body view (I-01)', () => {
   it('shows the latest weight and the seven-day mean with its days', async () => {
     mockMember = memberFixture({ data: { body: [body('2026-12-03', 79), body(TODAY, 78)] } });
     await renderKit(<ProgressScreen />);
-    fireEvent.press(screen.getByText('Body'));
     expect(screen.getByTestId('progress-weight-latest')).toHaveTextContent('78 kg');
-    expect(screen.getByText('7-day average 78.5 kg · 2 days measured')).toBeOnTheScreen();
+    expect(screen.getByText('7-day average 78.5 kg, from 2 days')).toBeOnTheScreen();
+    expect(screen.getByTestId('progress-weight-change')).toHaveTextContent('Down 1 kg since 3 Dec');
+  });
+
+  it('shows no change after one weigh-in', async () => {
+    mockMember = memberFixture({ data: { body: [body(TODAY, 78)] } });
+    await renderKit(<ProgressScreen />);
+    expect(screen.getByText('Log another day to see the change')).toBeOnTheScreen();
   });
 });

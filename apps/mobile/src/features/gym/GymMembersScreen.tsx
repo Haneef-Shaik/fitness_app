@@ -180,7 +180,8 @@ export function GymMemberScreen() {
           {t('credit')}: {inr(balance.credit)}
         </AppText>
         <AppText tone="muted">
-          {t('charges')}: {inr(balance.charges)} · {t('collections')}: {inr(balance.principal)}
+          {t('charges')}: {inr(balance.charges)} · {t('ownCollectedAllTime')}:{' '}
+          {inr(balance.principal)}
         </AppText>
         {account.creditLabel === 'pending_membership_approval' && (
           <AppText tone="muted">{t('ownCreditPending')}</AppText>

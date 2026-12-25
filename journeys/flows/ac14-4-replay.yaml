@@ -1,4 +1,4 @@
-# AC14, part 4 of 4: back online, relaunch so the queue replays at once. The status turns Synced and the two sets
+# AC14, part 4 of 4: back online, relaunch so the queue replays at once. The status turns Saved and the two sets
 # are still exactly two. The runner then checks the server: one row per set, and the lost reply's operation replayed.
 appId: ${APP_ID}
 name: AC14 part 4, replay the queue
@@ -6,7 +6,7 @@ name: AC14 part 4, replay the queue
 - launchApp
 - runFlow: common/open-active-workout.yaml
 - scrollUntilVisible:
-    element: 'Synced'
+    element: 'Saved'
     timeout: 90000
 - scrollUntilVisible:
     element: 'Set 2, 60 kg × 5\. Edit'

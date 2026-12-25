@@ -1,23 +1,14 @@
-import { useState } from 'react';
+import { useMemo } from 'react';
 import { View } from 'react-native';
 import type { Preferences } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { useKeepAwakePreference } from '@/features/training/logger/use-keep-awake';
 import { formatMeasure, t } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Choice, Header, Screen } from '@/ui';
-import { failureKind, loadPreferences, savePreferences } from './account-api';
-import {
-  RemoteView,
-  SettingsGroup,
-  NO_STATUS,
-  StatusLine,
-  failedStatus,
-  type ActionStatus,
-  SwitchRow,
-  saveFailureText,
-  useRemote,
-} from './parts';
+import { AppText, Choice, Header, Screen } from '@/ui';
+import { loadPreferences, savePreferences } from './account-api';
+import { RemoteView, SettingsGroup, StatusLine, SwitchRow, useRemote } from './parts';
+import { useInstantSave } from './use-instant-save';
 
 /** The logger's rest when an exercise has no planned rest (member-store UNPLANNED_REST_SECONDS). */
 export const DEFAULT_REST_SECONDS = 90;
@@ -50,7 +41,7 @@ function withField(
   return on ? [...rest, field] : rest;
 }
 
-/** K-04: which effort fields the logger shows, the default rest, sounds and haptics (update_preferences_v1 keys). */
+/** K-04: which effort fields the logger shows, the default rest, sounds and vibration (update_preferences_v1 keys), each saved as it is changed. */
 export function LoggingPreferencesScreen() {
   const { profile } = useMember();
   const remote = useRemote(loadPreferences);
@@ -92,32 +83,18 @@ function LoggingForm({
   onSaved: (next: Preferences) => void;
 }) {
   const { theme } = useTheme();
-  // Edits made since the last save; null follows the loaded preferences, so a refreshed load shows through only when
-  // nothing is being edited.
-  const [edited, setEdited] = useState<Draft | null>(null);
-  const draft = edited ?? draftFrom(prefs);
-  const [status, setStatus] = useState<ActionStatus>(NO_STATUS);
-  const [busy, setBusy] = useState(false);
-  const edit = (next: Partial<Draft>) => {
-    setStatus(NO_STATUS);
-    setEdited({ ...draft, ...next });
-  };
-
-  async function save() {
-    setBusy(true);
-    try {
-      const sent = draft;
-      const saved = await savePreferences({ ...sent, loggerFields: [...sent.loggerFields] });
-      // An edit made while the save was on its way stays in the form, unsaved.
-      setEdited((current) => (current === sent ? null : current));
-      onSaved(saved);
-      setStatus({ text: t('setSaved'), tone: 'default' });
-    } catch (failure) {
-      setStatus(failedStatus(saveFailureText(failureKind(failure))));
-    } finally {
-      setBusy(false);
-    }
-  }
+  const loaded = useMemo(() => draftFrom(prefs), [prefs]);
+  const settings = useInstantSave(loaded, async ({ loggerFields, ...changes }: Partial<Draft>) => {
+    const saved = await savePreferences({
+      ...changes,
+      ...(loggerFields ? { loggerFields: [...loggerFields] } : {}),
+    });
+    onSaved(saved);
+    return draftFrom(saved);
+  });
+  const { value: draft, status } = settings;
+  const effort = (field: 'rpe' | 'rir') => (on: boolean) =>
+    settings.change((now) => ({ loggerFields: withField(now.loggerFields, field, on) }));
 
   return (
     <View style={{ gap: theme.spacing.lg }}>
@@ -127,14 +104,14 @@ function LoggingForm({
           title={t('setShowRpe')}
           supporting={t('setShowRpeSub')}
           value={draft.loggerFields.includes('rpe')}
-          onChange={(on) => edit({ loggerFields: withField(draft.loggerFields, 'rpe', on) })}
+          onChange={effort('rpe')}
         />
         <SwitchRow
           icon="monitoring"
           title={t('setShowRir')}
           supporting={t('setShowRirSub')}
           value={draft.loggerFields.includes('rir')}
-          onChange={(on) => edit({ loggerFields: withField(draft.loggerFields, 'rir', on) })}
+          onChange={effort('rir')}
         />
       </SettingsGroup>
       <View style={{ gap: theme.spacing.sm }}>
@@ -150,7 +127,7 @@ function LoggingForm({
               key={seconds}
               label={restLabel(seconds)}
               selected={draft.restSeconds === seconds}
-              onPress={() => edit({ restSeconds: seconds })}
+              onPress={() => settings.change(() => ({ restSeconds: seconds }))}
             />
           ))}
         </View>
@@ -161,18 +138,21 @@ function LoggingForm({
           title={t('setSounds')}
           supporting={t('setSoundsSub')}
           value={draft.sound}
-          onChange={(sound) => edit({ sound })}
+          onChange={(sound) => settings.change(() => ({ sound }))}
         />
         <SwitchRow
           icon="bolt"
           title={t('setHaptics')}
           supporting={t('setHapticsSub')}
           value={draft.haptics}
-          onChange={(haptics) => edit({ haptics })}
+          onChange={(haptics) => settings.change(() => ({ haptics }))}
         />
       </SettingsGroup>
-      <StatusLine text={status.text} tone={status.tone} reference={status.reference} />
-      <AppButton label={t('setSavePreferences')} loading={busy} onPress={() => void save()} />
+      {status.text ? (
+        <StatusLine text={status.text} tone={status.tone} reference={status.reference} />
+      ) : (
+        <AppText tone="muted">{t('setLoggingAtOnce')}</AppText>
+      )}
     </View>
   );
 }

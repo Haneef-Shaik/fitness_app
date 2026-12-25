@@ -129,6 +129,9 @@ export function TrendChart({
                 accessibilityLabel={p.label}
                 accessibilityState={{ selected: p.key === selected }}
                 onPress={() => setSelected(p.key)}
+                // With a mouse or a keyboard the point under it reads out at once.
+                onHoverIn={() => setSelected(p.key)}
+                onFocus={() => setSelected(p.key)}
                 style={{ flex: 1, height: PLOT, alignItems: 'center' }}
               >
                 {p.value !== null && kind === 'line' && (
@@ -174,6 +177,21 @@ export function TrendChart({
               </Pressable>
             ))}
           </View>
+        </View>
+      )}
+      {!table && points.length > 1 && (
+        // Every point already says its own date to a screen reader.
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{ flexDirection: 'row', justifyContent: 'space-between', gap: theme.spacing.md }}
+        >
+          <AppText variant="caption" tone="muted" style={{ flexShrink: 1 }}>
+            {points[0]!.title}
+          </AppText>
+          <AppText variant="caption" tone="muted" style={{ flexShrink: 1, textAlign: 'right' }}>
+            {points.at(-1)!.title}
+          </AppText>
         </View>
       )}
       <AppButton

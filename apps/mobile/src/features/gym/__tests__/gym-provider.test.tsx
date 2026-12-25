@@ -271,7 +271,7 @@ describe('GymScreenGate: what a member screen does not wait for', () => {
         <GymScreenGate screen="card">
           <MemberScreen />
         </GymScreenGate>
-        <GymScreenGate screen="(tabs)">
+        <GymScreenGate screen="dues">
           <Probe />
         </GymScreenGate>
       </GymLoader>,

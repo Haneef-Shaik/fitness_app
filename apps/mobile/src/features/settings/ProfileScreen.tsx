@@ -34,7 +34,8 @@ export function ProfileScreen() {
         .eq('id', profile.id);
       if (failure) throw failure;
       await store.updateProfile({ ...profile, displayName: trimmed, weeklyGoal: goal });
-      router.back();
+      if (router.canGoBack()) router.back();
+      else router.replace('/settings');
     } catch (failure) {
       setStatus(failedStatus(saveFailureText(failureKind(failure))));
     } finally {

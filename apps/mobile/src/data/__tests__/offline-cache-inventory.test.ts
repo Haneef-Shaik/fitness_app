@@ -80,8 +80,8 @@ const KEEPS: Record<string, string> = {
   // G15.app.
   'features/pro/use-pro.ts':
     'only that a store purchase still needs confirming (one word), never a token, a status or an entitlement',
-  'features/progress/BodyEntryScreen.tsx': 'typed body entry',
-  'features/progress/NewGoalScreen.tsx': 'typed goal',
+  'features/progress/use-body-entry.ts': 'typed body entry',
+  'features/progress/use-new-goal.ts': 'typed goal',
   'features/progress/native-photo-picker.ts': 'the picked photo, deleted after use',
   'features/progress/native-upright.ts': 'the rotated photo, deleted after use',
   'features/progress/use-device-preference.ts': 'view preferences',

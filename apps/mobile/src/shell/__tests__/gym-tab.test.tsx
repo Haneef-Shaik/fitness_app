@@ -33,6 +33,12 @@ jest.mock('../ShellProvider', () => ({
   useShell: () => mockShell,
 }));
 jest.mock('@/data/MemberProvider', () => ({ useMember: () => ({ profile: { id: 'u' } }) }));
+jest.mock('@/features/gym/GymCardScreen', () => {
+  const { Text: Label } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    GymCard: ({ gymId }: { gymId: string }) => <Label testID="gym-card">{gymId}</Label>,
+  };
+});
 jest.mock('../access', () => ({
   loadGymAccess: jest.fn(),
   loadAcceptedConsent: jest.fn(),
@@ -164,9 +170,47 @@ describe('a staff account on the Gym tab', () => {
 });
 
 describe('GymTabScreen', () => {
-  it('pushes the linked member to their gym card, with the gym id as a route param', async () => {
+  it('shows a member their card at once, with nothing to open first', async () => {
     mockShell = { gyms: { status: 'ready', value: linked('gym-b', 'gym-a') }, refresh: jest.fn() };
     await renderKit(<GymTabScreen />);
+    expect(screen.getByTestId('gym-card')).toHaveTextContent('gym-a');
+    expect(screen.queryByRole('button', { name: t('gymOpenCard') })).toBeNull();
+  });
+
+  it.each(['loading', 'unavailable'] as const)(
+    'shows the card from the link kept on this phone while the access is %s',
+    async (status) => {
+      mockShell = {
+        gyms: { status },
+        cachedLinked: new Map([['gym-k', 'm']]),
+        refresh: jest.fn(),
+      };
+      await renderKit(<GymTabScreen />);
+      expect(screen.getByTestId('gym-card')).toHaveTextContent('gym-k');
+    },
+  );
+
+  it('a live answer without the link wins over the one kept on this phone', async () => {
+    mockShell = {
+      gyms: { status: 'ready', value: none },
+      cachedLinked: new Map([['gym-k', 'm']]),
+      refresh: jest.fn(),
+    };
+    await renderKit(<GymTabScreen />);
+    expect(screen.queryByTestId('gym-card')).toBeNull();
+    expect(screen.getByRole('button', { name: t('joinEnterCode') })).toBeOnTheScreen();
+  });
+
+  it('staff who are also members choose, and the card opens with the gym id as a route param', async () => {
+    mockShell = {
+      gyms: {
+        status: 'ready',
+        value: { roles: new Map([['gym-s', 'owner']]), linked: new Map([['gym-a', 'm']]) },
+      },
+      refresh: jest.fn(),
+    };
+    await renderKit(<GymTabScreen />);
+    expect(screen.queryByTestId('gym-card')).toBeNull();
     fireEvent.press(screen.getByRole('button', { name: t('gymOpenCard') }));
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/gym/[gymId]/card',
@@ -218,31 +262,9 @@ describe('gymTabState (PRD 19.1, DEC-01)', () => {
 
 // G19.app: offline, a member linked on this phone still has a way to their card.
 describe('GymTabScreen with no live gym answer', () => {
-  it.each(['loading', 'unavailable'] as const)(
-    'access %s with a kept link: the card can be opened',
-    async (status) => {
-      mockPush.mockReset();
-      mockShell = { gyms: { status }, cachedLinked: new Map([['gym-a', 'm']]), refresh: jest.fn() };
-      await renderKit(<GymTabScreen />);
-      fireEvent.press(screen.getByRole('button', { name: t('gymOpenCard') }));
-      expect(mockPush).toHaveBeenCalledWith({
-        pathname: '/gym/[gymId]/card',
-        params: { gymId: 'gym-a' },
-      });
-    },
-  );
-
   it('unreadable with nothing kept still offers the retry, not a card', async () => {
     mockShell = { gyms: { status: 'unavailable' }, cachedLinked: null, refresh: jest.fn() };
     await renderKit(<GymTabScreen />);
     expect(screen.getByRole('button', { name: t('retry') })).toBeOnTheScreen();
   });
-});
-
-it('unreadable with a kept link: the card and a retry are both there', async () => {
-  const refresh = jest.fn();
-  mockShell = { gyms: { status: 'unavailable' }, cachedLinked: new Map([['gym-a', 'm']]), refresh };
-  await renderKit(<GymTabScreen />);
-  fireEvent.press(screen.getByRole('button', { name: t('retry') }));
-  expect(refresh).toHaveBeenCalled();
 });

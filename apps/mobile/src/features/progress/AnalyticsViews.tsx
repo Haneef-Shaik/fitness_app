@@ -10,14 +10,17 @@ import {
 import { VolumeBodyMap } from '@/features/training/body-map/MuscleBodyMaps';
 import { formatCount, formatDate, formatMeasure, formatNumber, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppText, Card, Choice, ListRow } from '@/ui';
+import { AppButton, AppText, Card, Choice, ListRow } from '@/ui';
 import { progressionSeries, sessionVolumes, weeklyVolumes, type Range } from './analytics-model';
 import { adherenceText } from './AnalyticsScreen';
+import { firstAndLast } from './body-model';
 import { fullDate } from './body-text';
+import { liftChangeText, mostWeekText } from './change-text';
 import { strengthOptions } from './goal-model';
+import { strengthOptionName } from './goal-text';
+import { liftKey } from './lift-progress';
 import { TrendChart, type ChartPoint } from './TrendChart';
 
-const BASIS = { total: 'basisTotal', per_hand: 'basisPerHand', none: 'basisNone' } as const;
 const kgReps = (v: number | null) => formatMeasure(v, 'kgReps');
 const kg = (v: number | null) => formatMeasure(v, 'kg');
 const setText = (loadKg: number | null, reps: number | null) =>
@@ -47,7 +50,8 @@ export function VolumeView({
 }) {
   const { theme } = useTheme();
   const rows = sessionVolumes(sessions, range);
-  const points = weeklyVolumes(sessions, range).map((w) => {
+  const weeks = weeklyVolumes(sessions, range);
+  const points = weeks.map((w) => {
     const date = tf('analyticsWeekOf', { date: formatDate(w.week) });
     const valueText = kgReps(w.volumeKgReps);
     return {
@@ -61,10 +65,12 @@ export function VolumeView({
           : tf('chartPoint', { date, value: valueText }),
     };
   });
+  const most = mostWeekText(weeks);
   return (
     <View style={{ gap: theme.spacing.md }}>
       <Card>
         <AppText variant="title">{t('analyticsWeekly')}</AppText>
+        {most && <AppText>{most}</AppText>}
         <TrendChart points={points} kind="bar" />
       </Card>
       <AppText variant="label" tone="muted">
@@ -90,36 +96,45 @@ export function VolumeView({
 export function ProgressionView({
   sessions,
   range,
+  initialLift,
 }: {
   sessions: readonly WorkoutSession[];
   range: Range;
+  /** The lift the member came from (`liftKey`); the first one when it is not there. */
+  initialLift?: string;
 }) {
   const { theme } = useTheme();
   const options = strengthOptions(sessions).filter((o) => o.type === 'resistance');
-  const [picked, setPicked] = useState(0);
+  const [picked, setPicked] = useState(initialLift);
   const [metric, setMetric] = useState<'e1rm' | 'load'>('e1rm');
-  const option = options[picked] ?? options[0];
+  // Someone who came from one lift sees its chart, not a long list of the others above it.
+  const [choosing, setChoosing] = useState(!options.some((o) => liftKey(o) === initialLift));
+  const option = options.find((o) => liftKey(o) === picked) ?? options[0];
   if (!option) return <AppText tone="muted">{t('progNoLift')}</AppText>;
   const series = progressionSeries(sessions, option, range);
   const points = series.days.map((d) => {
     const value = metric === 'e1rm' ? d.e1rm : d.load;
     return dayPoint(d.date, value, kg(value));
   });
+  const change = firstAndLast(points.map(({ key, value }) => ({ date: key, value })));
   return (
     <View style={{ gap: theme.spacing.md }}>
       <View
         accessibilityRole="radiogroup"
         style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}
       >
-        {options.map((o, i) => (
+        {(choosing ? options : [option]).map((o) => (
           <Choice
-            key={`${o.exerciseId}:${o.exerciseVersion}:${o.loadBasis}`}
-            label={tf('goalOption', { name: o.name, basis: t(BASIS[o.loadBasis]) })}
+            key={liftKey(o)}
+            label={strengthOptionName(o)}
             selected={option === o}
-            onPress={() => setPicked(i)}
+            onPress={() => setPicked(liftKey(o))}
           />
         ))}
       </View>
+      {!choosing && options.length > 1 && (
+        <AppButton label={t('progOtherLift')} variant="outline" onPress={() => setChoosing(true)} />
+      )}
       <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
         <Choice
           label={t('progE1rm')}
@@ -133,6 +148,11 @@ export function ProgressionView({
         />
       </View>
       <Card>
+        {points.length > 0 && (
+          <AppText variant="title" testID="lift-change">
+            {change ? liftChangeText(change) : t('progressLiftOnce')}
+          </AppText>
+        )}
         <TrendChart points={points} />
       </Card>
       {series.sets.map((s) => (
@@ -244,16 +264,19 @@ export function AdherenceView({
   );
 }
 
-/** G-07: the formula, its rule, what stays on v1 and the AC03 example (PRD 8.2 and 24: Epley v2, 1 to 12 reps). */
+/** G-07: what the estimate means in plain words, then the formula, its rule, what stays on v1 and the AC03 example (PRD 8.2 and 24: Epley v2, 1 to 12 reps). */
 export function FormulaView() {
   return (
     <Card>
-      <AppText variant="title">{t('formulaTitle')}</AppText>
-      <AppText variant="titleMedium">{t('formulaExpr')}</AppText>
-      <AppText>{t('formulaRule')}</AppText>
-      <AppText tone="muted">{t('formulaHistory')}</AppText>
+      <AppText variant="titleMedium">{t('formulaIntro')}</AppText>
       <AppText>{tf('formulaExample', { value: kg(80 * (1 + 8 / 30)) })}</AppText>
-      <AppText tone="muted">{t('formulaBasis')}</AppText>
+      <AppText>{t('formulaRule')}</AppText>
+      <AppText>{t('formulaBasis')}</AppText>
+      <AppText variant="title" accessibilityRole="header">
+        {t('formulaTitle')}
+      </AppText>
+      <AppText>{t('formulaExpr')}</AppText>
+      <AppText tone="muted">{t('formulaHistory')}</AppText>
     </Card>
   );
 }

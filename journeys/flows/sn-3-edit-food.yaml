@@ -19,9 +19,9 @@ name: AC15 Edit a food after use; the diary keeps what was logged
     visibilityPercentage: 50
 - tapOn: 'Add food'
 - extendedWaitUntil:
-    visible: 'Launch foods and yours'
+    visible: 'Common foods, packaged products and your own'
     timeout: 15000
-- tapOn: 'Launch foods and yours'
+- tapOn: 'Common foods, packaged products and your own'
 - extendedWaitUntil:
     visible: 'Search.*'
     timeout: 15000
@@ -62,9 +62,8 @@ name: AC15 Edit a food after use; the diary keeps what was logged
     timeout: 60000
     visibilityPercentage: 50
 - tapOn: 'Save'
-# After the save the app returns to the search, where the food now reads 200 kcal (the new version). The notice "Saved as version 2.
-# Meals you already logged are unchanged." is shown briefly and was not on the screen when it was looked for; the server check (version 2
-# exists with 200 kcal) and the diary flow carry the claim.
+# After the save the app returns to the search, where the food now reads 200 kcal (the new version). The server check (version 2
+# exists with 200 kcal) and the diary flow carry the claim that the logged meal did not change.
 - extendedWaitUntil:
     visible: '200 kcal'
     timeout: 30000

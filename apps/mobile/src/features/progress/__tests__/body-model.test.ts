@@ -2,7 +2,7 @@
 import {
   BODY_FIELDS,
   DEFAULT_FIELDS,
-  bodyChange,
+  firstAndLast,
   bodySeries,
   metricEntries,
   metricFromParam,
@@ -51,13 +51,12 @@ describe('body series (AC19)', () => {
   });
 
   it('states a change only between two measured days', () => {
-    expect(bodyChange(bodySeries(entries, 'weight', '2026-12-01', '2026-12-05'))).toEqual({
-      start: { date: '2026-12-01', value: 80 },
-      end: { date: '2026-12-05', value: 78 },
-      change: -2,
+    expect(firstAndLast(bodySeries(entries, 'weight', '2026-12-01', '2026-12-05'))).toEqual({
+      first: { date: '2026-12-01', value: 80 },
+      last: { date: '2026-12-05', value: 78 },
     });
-    expect(bodyChange(bodySeries(entries, 'weight', '2026-12-04', '2026-12-05'))).toBeNull();
-    expect(bodyChange(bodySeries([], 'weight', '2026-12-01', '2026-12-05'))).toBeNull();
+    expect(firstAndLast(bodySeries(entries, 'weight', '2026-12-04', '2026-12-05'))).toBeNull();
+    expect(firstAndLast(bodySeries([], 'weight', '2026-12-01', '2026-12-05'))).toBeNull();
   });
 
   it('lists the live entries that hold the metric, newest first', () => {

@@ -1,0 +1,86 @@
+import { addDays, bodyDailyValues, type BodyMetric, type BodyRecord } from '@fitlog/domain';
+import { formatDate, formatMeasure, tf, type MeasureUnit } from '@/lib/i18n';
+import { firstAndLast } from './body-model';
+import { metricFigure, metricText, type Units } from './body-text';
+
+export interface Dated {
+  readonly date: string;
+  readonly value: number;
+}
+
+const rounded = (value: number, digits: number) => {
+  const scale = 10 ** digits;
+  return Math.round(value * scale) / scale;
+};
+
+/**
+ * "Up 5 kg since 17 Oct": a change in plain words, with no word on whether it is good. The difference is taken between the
+ * two figures as they are shown, so it always adds up with them, and a change too small to show reads as the same.
+ */
+export function changeText(
+  first: Dated,
+  last: Dated,
+  digits: number,
+  amount: (difference: number) => string,
+): string {
+  const difference = rounded(rounded(last.value, digits) - rounded(first.value, digits), digits);
+  const date = formatDate(first.date, 'dayMonth');
+  if (difference === 0) return tf('changeSame', { date });
+  return tf(difference > 0 ? 'changeUp' : 'changeDown', {
+    amount: amount(Math.abs(difference)),
+    date,
+  });
+}
+
+/** A lift's figure to one decimal: an estimate is not known to ten grams. */
+export const liftKg = (value: number) => formatMeasure(rounded(value, 1), 'kg');
+export const liftChangeText = (change: { first: Dated; last: Dated }) =>
+  changeText(change.first, change.last, 1, liftKg);
+
+/** The change of a body metric in the member's unit. */
+export function bodyChangeText(
+  metric: BodyMetric,
+  change: { first: Dated; last: Dated },
+  units: Units,
+): string {
+  const shown = (d: Dated): Dated => ({ ...d, value: metricFigure(metric, d.value, units).value });
+  const unit: MeasureUnit | null = metricFigure(metric, change.first.value, units).unit;
+  // The digits each unit is shown with: two for a weight, one for a length or a percentage.
+  const digits = metric === 'weight' ? 2 : 1;
+  return changeText(shown(change.first), shown(change.last), digits, (difference) =>
+    unit === null ? metricText(metric, difference, units) : formatMeasure(difference, unit),
+  );
+}
+
+/** The first and the latest measured day of the last `days` days; null with fewer than two. */
+export function bodyChangeOver(
+  entries: readonly BodyRecord[],
+  metric: BodyMetric,
+  today: string,
+  days: number,
+): { first: Dated; last: Dated } | null {
+  const from = addDays(today, 1 - days);
+  return firstAndLast(
+    bodyDailyValues(entries, metric)
+      .filter((d) => d.localDate >= from && d.localDate <= today)
+      .map((d) => ({ date: d.localDate, value: d.value })),
+  );
+}
+
+/** The heaviest week of a range. Weeks are not compared with each other: the first and the last may be part weeks. */
+export function mostWeekText(
+  weeks: readonly { week: string; volumeKgReps: number | null }[],
+): string | null {
+  const most = weeks.reduce<{ week: string; volume: number } | null>(
+    (best, w) =>
+      w.volumeKgReps !== null && w.volumeKgReps > (best?.volume ?? 0)
+        ? { week: w.week, volume: w.volumeKgReps }
+        : best,
+    null,
+  );
+  if (!most || weeks.length < 2) return null;
+  return tf('chartMost', {
+    value: formatMeasure(most.volume, 'kgReps'),
+    date: formatDate(most.week, 'dayMonth'),
+  });
+}

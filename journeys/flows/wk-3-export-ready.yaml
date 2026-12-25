@@ -16,9 +16,9 @@ name: AC30 The export is ready, opens and is handed to the share sheet
     visibilityPercentage: 50
 - tapOn: 'Data and privacy.*'
 - extendedWaitUntil:
-    visible: 'Request or download an export'
+    visible: 'Get a copy'
     timeout: 20000
-- tapOn: 'Request or download an export'
+- tapOn: 'Get a copy'
 - extendedWaitUntil:
     visible: 'Ready to download'
     timeout: 60000
@@ -44,5 +44,5 @@ name: AC30 The export is ready, opens and is handed to the share sheet
 - tapOn: 'Cancel'
 - waitForAnimationToEnd:
     timeout: 3000
-- assertNotVisible: 'Couldn’t save your export.*'
+- assertNotVisible: 'Couldn’t save your copy.*'
 - takeScreenshot: wk-export-after-share

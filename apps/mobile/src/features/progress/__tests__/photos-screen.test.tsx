@@ -4,6 +4,7 @@ import { renderKit } from '@/ui/__tests__/kit-harness';
 import { PhotoError, type PhotoClient, type ProgressPhoto } from '@/data/photos';
 import { PhotosScreen } from '../PhotosScreen';
 import type { PhotoPicker } from '../photo-picker';
+import { photoDateProblem } from '../photo-text';
 import { memberFixture, type MemberFixture } from './member-fixtures';
 
 jest.mock('react-native-reanimated', () =>
@@ -383,18 +384,19 @@ describe('PhotosScreen (I-05) add', () => {
   });
 
   it.each([
-    ['2026-02-31', 'Enter a real date, like 2026-12-05.'],
-    ['2026-13-01', 'Enter a real date, like 2026-12-05.'],
-    ['2026-12-07', 'Choose a date no later than tomorrow.'],
-  ])('refuses the date %s before anything is uploaded', async (date, copy) => {
-    const client = fakeClient();
-    await open(client, picker({ bytes: JPEG, type: 'image/jpeg' }));
+    ['2026-02-31', 'bodyErrDate'],
+    ['2026-13-01', 'bodyErrDate'],
+    ['2026-12-07', 'photosErrDateAhead'],
+    ['2026-12-05', null],
+  ])('checks the date %s before anything is uploaded', (date, problem) => {
+    expect(photoDateProblem(date, '2026-12-05')).toBe(problem);
+  });
+
+  it('offers no day after today on the calendar', async () => {
+    await open(fakeClient(), picker({ bytes: JPEG, type: 'image/jpeg' }));
     fireEvent.press(screen.getAllByText('Add photo')[0]!);
-    await act(async () => fireEvent.press(screen.getByText('Choose a photo')));
-    fireEvent.changeText(screen.getByLabelText('Date taken (YYYY-MM-DD)'), date);
-    await act(async () => fireEvent.press(screen.getByText('Save photo')));
-    expect(screen.getByTestId('photo-add-error')).toHaveTextContent(copy);
-    expect(client.upload).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByLabelText('Date taken, 5 December 2026'));
+    expect(screen.getByLabelText('6 December 2026')).toBeDisabled();
   });
 
   it('the date defaults to the member’s local day, not the UTC one', async () => {

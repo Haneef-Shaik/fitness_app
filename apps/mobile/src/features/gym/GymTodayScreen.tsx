@@ -54,7 +54,7 @@ function TodayContent({ data }: { data: Dashboard }) {
         <Stat label={t('activeRegister')} value={formatNumber(data.activeMembers)} />
         {money && (
           <Stat
-            label={t('collections')}
+            label={t('ownCollectedAllTime')}
             value={formatMoney(money.collections, { wholeUnits: true })}
           />
         )}

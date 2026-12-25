@@ -44,10 +44,9 @@ export function DuesScreen() {
             <AppText variant="title">{`${row.name} · #${row.number}`}</AppText>
             <AppText variant="number">{formatMoney(row.dueAmountPaise)}</AppText>
             <AppText tone="error">
-              {tf('ownDueLine', {
-                due: formatMoney(row.dueAmountPaise),
-                overdue: formatMoney(row.overdueAmountPaise),
-              })}
+              {row.overdueAmountPaise >= row.dueAmountPaise
+                ? t('ownDueAll')
+                : tf('ownDuePart', { overdue: formatMoney(row.overdueAmountPaise) })}
             </AppText>
             {row.validThrough && (
               <AppText tone="muted">

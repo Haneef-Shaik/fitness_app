@@ -40,6 +40,7 @@ jest.mock('expo-router', () => ({
     canGoBack: () => true,
   }),
   useLocalSearchParams: () => ({ category: 'lunch', date: '2026-12-05' }),
+  useFocusEffect: (run: () => void) => jest.requireActual('react').useEffect(run, [run]),
 }));
 jest.mock('@/data/api', () => ({ sendOperation: jest.fn() }));
 let mockMember: unknown;
@@ -92,7 +93,7 @@ afterEach(() => jest.useRealTimers());
 
 const SCREENS = [
   ['History', HistoryScreen, /Saved push day/],
-  ['analytics', AnalyticsScreen, /Weekly volume/],
+  ['analytics', AnalyticsScreen, /Weight lifted each week/],
   ['the diary', FoodScreen, /Saved dal/],
   ['a meal of the diary', MealScreen, /Saved dal/],
   ['food analytics', FoodAnalyticsScreen, /Average calories/i],

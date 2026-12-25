@@ -35,8 +35,10 @@ export function metricFromParam(param: string | undefined): BodyMetric | null {
 export const MAX_RANGE_DAYS = 366;
 export type RangeKey = '7' | '30' | '90' | 'custom';
 export const RANGE_KEYS: readonly RangeKey[] = ['7', '30', '90', 'custom'];
-const isDate = (value: string) =>
+/** A real calendar date, YYYY-MM-DD. */
+export const isLocalDate = (value: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) &&
   new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
 /** The dates a range covers, ending today; a custom range must be two real dates in order, else null. */
 export function rangeDates(
@@ -47,7 +49,8 @@ export function rangeDates(
   if (key !== 'custom') return { from: addDays(today, 1 - Number(key)), to: today };
   if (!custom) return null;
   try {
-    if (!isDate(custom.from) || !isDate(custom.to) || custom.from > custom.to) return null;
+    if (!isLocalDate(custom.from) || !isLocalDate(custom.to) || custom.from > custom.to)
+      return null;
     // A custom range is at most a year: every day is drawn and tapped, so a longer one would freeze the screen.
     if (custom.from < addDays(custom.to, -(MAX_RANGE_DAYS - 1))) return null;
   } catch {
@@ -82,17 +85,12 @@ export function bodySeries(
   return points;
 }
 
-/** The first and last measured days of a series and the change between them; null with fewer than two. */
-export function bodyChange(series: readonly SeriesPoint[]) {
-  const measured = series.filter((p): p is SeriesPoint & { value: number } => p.value !== null);
-  if (measured.length < 2) return null;
-  const start = measured[0]!;
-  const end = measured.at(-1)!;
-  return {
-    start: { date: start.date, value: start.value },
-    end: { date: end.date, value: end.value },
-    change: end.value - start.value,
-  };
+/** The first and last measured days of a series; null with fewer than two. */
+export function firstAndLast(series: readonly { date: string; value: number | null }[]) {
+  const measured = series.flatMap(({ date, value }) => (value === null ? [] : [{ date, value }]));
+  const first = measured[0];
+  const last = measured.at(-1);
+  return first && last && measured.length > 1 ? { first, last } : null;
 }
 
 function valueOf(entry: BodyRecord, metric: BodyMetric): number | null {
@@ -169,3 +167,7 @@ export function validateBodyDraft(
     Math.abs(weightKg - lastWeightKg) > lastWeightKg * IMPLAUSIBLE_SHARE;
   return { ok: true, weightKg, bodyFat: values.bodyFat, measurements, notes, warning };
 }
+
+/** True when the member entered anything in the form. */
+export const hasBodyInput = (draft: BodyDraftFields) =>
+  [...BODY_FIELDS, 'notes' as const].some((field) => draft[field].trim() !== '');

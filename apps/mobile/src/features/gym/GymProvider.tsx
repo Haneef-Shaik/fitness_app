@@ -5,6 +5,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  type ComponentType,
   type PropsWithChildren,
   type ReactElement,
 } from 'react';
@@ -42,6 +43,8 @@ const Context = createContext<GymContextValue | null>(null);
 /** What a screen behind the gym shows instead of itself while the gym cannot be given to it. */
 interface Gate {
   readonly held: ReactElement | null;
+  /** Whether the server has confirmed a staff role in this gym. */
+  readonly staff: boolean;
   /** Says that a screen needing the gym's data is open, so that it is loaded. */
   readonly demand: () => void;
 }
@@ -52,6 +55,9 @@ const GateContext = createContext<Gate | null>(null);
  * they draw). They never wait for `loadGym`, and an offline cold start opens them on the links kept on this phone (G19.app).
  */
 const MEMBER_SCREENS: ReadonlySet<string> = new Set(['card', 'checkin', 'permissions']);
+
+/** The staff tab bar's own route in the gym's stack. */
+const STAFF_TABS = '(tabs)';
 
 /**
  * Loads one gym for the screens under `/gym/[gymId]`, once a screen that needs it is open (`GymScreenGate`). The role is the
@@ -129,7 +135,11 @@ export function GymLoader({ children }: PropsWithChildren) {
   } else if (!value || value.gym.id.toLowerCase() !== gymId.toLowerCase()) {
     held = <StatePanel kind="loading" title={t('loadingData')} />;
   }
-  const gate: Gate = { held: held && <Screen>{held}</Screen>, demand };
+  const gate: Gate = {
+    held: held && <Screen>{held}</Screen>,
+    staff: hasRole && role !== 'member',
+    demand,
+  };
   return (
     <GateContext.Provider value={gate}>
       <Context.Provider value={held ? null : value}>{children}</Context.Provider>
@@ -141,6 +151,9 @@ export function GymLoader({ children }: PropsWithChildren) {
  * One screen under `/gym/[gymId]`, named as the navigator names its route. A member's own screen (`MEMBER_SCREENS`) opens at once
  * for a linked member: on the live links when the shell has them, otherwise on the links kept on this phone. A live answer always
  * wins. Every other screen waits for the gym, so no staff screen is ever drawn on anything kept.
+ *
+ * The staff tab bar mounts as soon as the role is confirmed and each tab waits inside it (`gymTab`): were the bar held back while
+ * the gym loads, the router would forget which tab the address names and open the first one.
  */
 export function GymScreenGate({
   screen,
@@ -152,11 +165,23 @@ export function GymScreenGate({
   if (!gate) throw new Error('Gym workspace unavailable');
   const open =
     screen !== undefined && MEMBER_SCREENS.has(screen) && linkedMemberId(shell, gymId) !== null;
+  const tabBar = screen === STAFF_TABS && gate.staff;
   const { demand } = gate;
   useEffect(() => {
-    if (!open) demand();
-  }, [open, demand]);
-  return open ? <>{children}</> : (gate.held ?? <>{children}</>);
+    if (!open && !tabBar) demand();
+  }, [open, tabBar, demand]);
+  return open || tabBar ? <>{children}</> : (gate.held ?? <>{children}</>);
+}
+
+/** A staff tab that waits for the gym in its own place, so the tab bar and the address stay. */
+export function gymTab(Tab: ComponentType) {
+  return function GymTab() {
+    return (
+      <GymScreenGate screen={undefined}>
+        <Tab />
+      </GymScreenGate>
+    );
+  };
 }
 
 /** The loader and one gate that waits for the gym: what a screen needing it sees. */

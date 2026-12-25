@@ -1,1 +1,4 @@
-export { GymTodayScreen as default } from '@/features/gym/GymHomeScreens';
+import { GymTodayScreen } from '@/features/gym/GymHomeScreens';
+import { gymTab } from '@/features/gym/GymProvider';
+
+export default gymTab(GymTodayScreen);

@@ -22,7 +22,6 @@ import {
 import { ConfirmByCode } from './ConfirmByCode';
 import { forgetAccountOnDevice } from './account-device';
 import {
-  Eyebrow,
   NO_STATUS,
   RemoteView,
   StatusLine,
@@ -59,7 +58,6 @@ export function DeleteAccountScreen() {
       ) : (
         <>
           <Header title={t('setDeleteTitle')} back />
-          <Eyebrow>{t('setEyebrowDelete')}</Eyebrow>
           <RemoteView
             remote={remote}
             timeZone={profile.timezone}

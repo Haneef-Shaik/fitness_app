@@ -23,6 +23,6 @@ name: RM tour with animations removed
     timeout: 3000
 - tapOn: 'Settings'
 - extendedWaitUntil:
-    visible: 'Edit profile'
+    visible: 'Edit profile.*'
     timeout: 20000
 - takeScreenshot: rm-settings

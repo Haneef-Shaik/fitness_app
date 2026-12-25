@@ -1,1 +1,4 @@
-export { GymMembersScreen as default } from '@/features/gym/GymMembersScreen';
+import { GymMembersScreen } from '@/features/gym/GymMembersScreen';
+import { gymTab } from '@/features/gym/GymProvider';
+
+export default gymTab(GymMembersScreen);

@@ -3,7 +3,7 @@
 # workout's heaviest set; the AC03 session alone is 101.33 kg), which the edit in part 4 lowers. Then the same numbers after the app
 # is killed and relaunched (the runner force-stops the app between this flow and the next).
 appId: ${APP_ID}
-name: AC03 Volume and e1RM
+name: AC03 Total weight lifted and estimated max
 ---
 - launchApp
 - runFlow: common/dismiss-system-dialog.yaml
@@ -12,13 +12,13 @@ name: AC03 Volume and e1RM
     timeout: 60000
 - runFlow: common/open-analytics.yaml
 - assertVisible: '1,920'
-- assertVisible: '.*kg·reps.*'
-- assertVisible: '3 working sets counted'
+- assertVisible: '3 sets, warm-ups not counted'
 - assertVisible: 'Not scheduled'
 - takeScreenshot: ms-t-analytics
 - back
-- extendedWaitUntil:
-    visible: 'e1RM · 116.67 kg'
-    timeout: 15000
-- assertVisible: 'Barbell bench press'
+- scrollUntilVisible:
+    element: 'Barbell bench press.*116\.7 kg.*'
+    direction: UP
+    timeout: 60000
+    visibilityPercentage: 50
 - takeScreenshot: ms-t-strength

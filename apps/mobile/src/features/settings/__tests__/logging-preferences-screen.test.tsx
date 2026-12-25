@@ -1,4 +1,4 @@
-/** K-04 logging preferences: loaded from the server with the 19.3 states, edited as a draft, saved once. */
+/** K-04 logging preferences: loaded from the server with the 19.3 states, each saved as it is changed. */
 import { AccessibilityInfo } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, screen } from '@testing-library/react-native';
@@ -51,8 +51,6 @@ beforeEach(() => {
 
 const flush = () => act(async () => {});
 const toggle = (name: RegExp) => fireEvent.press(screen.getByRole('switch', { name }));
-const save = () =>
-  act(async () => fireEvent.press(screen.getByRole('button', { name: 'Save preferences' })));
 
 describe('LoggingPreferencesScreen (K-04)', () => {
   it('shows a loading state, then the saved choices', async () => {
@@ -63,50 +61,70 @@ describe('LoggingPreferencesScreen (K-04)', () => {
     await act(async () =>
       resolve({ loggerFields: ['rpe', 'notes'], restSeconds: 120, haptics: false }),
     );
-    expect(screen.getByRole('switch', { name: /^Show RPE/ })).toBeChecked();
-    expect(screen.getByRole('switch', { name: /^Show reps in reserve/ })).not.toBeChecked();
-    expect(screen.getByRole('switch', { name: /^Haptics/ })).not.toBeChecked();
+    expect(screen.getByRole('switch', { name: /^Rate how hard a set was/ })).toBeChecked();
+    expect(screen.getByRole('switch', { name: /^Note reps left/ })).not.toBeChecked();
+    expect(screen.getByRole('switch', { name: /^Vibration/ })).not.toBeChecked();
     expect(screen.getByRole('switch', { name: /^Sounds/ })).toBeChecked();
     expect(screen.getByRole('radio', { name: '2 min' })).toBeChecked();
   });
 
-  it('saves the edited draft once, keeping logger fields it does not show', async () => {
+  it('saves a change at once, sending only what changed and keeping logger fields it does not show', async () => {
     mockLoad.mockResolvedValueOnce({ loggerFields: ['rpe', 'notes'], restSeconds: 120 });
-    mockSave.mockResolvedValueOnce({
-      loggerFields: ['notes', 'rir'],
-      restSeconds: 90,
-      sound: false,
-      haptics: true,
-    });
+    mockSave.mockResolvedValueOnce({ loggerFields: ['rpe', 'notes', 'rir'], restSeconds: 120 });
     await renderKit(<LoggingPreferencesScreen />);
     await flush();
-    toggle(/^Show RPE/);
-    toggle(/^Show reps in reserve/);
-    toggle(/^Sounds/);
-    fireEvent.press(screen.getByRole('radio', { name: '90 s' }));
-    await save();
-    expect(mockSave).toHaveBeenCalledWith({
-      loggerFields: ['notes', 'rir'],
-      restSeconds: 90,
-      sound: false,
-      haptics: true,
-    });
+    await act(async () => toggle(/^Note reps left/));
+    expect(mockSave).toHaveBeenCalledWith({ loggerFields: ['rpe', 'notes', 'rir'] });
+    expect(screen.getByRole('switch', { name: /^Note reps left/ })).toBeChecked();
     expect(screen.getByText('Saved.')).toBeOnTheScreen();
     expectNoSupportReference();
   });
 
-  it('a failed save keeps the draft and says what to do', async () => {
+  it('two quick changes are sent one after the other, the second with both effort fields', async () => {
+    let first!: (value: unknown) => void;
+    mockLoad.mockResolvedValueOnce({ loggerFields: [] });
+    mockSave
+      .mockReturnValueOnce(new Promise((resolve) => (first = resolve)))
+      .mockResolvedValueOnce({ loggerFields: ['rpe', 'rir'], sound: false });
+    await renderKit(<LoggingPreferencesScreen />);
+    await flush();
+    await act(async () => toggle(/^Rate how hard a set was/));
+    await act(async () => toggle(/^Note reps left/));
+    await act(async () => toggle(/^Sounds/));
+    expect(mockSave).toHaveBeenCalledTimes(1);
+    await act(async () => first({ loggerFields: ['rpe'] }));
+    expect(mockSave).toHaveBeenCalledTimes(2);
+    expect(mockSave).toHaveBeenLastCalledWith({ loggerFields: ['rpe', 'rir'], sound: false });
+    expect(screen.getByRole('switch', { name: /^Rate how hard a set was/ })).toBeChecked();
+    expect(screen.getByRole('switch', { name: /^Note reps left/ })).toBeChecked();
+    expect(screen.getByRole('switch', { name: /^Sounds/ })).not.toBeChecked();
+  });
+
+  it('a failed save goes back to what the account holds and says so', async () => {
     mockLoad.mockResolvedValueOnce({});
     mockSave.mockRejectedValueOnce(new SettingsFailure('unknown'));
     await renderKit(<LoggingPreferencesScreen />);
     await flush();
-    toggle(/^Haptics/);
-    await save();
+    await act(async () => toggle(/^Vibration/));
     expect(
-      screen.getByText('Couldn’t save. Your changes are still here; try again.'),
+      screen.getByText('Couldn’t save, so it’s back to how it was. Try again.'),
     ).toBeOnTheScreen();
     expectSupportReference();
-    expect(screen.getByRole('switch', { name: /^Haptics/ })).not.toBeChecked();
+    expect(screen.getByRole('switch', { name: /^Vibration/ })).toBeChecked();
+  });
+
+  it('keeps an earlier change that was saved when the next one fails offline', async () => {
+    mockLoad.mockResolvedValueOnce({});
+    mockSave
+      .mockResolvedValueOnce({ sound: false })
+      .mockRejectedValueOnce(new SettingsFailure('offline'));
+    await renderKit(<LoggingPreferencesScreen />);
+    await flush();
+    await act(async () => toggle(/^Sounds/));
+    await act(async () => toggle(/^Vibration/));
+    expect(screen.getByRole('switch', { name: /^Sounds/ })).not.toBeChecked();
+    expect(screen.getByRole('switch', { name: /^Vibration/ })).toBeChecked();
+    expect(screen.getByText(/^You’re offline, so this wasn’t changed\./)).toBeOnTheScreen();
   });
 
   it('a failed first load shows the error with a support reference, and retry loads again', async () => {
@@ -115,10 +133,10 @@ describe('LoggingPreferencesScreen (K-04)', () => {
     await flush();
     expect(screen.getByTestId('settings-error')).toBeOnTheScreen();
     expect(screen.getByText(/Support reference: FL-/)).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Save preferences' })).toBeNull();
+    expect(screen.queryByRole('switch', { name: /^Sounds/ })).toBeNull();
     mockLoad.mockResolvedValueOnce({ haptics: true });
     await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Try again' })));
-    expect(screen.getByRole('switch', { name: /^Haptics/ })).toBeChecked();
+    expect(screen.getByRole('switch', { name: /^Vibration/ })).toBeChecked();
   });
 
   it('a load the server refuses shows the unauthorized state with a support reference, not the generic error', async () => {
@@ -136,7 +154,7 @@ describe('LoggingPreferencesScreen (K-04)', () => {
     expectSupportReference(/permission denied/);
     mockLoad.mockResolvedValueOnce({ haptics: true });
     await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Try again' })));
-    expect(screen.getByRole('switch', { name: /^Haptics/ })).toBeChecked();
+    expect(screen.getByRole('switch', { name: /^Vibration/ })).toBeChecked();
   });
 
   it('offline on first load says it is a connection problem', async () => {

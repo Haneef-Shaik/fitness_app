@@ -70,6 +70,11 @@ const visitLine = (v: CardVisit) =>
  */
 export function GymCardScreen() {
   const { gymId } = useLocalSearchParams<{ gymId: string }>();
+  return <GymCard gymId={gymId} back />;
+}
+
+/** The card itself: also the member's Gym tab, where there is nothing to go back to. */
+export function GymCard({ gymId, back = false }: { gymId: string; back?: boolean }) {
   const shell = useShell();
   const { gyms } = shell;
   const router = useRouter();
@@ -92,7 +97,7 @@ export function GymCardScreen() {
   if (gyms.status === 'loading' && memberId === null) {
     return (
       <Screen>
-        <Header title={t('gym')} back />
+        <Header title={t('gym')} back={back} />
         <StatePanel kind="loading" title={t('loadingData')} />
       </Screen>
     );
@@ -100,7 +105,7 @@ export function GymCardScreen() {
   if (memberId === null) {
     return (
       <Screen>
-        <Header title={t('gym')} back />
+        <Header title={t('gym')} back={back} />
         <NotFoundState onGoHome={() => router.replace('/today')} />
       </Screen>
     );
@@ -108,7 +113,7 @@ export function GymCardScreen() {
   if (card === null) {
     return (
       <Screen>
-        <Header title={t('gym')} back />
+        <Header title={t('gym')} back={back} />
         {failure ? (
           <ErrorState referenceId={failure.referenceId} error={failure.error} onRetry={reload} />
         ) : (
@@ -123,6 +128,7 @@ export function GymCardScreen() {
   return (
     <CardBody
       card={card}
+      back={back}
       stale={failure !== null}
       cachedAt={fromCache ? cachedAt : null}
       retry={reload}
@@ -149,6 +155,7 @@ function CheckInAction({ open }: { readonly open: () => void }) {
 
 function CardBody(props: {
   card: MyGymCard;
+  back: boolean;
   stale: boolean;
   cachedAt: string | null;
   retry: () => void;
@@ -158,7 +165,7 @@ function CardBody(props: {
   gymId: string;
   open: (pathname: string, params: Record<string, string>) => void;
 }) {
-  const { card, memberId, gymId, open, stale, retry, cachedAt, offline } = props;
+  const { card, back, memberId, gymId, open, stale, retry, cachedAt, offline } = props;
   const kept = cachedAt !== null;
   // NF-04: the start measured is the one that draws the kept copy, so a trace build names it apart from the server's card.
   useEffect(() => {
@@ -171,9 +178,10 @@ function CardBody(props: {
   const waiting = useCheckinEntries(gymId).filter((e) => e.status !== 'synced');
   return (
     <Screen>
-      <Header title={card.gym.name} back />
-      <Card tone="accent" radius="hero">
-        <ShapeBadge icon="fitness_center" shape="cookie12" tone="tonal" />
+      <Header title={t('gym')} back={back} />
+      {/* Quieter than Check in below it: that button is the one loud thing on this screen. */}
+      <Card tone="tonal" radius="hero">
+        <ShapeBadge icon="fitness_center" shape="cookie12" />
         <AppText variant="headline" accessibilityRole="header">
           {card.gym.name}
         </AppText>
@@ -210,7 +218,7 @@ function CardBody(props: {
 
       <Card>
         <AppText variant="label">{t('dues')}</AppText>
-        <AppText variant="number" tone={due > 0 ? 'error' : 'default'}>
+        <AppText variant={due > 0 ? 'number' : 'titleLarge'} tone={due > 0 ? 'error' : 'default'}>
           {due > 0 ? inr(due) : t('cardNothingDue')}
         </AppText>
         {card.balance.creditPaise > 0 && (

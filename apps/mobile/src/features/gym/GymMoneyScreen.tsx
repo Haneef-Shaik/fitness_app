@@ -17,7 +17,7 @@ function MoneyReport({ money }: { money: NonNullable<Dashboard['money']> }) {
         <AppText variant="label">{t('dues')}</AppText>
         <AppText variant="number">{formatMoney(money.totalDue, whole)}</AppText>
         <AppText tone="muted">
-          {t('collections')}: {formatMoney(money.collections, whole)}
+          {t('ownCollectedAllTime')}: {formatMoney(money.collections, whole)}
         </AppText>
       </Card>
       {money.recentPayments.map((p) => (

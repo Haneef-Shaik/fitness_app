@@ -3,13 +3,27 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { parseRupees, localDateAt, membershipEndExclusive, addDays } from '@fitlog/domain';
-import { gymCommand } from '@/data/gym-api';
+import { gymCommand, type GymPlan } from '@/data/gym-api';
 import { useDraft } from '@/data/useDraft';
 import { useTheme } from '@/theme';
-import { formatDate, t } from '@/lib/i18n';
+import { formatCount, formatDate, formatNumber, t, tf } from '@/lib/i18n';
 import { AppButton, AppText, Card, Choice, Field, Header, Screen } from '@/ui';
 import { useGym } from './GymProvider';
 import { inr, useGymAccount } from './hooks';
+
+function planLength(plan: Pick<GymPlan, 'duration_value' | 'duration_unit'>): string {
+  if (plan.duration_unit === 'days') return formatCount('dayCount', plan.duration_value);
+  return plan.duration_value === 1
+    ? t('ownPlanMonth')
+    : tf('ownPlanMonths', { count: formatNumber(plan.duration_value) });
+}
+
+function pauseText(days: number): string {
+  return days > 0
+    ? tf('ownPlanFreeze', { days: formatCount('dayCount', days) })
+    : t('ownPlanNoFreeze');
+}
+
 const emptyPlan = () => ({
   id: Crypto.randomUUID(),
   operation: Crypto.randomUUID(),
@@ -65,12 +79,9 @@ export function GymPlansScreen() {
         <Card key={plan.id}>
           <AppText variant="title">{plan.name}</AppText>
           <AppText>
-            {inr(plan.fee_paise)} · {plan.duration_value}{' '}
-            {t(plan.duration_unit === 'months' ? 'months' : 'days')}
+            {inr(plan.fee_paise)} · {planLength(plan)}
           </AppText>
-          <AppText tone="muted">
-            {t('freezeAllowance')}: {plan.freeze_days} · v{plan.version}
-          </AppText>
+          <AppText tone="muted">{pauseText(plan.freeze_days)}</AppText>
           {manager && (
             <AppButton
               label={t(plan.archived ? 'restore' : 'archive')}
@@ -246,9 +257,7 @@ export function GymMembershipScreen() {
           <AppText>
             {t('fee')}: {inr(plan.fee_paise)}
           </AppText>
-          <AppText>
-            {t('freezeAllowance')}: {plan.freeze_days}
-          </AppText>
+          <AppText>{pauseText(plan.freeze_days)}</AppText>
         </Card>
       )}
       {!!error && <AppText tone="error">{error}</AppText>}

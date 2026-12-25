@@ -42,7 +42,7 @@ export function ReportsScreen() {
                 <>
                   <Card>
                     <AppText variant="caption" tone="muted">
-                      {t('collections')}
+                      {t('ownCollectedAllTime')}
                     </AppText>
                     <AppText variant="headline">{formatMoney(data.money.collections)}</AppText>
                   </Card>

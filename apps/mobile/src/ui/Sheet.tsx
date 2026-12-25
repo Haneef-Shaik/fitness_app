@@ -1,4 +1,4 @@
-import { useContext, useRef, type PropsWithChildren, type ReactNode } from 'react';
+import { useRef, type PropsWithChildren, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReducedMotion } from '@/motion';
@@ -6,7 +6,7 @@ import { useTheme } from '@/theme';
 import { AppText } from './AppText';
 import { Scrim } from './Scrim';
 import { SurfaceInk } from './surface-ink';
-import { WindowOverlay } from './window-overlay';
+import { WindowOverlayOutlet } from './WindowOverlay';
 
 export interface SheetProps {
   visible: boolean;
@@ -42,7 +42,6 @@ export function Sheet({
   const reduced = useReducedMotion();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-  const overlay = useContext(WindowOverlay);
   const frame = useRef<View>(null);
   const { colors, radius, spacing, dimensions } = theme;
   return (
@@ -117,7 +116,7 @@ export function Sheet({
             </ScrollView>
             {footer && <View style={{ gap: spacing.md }}>{footer}</View>}
           </View>
-          {overlay?.(frame)}
+          <WindowOverlayOutlet window={frame} />
         </View>
       </Modal>
     </SurfaceInk.Provider>

@@ -5,7 +5,7 @@ import * as Crypto from 'expo-crypto';
 import { useSegments } from 'expo-router';
 import { getCurrentLocale } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { WindowOverlay, type RenderWindowOverlay } from '@/ui/window-overlay';
+import { WindowOverlay, type RenderWindowOverlay } from '@/ui/WindowOverlay';
 import { captureScreenshot } from './capture';
 import { ReportBoundary } from './ReportBoundary';
 import { ReportButton } from './ReportButton';

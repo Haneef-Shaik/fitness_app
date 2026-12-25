@@ -281,6 +281,16 @@ describe('the meal the add sheet starts on', () => {
     expect(addSheetTitle()).toHaveTextContent(title);
   });
 
+  it('stays put when the time of day moves on while the sheet is open', async () => {
+    jest.setSystemTime(new Date('2026-12-05T05:20:00Z'));
+    const view = await renderKit(<FoodScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'Add food' }));
+    fireEvent.press(screen.getByRole('checkbox', { name: 'Snack' }));
+    jest.setSystemTime(new Date('2026-12-05T05:40:00Z'));
+    await redraw(view);
+    expect(addSheetTitle()).toHaveTextContent('Add to Snack');
+  });
+
   it('is the meal pressed, when an empty meal is pressed', async () => {
     await renderKit(<FoodScreen />);
     fireEvent.press(screen.getByRole('button', { name: /^Snack/ }));
@@ -366,6 +376,40 @@ describe('the confirmation after adding', () => {
     await redraw(view);
     expect(screen.getByText(/You’re offline, so this wasn’t saved/)).toBeOnTheScreen();
     expect(screen.queryByText(/deleted\./)).toBeNull();
+    // Trying again sends the very same request, so one that did arrive is not refused.
+    mockSend.mockResolvedValue({});
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+    });
+    expect(mockSend.mock.calls[1]![0]).toEqual(mockSend.mock.calls[0]![0]);
+    expect(screen.getByText('Food deleted.')).toBeOnTheScreen();
+  });
+
+  it('sends one undo for two quick presses, and leaves a newer confirmation alone', async () => {
+    let arrive = (_: unknown) => {};
+    mockSend.mockReset().mockReturnValue(new Promise((resolve) => (arrive = resolve)));
+    show();
+    await renderKit(<FoodScreen />);
+    const undo = screen.getByRole('button', { name: 'Undo' });
+    await act(async () => {
+      fireEvent.press(undo);
+      fireEvent.press(undo);
+    });
+    expect(mockSend).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Add another' })).toBeNull();
+    const next = { ...added, id: '00000000-0000-4000-8000-0000000000cc' };
+    await act(async () =>
+      showDiaryNotice({
+        kind: 'added',
+        ownerId: OWNER,
+        id: next.id,
+        category: 'lunch',
+        date: '2026-12-04',
+      }),
+    );
+    await act(async () => arrive({}));
+    expect(screen.getByText('Added to Lunch')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeOnTheScreen();
   });
 
   it.each([

@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 import { View } from 'react-native';
+import type { Operation } from '@fitlog/domain';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useMember } from '@/data/MemberProvider';
 import { sendOperation } from '@/data/api';
@@ -12,6 +13,7 @@ import { useAnnouncement } from '@/ui/useAnnouncement';
 import {
   clearDiaryNotice,
   holdDiaryNotice,
+  isCurrentDiaryNotice,
   NOTICE_MS,
   showDiaryNotice,
   useDiaryNotice,
@@ -26,6 +28,7 @@ function messageOf(notice: DiaryNotice): string {
   if (notice.kind === 'added') return tf('foodAdded', { category: categoryLabel(notice.category) });
   if (notice.kind === 'moved')
     return tf('foodMovedTo', { category: categoryLabel(notice.category) });
+  if (notice.kind === 'undoFailed') return notice.text;
   if (notice.kind === 'removed') return tf('foodItemDeleted', { name: notice.name });
   return tf('foodCopiedTo', { date: formatDate(notice.date, 'weekdayDayMonth') });
 }
@@ -54,11 +57,13 @@ function Bar({ notice }: { notice: DiaryNotice }) {
   const { data, profile, store } = useMember();
   const { theme, fontScale } = useTheme();
   const router = useRouter();
-  const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // Read at the press itself: two quick presses both see the state from before the first.
+  const sending = useRef(false);
   const message = messageOf(notice);
-  useAnnouncement(message);
-  const waiting = busy || !!error;
+  const failed = notice.kind === 'undoFailed';
+  useAnnouncement(failed ? null : message);
+  const waiting = busy || failed;
   useEffect(() => {
     // An undo that is running or has failed stays until it is dealt with.
     if (waiting) return;
@@ -66,31 +71,32 @@ function Bar({ notice }: { notice: DiaryNotice }) {
     return () => clearTimeout(timer);
   }, [notice, waiting]);
 
-  async function undo(added: Extract<DiaryNotice, { kind: 'added' }>) {
-    if (busy) return;
-    const item = data.meals.find((meal) => meal.id === added.id);
-    holdDiaryNotice(added);
+  /** Deletes the item. The outcome is a notice of its own, so it is seen even when this bar has gone by then. */
+  async function remove(send: Operation, name: string) {
+    if (sending.current) return;
+    sending.current = true;
+    holdDiaryNotice(notice);
     setBusy(true);
-    setError('');
+    const about = { ownerId: notice.ownerId, date: notice.date, name };
     try {
-      // A meal item starts at revision 1, which is right even before the next sync has brought it here.
-      const revision = item?.revision ?? 1;
-      await submitFoodOperation(
-        store,
-        sendOperation,
-        mealStateOperation('meal.delete', profile.id, Crypto.randomUUID(), added.id, revision),
-      );
-      showDiaryNotice({
-        kind: 'removed',
-        ownerId: added.ownerId,
-        date: added.date,
-        name: item?.label ?? t('foodUndoneItem'),
-      });
+      await submitFoodOperation(store, sendOperation, send);
+      // Something added meanwhile keeps its own confirmation, with its Undo.
+      if (isCurrentDiaryNotice(notice)) showDiaryNotice({ kind: 'removed', ...about });
     } catch (e) {
-      setError(failureText(e));
+      showDiaryNotice({ kind: 'undoFailed', ...about, text: failureText(e), send });
     } finally {
+      sending.current = false;
       setBusy(false);
     }
+  }
+  function undo(added: Extract<DiaryNotice, { kind: 'added' }>) {
+    const item = data.meals.find((meal) => meal.id === added.id);
+    // A meal item starts at revision 1, which is right even before the next sync has brought it here.
+    const revision = item?.revision ?? 1;
+    void remove(
+      mealStateOperation('meal.delete', profile.id, Crypto.randomUUID(), added.id, revision),
+      item?.label ?? t('foodUndoneItem'),
+    );
   }
   const again = (added: Extract<DiaryNotice, { kind: 'added' }>) => {
     clearDiaryNotice(added);
@@ -115,10 +121,12 @@ function Bar({ notice }: { notice: DiaryNotice }) {
           padding: theme.spacing.lg,
         }}
       >
-        {error ? (
+        {notice.kind === 'undoFailed' ? (
           <Banner
             kind="error"
-            message={error}
+            message={message}
+            actionLabel={t('retry')}
+            onAction={() => void remove(notice.send, notice.name)}
             dismissLabel={t('close')}
             onDismiss={() => clearDiaryNotice(notice)}
             testID="diary-notice"
@@ -130,10 +138,10 @@ function Bar({ notice }: { notice: DiaryNotice }) {
               message={message}
               testID="diary-notice"
               {...(notice.kind === 'added'
-                ? { actionLabel: t('undo'), onAction: () => void undo(notice) }
+                ? { actionLabel: t('undo'), onAction: () => undo(notice) }
                 : {})}
             />
-            {notice.kind === 'added' && (
+            {notice.kind === 'added' && !busy && (
               <View
                 testID="diary-notice-again"
                 style={

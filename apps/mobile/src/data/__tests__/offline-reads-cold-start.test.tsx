@@ -138,6 +138,6 @@ it('says it in Hindi too', async () => {
   setCurrentLocale('hi');
   await coldStartOffline(emptyMemberData(), {});
   await renderKit(<FoodScreen />);
-  expect(screen.getByText(/सिंक/)).toBeOnTheScreen();
+  expect(screen.getByText(/आपके रिकॉर्ड अभी इस फ़ोन पर नहीं हैं/)).toBeOnTheScreen();
   setCurrentLocale('en');
 });

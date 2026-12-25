@@ -325,7 +325,7 @@ export const JOURNEYS = Object.freeze({
     title: 'AC29 Two devices change the same set: the member keeps the server version',
     prepare: async ({ keys, account }) => {
       const seeded = await seedTraining(keys, account);
-      return { ...seeded, flowEnv: { ...seeded.flowEnv, CHOICE: 'Keep server' } };
+      return { ...seeded, flowEnv: { ...seeded.flowEnv, CHOICE: 'Keep the saved one' } };
     },
     steps: conflictSteps(),
     check: ({ server }) => checkConflict({ ...server, choice: 'server' }),
@@ -335,7 +335,7 @@ export const JOURNEYS = Object.freeze({
     title: 'AC29 Two devices change the same set: the member applies theirs as a correction',
     prepare: async ({ keys, account }) => {
       const seeded = await seedTraining(keys, account);
-      return { ...seeded, flowEnv: { ...seeded.flowEnv, CHOICE: 'Apply as correction' } };
+      return { ...seeded, flowEnv: { ...seeded.flowEnv, CHOICE: 'Use mine instead' } };
     },
     steps: conflictSteps(),
     check: ({ server }) => checkConflict({ ...server, choice: 'correction' }),

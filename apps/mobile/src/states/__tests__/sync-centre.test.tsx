@@ -34,7 +34,9 @@ const base = {
 describe('SyncCentre', () => {
   it.each(schemes)('says everything is synced when nothing waits, in %s', async (scheme) => {
     await renderKit(<SyncCentre {...base} items={[]} />, { scheme });
-    expect(screen.getByRole('header', { name: 'All caught up.' })).toBeOnTheScreen();
+    expect(
+      screen.getByRole('header', { name: 'Everything is saved to your account.' }),
+    ).toBeOnTheScreen();
     expect(iconNames()).toContain('check_circle');
   });
 
@@ -56,7 +58,7 @@ describe('SyncCentre', () => {
     expect(drawn).not.toMatch(/set\.commit|session\.finish|programme\.save/);
     expect(
       screen.getAllByText(
-        new RegExp(`Saved on this device · waiting to sync.*${formatDateTime(CREATED, ZONE)}`),
+        new RegExp(`Saved on this device · still to upload.*${formatDateTime(CREATED, ZONE)}`),
       ),
     ).toHaveLength(3);
   });
@@ -88,10 +90,10 @@ describe('SyncCentre', () => {
         onReview={review}
       />,
     );
-    expect(screen.getByText(/Conflict — review required/)).toBeOnTheScreen();
+    expect(screen.getByText(/Needs your choice/)).toBeOnTheScreen();
     expect(iconNames()).toContain('warning');
     expect(review).not.toHaveBeenCalled();
-    fireEvent.press(screen.getByRole('button', { name: /Set, Conflict — review required/ }));
+    fireEvent.press(screen.getByRole('button', { name: /Set, Needs your choice/ }));
     expect(review).toHaveBeenCalledWith('x');
   });
 
@@ -108,7 +110,7 @@ describe('SyncCentre', () => {
       />,
     );
     expect(screen.queryAllByRole('button', { name: /^Set,/ })).toHaveLength(0);
-    expect(screen.getAllByText(/waiting to sync/)).toHaveLength(2);
+    expect(screen.getAllByText(/still to upload/)).toHaveLength(2);
   });
 
   it('names an unknown kind, and the keys every object has, as a plain change', async () => {
@@ -141,7 +143,9 @@ describe('SyncCentre', () => {
     await renderKit(
       <SyncCentre {...base} items={[item({ id: 'a', kind: 'set.commit', status: 'synced' })]} />,
     );
-    expect(screen.getByRole('header', { name: 'All caught up.' })).toBeOnTheScreen();
+    expect(
+      screen.getByRole('header', { name: 'Everything is saved to your account.' }),
+    ).toBeOnTheScreen();
   });
 
   it('keeps the row, without a time, when its time cannot be read', async () => {
@@ -152,7 +156,7 @@ describe('SyncCentre', () => {
       />,
     );
     expect(screen.getByText('Set')).toBeOnTheScreen();
-    expect(screen.getByText('Saved on this device · waiting to sync')).toBeOnTheScreen();
+    expect(screen.getByText('Saved on this device · still to upload')).toBeOnTheScreen();
   });
 
   it('shows the offline notice once', async () => {
@@ -164,12 +168,12 @@ describe('SyncCentre', () => {
   it('runs a sync when asked, and shows the button busy while one runs', async () => {
     const sync = jest.fn();
     const view = await renderKit(<SyncCentre {...base} items={[]} onSync={sync} />);
-    fireEvent.press(screen.getByRole('button', { name: 'Sync now' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Upload now' }));
     expect(sync).toHaveBeenCalledTimes(1);
     view.unmount();
     await renderKit(<SyncCentre {...base} items={[]} syncing onSync={sync} />);
-    expect(screen.getByRole('button', { name: 'Sync now' })).toBeBusy();
-    fireEvent.press(screen.getByRole('button', { name: 'Sync now' }));
+    expect(screen.getByRole('button', { name: 'Upload now' })).toBeBusy();
+    fireEvent.press(screen.getByRole('button', { name: 'Upload now' }));
     expect(sync).toHaveBeenCalledTimes(1);
   });
 

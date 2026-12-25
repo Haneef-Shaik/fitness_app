@@ -18,7 +18,7 @@ name: AC29 part 3, sign out is refused while work is waiting to sync
     visibilityPercentage: 50
 - tapOn: 'Sign out'
 - scrollUntilVisible:
-    element: 'There is work waiting to sync or review. Resolve it before signing out.'
+    element: 'Some changes on this phone are not saved to your account yet. Open Saved changes first, then sign out.'
     timeout: 30000
     visibilityPercentage: 50
 - takeScreenshot: sw-signout-refused

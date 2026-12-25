@@ -73,13 +73,14 @@ export function AddFoodSheet({
   const router = useRouter();
   const { theme } = useTheme();
   const [chosen, setChosen] = useState<string | null>(null);
-  // A meal picked here applies to this opening only: closing the sheet or opening it from another meal starts afresh.
-  const [seen, setSeen] = useState({ visible, category });
-  if (seen.visible !== visible || seen.category !== category) {
-    setSeen({ visible, category });
+  // A meal picked here applies to this opening only. The one it opened on stays too, though the usual meal may change
+  // meanwhile with the clock or with a sync.
+  const [opened, setOpened] = useState({ visible, category });
+  if (opened.visible !== visible) {
+    setOpened({ visible, category });
     setChosen(null);
   }
-  const meal = chosen ?? category;
+  const meal = chosen ?? opened.category;
   const go = (route: (typeof WAYS | typeof AI_WAYS)[number]['route']) => {
     onDismiss();
     router.push({ pathname: route, params: { category: meal, date } });

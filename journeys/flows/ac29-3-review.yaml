@@ -1,5 +1,5 @@
 # AC29 on two devices, part 3 (back online): the phone's removal reaches a set the second client changed. The Sync centre says so
-# and offers the choices (Keep server, Apply as correction); the member picks ${CHOICE} and confirms in the dialog. Nothing is applied before.
+# and offers the choices (Keep the saved one, Use mine instead); the member picks ${CHOICE} and confirms in the dialog. Nothing is applied before.
 appId: ${APP_ID}
 name: AC29 Review the conflict on the Saved changes screen and choose
 ---
@@ -15,20 +15,20 @@ name: AC29 Review the conflict on the Saved changes screen and choose
     visibilityPercentage: 50
 - tapOn: 'Saved changes.*'
 - extendedWaitUntil:
-    visible: 'This changed on another device\..*'
+    visible: 'This was changed on another device too\..*'
     timeout: 90000
-- assertVisible: 'Keep server'
-- assertVisible: 'Apply as correction'
+- assertVisible: 'Keep the saved one'
+- assertVisible: 'Use mine instead'
 - takeScreenshot: ac29-conflict
 - tapOn: ${CHOICE}
 - extendedWaitUntil:
-    visible: 'Keep the server’s version\?|Apply your version as a correction\?'
+    visible: 'Keep the saved one\?|Use yours instead\?'
     timeout: 15000
 - takeScreenshot: ac29-dialog
 # The dialog is a modal: only its own button of that name is on the screen (index 1 found nothing on the phone).
 - tapOn: ${CHOICE}
 - extendedWaitUntil:
-    notVisible: 'This changed on another device\..*'
+    notVisible: 'This was changed on another device too\..*'
     timeout: 60000
 # Still on the Saved changes screen, with the conflict gone (not navigated away).
 - assertVisible: 'Saved changes'

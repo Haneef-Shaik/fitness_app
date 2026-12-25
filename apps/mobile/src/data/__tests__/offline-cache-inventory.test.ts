@@ -163,5 +163,5 @@ it('keeps no AI meal draft beyond the ones decided', () => {
   const keys = FILES.filter((f) => f.name.startsWith('features/food/ai/')).flatMap((f) =>
     [...f.text.matchAll(/\buseDraft(?:<[^()]*>)?\(\s*([`'])(.*?)\1/g)].map((m) => m[2]!),
   );
-  expect(keys.sort()).toEqual(['ai-describe:${date}:${category}', 'ai-review:${analysis.id}']);
+  expect(keys.sort()).toEqual(['ai-describe:${date}', 'ai-review:${analysis.id}']);
 });

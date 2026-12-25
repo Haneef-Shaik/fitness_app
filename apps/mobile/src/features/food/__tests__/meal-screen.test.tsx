@@ -154,6 +154,26 @@ describe('MealScreen (H-02)', () => {
     expect(screen.getByText('Moved to Dinner')).toBeOnTheScreen();
   });
 
+  it('keeps the portion an item was logged by when only its meal changes', async () => {
+    const [paneer] = mockMember.data.meals.filter((m) => m.label === 'Paneer, raw');
+    mockMember = memberFixture({
+      data: {
+        ...mockMember.data,
+        meals: [{ ...paneer!, quantity: 60, portion: { name: 'slice', count: 2 } }],
+      },
+    });
+    await renderKit(<MealScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'Edit Paneer, raw' }));
+    fireEvent.press(screen.getByRole('checkbox', { name: 'Dinner' }));
+    mockSend.mockResolvedValueOnce({});
+    await act1('Save');
+    expect(mockSend.mock.calls[0]![0].payload.meal.amount).toEqual({
+      kind: 'portion',
+      name: 'slice',
+      count: 2,
+    });
+  });
+
   it('does not offer to edit a recipe item, only to delete it', async () => {
     await renderKit(<MealScreen />);
     expect(screen.queryByRole('button', { name: 'Edit Shake' })).toBeNull();

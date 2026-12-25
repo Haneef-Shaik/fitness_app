@@ -2,8 +2,8 @@
 export const settingsEn = {
   // K-01 hub
   setEditProfile: 'Edit profile',
-  setStatSessions: 'workouts logged',
-  setStatWeeklyGoal: 'workouts a week is your goal',
+  setStatSessions: 'Workouts logged',
+  setStatWeeklyGoal: 'Weekly workout goal',
   setGroupProfile: 'Your profile',
   setGroupTraining: 'Training and food',
   setGroupApp: 'App',
@@ -30,7 +30,7 @@ export const settingsEn = {
   setRowPrivacySub: 'Get a copy, see what your gym sees, delete account',
   setRowAppearanceSub: 'Light or dark',
   setRowSyncSub: 'Check that everything is saved to your account',
-  setRowTargetsSub: 'Calories and macros',
+  setRowTargetsSub: 'Calories, protein, carbs and fat each day',
   setRowWorkspacesSub: 'Your membership, or a gym you run',
   setRowAbout: 'About',
   setRowAboutSub: 'Version {version}',

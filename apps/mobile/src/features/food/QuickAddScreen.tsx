@@ -7,6 +7,7 @@ import { useDraft } from '@/data/useDraft';
 import { sendOperation } from '@/data/api';
 import { formatDate, t, tf } from '@/lib/i18n';
 import { AppButton, AppText, Banner, Field, Header, Screen } from '@/ui';
+import { alreadyLoggedText } from './already-logged';
 import { showDiaryNotice } from './diary-notice';
 import { categoryLabel } from './food-categories';
 import {
@@ -28,8 +29,10 @@ const CALORIES = ['kcal'] as const;
 export function QuickAddScreen() {
   const { profile, store, offline } = useMember();
   const { category, date, isToday, finish } = useMealDestination();
-  // The ids live in the draft, so a retry after a lost reply sends the same meal and operation: the server replays it.
-  const draft = useDraft(`meal:${date}:${category}`, {
+  // The ids live in the draft, so a retry after a lost reply sends the same meal and operation: the server replays it. There
+  // is one draft a day, whichever meal it was typed for: the meal follows the clock, and what was typed must not vanish.
+  const draft = useDraft(`meal:${date}`, {
+    category: category as string,
     id: Crypto.randomUUID(),
     operation: Crypto.randomUUID(),
     at: new Date().toISOString(),
@@ -48,6 +51,10 @@ export function QuickAddScreen() {
   async function save() {
     setBusy(true);
     setError('');
+    // Another meal is another request: a resend must not be answered with the one that went before.
+    const operation =
+      draft.value.category === category ? draft.value.operation : Crypto.randomUUID();
+    draft.setValue((d) => ({ ...d, category, operation }));
     try {
       const meal = quickMealDraft(
         {
@@ -65,13 +72,16 @@ export function QuickAddScreen() {
       await submitFoodOperation(
         store,
         sendOperation,
-        mealLogOperation(profile.id, draft.value.operation, meal),
+        mealLogOperation(profile.id, operation, meal),
       );
       await draft.clear();
       showDiaryNotice({ kind: 'added', ownerId: profile.id, id: meal.id, category, date });
       finish();
     } catch (e) {
-      setError(failureText(e));
+      const already = await alreadyLoggedText(e, store, draft.value.id);
+      if (already)
+        draft.setValue((d) => ({ ...d, id: Crypto.randomUUID(), operation: Crypto.randomUUID() }));
+      setError(already ?? failureText(e));
     } finally {
       setBusy(false);
     }

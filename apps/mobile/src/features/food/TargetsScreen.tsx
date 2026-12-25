@@ -117,8 +117,9 @@ function TargetsForm({
   const [busy, setBusy] = useState(false);
   // Set once the server has said targets this phone did not know of start today: the next Save confirms replacing them.
   const [confirmed, setConfirmed] = useState(false);
-  // Known here, the screen says so beside the button, and Save is the confirmation.
-  const setToday = current?.effectiveDate === today;
+  // Known when the form was filled in, the screen says so beside the button, and Save is the confirmation. Targets that
+  // arrive from another device while it is open are not in its fields, so those are confirmed first.
+  const [setToday] = useState(current?.effectiveDate === today);
 
   function change(key: NutrientKey, value: string) {
     setConfirmed(false);

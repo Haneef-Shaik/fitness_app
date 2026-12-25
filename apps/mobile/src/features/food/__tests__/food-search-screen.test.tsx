@@ -232,6 +232,25 @@ describe('PortionSheet (H-05)', () => {
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
+  it('says where an item is whose first add did arrive, and the next add is a new one', async () => {
+    await open();
+    mockSend.mockRejectedValueOnce({ code: '40001', message: 'Meal item already exists' });
+    mockMember.store.getSnapshot.mockImplementation(() => ({
+      data: {
+        ...mockMember.data,
+        meals: [meal({ id: mockSend.mock.calls[0]![0].entityId, category: 'lunch' })],
+      },
+    }));
+    await add();
+    expect(screen.getByText(/already added to Lunch/)).toBeOnTheScreen();
+    expect(mockBack).not.toHaveBeenCalled();
+    mockSend.mockResolvedValueOnce({});
+    await add();
+    const [first, second] = mockSend.mock.calls.map(([operation]) => operation);
+    expect(second.entityId).not.toBe(first.entityId);
+    expect(second.id).not.toBe(first.id);
+  });
+
   it('logs a recipe by servings', async () => {
     await renderKit(<FoodSearchScreen />);
     fireEvent.press(screen.getByRole('button', { name: /Post-workout shake/ }));

@@ -3,7 +3,7 @@ import * as Crypto from 'expo-crypto';
 import { useMember } from '@/data/MemberProvider';
 import { sendOperation } from '@/data/api';
 import { t, tf } from '@/lib/i18n';
-import type { MealItem } from '@fitlog/domain';
+import type { LoggedMeal } from '@/data/logged-portion';
 import { AppButton, AppText, Field, Sheet } from '@/ui';
 import { showDiaryNotice } from './diary-notice';
 import { readCategories } from './food-categories';
@@ -21,7 +21,7 @@ import { NutrientFields, type NutrientValues } from './NutrientFields';
 import { UNIT_COPY } from './portions';
 
 export type ItemKind = 'quick' | 'food' | 'recipe';
-export const itemKind = (item: MealItem): ItemKind =>
+export const itemKind = (item: LoggedMeal): ItemKind =>
   item.source.startsWith('recipe:') ? 'recipe' : item.foodId ? 'food' : 'quick';
 
 const show = (value: number | null) => (value === null ? '' : String(value));
@@ -31,7 +31,7 @@ const show = (value: number | null) => (value === null ? '' : String(value));
  * changes its quantity (the server recomputes from the version it used); both can move to another meal. A recipe item is
  * deleted and logged again.
  */
-export function MealItemSheet({ item, onDismiss }: { item: MealItem; onDismiss: () => void }) {
+export function MealItemSheet({ item, onDismiss }: { item: LoggedMeal; onDismiss: () => void }) {
   const { profile, store, drafts } = useMember();
   const kind = itemKind(item);
   const [values, setValues] = useState<NutrientValues>({
@@ -64,11 +64,14 @@ export function MealItemSheet({ item, onDismiss }: { item: MealItem; onDismiss: 
       if (kind === 'food') {
         const amount = parseNumber(quantity);
         if (amount === null) throw new FieldError(t('enterQuantity'));
-        // foodVersion null keeps the version the item already used; the unit is the food's own reference unit.
+        // foodVersion null keeps the version the item already used; the unit is the food's own reference unit. An amount
+        // left alone stays the portion it was logged by, so moving "2 × katori" to another meal keeps it.
         draft = foodAmountMealDraft(
           when,
           { id: item.foodId!, version: null },
-          { kind: 'reference', quantity: amount, unit: item.unit as 'g' | 'ml' | 'serving' },
+          item.portion && amount === item.quantity
+            ? { kind: 'portion', name: item.portion.name, count: item.portion.count }
+            : { kind: 'reference', quantity: amount, unit: item.unit as 'g' | 'ml' | 'serving' },
         );
       } else {
         draft = quickMealDraft(when, label.trim() || item.label, values);

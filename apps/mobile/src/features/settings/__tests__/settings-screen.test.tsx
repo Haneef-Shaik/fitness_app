@@ -66,7 +66,7 @@ describe('SettingsScreen (K-01)', () => {
     expect(screen.getByText('Asha Rao')).toBeOnTheScreen();
     expect(screen.getByText('AR', { includeHiddenElements: true })).toBeOnTheScreen();
     expect(screen.getByText('2')).toBeOnTheScreen();
-    expect(screen.getByText('workouts logged')).toBeOnTheScreen();
+    expect(screen.getByText('Workouts logged')).toBeOnTheScreen();
     expect(screen.getByText('3')).toBeOnTheScreen();
     expect(row(/Units and language, Metric · English · Asia\/Kolkata/)).toBeOnTheScreen();
     expect(row(/About, Version 0\.1\.0/)).toBeOnTheScreen();

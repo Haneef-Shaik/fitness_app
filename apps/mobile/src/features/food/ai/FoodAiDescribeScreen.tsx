@@ -22,7 +22,9 @@ export function FoodAiDescribeScreen() {
   const router = useRouter();
   const client = useFoodAiClient();
   const { category, date } = useMealDestination();
-  const draft = useDraft(`ai-describe:${date}:${category}`, {
+  // One draft a day, whichever meal it was typed for: the meal follows the clock, and the words must not vanish with it.
+  const draft = useDraft(`ai-describe:${date}`, {
+    category: category as string,
     id: Crypto.randomUUID(),
     operation: Crypto.randomUUID(),
     text: '',
@@ -36,11 +38,17 @@ export function FoodAiDescribeScreen() {
   async function send() {
     setBusy(true);
     setError('');
+    // The same words for another meal are a new request.
+    const { id, operation } =
+      draft.value.category === category
+        ? draft.value
+        : { id: Crypto.randomUUID(), operation: Crypto.randomUUID() };
+    draft.setValue((d) => ({ ...d, category, id, operation }));
     try {
       const analysis = await client.submit({
         kind: 'text',
-        id: draft.value.id,
-        operationId: draft.value.operation,
+        id,
+        operationId: operation,
         text: draft.value.text.trim(),
         date,
         category,
@@ -75,7 +83,12 @@ export function FoodAiDescribeScreen() {
           maxLength={AI_TEXT_MAX}
           onChangeText={(text) =>
             // New words are a new request: the server never swaps what an id already holds.
-            draft.setValue({ id: Crypto.randomUUID(), operation: Crypto.randomUUID(), text })
+            draft.setValue({
+              category,
+              id: Crypto.randomUUID(),
+              operation: Crypto.randomUUID(),
+              text,
+            })
           }
         />
         <AppText variant="caption" tone="muted">

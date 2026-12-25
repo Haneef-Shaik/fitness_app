@@ -51,7 +51,7 @@ describe('SyncScreen', () => {
 
   it('syncs when the member asks', async () => {
     await renderKit(<SyncScreen />);
-    fireEvent.press(screen.getByRole('button', { name: 'Sync now' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Upload now' }));
     expect(sync).toHaveBeenCalledTimes(1);
   });
 });

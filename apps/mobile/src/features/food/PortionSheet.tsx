@@ -10,6 +10,7 @@ import { useTheme } from '@/theme';
 import { AppButton, AppText, Banner, Card, Sheet } from '@/ui';
 import { ExternalLink } from './barcode/ExternalLink';
 import { offPageOf } from './barcode/saved-food';
+import { alreadyLoggedText } from './already-logged';
 import { showDiaryNotice } from './diary-notice';
 import { categoryLabel } from './food-categories';
 import {
@@ -184,7 +185,10 @@ export function PortionSheet({
       });
       onAdded();
     } catch (e) {
-      setError(failureText(e));
+      const already = await alreadyLoggedText(e, store, draft.value.id);
+      // From here on another press adds another one.
+      if (already) edit({ id: Crypto.randomUUID() });
+      setError(already ?? failureText(e));
     } finally {
       setBusy(false);
     }

@@ -151,6 +151,23 @@ describe('TargetsScreen Save', () => {
     expect(shown()).toEqual(CURRENT);
   });
 
+  it('confirms before replacing targets that arrived from another device while the form was open', async () => {
+    await renderKit(<TargetsScreen />);
+    type('Calories', '2100');
+    mockMember = {
+      ...mockMember,
+      data: { ...mockMember.data, targets: [target({ effectiveDate: '2026-12-05' })] },
+    };
+    // A change made in the form draws it again, now with what the sync brought in.
+    type('Calories', '2150');
+    mockSend.mockRejectedValueOnce({ code: '40001', message: 'confirm to replace' });
+    await save();
+    expect(mockSend.mock.calls[0]![0].payload.replace).toBe(false);
+    mockSend.mockResolvedValueOnce({});
+    await save();
+    expect(mockSend.mock.calls[1]![0].payload.replace).toBe(true);
+  });
+
   it('says that targets already set today are replaced, and one Save does it', async () => {
     mockMember = memberFixture({ data: { targets: [target({ effectiveDate: '2026-12-05' })] } });
     await renderKit(<TargetsScreen />);

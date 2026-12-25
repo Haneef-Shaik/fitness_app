@@ -71,13 +71,13 @@ describe('QuickAddScreen Save', () => {
     expect(screen.getByText(/You’re offline/)).toBeOnTheScreen();
     expect(words().join(' ')).not.toContain('TypeError');
     expect(mockBack).not.toHaveBeenCalled();
-    expect(mockMember.store.saveDraft).not.toHaveBeenCalledWith('meal:2026-12-05:lunch', null);
+    expect(mockMember.store.saveDraft).not.toHaveBeenCalledWith('meal:2026-12-05', null);
     mockSend.mockResolvedValueOnce({});
     await save();
     expect(mockSend).toHaveBeenCalledTimes(2);
     expect(mockSend.mock.calls[1]![0]).toEqual(mockSend.mock.calls[0]![0]);
     expect(mockSend.mock.calls[0]![0].kind).toBe('meal.log');
-    expect(mockMember.store.saveDraft).toHaveBeenCalledWith('meal:2026-12-05:lunch', null);
+    expect(mockMember.store.saveDraft).toHaveBeenCalledWith('meal:2026-12-05', null);
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
@@ -149,6 +149,22 @@ describe('QuickAddScreen Save', () => {
 });
 
 describe('QuickAddScreen draft (offline relaunch)', () => {
+  it('still holds what was typed for breakfast once the usual meal is lunch, as a new request', async () => {
+    const typed = '00000000-0000-4000-8000-0000000000d1';
+    mockMember = memberFixture({
+      drafts: {
+        'meal:2026-12-05': { category: 'breakfast', id: typed, operation: typed, kcal: '250' },
+      },
+    });
+    await renderKit(<QuickAddScreen />);
+    expect(screen.getByDisplayValue('250')).toBeOnTheScreen();
+    mockSend.mockResolvedValueOnce({});
+    await save();
+    const sent = mockSend.mock.calls[0]![0];
+    expect(sent.payload.meal.category).toBe('lunch');
+    expect(sent.id).not.toBe(typed);
+  });
+
   it('saves what is typed as a draft after a pause, and a new mount reads it back from the cache', async () => {
     const first = await renderKit(<QuickAddScreen />);
     type('Calories', '180');
@@ -160,7 +176,7 @@ describe('QuickAddScreen draft (offline relaunch)', () => {
       string,
       Record<string, string>,
     ];
-    expect(saved[0]).toBe('meal:2026-12-05:lunch');
+    expect(saved[0]).toBe('meal:2026-12-05');
     expect(saved[1]).toMatchObject({ kcal: '180', label: 'Office samosa' });
     first.unmount();
     mockMember = memberFixture({ offline: true, drafts: { [saved[0]]: saved[1] } });

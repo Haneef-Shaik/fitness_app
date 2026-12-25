@@ -94,7 +94,7 @@ export const loggerEn = {
   workoutDiscardEmpty: 'You haven’t logged any sets, so nothing is lost.',
   workoutDeleteTitle: 'Delete this workout?',
   workoutKeepIt: 'Keep it',
-  loggerLoadingServer: 'Loading the server’s version',
+  loggerLoadingServer: 'Loading the saved workout',
   // Record (E-11)
   recordNew: 'New personal best',
   recordProvisional: 'Counts once you finish the workout',
@@ -121,34 +121,32 @@ export const loggerEn = {
   completeSetList: 'Sets in this workout',
   // Sync centre review (L-02b, L-07)
   syncKeepMine: 'Keep mine',
-  syncKeepServer: 'Keep server',
-  syncKeepServerTitle: 'Keep the server’s version?',
+  syncKeepServer: 'Keep the saved one',
+  syncKeepServerTitle: 'Keep the saved one?',
   syncKeepServerBody:
-    'This device’s unsent changes to this workout are removed and the server’s version is loaded. This can’t be undone.',
+    'The changes you made to this workout on this phone and that aren’t saved to your account yet are removed. You can’t get them back.',
   syncReviewAnotherActive:
-    'Another workout is active on your account. Finish or discard it, then keep yours.',
+    'You have another workout open on your account. Finish or discard it, then keep yours.',
   syncReviewChanged: 'This workout changed on another device.',
-  syncReviewRejected: 'The server couldn’t accept this change.',
+  syncReviewRejected: 'This change couldn’t be saved to your account.',
   syncReviewNoKeepMine:
-    'Your version can’t be sent as it is, so only the server’s version can be kept for now.',
-  syncReviewFailed: 'That choice couldn’t be applied. Nothing was removed; try again.',
+    'Yours can’t be saved as it is, so only the one in your account can be kept.',
+  syncReviewFailed: 'That didn’t work. Nothing was removed; try again.',
   // Apply as correction (SC-1.review, MB-3.merge): a same-set conflict, and why the server can sometimes not take it
-  syncApplyCorrection: 'Apply as correction',
-  syncApplyCorrectionTitle: 'Apply your version as a correction?',
+  syncApplyCorrection: 'Use mine instead',
+  syncApplyCorrectionTitle: 'Use yours instead?',
   syncApplyCorrectionBody:
-    'Your version of this change is sent again on top of what the server has now, and replaces the server’s version of this one change. Other changes on the server stay.',
+    'Your change replaces this one in your account. Everything else you changed on the other device stays.',
   syncReviewCorrectable:
-    'This changed on another device. Keep the server’s version, or apply yours as a correction on top of it.',
+    'This was changed on another device too. Keep the one saved in your account, or use yours instead.',
   syncRefusedWorkoutMissing:
-    'The server no longer has this workout, so your change can’t be applied. Only the server’s version can be kept.',
+    'This workout is no longer in your account, so your change can’t be added to it.',
   syncRefusedWorkoutClosed:
-    'This workout was finished or discarded on the server, so your change can’t be applied to it. Only the server’s version can be kept.',
-  syncRefusedSetMissing:
-    'The server doesn’t have this set, so your change can’t be applied. Only the server’s version can be kept.',
+    'This workout was already finished or discarded on another device, so your change can’t be added to it.',
+  syncRefusedSetMissing: 'This set isn’t in your account, so your change can’t be added to it.',
   syncRefusedSetState:
-    'This set was deleted on the server, so your change can’t be applied. Only the server’s version can be kept.',
-  syncRefusedOther:
-    'Your version can’t be applied as a correction, so only the server’s version can be kept.',
+    'This set was deleted on another device, so your change can’t be added to it.',
+  syncRefusedOther: 'Your change can’t be used here, so only the one in your account can be kept.',
 } as const;
 
 export const loggerHi = {
@@ -237,7 +235,7 @@ export const loggerHi = {
   workoutDiscardEmpty: 'आपने कोई सेट दर्ज नहीं किया है, इसलिए कुछ नहीं खोएगा।',
   workoutDeleteTitle: 'यह वर्कआउट हटाएँ?',
   workoutKeepIt: 'इसे रखें',
-  loggerLoadingServer: 'सर्वर का संस्करण लोड हो रहा है',
+  loggerLoadingServer: 'सेव किया हुआ वर्कआउट लोड हो रहा है',
   recordNew: 'नया व्यक्तिगत रिकॉर्ड',
   recordProvisional: 'वर्कआउट पूरा होने पर गिना जाएगा',
   recordHeaviest: 'सबसे भारी वज़न',
@@ -261,31 +259,30 @@ export const loggerHi = {
   completeDone: 'हो गया',
   completeSetList: 'इस वर्कआउट के सेट',
   syncKeepMine: 'मेरा रखें',
-  syncKeepServer: 'सर्वर का रखें',
-  syncKeepServerTitle: 'सर्वर का संस्करण रखें?',
+  syncKeepServer: 'सेव किया हुआ रखें',
+  syncKeepServerTitle: 'सेव किया हुआ रखें?',
   syncKeepServerBody:
-    'इस वर्कआउट के इस डिवाइस पर बिना भेजे बदलाव हटा दिए जाएँगे और सर्वर का संस्करण लोड होगा। इसे वापस नहीं किया जा सकता।',
+    'इस फ़ोन पर इस वर्कआउट में किए वे बदलाव हट जाएँगे जो अभी आपके खाते में सेव नहीं हुए। वे वापस नहीं मिलेंगे।',
   syncReviewAnotherActive:
-    'आपके खाते पर दूसरा वर्कआउट चल रहा है। उसे पूरा करें या हटाएँ, फिर अपना रखें।',
+    'आपके खाते पर दूसरा वर्कआउट खुला है। उसे पूरा करें या हटाएँ, फिर अपना रखें।',
   syncReviewChanged: 'यह वर्कआउट दूसरे डिवाइस पर बदला गया।',
-  syncReviewRejected: 'सर्वर यह बदलाव स्वीकार नहीं कर सका।',
+  syncReviewRejected: 'यह बदलाव आपके खाते में सेव नहीं हो सका।',
   syncReviewNoKeepMine:
-    'आपका संस्करण अभी जैसा है वैसा नहीं भेजा जा सकता, इसलिए अभी सिर्फ़ सर्वर का संस्करण रखा जा सकता है।',
-  syncReviewFailed: 'यह विकल्प लागू नहीं हो सका। कुछ नहीं हटाया गया; फिर कोशिश करें।',
-  syncApplyCorrection: 'सुधार के रूप में लागू करें',
-  syncApplyCorrectionTitle: 'अपना संस्करण सुधार के रूप में लागू करें?',
+    'आपका बदलाव जैसा है वैसा सेव नहीं हो सकता, इसलिए सिर्फ़ आपके खाते वाला रखा जा सकता है।',
+  syncReviewFailed: 'यह नहीं हो सका। कुछ नहीं हटाया गया; फिर कोशिश करें।',
+  syncApplyCorrection: 'मेरा इस्तेमाल करें',
+  syncApplyCorrectionTitle: 'आपका इस्तेमाल करें?',
   syncApplyCorrectionBody:
-    'इस बदलाव का आपका संस्करण सर्वर पर अभी जो है उसके ऊपर फिर से भेजा जाएगा, और इस एक बदलाव के लिए सर्वर के संस्करण की जगह लेगा। सर्वर के बाकी बदलाव बने रहेंगे।',
+    'आपके खाते में इसकी जगह आपका बदलाव आ जाएगा। दूसरे डिवाइस पर किए बाकी बदलाव बने रहेंगे।',
   syncReviewCorrectable:
-    'यह दूसरे डिवाइस पर बदला गया। सर्वर का संस्करण रखें, या अपना संस्करण उसके ऊपर सुधार के रूप में लागू करें।',
+    'यह दूसरे डिवाइस पर भी बदला गया। आपके खाते में सेव किया हुआ रखें, या अपना इस्तेमाल करें।',
   syncRefusedWorkoutMissing:
-    'सर्वर के पास अब यह वर्कआउट नहीं है, इसलिए आपका बदलाव लागू नहीं हो सकता। सिर्फ़ सर्वर का संस्करण रखा जा सकता है।',
+    'यह वर्कआउट अब आपके खाते में नहीं है, इसलिए आपका बदलाव इसमें नहीं जुड़ सकता।',
   syncRefusedWorkoutClosed:
-    'यह वर्कआउट सर्वर पर पूरा या हटाया जा चुका है, इसलिए आपका बदलाव उस पर लागू नहीं हो सकता। सिर्फ़ सर्वर का संस्करण रखा जा सकता है।',
-  syncRefusedSetMissing:
-    'सर्वर के पास यह सेट नहीं है, इसलिए आपका बदलाव लागू नहीं हो सकता। सिर्फ़ सर्वर का संस्करण रखा जा सकता है।',
+    'यह वर्कआउट दूसरे डिवाइस पर पूरा या हटाया जा चुका है, इसलिए आपका बदलाव इसमें नहीं जुड़ सकता।',
+  syncRefusedSetMissing: 'यह सेट आपके खाते में नहीं है, इसलिए आपका बदलाव इसमें नहीं जुड़ सकता।',
   syncRefusedSetState:
-    'यह सेट सर्वर पर हटाया जा चुका है, इसलिए आपका बदलाव लागू नहीं हो सकता। सिर्फ़ सर्वर का संस्करण रखा जा सकता है।',
+    'यह सेट दूसरे डिवाइस पर हटाया जा चुका है, इसलिए आपका बदलाव इसमें नहीं जुड़ सकता।',
   syncRefusedOther:
-    'आपका संस्करण सुधार के रूप में लागू नहीं हो सकता, इसलिए सिर्फ़ सर्वर का संस्करण रखा जा सकता है।',
+    'आपका बदलाव यहाँ इस्तेमाल नहीं हो सकता, इसलिए सिर्फ़ आपके खाते वाला रखा जा सकता है।',
 } as const satisfies Record<keyof typeof loggerEn, string>;

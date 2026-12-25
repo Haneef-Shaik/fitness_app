@@ -1,4 +1,5 @@
-import type { Food, MealItem, NutritionTarget } from '@fitlog/domain';
+import type { Food, NutritionTarget } from '@fitlog/domain';
+import type { LoggedMeal } from '@/data/logged-portion';
 import type { Recipe } from '@/data/food-reads';
 
 export const OWNER = '00000000-0000-4000-8000-0000000000aa';
@@ -8,8 +9,10 @@ let counter = 100;
 export const nextId = () => uuid(++counter);
 
 export function meal(
-  over: Partial<Omit<MealItem, 'nutrients'>> & { nutrients?: Partial<MealItem['nutrients']> } = {},
-): MealItem {
+  over: Partial<Omit<LoggedMeal, 'nutrients'>> & {
+    nutrients?: Partial<LoggedMeal['nutrients']>;
+  } = {},
+): LoggedMeal {
   const { nutrients, ...rest } = over;
   return {
     id: nextId(),
@@ -86,7 +89,7 @@ export function recipe(over: Partial<Recipe> = {}): Recipe {
 export function memberFixture(
   over: {
     data?: Partial<{
-      meals: MealItem[];
+      meals: LoggedMeal[];
       foods: Food[];
       targets: NutritionTarget[];
       recipes: Recipe[];
@@ -96,9 +99,10 @@ export function memberFixture(
     drafts?: Record<string, unknown>;
   } = {},
 ) {
+  const data = { meals: [], foods: [], targets: [], recipes: [], favourites: [], ...over.data };
   return {
     profile: { id: OWNER, timezone: 'Asia/Kolkata', displayName: 'Test' },
-    data: { meals: [], foods: [], targets: [], recipes: [], favourites: [], ...over.data },
+    data,
     offline: over.offline ?? false,
     syncing: false,
     error: null,
@@ -111,6 +115,7 @@ export function memberFixture(
       onlineDelete: jest.fn(async (work: () => Promise<void>) => work()),
       sync: jest.fn(async () => {}),
       saveDraft: jest.fn(async () => {}),
+      getSnapshot: jest.fn(() => ({ data })),
     },
   };
 }

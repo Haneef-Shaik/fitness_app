@@ -7,6 +7,7 @@ import {
   type MealItem,
   type NutrientKey,
 } from '@fitlog/domain';
+import type { LoggedMeal } from '@/data/logged-portion';
 import type { CopyKey } from '@/lib/i18n';
 
 // Pure diary helpers for the Food screens (SC-4). A value no item states is unknown, never zero (AC18): these functions
@@ -78,11 +79,14 @@ export function dayFigures(summary: DaySummary): DayFigures {
 
 export interface MealGroup {
   category: string;
-  items: MealItem[];
+  items: LoggedMeal[];
 }
 
 /** A day's live items by category, in the order of `categories`, then any category only the history holds. */
-export function groupMeals(items: readonly MealItem[], categories: readonly string[]): MealGroup[] {
+export function groupMeals(
+  items: readonly LoggedMeal[],
+  categories: readonly string[],
+): MealGroup[] {
   const live = items.filter((item) => !item.deletedAt);
   const all = categoriesWithHistory(categories, live);
   return all.map((category) => ({

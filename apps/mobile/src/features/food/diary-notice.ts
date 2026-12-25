@@ -1,3 +1,4 @@
+import type { Operation } from '@fitlog/domain';
 import { useSyncExternalStore } from 'react';
 
 // The short "Added to Dinner" confirmation. The screen that adds something is gone by the time the diary shows it, so the
@@ -12,6 +13,13 @@ export type DiaryNotice = {
   | { readonly kind: 'removed'; readonly name: string }
   | { readonly kind: 'moved'; readonly category: string }
   | { readonly kind: 'copied' }
+  /** An undo that did not go through: the item is still in the diary. `send` is sent again as it is. */
+  | {
+      readonly kind: 'undoFailed';
+      readonly text: string;
+      readonly name: string;
+      readonly send: Operation;
+    }
 );
 
 /** Long enough to read and reach Undo. The item can still be deleted from its meal afterwards. */
@@ -22,7 +30,8 @@ const listeners = new Set<() => void>();
 const changed = () => listeners.forEach((listener) => listener());
 
 export function showDiaryNotice(notice: DiaryNotice): void {
-  current = { notice, until: Date.now() + NOTICE_MS };
+  // A failure stays until it is dealt with.
+  current = { notice, until: notice.kind === 'undoFailed' ? Infinity : Date.now() + NOTICE_MS };
   changed();
 }
 
@@ -37,6 +46,8 @@ export function clearDiaryNotice(notice?: DiaryNotice): void {
 export function holdDiaryNotice(notice: DiaryNotice): void {
   if (current?.notice === notice) current = { notice, until: Infinity };
 }
+
+export const isCurrentDiaryNotice = (notice: DiaryNotice) => current?.notice === notice;
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener);

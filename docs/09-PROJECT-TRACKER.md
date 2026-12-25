@@ -106,6 +106,7 @@ Record a decision in this format:
 | 2026-12-24 | OD23-CODE | Hosted and local sign-in codes are eight digits, valid 30 minutes, replacing PRD 5.1's six; the app accepts six to eight so a server not yet reconfigured still works. Same authority; revisitable | QA-12 finding on code guessing; staging cannot be reconfigured until the owner replaces its token | QA-12; PRD 5.1 |
 | 2026-12-24 | OD23-AI2 | AI-2 cannot run real models (there is no AI provider key; the owner deferred it), so it is split. AI-2 keeps the re-runnable script and the weighed-meal protocol, proven with stand-in providers. The measured table from real models, the launch model, its measured cost, the spend cap and the DEC-08 pass move to the new owner card OW-22 (needs AI-2 and OW-3.later). MS-4, OW-10 and G30 need OW-22 as well as AI-2. Decided by the orchestrator under the owner's 19 Dec instruction not to ask; revisitable. |
 | 2026-12-24 | OD23-RESEND | A payment refused in the window between a ban and the app learning of it stays remove-only on the Reconcile screen; staff enter it again. Visit marks and check-ins refused with no named reason can be sent again | It is money, and PRD 20.1.1 keeps staff from pushing a refused payment through. A project decision made without asking the owner, who can revisit it | AP-6 follow-up; `ReconcileScreen` |
+| 2026-12-25 | OD25-OFFSEARCH | Food search lists the Open Food Facts products of the licensed catalogue through `search_catalogue_v1`, each with "Source: Open Food Facts" and its product link. Logging one follows AP-7's scan: it becomes that member's own food (its own random id, credit and link in the source line), then the meal is logged from it. The catalogue record is never copied into an ownerless `public.foods` row, and USDA results are left out because the device already has them. No migration. Whether private per-member copies carry share-alike stays with the open counsel question (AP-7, DEC-16) | Owner report of 24 Dec 2026; AP-7's route already keeps a snapshot, so `food_revisions` needs no change; applied by default, owner may overrule | G14.data handoff; AP-7; H-04 |
 | 2026-12-24 | OD24-SEED | Staging is loaded with the CT-1 exercise catalogue on each deploy, without its 17 band records (221 of 238), and the three starter programmes are bundled in the app for a member to add as their own. This narrows CT-1's rule that the first hosted seed waits for band weight rules: the bands stay out until then, and no starter uses one. The owner found the programmes and library empty on their phone. The qualified review of the programmes stays at OW-13; production is not seeded | Owner report of 24 Dec 2026; applied by default, owner may overrule | CT-1 M2(a); PRD 6.1; OW-13 |
 | 2026-12-24 | OD23-DEPS | Three high advisories from `pnpm audit` are accepted: GHSA-wp8c-jm64-5g84 (parse5, only jsdom in the Jest test tool), GHSA-42h4-gpjh-8xhf and GHSA-67qx-9g9r-35qr (domutils, only `react-native-svg/css`, which the app never imports). Listed in `pnpm-workspace.yaml`; look again when the parent packages upgrade. Recorded by the orchestrator under the owner's 19 Dec instruction; revisitable | Each fix needs a new major version that the parent package cannot load | QA-12; QA-14 |
 | 2026-12-24 | OD23-SIGNIN | QA-14 box 1 now names two sign-in points QA-12 left untested, and QA-5 gains a box: the app's notice, permission, AI and deletion copy must match what it does (the list in the OW-6 pack). No new goals. Same authority; revisitable | Small follow-ups belong in an existing goal's Done-when | QA-14; QA-5; OW-6 |
@@ -11763,3 +11764,23 @@ Shared files edited because a fix needed them: `supabase/config.toml`, `docs/PRD
 - Proof on fresh `fitlog_qa12_replay` projects (OrbStack), running `verify-denials`: without the file, 1 of 184 failed as
   hosted did; with the file written by the workflow's own line, 184 passed.
 - `journeys.yml` does not run `pnpm backend:test`. Hosted staging is not touched.
+
+## Onboarding rework (25 December 2026)
+
+A first-time walk of sign-up to Today found nine screens after the email was confirmed. Now there are six. The server steps,
+RPCs and stored answers are unchanged, so an account half way through the old setup resumes at the right screen.
+
+- **A-06 verify email** takes the code from the email as well as the link. The email always led with a code; the screen had no field for it.
+  This code is taken for the 30 minutes it lives on the server. A log-in with an unconfirmed address no longer says an email was
+  sent: it asks the member to send one.
+- **A-14 about you.** The date of birth is chosen on a calendar (`src/ui/DateField.tsx`: year, month, day; 1900 to today) and
+  shown in words. The terms are one checkbox row. Continue names what is missing beside each field. A decline can be taken back.
+- **A-07** is three screens (`setup-plan.ts` maps them to the server's steps): training and weight unit; days and equipment;
+  goal. Each has Back except the first, and answers are kept. The time zone is the phone's and is changed in Settings.
+- **A-07c height and activity, and A-08 targets,** show only while `TARGET_ESTIMATES_ENABLED` is on: nothing else reads those
+  answers. Until then the goal screen closes the server's `body` step with `{}`, and Settings has the target form.
+- **A-09** leads with the starter programme that fits the answers (`suggest-starter.ts`), and says it is looking until the
+  first sync ends. A starter chosen here is also scheduled from today, so Today shows its workouts; offline, the plan is kept
+  and the last screen says where to schedule it. Adding a starter from Train still does not schedule it.
+- Open: the Terms and the Privacy Policy have no text to read yet (OW-6). The goal is stored, but nothing in the app reads or
+  edits it yet.

@@ -184,10 +184,10 @@ describe('how the provider wires the gate and the first-run offers around the ap
     expect(screen.getByText('The app')).toBeTruthy();
   });
 
-  it('a first-run marker puts the target offer in front of the app', async () => {
+  it('a first-run marker puts the plan offer in front of the app', async () => {
     await firstRun.begin(OWNER);
     await open();
-    expect(screen.getByText(t('authTargetsTitle'))).toBeTruthy();
+    expect(screen.getByText(t('authPlanTitle'))).toBeTruthy();
     expect(screen.queryByText('The app')).toBeNull();
   });
 

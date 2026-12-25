@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type PropsWithChildren } from 'react';
 import { AppState } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
-import type { SetupStep } from '@fitlog/domain';
+import type { SetupAnswers } from '@fitlog/domain';
 import { resumeStep } from '@/data/onboarding';
 import { AdmissionContext, createAdmission, type Admission } from '@/data/admission';
 import { removalMark, removedSince } from '@/data/copy-removals';
@@ -16,7 +16,8 @@ import { AppButton, Screen, StatePanel } from '@/ui';
 import { AuthFrame } from './AuthParts';
 import { forgetErasureRecord, forgetRefused } from './forget-refused';
 import { EligibilityScreen } from './EligibilityScreen';
-import { SetupStepScreen, type ActiveSetupStep } from './SetupStepScreen';
+import { PersonalSetup } from './PersonalSetup';
+import type { ActiveSetupStep } from './setup-plan';
 import { loadAccountSnapshot, type AccountSnapshot } from './onboarding-api';
 import { identityOf, loadAccountSnapshotEarly } from './snapshot-prefetch';
 import { isErasure, isServerRefusal } from '@/data/session-outcome';
@@ -233,11 +234,25 @@ export function OnboardingGate({
     };
   }, [userId, emailVerified, attempt, onRefused]);
 
-  async function saved(next: SetupStep) {
-    // The body step is the last the server tracks. The first-run offers (targets, plan, done) start here, on this device.
-    if (next === 'done') await firstRun.begin(userId).catch(() => undefined);
+  async function setupDone() {
+    // The server tracks nothing after its last step. The first-run offers (targets, plan, done) start here, on this device.
+    await firstRun.begin(userId).catch(() => undefined);
     refresh();
   }
+  /** Keeps what the server now holds, so leaving the setup for the gym code and coming back resumes at the same place. */
+  const setupSaved = (setupStep: ActiveSetupStep, saved: SetupAnswers) =>
+    setLoad((now) =>
+      now.status === 'ready'
+        ? {
+            ...now,
+            snapshot: {
+              ...now.snapshot,
+              state: { ...now.snapshot.state, profile: { setupStep } },
+              answers: { ...now.snapshot.answers, ...saved },
+            },
+          }
+        : now,
+    );
 
   if (load.status === 'loading')
     return (
@@ -304,11 +319,11 @@ export function OnboardingGate({
           />
         );
       return (
-        <SetupStepScreen
-          key={step}
-          step={step as ActiveSetupStep}
+        <PersonalSetup
+          step={step}
           answers={snapshot.answers}
-          onSaved={(next) => void saved(next)}
+          onProgress={setupSaved}
+          onDone={() => void setupDone()}
           onGymInvite={GYM_PILOT_ENABLED ? () => setJoining(true) : undefined}
         />
       );

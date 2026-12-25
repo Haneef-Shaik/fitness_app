@@ -131,7 +131,7 @@ describe('gym staff skip the member setup (box 1)', () => {
       mockApi.loadAccountSnapshot.mockResolvedValue(snapshot({ setupStep: step }));
       await open();
       expect(screen.getByText('The app, staff start')).toBeTruthy();
-      expect(screen.queryByText(t('authUnitsTitle'))).toBeNull();
+      expect(screen.queryByText(t('authExpTitle'))).toBeNull();
       expect(screen.queryByText(t('authExpTitle'))).toBeNull();
       expect(mockAccess.read).toHaveBeenCalledWith(OWNER);
     },
@@ -156,11 +156,11 @@ describe('gym staff skip the member setup (box 1)', () => {
     );
     await act(async () => {});
     expect(screen.getByText(t('authCheckingAccount'))).toBeTruthy();
-    expect(screen.queryByText(t('authUnitsTitle'))).toBeNull();
+    expect(screen.queryByText(t('authExpTitle'))).toBeNull();
     await act(async () => {
       await jest.advanceTimersByTimeAsync(3500);
     });
-    expect(screen.getByText(t('authUnitsTitle'))).toBeTruthy();
+    expect(screen.getByText(t('authExpTitle'))).toBeTruthy();
     expect(screen.queryByText(/The app/)).toBeNull();
   });
 });
@@ -169,7 +169,7 @@ describe('everyone else still meets the member setup (box 2)', () => {
   it('a new member (no role, no link) at the first setup step', async () => {
     mockApi.loadAccountSnapshot.mockResolvedValue(snapshot({ setupStep: 'units' }));
     await open();
-    expect(screen.getByText(t('authUnitsTitle'))).toBeTruthy();
+    expect(screen.getByText(t('authExpTitle'))).toBeTruthy();
     expect(screen.queryByText('The app')).toBeNull();
   });
 
@@ -239,7 +239,7 @@ describe('when the roles cannot be read, the member setup shows as before', () =
     mockAccess.read.mockRejectedValue(new Error('Network request failed'));
     mockApi.loadAccountSnapshot.mockResolvedValue(snapshot({ setupStep: 'units' }));
     await open();
-    expect(screen.getByText(t('authUnitsTitle'))).toBeTruthy();
+    expect(screen.getByText(t('authExpTitle'))).toBeTruthy();
     expect(screen.queryByText(/The app/)).toBeNull();
   });
 });
@@ -253,7 +253,7 @@ describe('roles that cannot be read change nothing the device remembers', () => 
     mockAccess.read.mockRejectedValue(new Error('Network request failed'));
     mockApi.loadAccountSnapshot.mockResolvedValue(snapshot({ setupStep: 'units' }));
     await open();
-    expect(screen.getByText(t('authUnitsTitle'))).toBeTruthy();
+    expect(screen.getByText(t('authExpTitle'))).toBeTruthy();
     expect(await first().wasAdmitted(OWNER)).toBe(true);
     expect(await first().wasStaffSkip(OWNER)).toBe(true);
   });

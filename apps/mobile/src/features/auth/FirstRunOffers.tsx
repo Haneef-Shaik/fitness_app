@@ -6,8 +6,6 @@ import { localDateAt, type SetupAnswers } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { sendOperation } from '@/data/api';
 import { submitFoodOperation } from '@/features/food/food-commands';
-import { StarterList } from '@/features/training/programmes/StarterList';
-import { availableStarters } from '@/features/training/programmes/starters';
 import { formatMeasure, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import {
@@ -25,6 +23,7 @@ import { ErrorLine, NoteCard } from './AuthParts';
 import { ageOn, authFailureKey } from './auth-rules';
 import type { FirstRunStep } from './first-run';
 import { loadAccountSnapshot } from './onboarding-api';
+import { PlanOffer } from './PlanOffer';
 import { firstRun } from './session-actions';
 import {
   TARGET_ESTIMATES_ENABLED,
@@ -53,7 +52,8 @@ const MISSING_COPY = {
  * The first-run offers after the personal setup: A-08 target review, A-09 starting plan, A-10 done. They sit inside the
  * member workspace because saving a target needs the member store. Their position is a device-local marker (first-run.ts),
  * because the server's setup ends at `body`: a kill resumes at the same offer, and an account with no marker goes straight
- * to the app. Every offer can be skipped.
+ * to the app. Every offer can be skipped. The target review is offered only while an estimate can be made: without one it is four
+ * empty numbers a new member has no way to fill in, and Settings has the same form for whoever knows theirs.
  */
 export function FirstRunOffers({
   children,
@@ -64,18 +64,19 @@ export function FirstRunOffers({
   // The navigator under `children` mounts only once the offers are over, and a push before it exists is lost.
   const navigatorReady = Boolean(useRootNavigationState()?.key);
   const [step, setStep] = useState<FirstRunStep | null>(null);
+  const [plan, setPlan] = useState<'scheduled' | 'saved' | null>(null);
   const route = useRef<string | null>(null);
 
   useEffect(() => {
     let active = true;
     void firstRun.current(profile.id).then(
-      (current) => active && setStep(current),
+      (current) => active && setStep(current === 'targets' && !estimatesEnabled ? 'plan' : current),
       () => active && setStep('finished'),
     );
     return () => {
       active = false;
     };
-  }, [profile.id]);
+  }, [profile.id, estimatesEnabled]);
 
   const move = async (to: Exclude<FirstRunStep, 'targets'>) => {
     await firstRun.advance(profile.id, to).catch(() => undefined);
@@ -103,16 +104,22 @@ export function FirstRunOffers({
   if (step === 'plan')
     return (
       <PlanOffer
+        estimates={estimatesEnabled}
         onBuild={() => {
           route.current = '/programme/new';
           void move('finished');
         }}
         onLater={() => void move('done')}
-        onStarter={() => void move('done')}
+        onStarter={(scheduled) => {
+          setPlan(scheduled ? 'scheduled' : 'saved');
+          void move('done');
+        }}
       />
     );
   if (step === 'done')
-    return <FirstRunDone name={profile.displayName} onOpen={() => void move('finished')} />;
+    return (
+      <FirstRunDone name={profile.displayName} plan={plan} onOpen={() => void move('finished')} />
+    );
   return <>{children}</>;
 }
 
@@ -321,39 +328,16 @@ function EstimateInputs({
   );
 }
 
-function PlanOffer({
-  onBuild,
-  onLater,
-  onStarter,
-}: {
-  onBuild: () => void;
-  onLater: () => void;
-  onStarter: () => void;
-}) {
-  const { data } = useMember();
-  const { theme } = useTheme();
-  return (
-    <Screen fill>
-      <AppText variant="headline" accessibilityRole="header">
-        {t('authPlanTitle')}
-      </AppText>
-      <AppText tone="muted">{t('authPlanBody')}</AppText>
-      {availableStarters(data.exercises).length > 0 ? (
-        <StarterList onChosen={onStarter} />
-      ) : (
-        <NoteCard body={t('authPlanStarters')} />
-      )}
-      <View style={{ flexGrow: 1 }} />
-      <View style={{ gap: theme.spacing.md }}>
-        <AppButton label={t('authPlanBuild')} onPress={onBuild} />
-        <AppButton label={t('authPlanLater')} variant="outline" onPress={onLater} />
-      </View>
-    </Screen>
-  );
-}
-
 /** The last setup screen (owner reference): a check in a soft circle ringed by dots, centred, the button at the foot. */
-function FirstRunDone({ name, onOpen }: { name: string; onOpen: () => void }) {
+function FirstRunDone({
+  name,
+  plan,
+  onOpen,
+}: {
+  name: string;
+  plan: 'scheduled' | 'saved' | null;
+  onOpen: () => void;
+}) {
   const { theme } = useTheme();
   const { sm, md, lg, xl, section } = theme.spacing;
   const circle = theme.dimensions.heroArt * 1.5;
@@ -401,7 +385,13 @@ function FirstRunDone({ name, onOpen }: { name: string; onOpen: () => void }) {
           {tf('authDoneTitle', { name })}
         </AppText>
         <AppText tone="muted" style={{ textAlign: 'center' }}>
-          {t('authDoneBody')}
+          {t(
+            plan === 'scheduled'
+              ? 'authDonePlanned'
+              : plan === 'saved'
+                ? 'authDonePlanKept'
+                : 'authDoneBody',
+          )}
         </AppText>
       </View>
       <View style={{ flexGrow: 1 }} />

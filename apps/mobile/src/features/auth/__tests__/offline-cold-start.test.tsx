@@ -306,7 +306,7 @@ describe('a backend that accepts the connection and never answers', () => {
       </OnboardingGate>,
     );
     await pass(5000);
-    expect(screen.getByText(t('authUnitsTitle'))).toBeTruthy();
+    expect(screen.getByText(t('authExpTitle'))).toBeTruthy();
   });
 });
 

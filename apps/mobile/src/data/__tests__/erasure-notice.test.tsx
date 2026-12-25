@@ -103,8 +103,8 @@ jest.mock('@/features/auth/FirstRunOffers', () => ({
   FirstRunOffers: ({ children }: { children: React.ReactNode }) => children,
 }));
 jest.mock('@/features/auth/NewPasswordScreen', () => ({ NewPasswordScreen: () => null }));
-jest.mock('@/features/auth/SetupStepScreen', () => ({
-  SetupStepScreen: () => {
+jest.mock('@/features/auth/PersonalSetup', () => ({
+  PersonalSetup: () => {
     const { Text: Words } = jest.requireActual('react-native');
     return <Words>Their own setup</Words>;
   },

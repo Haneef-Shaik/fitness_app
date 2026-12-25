@@ -1,5 +1,5 @@
 # G18.app (AC07, Done-when 2): "Not now" on the preview sends no claim and returns to the same setup step, and the personal setup carries on:
-# Next saves the units and the next step ("How much have you trained?") opens. English only; the words after the decline are the setup's own.
+# choosing an experience and Next saves it, and the next screen ("Your training week") opens. English only; the words after the decline are the setup's own.
 appId: ${APP_ID}
 name: G18 decline the invite and carry on with setup
 ---
@@ -19,12 +19,13 @@ name: G18 decline the invite and carry on with setup
     visible: '${T_HAVE_INVITE}'
     timeout: 30000
 - takeScreenshot: g18-declined-back-at-setup
+- tapOn: 'New to training.*'
 - scrollUntilVisible:
     element: 'Next'
     timeout: 60000
     visibilityPercentage: 50
 - tapOn: 'Next'
 - extendedWaitUntil:
-    visible: 'How much have you trained.*'
+    visible: 'Your training week.*'
     timeout: 60000
 - takeScreenshot: g18-declined-setup-continues

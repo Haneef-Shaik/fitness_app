@@ -31,6 +31,8 @@ jest.mock('expo-router', () => ({
 }));
 const mockSend = jest.fn();
 jest.mock('@/data/api', () => ({ sendOperation: (...args: unknown[]) => mockSend(...args) }));
+// The packaged products have their own suite (../packaged): here the catalogue has none.
+jest.mock('@/data/food-catalogue', () => ({ searchPackagedFoods: async () => [] }));
 let mockMember = memberFixture();
 jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
 
@@ -70,7 +72,8 @@ describe('FoodSearchScreen (H-04)', () => {
     fireEvent.changeText(screen.getByLabelText('Search foods'), 'paneer');
     expect(screen.queryByText('Roti')).toBeNull();
     fireEvent.changeText(screen.getByLabelText('Search foods'), 'qqq');
-    expect(screen.getByText('No foods match “qqq”')).toBeOnTheScreen();
+    // Said only once the packaged products are known to have no match either.
+    expect(await screen.findByText('No foods match “qqq”')).toBeOnTheScreen();
     fireEvent.press(screen.getByRole('button', { name: 'Clear search' }));
     expect(screen.getByText('Roti')).toBeOnTheScreen();
   });

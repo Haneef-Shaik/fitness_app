@@ -15,7 +15,13 @@ import { AppText, Chip, Choice, Field, ShapeBadge } from '@/ui';
 import { selectionColor } from '@/ui/selection';
 import { useTextStyle } from '@/ui/text-style';
 import { figureWidth, fitFigure } from './figure-fit';
-import { estimatedMaxText, liveSetsOf, setValueText, type WeightUnit } from './logger-model';
+import {
+  estimatedMaxText,
+  exerciseDone,
+  liveSetsOf,
+  setValueText,
+  type WeightUnit,
+} from './logger-model';
 import { stepDraft, type SetDraft, type StepField } from './set-draft';
 
 const SET_TYPES = ['working', 'warmup', 'drop', 'failure'] as const;
@@ -49,7 +55,9 @@ export function SetChips({
 }) {
   const { theme } = useTheme();
   const logged = liveSetsOf(workout, instance.id);
-  const planned = Math.max(instance.prescription?.sets ?? 0, logged.length + 1);
+  // While resting after the last planned set, no further set is announced: the next exercise comes then.
+  const extra = !current && exerciseDone(workout, instance) ? 0 : 1;
+  const planned = Math.max(instance.prescription?.sets ?? 0, logged.length + extra);
   const upcoming = Array.from({ length: planned - logged.length }, (_, i) => logged.length + i + 1);
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>

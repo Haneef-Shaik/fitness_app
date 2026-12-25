@@ -311,7 +311,7 @@ export function LoggerView({
   );
   const footer = rest ? (
     <AppButton
-      label={t('loggerEndRest')}
+      label={t(ahead ? 'loggerEndRestNext' : done ? 'loggerEndRestDone' : 'loggerEndRest')}
       size="logger"
       onPress={() => {
         if (justCommitted()) return;

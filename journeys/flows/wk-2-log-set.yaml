@@ -92,7 +92,7 @@ name: AC32 A set logged while the worker is down
 - tapOn: 'Log set'
 # The first heavy set may open the record screen.
 - extendedWaitUntil:
-    visible: 'Keep going|End rest · next set'
+    visible: 'Keep going|End rest.*'
     timeout: 10000
 - runFlow:
     when:

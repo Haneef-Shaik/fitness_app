@@ -65,7 +65,7 @@ name: AC14 part 1, double tap with a lost response
 - doubleTapOn: 'Log set'
 # The first heavy set may open the record screen.
 - extendedWaitUntil:
-    visible: 'Keep going|End rest · next set'
+    visible: 'Keep going|End rest.*'
     timeout: 10000
 - runFlow:
     when:

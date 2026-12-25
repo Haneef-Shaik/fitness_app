@@ -77,8 +77,9 @@ type Field = keyof Prefill;
 
 /**
  * PRD 7.2 prefill, field by field: the explicit prescription (or the AP-3 target taken for it), then the matching set of the previous
- * session (same position), then the preceding set of this workout, then empty. A prefill is only a
- * suggestion; nothing is performed until Log set.
+ * session (same position), then the preceding set of this workout, then empty. A number the member changed
+ * in the newest working set is kept for the next one, so a new weight is entered once and not at every set. A prefill is only
+ * a suggestion; nothing is performed until Log set.
  */
 export function prefillFor(
   instance: SessionInstance,
@@ -95,9 +96,15 @@ export function prefillFor(
     durationSeconds: taken?.durationSeconds ?? p?.durationSeconds ?? null,
     distanceMetres: p?.distanceMetres ?? null,
   };
-  const matching = prior?.sets[liveSets.length] ?? null;
-  const preceding = liveSets.at(-1) ?? null;
-  const pick = (field: Field) => planned[field] ?? matching?.[field] ?? preceding?.[field] ?? null;
+  const suggested = (field: Field, position: number) =>
+    planned[field] ?? prior?.sets[position]?.[field] ?? liveSets[position - 1]?.[field] ?? null;
+  const last = liveSets.findLastIndex((s) => s.type === 'working' || s.type === 'failure');
+  const pick = (field: Field) => {
+    const lifted = liveSets[last]?.[field] ?? null;
+    return lifted !== null && lifted !== suggested(field, last)
+      ? lifted
+      : suggested(field, liveSets.length);
+  };
   return {
     loadKg: pick('loadKg'),
     reps: pick('reps'),

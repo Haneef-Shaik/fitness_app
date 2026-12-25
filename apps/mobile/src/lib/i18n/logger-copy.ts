@@ -56,6 +56,8 @@ export const loggerEn = {
   loggerAimRange: 'Aim for {min} to {max} reps',
   loggerAimHold: 'Aim to hold for {time}',
   loggerEndRest: 'End rest · next set',
+  loggerEndRestNext: 'End rest · next exercise',
+  loggerEndRestDone: 'End rest',
   // State of the workout's sync
   loggerSyncDurable: 'Saved on this device',
   loggerSyncPending: 'Saved on this device · still to upload',
@@ -199,6 +201,8 @@ export const loggerHi = {
   loggerAimRange: 'लक्ष्य {min} से {max} रेप',
   loggerAimHold: '{time} तक रुकने का लक्ष्य',
   loggerEndRest: 'आराम खत्म · अगला सेट',
+  loggerEndRestNext: 'आराम खत्म · अगली एक्सरसाइज़',
+  loggerEndRestDone: 'आराम खत्म करें',
   loggerSyncDurable: 'इस डिवाइस पर सेव',
   loggerSyncPending: 'इस डिवाइस पर सेव · अपलोड बाकी',
   loggerSyncOffline: 'आप ऑफ़लाइन हैं। आपके सेट इस डिवाइस पर सेव हैं और ऑनलाइन होने पर अपलोड होंगे।',

@@ -151,7 +151,8 @@ function at(ms: number) {
   clockSpy?.mockRestore();
   clockSpy = jest.spyOn(Date, 'now').mockImplementation(() => ms);
 }
-const endRest = () => fireEvent.press(screen.getByRole('button', { name: t('loggerEndRest') }));
+const endRest = () =>
+  fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${t('loggerEndRestDone')}`) }));
 
 afterEach(() => {
   setCurrentLocale('en');
@@ -211,10 +212,14 @@ describe('live logger states', () => {
     const { store, sessionId } = await chestDay(w, offline);
     const instanceId = store.getSnapshot().data.sessions[0]!.instances[0]!.id;
     for (const reps of [8, 9]) await store.logSet(sessionId, setInput(instanceId, { reps }), 0);
+    // The store takes the same values at the same instant for one tap.
+    w.clock.now += 120_000;
     await show(store, sessionId);
     logSet();
     expect(await screen.findByTestId('rest-timer')).toBeTruthy();
     expect(screen.getByText(t('loggerNextExercise'))).toBeTruthy();
+    expect(screen.getByRole('button', { name: t('loggerEndRestNext') })).toBeTruthy();
+    expect(screen.queryByText(tf('loggerSetN', { n: '4' }))).toBeNull();
     later(1_000);
     endRest();
     await act(async () => {});

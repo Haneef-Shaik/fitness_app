@@ -8,5 +8,5 @@ appId: ${APP_ID}
     timeout: 60000
 - tapOn: 'Resume workout'
 - extendedWaitUntil:
-    visible: 'Log set|End rest · next set'
+    visible: 'Log set|End rest.*'
     timeout: 15000

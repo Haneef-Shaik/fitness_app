@@ -367,6 +367,7 @@ renders feedback/rest and synchronizes. No network/AI call on this path. p95 tap
 <100 ms. Prevent double tap locally; repeated mutation delivery creates one set.
 
 Prefill priority: explicit prescription, matching prior-session set, preceding local set, then empty.
+A number the member changed in the newest working set is kept for the next set, ahead of all of these.
 Prefill/Repeat stays pending until Log set. Display prior date and load basis. Previous-read failure
 does not block input. Add/reorder/skip/remove/swap instances during logging. Removing performed work
 requires confirmation. Swap retains old performed sets under the old exercise and adds a new instance

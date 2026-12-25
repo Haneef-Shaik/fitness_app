@@ -72,11 +72,23 @@ describe('prefillFor (PRD 7.2 priority)', () => {
     });
   });
 
+  it('keeps a number the member changed for the next set, but not a warm-up’s', () => {
+    const inst = instance(bench, prescription(bench, { loadKg: 60, repsMin: 8 }));
+    const warmup = set(inst.id, 20, 15, at(1), { type: 'warmup' });
+    expect(prefillFor(inst, [warmup], null)).toMatchObject({ loadKg: 60, reps: 8 });
+    const heavier = set(inst.id, 62.5, 10, at(2));
+    expect(prefillFor(inst, [warmup, heavier], null)).toMatchObject({ loadKg: 62.5, reps: 10 });
+  });
+
   it('then the matching set of the previous session, by position', () => {
     const inst = instance(bench, prescription(bench, { loadKg: null, repsMin: 8 }));
     const prior = { sets: [set(inst.id, 70, 10, at(0)), set(inst.id, 72.5, 8, at(1))] };
-    const local = [set(inst.id, 75, 6, at(2))];
+    // The first set went as it did last time, so the second is suggested as it was too.
+    const local = [set(inst.id, 70, 8, at(2))];
     expect(prefillFor(inst, local, prior)).toMatchObject({ loadKg: 72.5, reps: 8 });
+    // Heavier than last time: the member's own weight goes on.
+    const heavier = [set(inst.id, 75, 8, at(2))];
+    expect(prefillFor(inst, heavier, prior)).toMatchObject({ loadKg: 75, reps: 8 });
   });
 
   it('then the preceding set of this workout, then nothing', () => {

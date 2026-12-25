@@ -32,13 +32,13 @@ export function useFollowSwap(
   index: number,
   setIndex: (index: number) => void,
   /** Where the logger opens a workout that arrives after it, as on a cold start. */
-  opening?: number,
+  opening?: () => number,
 ) {
   const [seen, setSeen] = useState(() => instances?.map((i) => i.id) ?? []);
   if (!instances) return;
   const ids = instances.map((i) => i.id);
   if (ids.length === seen.length && ids.every((id, at) => id === seen[at])) return;
   setSeen(ids);
-  const next = followSwap(seen, index, instances, opening);
+  const next = followSwap(seen, index, instances, opening?.());
   if (next !== index) setIndex(next);
 }

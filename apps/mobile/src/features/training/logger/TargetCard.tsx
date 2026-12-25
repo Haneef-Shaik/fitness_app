@@ -110,9 +110,12 @@ function Suggestion({
           })}
         </View>
       )}
-      {open && pending && !asksStep(state) && (
+      {open && pending && (
         <View style={row}>
-          <Chip label={t('progressionUse')} onPress={() => onAnswer('accepted')} />
+          {/* The step is an answer of its own; the member may also leave the question and keep their numbers. */}
+          {!asksStep(state) && (
+            <Chip label={t('progressionUse')} onPress={() => onAnswer('accepted')} />
+          )}
           <Chip
             label={t('progressionKeep')}
             tone="neutral"

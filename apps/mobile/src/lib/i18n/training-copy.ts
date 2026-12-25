@@ -49,6 +49,10 @@ export const trainingEn = {
   trainSessionTimesSave: 'Save times',
   trainSessionDay: 'Day',
   trainTimeLength: 'That makes it {duration} long.',
+  trainTimeOrder:
+    'The end has to be after the start. For an evening workout, write 19:15 or 7:15 pm.',
+  trainTimeSkipped:
+    'The clocks went forward that night, so this time did not exist. Pick another one.',
   trainTimeFuture: 'That’s still in the future. Check the day and the times.',
   trainTimePaused: 'You paused from {start} to {end}. The new times have to include that.',
   trainTimePlanned:
@@ -296,6 +300,9 @@ export const trainingHi: Record<keyof typeof trainingEn, string> = {
   trainSessionTimesSave: 'समय सेव करें',
   trainSessionDay: 'दिन',
   trainTimeLength: 'इस तरह यह {duration} का होगा।',
+  trainTimeOrder:
+    'खत्म होने का समय शुरू होने के बाद होना चाहिए। शाम के वर्कआउट के लिए 19:15 या 7:15 pm लिखें।',
+  trainTimeSkipped: 'उस रात घड़ियाँ आगे बढ़ाई गई थीं, इसलिए यह समय नहीं था। दूसरा समय चुनें।',
   trainTimeFuture: 'यह समय अभी आया नहीं है। दिन और समय जाँचें।',
   trainTimePaused: 'आपने {start} से {end} तक रोका था। नए समय में वह आना चाहिए।',
   trainTimePlanned:

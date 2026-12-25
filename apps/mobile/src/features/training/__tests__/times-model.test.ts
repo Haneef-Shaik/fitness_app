@@ -1,5 +1,12 @@
 /** F-04 Change times: what a member types becomes the two instants, and a refusal says what is wrong. */
-import { parseClock, readTimes, timesOf, timesProblem } from '../history/times-model';
+import {
+  parseClock,
+  readTimes,
+  timesMinutes,
+  timesOf,
+  timesProblem,
+  type Times,
+} from '../history/times-model';
 import { session } from './train-fixtures';
 
 const workout = {
@@ -39,6 +46,37 @@ describe('readTimes', () => {
     const short = { ...workout, endedAt: '2026-12-01T04:00:55.000Z' };
     expect(read({}, short)).toEqual({ startedAt: short.startedAt, endedAt: short.endedAt });
   });
+  it('refuses an end that is the start, or a morning time typed for the evening', () => {
+    expect(read({ start: '18:00', end: '7:15' })).toBe('order');
+    expect(read({ start: '18:00', end: '18:00' })).toBe('order');
+  });
+  it('keeps the day an unchanged end was on, however long the workout was left open', () => {
+    const long = { ...workout, endedAt: '2026-12-02T06:30:00.000Z' };
+    expect(read({ start: '10:00' }, long)).toEqual({
+      startedAt: '2026-12-01T04:30:00.000Z',
+      endedAt: long.endedAt,
+    });
+  });
+  it('reads a night the clocks go forward: the next day when that is meant, else it says so', () => {
+    const newYork = {
+      ...workout,
+      timezone: 'America/New_York',
+      startedAt: '2026-03-09T02:00:00.000Z',
+      endedAt: '2026-03-09T03:00:00.000Z',
+    };
+    expect(read({ date: '2026-03-08', start: '23:00', end: '02:30' }, newYork)).toEqual({
+      startedAt: '2026-03-09T03:00:00.000Z',
+      endedAt: '2026-03-09T06:30:00.000Z',
+    });
+    expect(read({ date: '2026-03-08', start: '02:30', end: '04:00' }, newYork)).toBe('skipped');
+  });
+  it('says the length without the pauses, as the workout will show it', () => {
+    const paused = {
+      ...workout,
+      pauses: [{ startedAt: '2026-12-01T04:20:00Z', endedAt: '2026-12-01T04:35:00Z' }],
+    };
+    expect(timesMinutes(paused, read({ end: '10:30' }, paused) as Times)).toBe(45);
+  });
   it('reads nothing from a time that is not one', () => {
     expect(read({ end: 'later' })).toBeNull();
   });
@@ -56,22 +94,24 @@ describe('timesProblem', () => {
     revision: 1,
   };
   it('accepts the times as they were', () => {
-    expect(timesProblem(workout, read({})!, NOW, occurrence)).toBeNull();
+    expect(timesProblem(workout, read({}) as Times, NOW, occurrence)).toBeNull();
   });
   it('says when the workout would end in the future', () => {
-    expect(timesProblem(workout, read({ date: '2026-12-05', end: '23:00' })!, NOW, null)).toMatch(
-      /still in the future/,
-    );
+    expect(
+      timesProblem(workout, read({ date: '2026-12-05', end: '23:00' }) as Times, NOW, null),
+    ).toMatch(/still in the future/);
   });
   it('names the pause the new times would cut off', () => {
     const paused = {
       ...workout,
       pauses: [{ startedAt: '2026-12-01T04:20:00Z', endedAt: '2026-12-01T04:30:00Z' }],
     };
-    expect(timesProblem(paused, read({ end: '09:55' }, paused)!, NOW, null)).toMatch(/You paused/);
+    expect(timesProblem(paused, read({ end: '09:55' }, paused) as Times, NOW, null)).toMatch(
+      /You paused/,
+    );
   });
   it('names the planned day the workout counts for', () => {
-    expect(timesProblem(workout, read({ date: '2026-11-30' })!, NOW, occurrence)).toMatch(
+    expect(timesProblem(workout, read({ date: '2026-11-30' }) as Times, NOW, occurrence)).toMatch(
       /counts for 1 Dec 2026/,
     );
   });

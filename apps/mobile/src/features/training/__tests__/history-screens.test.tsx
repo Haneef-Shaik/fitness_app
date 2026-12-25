@@ -296,6 +296,14 @@ describe('F-03 Workout', () => {
     fireEvent.changeText(screen.getByLabelText('Started at'), '9:00');
     expect(screen.queryByText('Write a time like 18:30 or 6:30 pm.')).toBeNull();
   });
+  it('says why an end at the start is refused, instead of doing nothing', async () => {
+    await renderKit(<SessionDetailScreen />);
+    fireEvent.press(screen.getByText('Change times'));
+    fireEvent.changeText(screen.getByLabelText('Ended at'), '09:30');
+    fireEvent.press(screen.getByText('Save times'));
+    expect(screen.getByText(/The end has to be after the start/)).toBeOnTheScreen();
+    expect(mockMember.store.correctWorkoutTimes).not.toHaveBeenCalled();
+  });
   it('is not available for a workout that is not in the account', async () => {
     mockParams = { id: 'nope' };
     await renderKit(<SessionDetailScreen />);

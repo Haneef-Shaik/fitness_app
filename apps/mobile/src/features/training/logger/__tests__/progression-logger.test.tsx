@@ -409,6 +409,16 @@ describe('the logger', () => {
     );
   });
 
+  it('lets the member keep their own numbers instead of naming a weight step', async () => {
+    const { store, sessionId, current } = await secondSession(
+      rx({ progression: { ...rule, step: null } }),
+    );
+    await show(store, sessionId);
+    press(t('progressionKeep'));
+    await waitFor(() => expect(current().instances[0]!.progression!.decision).toBe('overridden'));
+    expect(screen.getByText(t('progressionKeeping'))).toBeTruthy();
+  });
+
   it('has the member mark the all-out set, before logging the last set', async () => {
     const { w, store, sessionId, current } = await secondSession(
       rx({ progression: { ...rule, kind: 'amrap' } }),

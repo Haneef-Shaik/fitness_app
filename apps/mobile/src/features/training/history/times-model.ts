@@ -2,6 +2,7 @@ import {
   addDays,
   instantAtLocalTime,
   localDateAt,
+  sessionSummary,
   timeCorrectionProblem,
   type Occurrence,
   type WorkoutSession,
@@ -51,28 +52,53 @@ export const timesOf = (workout: WorkoutSession): TimesDraft => ({
 const keepSeconds = (read: string, stored: string | null) =>
   stored && Math.floor(Date.parse(stored) / 60_000) === Date.parse(read) / 60_000 ? stored : read;
 
-/** The two instants the draft names. The end is the first such time after the start, so it may be past midnight. */
-export function readTimes(draft: TimesDraft, workout: WorkoutSession): Times | null {
+/**
+ * How long a workout may be for an end typed earlier than its start to mean the next day. A longer one is far more likely
+ * "7:15" typed for 7:15 pm, which is always more than twelve hours off.
+ */
+const OVERNIGHT_MAX_MS = 12 * 3_600_000;
+const daysBetween = (from: string, to: string) =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+
+/**
+ * The two instants the draft names. An end left as it was stays as many days after the start as it was; one typed earlier
+ * than the start is the next day when that makes a workout of a believable length. `order`: the end is not after the start.
+ * `skipped`: the clocks go forward over that time on that day. Null while a time cannot be read.
+ */
+export function readTimes(
+  draft: TimesDraft,
+  workout: WorkoutSession,
+): Times | 'order' | 'skipped' | null {
   const start = parseClock(draft.start);
   const end = parseClock(draft.end);
   if (!start || !end) return null;
-  const at = (date: string, clock: { hour: number; minute: number }, stored: string | null) =>
-    keepSeconds(instantAtLocalTime(date, workout.timezone, clock.hour, clock.minute), stored);
-  try {
-    const startedAt = at(draft.date, start, workout.startedAt);
-    const sameDay = at(draft.date, end, workout.endedAt);
-    return {
-      startedAt,
-      endedAt:
-        Date.parse(sameDay) > Date.parse(startedAt)
-          ? sameDay
-          : at(addDays(draft.date, 1), end, workout.endedAt),
-    };
-  } catch {
-    // A clock time the zone skips that day (daylight saving).
-    return null;
+  const at = (date: string, clock: { hour: number; minute: number }, stored: string | null) => {
+    try {
+      const read = instantAtLocalTime(date, workout.timezone, clock.hour, clock.minute);
+      return keepSeconds(read, stored);
+    } catch {
+      return null;
+    }
+  };
+  const startedAt = at(draft.date, start, workout.startedAt);
+  if (!startedAt) return 'skipped';
+  const length = (endedAt: string) => Date.parse(endedAt) - Date.parse(startedAt);
+  const was = timesOf(workout);
+  const wasEnd = localDateAt(new Date(workout.endedAt ?? workout.startedAt), workout.timezone);
+  if (draft.end === was.end) {
+    const kept = at(addDays(draft.date, daysBetween(was.date, wasEnd)), end, workout.endedAt);
+    if (kept && length(kept) > 0) return { startedAt, endedAt: kept };
   }
+  const sameDay = at(draft.date, end, workout.endedAt);
+  if (sameDay && length(sameDay) > 0) return { startedAt, endedAt: sameDay };
+  const nextDay = at(addDays(draft.date, 1), end, workout.endedAt);
+  if (nextDay && length(nextDay) <= OVERNIGHT_MAX_MS) return { startedAt, endedAt: nextDay };
+  return sameDay && nextDay ? 'order' : 'skipped';
 }
+
+/** The length the workout will show, in whole minutes: its pauses do not count. */
+export const timesMinutes = (workout: WorkoutSession, times: Times): number =>
+  Math.round(sessionSummary({ ...workout, ...times }).durationSeconds / 60);
 
 /** Why the times cannot be saved, in words, or null. The domain decides; this only says it. */
 export function timesProblem(

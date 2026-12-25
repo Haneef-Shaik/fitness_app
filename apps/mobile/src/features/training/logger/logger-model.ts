@@ -164,16 +164,24 @@ export const liveSetsOf = (workout: WorkoutSession, instanceId: string) =>
         (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
     );
 
+/** The sets that use up a plan: every one but the warm-ups, which come on top of it. */
+const setsTowardPlan = (workout: WorkoutSession, instanceId: string) =>
+  liveSetsOf(workout, instanceId).filter((s) => s.type !== 'warmup').length;
+
 /**
- * Sets done against sets planned: each instance counts its plan or, beyond it, what was logged. A skipped exercise (also
- * one swapped out) plans nothing more, but what was performed on it stays counted.
+ * Sets done against sets planned: each instance counts its plan or, beyond it, what was logged, with its warm-ups on top. A
+ * skipped exercise (also one swapped out) plans nothing more, but what was performed on it stays counted.
  */
 export function setProgress(workout: WorkoutSession): { done: number; total: number } {
   return workout.instances.reduce(
     (sum, i) => {
       const done = liveSetsOf(workout, i.id).length;
       const planned = i.skipped ? 0 : (i.prescription?.sets ?? 0);
-      return { done: sum.done + done, total: sum.total + Math.max(done, planned) };
+      const toward = setsTowardPlan(workout, i.id);
+      return {
+        done: sum.done + done,
+        total: sum.total + done - toward + Math.max(toward, planned),
+      };
     },
     { done: 0, total: 0 },
   );
@@ -182,8 +190,15 @@ export function setProgress(workout: WorkoutSession): { done: number; total: num
 /** Every planned set of the exercise is logged. Work with no plan has no end, so it is never "done". */
 export function exerciseDone(workout: WorkoutSession, instance: SessionInstance): boolean {
   const planned = instance.skipped ? 0 : (instance.prescription?.sets ?? 0);
-  return planned > 0 && liveSetsOf(workout, instance.id).length >= planned;
+  return planned > 0 && setsTowardPlan(workout, instance.id) >= planned;
 }
+
+/** Something is left to do on it: planned sets, or an extra with no plan that has not been started. */
+const hasWorkLeft = (workout: WorkoutSession, item: SessionInstance) =>
+  !item.skipped &&
+  ((item.prescription?.sets ?? 0) > 0
+    ? !exerciseDone(workout, item)
+    : liveSetsOf(workout, item.id).length === 0);
 
 /** Where to go once an exercise is done: the next one with work left, or an earlier one that was passed over. */
 export function nextToDo(
@@ -193,13 +208,20 @@ export function nextToDo(
   const order = workout.instances.map((_, n) => n);
   const found = [...order.slice(index + 1), ...order.slice(0, index)].find((n) => {
     const item = workout.instances[n]!;
-    if (item.skipped || exerciseDone(workout, item)) return false;
+    if (!hasWorkLeft(workout, item)) return false;
     // Going back is only for planned work: an earlier extra has no number that says it is unfinished.
     return n > index || (item.prescription?.sets ?? 0) > 0;
   });
   return found === undefined
     ? null
     : { index: found, name: workout.instances[found]!.exercise.name };
+}
+
+/** Where to go when a rest is over: on from the exercise just logged once it is done; null to stay. */
+export function afterRest(workout: WorkoutSession, index: number): number | null {
+  const current = workout.instances[index];
+  if (!current || newestSet(workout)?.instanceId !== current.id) return null;
+  return exerciseDone(workout, current) ? (nextToDo(workout, index)?.index ?? null) : null;
 }
 
 /** A plan that leaves the reps open (a superset made while training) names no number to aim for. */
@@ -226,29 +248,40 @@ export function aimText(instance: SessionInstance): string | null {
     : tf('loggerAimRange', { min: formatNumber(plan.repsMin), max: formatNumber(plan.repsMax) });
 }
 
-/**
- * Where a workout opens: the exercise of the newest set, or the one to do after it when its planned sets are done, so coming
- * back to a workout (a locked phone, a closed app) goes on where the member was.
- */
-export function resumeIndex(workout: WorkoutSession | undefined): number {
-  const newest = workout?.sets.reduce<PerformedSet | null>(
+const newestSet = (workout: WorkoutSession) =>
+  workout.sets.reduce<PerformedSet | null>(
     (last, s) =>
       s.deletedAt || (last && Date.parse(last.performedAt) >= Date.parse(s.performedAt)) ? last : s,
     null,
   );
-  const at = workout?.instances.findIndex((i) => i.id === newest?.instanceId && !i.skipped) ?? -1;
-  if (!workout || at < 0) return openingIndex(workout?.instances);
-  return exerciseDone(workout, workout.instances[at]!) ? (nextToDo(workout, at)?.index ?? at) : at;
+
+/**
+ * Where a workout opens, so coming back to it (a locked phone, a closed app) goes on where the member was: the exercise of
+ * the newest set, its superset partner whose turn it is (`turnAfter`), or the one to do next when that exercise is done or
+ * was swapped out.
+ */
+export function resumeIndex(
+  workout: WorkoutSession | undefined,
+  turnAfter: (instanceId: string) => string | null = () => null,
+): number {
+  if (!workout) return 0;
+  const newest = newestSet(workout);
+  const at = workout.instances.findIndex((i) => i.id === newest?.instanceId);
+  if (!newest || at < 0) return openingIndex(workout.instances);
+  const current = workout.instances[at]!;
+  if (current.skipped) return nextToDo(workout, at)?.index ?? openingIndex(workout.instances);
+  const turn = turnAfter(newest.instanceId);
+  const partner = workout.instances.findIndex((i) => i.id === turn);
+  if (partner >= 0) return partner;
+  return exerciseDone(workout, current) ? (nextToDo(workout, at)?.index ?? at) : at;
 }
 
-/** The next exercise after `index` with work left: neither skipped nor done. */
+/** The next exercise after `index` with work left. */
 export function upNext(
   workout: WorkoutSession,
   index: number,
 ): { index: number; name: string; sets: number | null } | null {
-  const found = workout.instances.findIndex(
-    (i, n) => n > index && !i.skipped && !exerciseDone(workout, i),
-  );
+  const found = workout.instances.findIndex((i, n) => n > index && hasWorkLeft(workout, i));
   const next = found >= 0 ? workout.instances[found] : undefined;
   return next
     ? { index: found, name: next.exercise.name, sets: next.prescription?.sets ?? null }

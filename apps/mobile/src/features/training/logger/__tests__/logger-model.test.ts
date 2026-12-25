@@ -9,6 +9,7 @@ import {
   setValueText,
   syncLine,
   aimText,
+  afterRest,
   exerciseDone,
   nextToDo,
   resumeIndex,
@@ -216,6 +217,50 @@ describe('exerciseDone, nextToDo and aimText', () => {
     expect(nextToDo(session([first, second], [did(first.id), did(second.id)]), 1)).toBeNull();
     expect(nextToDo(session([extra, second], [did(second.id)]), 1)).toBeNull();
     expect(nextToDo(session([first, { ...second, skipped: true }], [did(first.id)]), 0)).toBeNull();
+  });
+
+  it('a warm-up comes on top of the plan: it neither finishes an exercise nor shortens what is left', () => {
+    const three = planned('Three', { sets: 3 });
+    const warmup = { ...did(three.id), type: 'warmup' as const };
+    const workout = session([three, second], [warmup, { ...warmup, id: 'w2' }, did(three.id)]);
+    expect(exerciseDone(workout, three)).toBe(false);
+    expect(resumeIndex(workout)).toBe(0);
+    expect(setProgress(workout)).toEqual({ done: 3, total: 6 });
+  });
+
+  it('an extra already trained is not offered again, so a finished plan says so', () => {
+    const workout = session([first, extra], [did(first.id), did(extra.id)]);
+    expect(nextToDo(workout, 0)).toBeNull();
+    expect(upNext(workout, 0)).toBeNull();
+    expect(nextToDo(session([first, extra], [did(first.id)]), 0)).toMatchObject({ index: 1 });
+  });
+
+  it('a rest that runs out leads on from the exercise just finished, not from one picked meanwhile', () => {
+    const workout = session([first, second], [did(first.id)]);
+    expect(afterRest(workout, 0)).toBe(1);
+    expect(afterRest(workout, 1)).toBeNull();
+    const two = planned('Two', { sets: 2 });
+    expect(afterRest(session([two, second], [did(two.id)]), 0)).toBeNull();
+  });
+
+  it('a workout reopens on the substitute of a swapped exercise, and on the superset partner whose turn it is', () => {
+    const swapped = { ...planned('Swapped', { sets: 3 }), skipped: true };
+    expect(
+      resumeIndex(
+        session(
+          [first, swapped, second],
+          [
+            did(first.id),
+            {
+              ...did(swapped.id),
+              performedAt: '2026-12-10T10:05:00.000Z',
+            },
+          ],
+        ),
+      ),
+    ).toBe(2);
+    const a = planned('A', { sets: 2 });
+    expect(resumeIndex(session([a, second], [did(a.id)]), () => second.id)).toBe(1);
   });
 
   it('up next passes over an exercise that is already done', () => {

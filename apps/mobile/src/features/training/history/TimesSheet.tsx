@@ -4,7 +4,14 @@ import { localDateAt, type Occurrence, type WorkoutSession } from '@fitlog/domai
 import { formatMeasure, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, DateField, Field, Sheet } from '@/ui';
-import { parseClock, readTimes, timesOf, timesProblem, type Times } from './times-model';
+import {
+  parseClock,
+  readTimes,
+  timesMinutes,
+  timesOf,
+  timesProblem,
+  type Times,
+} from './times-model';
 
 /** A day long enough ago for any workout brought in from another app. */
 const EARLIEST = '2000-01-01';
@@ -48,14 +55,18 @@ function TimesForm({
   const { theme } = useTheme();
   const [draft, setDraft] = useState(() => timesOf(workout));
   const [tried, setTried] = useState(false);
-  const times = readTimes(draft, workout);
+  const read = readTimes(draft, workout);
+  const times = typeof read === 'string' ? null : read;
   const now = new Date();
-  const problem = times ? timesProblem(workout, times, now.toISOString(), occurrence) : null;
+  const problem =
+    read === 'order'
+      ? t('trainTimeOrder')
+      : read === 'skipped'
+        ? t('trainTimeSkipped')
+        : read && timesProblem(workout, read, now.toISOString(), occurrence);
   const badTime = (value: string) =>
     tried && !parseClock(value) ? { error: t('trainTimeBad') } : {};
-  const minutes = times
-    ? Math.round((Date.parse(times.endedAt) - Date.parse(times.startedAt)) / 60_000)
-    : null;
+  const minutes = times ? timesMinutes(workout, times) : null;
   const save = () => {
     if (!times || problem) return setTried(true);
     onSave(times);

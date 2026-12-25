@@ -41,6 +41,7 @@ import { LoggedBanner, RestPanel, type LoggedSummary, type RestNext } from './Re
 import { draftFrom, draftPreview, type SetDraft } from './set-draft';
 import { ExerciseHero, SetChips, SetPad } from './SetPad';
 import { probeMark } from './js-lag-probe';
+import { useRestEnd } from './use-rest-end';
 import { useSetCommit } from './use-set-commit';
 import { useClockAt, useTick } from './use-tick';
 import { WorkoutComplete } from './WorkoutComplete';
@@ -122,7 +123,8 @@ export function LoggerView({
   const { theme } = useTheme();
   const unit = profile.weightUnit;
   const workout = data.sessions.find((s) => s.id === sessionId);
-  const [index, setIndex] = useState(() => resumeIndex(workout));
+  const opening = () => resumeIndex(workout, (id) => store.nextInstance(sessionId, id));
+  const [index, setIndex] = useState(opening);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [actions, setActions] = useState(false);
   const [list, setList] = useState(false);
@@ -135,7 +137,7 @@ export function LoggerView({
     null,
   );
   const celebrated = useRef(new Set<string>());
-  useFollowSwap(workout?.instances, index, setIndex, resumeIndex(workout));
+  useFollowSwap(workout?.instances, index, setIndex, opening);
   const instance = workout?.instances[index];
   const liveSets = workout && instance ? liveSetsOf(workout, instance.id) : [];
   const draftKey = `${instance?.id ?? ''}:${liveSets.length}`;
@@ -209,6 +211,8 @@ export function LoggerView({
       probeMark('onDurable.end');
     },
   });
+
+  useRestEnd(workout, restClock, index, setIndex, markFooterChange);
 
   // A discarded workout is gone for the member: it is never shown as a finished one.
   if (!workout || workout.status === 'discarded')

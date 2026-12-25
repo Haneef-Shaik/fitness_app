@@ -95,6 +95,22 @@ describe('a plan that was saved is never called unsaved because the list could n
     expect(screen.queryByText(t('deskSavedNotRead'))).toBeNull();
   });
 
+  test('taking a plan off sale again after a lost answer is the same send, not a new change', async () => {
+    jest
+      .mocked(gymCommand)
+      .mockRejectedValueOnce(offline())
+      .mockResolvedValue(undefined as never);
+    await show(<GymPlansScreen />);
+    for (let tap = 0; tap < 2; tap += 1) {
+      await act(async () => {
+        fireEvent.press(screen.getByText(t('archive')));
+      });
+    }
+    const [first, second] = jest.mocked(gymCommand).mock.calls;
+    expect(first![3]).toEqual(expect.any(String));
+    expect(second).toEqual(first);
+  });
+
   test('a plan taken off sale', async () => {
     jest.mocked(gymCommand).mockResolvedValue(undefined as never);
     mockRefreshGym.mockRejectedValue(offline());

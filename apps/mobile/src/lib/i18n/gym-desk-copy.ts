@@ -91,6 +91,8 @@ export const gymDeskEn = {
     'An earlier try was saved, though its answer never arrived. Anything you changed after it was not. Check what was saved before you add another.',
   deskChangedUpdated:
     'Someone else changed this while you were working. What they changed is shown now, and what you typed is kept. Check it, then try again.',
+  deskSavedNow: 'Saved now: {value}',
+  deskSavedNowEmpty: 'Saved now: empty',
   deskSavedNotRead: 'Saved. This list is from before that, because it could not be read again.',
   deskSavedSeeMember: 'See the member',
   deskSavedSeeGym: 'Open the gym',
@@ -218,6 +220,8 @@ export const gymDeskHi = {
     'पिछली कोशिश सेव हो गई थी, बस उसका जवाब नहीं पहुँचा। उसके बाद जो बदला वह सेव नहीं हुआ। एक और जोड़ने से पहले देख लें कि क्या सेव हुआ है।',
   deskChangedUpdated:
     'आपके काम करते समय किसी और ने इसे बदल दिया। उनका बदलाव अब दिख रहा है और आपका लिखा हुआ रखा गया है। देख लें, फिर दोबारा कोशिश करें।',
+  deskSavedNow: 'अभी सेव है: {value}',
+  deskSavedNowEmpty: 'अभी सेव है: खाली',
   deskSavedNotRead: 'सेव हो गया। यह सूची उससे पहले की है, क्योंकि इसे फिर से लाया नहीं जा सका।',
   deskSavedSeeMember: 'सदस्य देखें',
   deskSavedSeeGym: 'जिम खोलें',

@@ -268,6 +268,20 @@ describe('someone else saves this member while an edit is open', () => {
     expect(mockReplace).toHaveBeenCalledTimes(1);
   });
 
+  test('when both changed the same thing, the saved one is shown under what was typed', async () => {
+    await show(<GymMemberEditScreen />);
+    fireEvent.changeText(screen.getByLabelText(optional('phone')), '9876500002');
+    jest.mocked(gymCommand).mockRejectedValueOnce(coded('PT409', 'Member changed'));
+    jest.mocked(loadGymAccount).mockResolvedValue(at(5, { phone: '+919876500003' }));
+    await save();
+    expect(screen.getByLabelText(optional('phone')).props.value).toBe('9876500002');
+    expect(screen.getByText(tf('deskSavedNow', { value: '+919876500003' }))).toBeOnTheScreen();
+    // Only where the two differ.
+    expect(screen.queryByText(tf('deskSavedNow', { value: 'Asha Rao' }))).toBeNull();
+    fireEvent.changeText(screen.getByLabelText(optional('phone')), '+919876500003');
+    expect(screen.queryByText(tf('deskSavedNow', { value: '+919876500003' }))).toBeNull();
+  });
+
   test('when the record cannot be read again, the next try is still refused, not written over', async () => {
     await show(<GymMemberEditScreen />);
     fireEvent.changeText(screen.getByLabelText(t('memberName')), 'Asha R');

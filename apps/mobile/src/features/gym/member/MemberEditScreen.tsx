@@ -69,6 +69,7 @@ const isConflict = (error: unknown) =>
 const samePhone = (error: unknown) =>
   isConflict(error) && /duplicate phone/i.test(String((error as { message?: unknown }).message));
 
+type RecordFields = ReturnType<typeof recordFields>;
 type Reread = () => Promise<GymMember>;
 
 function useSaveMember(draft: MemberDraft, opened?: number, member?: GymMember, reread?: Reread) {
@@ -78,6 +79,8 @@ function useSaveMember(draft: MemberDraft, opened?: number, member?: GymMember, 
   const [problem, setProblem] = useState<CopyKey | null>(null);
   const [shared, setShared] = useState(false);
   const [savedBefore, setSavedBefore] = useState(false);
+  /** What the record holds now, once it turned out to have been changed by someone else. */
+  const [theirs, setTheirs] = useState<RecordFields | null>(null);
   const sending = useRef(false);
   const value = draft.value;
   const phone = phoneToSend(value.phone) ?? '';
@@ -92,6 +95,7 @@ function useSaveMember(draft: MemberDraft, opened?: number, member?: GymMember, 
     const latest = await reread?.().catch(() => null);
     // Not read: the draft keeps its old revision, so the server goes on refusing it.
     if (!latest) return 'ownErrChanged';
+    setTheirs(recordFields(latest));
     draft.refill({ ...recordFields(latest), joinedOn: latest.joined_on });
     const next = { operation: Crypto.randomUUID(), base: String(latest.revision) };
     draft.setValue((d) => ({ ...d, ...next }));
@@ -159,7 +163,7 @@ function useSaveMember(draft: MemberDraft, opened?: number, member?: GymMember, 
       setBusy(false);
     }
   }
-  return { save, busy, problem, shared, savedBefore, openMember };
+  return { save, busy, problem, shared, savedBefore, theirs, openMember };
 }
 
 function MemberForm({ member, reread }: { member?: GymMember; reread?: Reread }) {
@@ -167,7 +171,7 @@ function MemberForm({ member, reread }: { member?: GymMember; reread?: Reread })
   const draft = useMemberDraft(member);
   // The record is read again whenever the screen is returned to; the edit still began from this one.
   const [opened] = useState(member?.revision);
-  const { save, busy, problem, shared, savedBefore, openMember } = useSaveMember(
+  const { save, busy, problem, shared, savedBefore, theirs, openMember } = useSaveMember(
     draft,
     opened,
     member,
@@ -179,6 +183,15 @@ function MemberForm({ member, reread }: { member?: GymMember; reread?: Reread })
   const today = localDateAt(new Date(), gym.timezone);
   const set = (patch: Partial<typeof value>) =>
     draft.setValue((d) => ({ ...d, base: d.base || String(opened ?? ''), ...patch }));
+  /** Under a field staff changed too: what is saved there now, so that sending theirs is a choice. */
+  const savedNow = (field: keyof RecordFields, show: (value: string) => string = (v) => v) =>
+    theirs && theirs[field] !== value[field] ? (
+      <AppText variant="caption" tone="muted">
+        {theirs[field] === ''
+          ? t('deskSavedNowEmpty')
+          : tf('deskSavedNow', { value: show(theirs[field]) })}
+      </AppText>
+    ) : null;
   const errorOf = (key: CopyKey | undefined) => (tried && key ? { error: t(key) } : {});
   const optional = (key: CopyKey) => tf('deskOptional', { label: t(key) });
   // The same roles the server lets put one phone on two members (a parent and a child, say).
@@ -203,6 +216,7 @@ function MemberForm({ member, reread }: { member?: GymMember; reread?: Reread })
         onChangeText={(name) => set({ name })}
         {...errorOf(problems.name)}
       />
+      {savedNow('name')}
       <Field
         label={optional('phone')}
         value={value.phone}
@@ -211,6 +225,7 @@ function MemberForm({ member, reread }: { member?: GymMember; reread?: Reread })
         onChangeText={(phone) => set({ phone })}
         {...errorOf(problems.phone)}
       />
+      {savedNow('phone')}
       <Field
         label={optional('email')}
         value={value.email}
@@ -221,7 +236,9 @@ function MemberForm({ member, reread }: { member?: GymMember; reread?: Reread })
         onChangeText={(email) => set({ email })}
         {...errorOf(problems.email)}
       />
+      {savedNow('email')}
       <AgeChoice value={value.age} onChange={(age) => set({ age })} />
+      {savedNow('age', (age) => t(age === 'adult' ? 'adult' : 'unknown'))}
       {member ? (
         <AppText tone="muted">{tf('deskJoinedOn', { date: formatDate(member.joined_on) })}</AppText>
       ) : (
@@ -240,6 +257,7 @@ function MemberForm({ member, reread }: { member?: GymMember; reread?: Reread })
         multiline
         onChangeText={(notes) => set({ notes })}
       />
+      {savedNow('notes')}
       <AppText variant="caption" tone="muted">
         {t('operationalPrivacy')}
       </AppText>

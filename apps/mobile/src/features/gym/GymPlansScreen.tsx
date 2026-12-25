@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import * as Crypto from 'expo-crypto';
 import { gymCommand, type GymPlan } from '@/data/gym-api';
 import { t, tf, type CopyKey } from '@/lib/i18n';
 import { AppButton, AppText, Banner, Card, Header, Screen, StatePanel } from '@/ui';
@@ -19,6 +20,8 @@ export function GymPlansScreen() {
   /** Something was saved, and the plans on show are from before it. */
   const [behind, setBehind] = useState(false);
   const sending = useRef(false);
+  /** One operation for one change to one version of a plan, so that a try after a lost answer is not a second change. */
+  const operations = useRef(new Map<string, string>());
   const ordered = [...plans.filter((p) => !p.archived), ...plans.filter((p) => p.archived)];
 
   const reread = async () => setBehind(!(await readAgain(refresh)));
@@ -27,8 +30,11 @@ export function GymPlansScreen() {
     if (sending.current) return;
     sending.current = true;
     setProblem(null);
+    const change = `${plan.id}:${plan.version}`;
+    const operation = operations.current.get(change) ?? Crypto.randomUUID();
+    operations.current.set(change, operation);
     try {
-      await gymCommand(gym.id, 'plan.save', {
+      const payload = {
         planId: plan.id,
         baseVersion: plan.version,
         code: plan.code,
@@ -38,7 +44,8 @@ export function GymPlansScreen() {
         durationUnit: plan.duration_unit,
         freezeDays: plan.freeze_days,
         archived: !plan.archived,
-      });
+      };
+      await gymCommand(gym.id, 'plan.save', payload, operation);
       await reread();
     } catch (error) {
       const key = commandErrorKey(error);

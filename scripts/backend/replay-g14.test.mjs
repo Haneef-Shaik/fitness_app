@@ -55,7 +55,7 @@ test('verify loads the catalogue seed after the start and before any suite, and 
       seed: () => order.push('seed'),
       suite: () => (order.push('suite'), 0),
     });
-    assert.deepEqual(order, ['start', 'seed', 'suite', 'suite', 'stop']);
+    assert.deepEqual(order, ['start', 'seed', 'suite', 'suite', 'suite', 'stop']);
     order.length = 0;
     assert.throws(
       () =>
@@ -106,5 +106,5 @@ test('verify always stops the replay, even when a suite fails or the start fails
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
-  assert.equal(REPLAY_SUITES.length, 2);
+  assert.equal(REPLAY_SUITES.length, 3);
 });

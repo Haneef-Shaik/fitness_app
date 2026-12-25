@@ -99,6 +99,7 @@ export const stop = (dir, run = spawnRunner) => supabase(['stop', '--no-backup']
 export const REPLAY_SUITES = [
   ['scripts/backend/verify-catalogue-guards.mjs', REPLAY_API_URL],
   ['scripts/backend/verify-catalogue.mjs', REPLAY_API_URL],
+  ['scripts/backend/verify-packaged-foods.mjs', REPLAY_API_URL],
 ];
 /** Loads the committed catalogue seed (scripts/food/seed-sql.mjs) into the replay's own database, and into no other. */
 export function loadSeed(

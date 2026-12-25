@@ -16,6 +16,12 @@ const offSource = (code: string) => `${OFF_CREDIT} · ${barcodeTag(code)} · ${o
 /** Whether a food's values came from the database, so its attribution has to travel with them. */
 export const isFromOff = (food: Food) => food.source.startsWith(OFF_CREDIT);
 
+/** The product's page for a food whose values came from the database, to credit it wherever the food is listed. */
+export const offPageOf = (food: Food): string | null =>
+  isFromOff(food)
+    ? (/https:\/\/world\.openfoodfacts\.org\/product\/\d{8,14}/.exec(food.source)?.[0] ?? null)
+    : null;
+
 /** The source line of a food the member types in from the pack because the database does not know the barcode. */
 export const labelSource = (code: string) => `Pack label · ${barcodeTag(code)}`;
 

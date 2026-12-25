@@ -21,6 +21,7 @@ import { manageEn } from './manage-copy';
 import { relinkEn } from './relink-copy';
 import { bodyMapEn } from './body-map-copy';
 import { barcodeEn } from './barcode-copy';
+import { packagedEn } from './packaged-copy';
 import { healthEn } from './health-copy';
 import { importEn } from './import-copy';
 import { widgetEn } from './widget-copy';
@@ -52,6 +53,7 @@ export const en = {
   ...relinkEn,
   ...bodyMapEn,
   ...barcodeEn,
+  ...packagedEn,
   ...healthEn,
   ...importEn,
   ...widgetEn,

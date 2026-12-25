@@ -14,7 +14,14 @@ import {
   type StrengthMetric,
 } from './goal-model';
 import { bodyGoalName, goalName, startingWeight, strengthGoalName } from './goal-prefill';
-import { fixedLoadFrom, typedToKg, typedToMetric } from './goal-units';
+import {
+  fixedLoadFrom,
+  targetToKg,
+  targetToMetric,
+  typedToKg,
+  typedToMetric,
+  type WeightUnit,
+} from './goal-units';
 import { liftKey } from './lift-progress';
 import { writeFailureCopy } from './write-errors';
 
@@ -62,6 +69,19 @@ const baseGoal = (d: Draft, name: string, check: Checked, today: string) => ({
   deletedAt: null,
 });
 
+/** A body goal's target or range in kilograms. A range keeps its middle as the target, which nothing is measured against. */
+function bodyTarget(type: GoalType, check: Checked, unit: WeightUnit) {
+  const { target, rangeMin, rangeMax } = check;
+  return {
+    target:
+      type === 'maintenance'
+        ? typedToKg(target, unit)
+        : targetToKg(target, unit, type === 'loss' ? 'up' : 'down'),
+    rangeMin: rangeMin === null ? null : targetToKg(rangeMin, unit, 'down'),
+    rangeMax: rangeMax === null ? null : targetToKg(rangeMax, unit, 'up'),
+  };
+}
+
 /**
  * The state of the new-goal form (J-02). The name and the starting weight are filled in from what the app knows until the
  * member edits them. The goal is sent as the goal.save command with its operation id kept in the draft.
@@ -97,7 +117,6 @@ export function useNewGoal(onDone: () => void) {
         ? strengthGoalName(d, option.name, metric, fixedLoad, unit)
         : '';
   const name = goalName(d, suggested);
-  const toKg = (v: number | null) => (v === null ? null : typedToKg(v, unit));
 
   async function send(fields: object, kept: Partial<Draft> = {}) {
     const parsed = goalSchema.safeParse(fields);
@@ -140,9 +159,7 @@ export function useNewGoal(onDone: () => void) {
         fixedLoadKg: null,
         baseline: start.kg,
         baselineSetId: null,
-        target: toKg(check.target),
-        rangeMin: toKg(check.rangeMin),
-        rangeMax: toKg(check.rangeMax),
+        ...bodyTarget(type, check, unit),
       },
       { baseline: start.text, baselineKg: String(start.kg), baselineFrom: start.from ?? '' },
     );
@@ -167,7 +184,7 @@ export function useNewGoal(onDone: () => void) {
       fixedLoadKg: fixedLoad,
       baseline,
       baselineSetId: chosen?.setId ?? null,
-      target: typedToMetric(metric, check.target, unit),
+      target: targetToMetric(metric, check.target, unit),
       rangeMin: null,
       rangeMax: null,
     });

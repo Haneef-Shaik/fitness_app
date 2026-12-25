@@ -32,3 +32,38 @@ export function sameTimeZone(a: string, b: string, now: Date = new Date()): bool
     return false;
   }
 }
+
+/** The words of zone names that are not simply capitalised, as the time-zone database writes them. */
+const ODD_WORDS: ReadonlyMap<string, string> = new Map(
+  [
+    ...['ACT', 'CET', 'CHAT', 'CST6CDT', 'EET', 'EST', 'EST5EDT', 'GB', 'GMT', 'GMT0', 'HST', 'IN'],
+    ...['LHI', 'MET', 'MST', 'MST7MDT', 'NSW', 'NZ', 'PRC', 'PST8PDT', 'ROC', 'ROK', 'SU', 'UCT'],
+    ...['US', 'UTC', 'WET', 'au', 'es', 'of', 'BajaNorte', 'BajaSur', 'ComodRivadavia'],
+    ...['DeNoronha', 'DumontDUrville', 'EasterIsland', 'McMurdo'],
+  ].map((word) => [word.toLowerCase(), word]),
+);
+const capitalised = (word: string) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+
+function isTimeZone(zone: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: zone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The time zone a member typed, in the case the server knows it by; null when it is not one. The case is put right here and not
+ * read back from the engine, which may answer with an older name (Asia/Calcutta for Asia/Kolkata) or with the text as typed.
+ */
+export function zoneNameFrom(typed: string): string | null {
+  const text = typed.trim();
+  // An engine also takes an offset such as "+05:30", which is not the name of a zone.
+  if (!/^[a-z]/i.test(text)) return null;
+  const name = text.replace(
+    /[a-z][a-z0-9]*/gi,
+    (word) => ODD_WORDS.get(word.toLowerCase()) ?? capitalised(word),
+  );
+  return isTimeZone(name) ? name : null;
+}

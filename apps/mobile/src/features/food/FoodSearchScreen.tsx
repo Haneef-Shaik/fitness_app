@@ -15,7 +15,7 @@ import { packagedRows } from './packaged/packaged-food';
 import { PackagedResults } from './packaged/PackagedResults';
 import { usePackagedSearch } from './packaged/usePackagedSearch';
 import { PortionSheet } from './PortionSheet';
-import { lastPortions, recentFoods } from './recent-foods';
+import { lastPortions, recentFoods, type LastPortion } from './recent-foods';
 import { SearchResults } from './SearchResults';
 import { useMealDestination } from './useMealDestination';
 
@@ -28,6 +28,8 @@ const SCOPES = [
 
 interface Picked {
   readonly subject: Subject;
+  /** What the member had last time, for a food opened from the recent list, whose row says it. */
+  readonly last?: LastPortion | undefined;
   /** The ids of a packaged product that is not the member's own food yet: it is saved as one on Add, before the meal. */
   readonly unsaved: ProductIds | null;
 }
@@ -106,6 +108,7 @@ export function FoodSearchScreen() {
     scope === 'all' && !searching
       ? recentFoods(data.meals, data.foods).map((food) => ({ kind: 'food', food }))
       : [];
+  const lastTime = lastPortions(data.meals);
   const recentIds = new Set(recent.map(subjectId));
   const others = results.filter((subject) => !recentIds.has(subjectId(subject)));
   const idsFor = useProductIds();
@@ -123,10 +126,10 @@ export function FoodSearchScreen() {
   const create = () => router.push({ pathname: '/food-custom', params: meal });
   const editFood = (id: string) =>
     router.push({ pathname: '/food-custom', params: { ...meal, id } });
-  const pick = (subject: Subject) =>
+  const pick = (subject: Subject, last?: LastPortion) =>
     subject.kind === 'food' && subject.food.archived
       ? editFood(subject.food.id)
-      : setPicked({ subject, unsaved: null });
+      : setPicked({ subject, last, unsaved: null });
 
   /** What the portion sheet needs beyond the food: saving a packaged product first, or editing the member's own. */
   const sheetExtras = ({ subject, unsaved }: Picked) => {
@@ -175,8 +178,8 @@ export function FoodSearchScreen() {
       <SearchResults
         title={t('foodRecent')}
         subjects={recent}
-        last={lastPortions(data.meals)}
-        onPick={pick}
+        last={lastTime}
+        onPick={(subject) => pick(subject, lastTime.get(subjectId(subject)))}
       />
       <SearchResults
         {...(recent.length ? { title: t('foodAllFoods') } : {})}
@@ -206,6 +209,7 @@ export function FoodSearchScreen() {
         <PortionSheet
           key={`${picked.subject.kind}:${subjectId(picked.subject)}`}
           subject={picked.subject}
+          last={picked.last}
           category={category}
           categories={categories}
           date={date}

@@ -171,13 +171,15 @@ const isDate = (value: string) =>
   !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) &&
   new Date(`${value}T00:00:00Z`).toISOString().startsWith(value);
 
-/** A numeric goal's fields, checked (PRD 11.2): positive values, a maintenance range low ≤ high, start ≤ target date. */
+/**
+ * A numeric goal's fields, checked (PRD 11.2): positive values, a maintenance range low ≤ high, start ≤ target date. The first
+ * problem is the first on the form; the name is last there, and is filled in from the target.
+ */
 export function validateGoalDraft(
   type: Goal['type'],
   d: GoalDraftFields,
   today: string,
 ): GoalCheck {
-  if (!d.name.trim() || d.name.trim().length > 100) return { ok: false, error: 'goalErrName' };
   const baseline = typedNumber(d.baseline);
   const target = typedNumber(d.target);
   if (type !== 'custom' && (baseline === null || baseline <= 0))
@@ -201,6 +203,7 @@ export function validateGoalDraft(
   const deadline = d.deadline.trim() || null;
   if (deadline !== null && (!isDate(deadline) || deadline < today))
     return { ok: false, error: 'goalErrDeadline' };
+  if (!d.name.trim() || d.name.trim().length > 100) return { ok: false, error: 'goalErrName' };
   const fallback = type === 'maintenance' ? ((rangeMin ?? 0) + (rangeMax ?? 0)) / 2 : 0;
   return {
     ok: true,

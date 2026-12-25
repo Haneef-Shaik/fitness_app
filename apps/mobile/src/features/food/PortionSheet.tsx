@@ -25,6 +25,7 @@ import {
 } from './food-commands';
 import { subjectId, subjectName, type Subject } from './food-search';
 import { MealChips } from './MealChips';
+import type { LastPortion } from './recent-foods';
 import { FoodMicronutrients } from './micronutrients/MicronutrientViews';
 import { PortionAmount } from './PortionAmount';
 import {
@@ -33,6 +34,7 @@ import {
   portionWeight,
   previewMicronutrients,
   previewNutrients,
+  startFrom,
   UNIT_COPY,
 } from './portions';
 
@@ -45,6 +47,8 @@ const TILES = [
 
 export interface PortionSheetProps {
   subject: Subject;
+  /** What the member had last time, when the row they opened says so: the sheet opens on it. */
+  last?: LastPortion | undefined;
   category: string;
   categories: readonly string[];
   date: string;
@@ -115,6 +119,7 @@ function Preview({
 /** H-05: how much, in which measure, to which meal. The server works out the item's own values on Add. */
 export function PortionSheet({
   subject,
+  last,
   category,
   categories,
   date,
@@ -132,8 +137,7 @@ export function PortionSheet({
     id: Crypto.randomUUID(),
     operation: Crypto.randomUUID(),
     at: new Date().toISOString(),
-    choice: first.key,
-    amount: first.start,
+    ...startFrom(subject, choices, last),
   });
   const [meal, setMeal] = useState(category);
   const [error, setError] = useState('');

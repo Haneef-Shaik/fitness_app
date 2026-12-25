@@ -145,6 +145,19 @@ describe('goal draft validation', () => {
     });
   });
 
+  it('names the first thing missing in the order of the form: start, target, date, then name', () => {
+    const empty = { ...base, name: '', baseline: '', target: '', deadline: '2026-12-01' };
+    const error = (d: typeof base) => validateGoalDraft('loss', d, '2026-12-05');
+    expect(error(empty)).toEqual({ ok: false, error: 'goalErrBaseline' });
+    expect(error({ ...empty, baseline: '80' })).toEqual({ ok: false, error: 'goalErrTarget' });
+    expect(error({ ...empty, baseline: '80', target: '75' })).toEqual({
+      ok: false,
+      error: 'goalErrDeadline',
+    });
+    expect(error({ ...base, name: 'x'.repeat(101) })).toEqual({ ok: false, error: 'goalErrName' });
+    expect(error({ ...base, name: 'x'.repeat(100) })).toMatchObject({ ok: true });
+  });
+
   it('asks for a low and high bound for maintenance', () => {
     expect(
       validateGoalDraft('maintenance', { ...base, rangeMin: '74', rangeMax: '73' }, '2026-12-05'),

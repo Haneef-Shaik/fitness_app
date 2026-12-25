@@ -187,6 +187,59 @@ describe('PortionSheet (H-05)', () => {
     expect(preview).toHaveTextContent(/265 kcal/);
   });
 
+  describe('a food logged before', () => {
+    const katori = { name: 'katori', quantity: 150, unit: 'g' as const };
+    const dal = food({ name: 'Dal', servings: [katori] });
+    const openLogged = async (
+      last: { quantity: number; unit: string; portion: { name: string; count: number } | null },
+      { typed = '', drafts = {} }: { typed?: string; drafts?: Record<string, unknown> } = {},
+    ) => {
+      mockMember = memberFixture({
+        data: { foods: [dal], meals: [{ ...meal({ foodId: dal.id }), ...last }] },
+      });
+      Object.assign(mockMember.drafts, drafts);
+      await renderKit(<FoodSearchScreen />);
+      if (typed) fireEvent.changeText(screen.getByLabelText('Search foods'), typed);
+      fireEvent.press(screen.getByRole('button', { name: /^Dal/ }));
+    };
+    const twoKatori = { quantity: 300, unit: 'g', portion: { name: 'katori', count: 2 } };
+    const amount = () => screen.getByLabelText('Quantity');
+    const measure = (name: string) => screen.getByRole('checkbox', { name });
+
+    it('opens on the portion and count its row says', async () => {
+      await openLogged(twoKatori);
+      expect(measure('katori')).toBeChecked();
+      expect(amount()).toHaveDisplayValue('2');
+    });
+
+    it('opens on the weight its row says', async () => {
+      await openLogged({ quantity: 180, unit: 'g', portion: null });
+      expect(measure('Grams')).toBeChecked();
+      expect(amount()).toHaveDisplayValue('180');
+    });
+
+    it.each([
+      ['a portion the food no longer has', { ...twoKatori, portion: { name: 'bowl', count: 2 } }],
+      ['another unit', { quantity: 200, unit: 'ml', portion: null }],
+    ])('opens as usual after %s', async (_what, last) => {
+      await openLogged(last);
+      expect(measure('katori')).toBeChecked();
+      expect(amount()).toHaveDisplayValue('1');
+    });
+
+    it('opens as usual when it was searched for', async () => {
+      await openLogged(twoKatori, { typed: 'dal' });
+      expect(amount()).toHaveDisplayValue('1');
+    });
+
+    it('keeps an amount typed earlier for this day', async () => {
+      const kept = { choice: 'reference', amount: '90' };
+      await openLogged(twoKatori, { drafts: { [`portion:2026-12-05:${dal.id}`]: kept } });
+      expect(measure('Grams')).toBeChecked();
+      expect(amount()).toHaveDisplayValue('90');
+    });
+  });
+
   it('keeps an unknown nutrient unknown in the preview (a dash, never zero)', async () => {
     mockMember = memberFixture({
       data: {

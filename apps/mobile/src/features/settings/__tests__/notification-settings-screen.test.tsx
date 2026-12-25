@@ -170,6 +170,19 @@ describe('NotificationSettingsScreen (K-06)', () => {
     expect(screen.queryByText('Pick at least one day to get reminders.')).toBeNull();
   });
 
+  it('keeps both days of two quick taps', async () => {
+    mockLoad.mockResolvedValueOnce({ reminderDays: [1], reminderTime: '07:00' });
+    await renderKit(<NotificationSettingsScreen />);
+    await flush();
+    await act(async () => {
+      fireEvent.press(day('Fri'));
+      fireEvent.press(day('Wed'));
+    });
+    expect(mockSave).toHaveBeenLastCalledWith(expect.objectContaining({ reminderDays: [1, 3, 5] }));
+    expect(day('Fri')).toBeChecked();
+    expect(day('Wed')).toBeChecked();
+  });
+
   it('taking the last day away turns reminders off and asks for a day', async () => {
     mockLoad.mockResolvedValueOnce({ reminderDays: [1], reminderTime: '07:00' });
     mockApply.mockResolvedValueOnce('off');

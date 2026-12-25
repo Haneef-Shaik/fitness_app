@@ -1,4 +1,4 @@
-import type { Exercise, SessionInstance, WorkoutSession } from '@fitlog/domain';
+import type { Exercise, ExerciseRecords, SessionInstance, WorkoutSession } from '@fitlog/domain';
 
 /** The newest version of each exercise: history keeps older versions, the library shows the current one (PRD 6.1). */
 export function latestVersions(exercises: readonly Exercise[]): Exercise[] {
@@ -8,6 +8,17 @@ export function latestVersions(exercises: readonly Exercise[]): Exercise[] {
     if (!seen || e.version > seen.version) latest.set(e.id, e);
   }
   return [...latest.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** The records of the version on screen, or of the newest version that has any: each version keeps its own (PRD 8.2). */
+export function recordOf(
+  records: readonly ExerciseRecords[],
+  exercise: Exercise,
+): ExerciseRecords | undefined {
+  const own = records
+    .filter((r) => r.exerciseId === exercise.id)
+    .sort((a, b) => b.exerciseVersion - a.exerciseVersion);
+  return own.find((r) => r.exerciseVersion === exercise.version) ?? own[0];
 }
 
 /**

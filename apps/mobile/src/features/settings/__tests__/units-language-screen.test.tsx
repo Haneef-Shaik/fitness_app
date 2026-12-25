@@ -4,7 +4,11 @@ import { getCurrentLocale, setCurrentLocale } from '@/lib/i18n';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { SettingsFailure } from '../account-api';
 import { UnitsLanguageScreen } from '../UnitsLanguageScreen';
-import { expectSupportReference, memberFixture } from './settings-fixtures';
+import {
+  expectNoSupportReference,
+  expectSupportReference,
+  memberFixture,
+} from './settings-fixtures';
 
 jest.mock('expo-crypto', () => ({ randomUUID: () => '00000000-0000-4000-8000-000000000042' }));
 jest.mock('react-native-reanimated', () =>
@@ -47,8 +51,13 @@ afterAll(() => setCurrentLocale('en'));
 
 const pick = (name: string) =>
   act(async () => fireEvent.press(screen.getByRole('radio', { name })));
-const typeZone = (zone: string) =>
-  act(async () => fireEvent.changeText(screen.getByLabelText('Time zone'), zone));
+const zoneField = () => screen.getByLabelText('Time zone');
+const typeZone = (zone: string) => act(async () => fireEvent.changeText(zoneField(), zone));
+const leaveZone = () => act(async () => fireEvent(zoneField(), 'blur'));
+const enterZone = async (zone: string) => {
+  await typeZone(zone);
+  await leaveZone();
+};
 
 describe('UnitsLanguageScreen (K-03)', () => {
   it('starts from the profile', async () => {
@@ -101,7 +110,7 @@ describe('UnitsLanguageScreen (K-03)', () => {
   it('a new time zone re-plans the workout reminders in that zone', async () => {
     mockSave.mockResolvedValueOnce({});
     await renderKit(<UnitsLanguageScreen />);
-    await typeZone('Europe/London');
+    await enterZone('Europe/London');
     expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ timezone: 'Europe/London' }));
     expect(mockResync).toHaveBeenCalledWith('Europe/London');
     expect(screen.getByText('Saved.')).toBeOnTheScreen();
@@ -111,15 +120,64 @@ describe('UnitsLanguageScreen (K-03)', () => {
     mockSave.mockResolvedValueOnce({});
     mockResync.mockRejectedValueOnce(new Error('notifications unavailable'));
     await renderKit(<UnitsLanguageScreen />);
-    await typeZone('Europe/London');
+    await enterZone('Europe/London');
     expect(mockMember.store.updateProfile).toHaveBeenCalled();
     expect(screen.getByText('Saved.')).toBeOnTheScreen();
   });
 
+  it('waits for the whole name: a zone that starts like a longer one is not saved on the way', async () => {
+    mockSave.mockResolvedValue({});
+    await renderKit(<UnitsLanguageScreen />);
+    await typeZone('Etc/GMT+1');
+    await typeZone('Etc/GMT+10');
+    expect(mockSave).not.toHaveBeenCalled();
+    await act(async () => fireEvent(zoneField(), 'submitEditing'));
+    await leaveZone();
+    expect(mockSave.mock.calls).toEqual([[{ timezone: 'Etc/GMT+10' }]]);
+  });
+
+  it('corrects the case of a name, and keeps the name that was typed', async () => {
+    mockMember = memberFixture({ profile: { timezone: 'Europe/London' } });
+    mockSave.mockResolvedValue({});
+    await renderKit(<UnitsLanguageScreen />);
+    await enterZone(' asia/KOLKATA ');
+    expect(mockSave.mock.calls).toEqual([[{ timezone: 'Asia/Kolkata' }]]);
+  });
+
+  it('keeps a typed zone when the screen is left without leaving the field first', async () => {
+    mockSave.mockResolvedValue({});
+    const view = await renderKit(<UnitsLanguageScreen />);
+    await typeZone('Europe/London');
+    await act(async () => view.unmount());
+    expect(mockSave.mock.calls).toEqual([[{ timezone: 'Europe/London' }]]);
+  });
+
+  it('sends nothing on leaving with a name that is not a zone, or once it was saved', async () => {
+    mockSave.mockResolvedValue({});
+    const first = await renderKit(<UnitsLanguageScreen />);
+    await typeZone('Mars/Olympus');
+    await act(async () => first.unmount());
+    expect(mockSave).not.toHaveBeenCalled();
+    const second = await renderKit(<UnitsLanguageScreen />);
+    await enterZone('Europe/London');
+    await act(async () => second.unmount());
+    expect(mockSave).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the typed name with the error when the server does not know the zone', async () => {
+    mockSave.mockRejectedValueOnce(new SettingsFailure('invalid')).mockResolvedValue({});
+    await renderKit(<UnitsLanguageScreen />);
+    await enterZone('Asia/Dubai');
+    expect(zoneField().props.value).toBe('Asia/Dubai');
+    expect(screen.getByText('Enter a time zone like Asia/Kolkata.')).toBeOnTheScreen();
+    await enterZone('Europe/London');
+    expect(mockSave).toHaveBeenLastCalledWith({ timezone: 'Europe/London' });
+    expect(screen.queryByText('Enter a time zone like Asia/Kolkata.')).toBeNull();
+  });
+
   it('refuses an unknown time zone before anything is sent', async () => {
     await renderKit(<UnitsLanguageScreen />);
-    await typeZone('Mars/Olympus');
-    await act(async () => fireEvent(screen.getByLabelText('Time zone'), 'blur'));
+    await enterZone('Mars/Olympus');
     expect(screen.getByLabelText('Time zone').props.value).toBe('Mars/Olympus');
     expect(mockSave).not.toHaveBeenCalled();
     expect(screen.getByText('Enter a time zone like Asia/Kolkata.')).toBeOnTheScreen();
@@ -142,6 +200,32 @@ describe('UnitsLanguageScreen (K-03)', () => {
     });
     await renderKit(<UnitsLanguageScreen />);
     expect(screen.queryByText(/^Use this phone’s time zone/)).toBeNull();
+  });
+
+  it('a choice the server took stays when this phone could not keep its copy', async () => {
+    mockSave.mockResolvedValue({});
+    mockMember.store.updateProfile.mockRejectedValueOnce(new Error('disk full'));
+    await renderKit(<UnitsLanguageScreen />);
+    await pick('lb');
+    expect(screen.getByRole('radio', { name: 'lb' })).toBeChecked();
+    expect(screen.getByText('Saved.')).toBeOnTheScreen();
+    expectNoSupportReference();
+    // The next change writes the whole copy again, with nothing the server already has sent twice.
+    await pick('in');
+    expect(mockSave).toHaveBeenLastCalledWith({ lengthUnit: 'in' });
+    expect(mockMember.store.updateProfile).toHaveBeenLastCalledWith(
+      expect.objectContaining({ weightUnit: 'lb', lengthUnit: 'in' }),
+    );
+  });
+
+  it('a language or time zone the server took is used even when this phone could not keep its copy', async () => {
+    mockSave.mockResolvedValue({});
+    mockMember.store.updateProfile.mockRejectedValue(new Error('disk full'));
+    await renderKit(<UnitsLanguageScreen />);
+    await enterZone('Europe/London');
+    expect(mockResync).toHaveBeenCalledWith('Europe/London');
+    await pick('हिन्दी');
+    expect(getCurrentLocale()).toBe('hi');
   });
 
   it('a failed save puts the choice back, says so and never shows the server words', async () => {

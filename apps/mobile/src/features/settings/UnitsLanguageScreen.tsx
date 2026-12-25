@@ -2,24 +2,14 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useMember } from '@/data/MemberProvider';
 import type { Profile } from '@/data/types';
-import { LANGUAGE_NAMES, SUPPORTED_LOCALES, setCurrentLocale, t, tf, unitLabel } from '@/lib/i18n';
+import { LANGUAGE_NAMES, SUPPORTED_LOCALES, setCurrentLocale, t, unitLabel } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Choice, Field, Header, Screen } from '@/ui';
-import { savePreferences } from './account-api';
-import { SavedAsYouGo, StatusLine } from './parts';
+import { AppText, Choice, Header, Screen } from '@/ui';
+import { failureKind, savePreferences } from './account-api';
+import { SavedAsYouGo } from './parts';
 import { resyncReminders } from './reminder-sync';
-import { sameTimeZone } from './time-zone';
+import { TimeZoneField } from './TimeZoneField';
 import { useInstantSave } from './use-instant-save';
-
-export function isTimeZone(zone: string): boolean {
-  if (!zone.trim()) return false;
-  try {
-    new Intl.DateTimeFormat('en', { timeZone: zone });
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 function ChoiceRow<T extends string>({
   label,
@@ -64,30 +54,39 @@ type Choices = Pick<Profile, 'weightUnit' | 'lengthUnit' | 'locale' | 'timezone'
 export function UnitsLanguageScreen() {
   const { profile, store } = useMember();
   const { weightUnit, lengthUnit, locale, timezone } = profile;
+  // What the server took when this phone could not keep its copy: shown over the old copy, which the next save writes again
+  // and the next opening of the app reads from the server.
+  const [accepted, setAccepted] = useState<Choices | null>(null);
+  const [refusedZone, setRefusedZone] = useState<string | null>(null);
   const loaded = useMemo<Choices>(
-    () => ({ weightUnit, lengthUnit, locale, timezone }),
-    [weightUnit, lengthUnit, locale, timezone],
+    () => accepted ?? { weightUnit, lengthUnit, locale, timezone },
+    [accepted, weightUnit, lengthUnit, locale, timezone],
   );
-  const settings = useInstantSave(loaded, async (changes: Partial<Choices>, wanted: Choices) => {
-    await savePreferences(changes);
-    await store.updateProfile({ ...profile, ...wanted });
-    if (changes.locale) setCurrentLocale(changes.locale);
-    // The time zone is saved either way; reminders catch up on the next notification-settings visit.
-    if (changes.timezone) await resyncReminders(changes.timezone).catch(() => undefined);
-    return wanted;
-  });
-  const { value, status } = settings;
-  // What is typed while it is not a time zone yet; null follows the saved one.
-  const [typed, setTyped] = useState<string | null>(null);
-  const [zoneError, setZoneError] = useState(false);
-  const deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-
-  const changeZone = (text: string) => {
-    const zone = text.trim();
-    setZoneError(false);
-    if (!isTimeZone(zone)) return setTyped(text);
-    setTyped(null);
-    if (zone !== value.timezone) settings.change(() => ({ timezone: zone }));
+  const { value, status, change } = useInstantSave(
+    loaded,
+    async (changes: Partial<Choices>, wanted: Choices) => {
+      try {
+        await savePreferences(changes);
+      } catch (failure) {
+        if (changes.timezone && failureKind(failure) === 'invalid')
+          setRefusedZone(changes.timezone);
+        throw failure;
+      }
+      try {
+        await store.updateProfile({ ...profile, ...wanted });
+        setAccepted(null);
+      } catch {
+        setAccepted(wanted);
+      }
+      if (changes.locale) setCurrentLocale(changes.locale);
+      // The time zone is saved either way; reminders catch up on the next notification-settings visit.
+      if (changes.timezone) await resyncReminders(changes.timezone).catch(() => undefined);
+      return wanted;
+    },
+  );
+  const saveZone = (zone: string) => {
+    setRefusedZone(null);
+    change(() => ({ timezone: zone }));
   };
 
   return (
@@ -97,40 +96,25 @@ export function UnitsLanguageScreen() {
         label={t('setWeightUnit')}
         options={['kg', 'lb'] as const}
         value={value.weightUnit}
-        onChange={(next) => settings.change(() => ({ weightUnit: next }))}
+        onChange={(next) => change(() => ({ weightUnit: next }))}
         name={(unit) => unitLabel(unit)}
       />
       <ChoiceRow
         label={t('setLengthUnit')}
         options={['cm', 'in'] as const}
         value={value.lengthUnit}
-        onChange={(next) => settings.change(() => ({ lengthUnit: next }))}
+        onChange={(next) => change(() => ({ lengthUnit: next }))}
         name={(unit) => unitLabel(unit)}
       />
       <ChoiceRow
         label={t('setLanguage')}
         options={SUPPORTED_LOCALES}
         value={value.locale}
-        onChange={(next) => settings.change(() => ({ locale: next }))}
+        onChange={(next) => change(() => ({ locale: next }))}
         name={(option) => LANGUAGE_NAMES[option]}
       />
       <AppText tone="muted">{t('setLanguageNote')}</AppText>
-      <Field
-        label={t('timezoneLabel')}
-        value={typed ?? value.timezone}
-        onChangeText={changeZone}
-        onBlur={() => setZoneError(typed !== null)}
-        autoCapitalize="none"
-        autoCorrect={false}
-      />
-      {zoneError && <StatusLine text={t('setZoneInvalid')} tone="error" />}
-      {!sameTimeZone((typed ?? value.timezone).trim(), deviceZone) && (
-        <AppButton
-          variant="outline"
-          label={tf('setUseDeviceZone', { zone: deviceZone })}
-          onPress={() => changeZone(deviceZone)}
-        />
-      )}
+      <TimeZoneField value={value.timezone} refused={refusedZone} onSave={saveZone} />
       <SavedAsYouGo status={status} />
     </Screen>
   );

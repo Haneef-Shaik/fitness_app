@@ -10,6 +10,7 @@ import {
 import { t, type CopyKey } from '@/lib/i18n';
 import { parseNumber } from './food-commands';
 import type { Subject } from './food-search';
+import type { LastPortion } from './recent-foods';
 
 // H-05: the measures a food or recipe can be logged in, which one the sheet starts on, and what an amount of it holds.
 
@@ -37,6 +38,7 @@ const MEASURE_COPY: Record<'g' | 'ml' | 'serving', CopyKey> = {
 
 type Serving = Food['servings'][number];
 
+const REFERENCE = 'reference';
 const PORTION = 'portion:';
 const isPortion = (choice: string) => choice.startsWith(PORTION);
 
@@ -96,7 +98,7 @@ function foodChoices(food: Food): PortionChoice[] {
     .sort((a, b) => a.rank - b.rank);
   const best = ranked[0];
   const reference: PortionChoice = {
-    key: 'reference',
+    key: REFERENCE,
     label: t(MEASURE_COPY[food.referenceUnit]),
     // A pack that only names a weight ("30 g") starts on that weight, typed in grams.
     start: String(best?.rank === Rank.Weight ? best.serving.quantity : food.referenceQuantity),
@@ -133,6 +135,29 @@ export function choicesFor(subject: Subject): PortionChoice[] {
         ]
       : []),
   ];
+}
+
+/**
+ * What the sheet opens on: the amount logged last time, when one was given and the food can still be logged that way, else the
+ * first measure at its usual start.
+ */
+export function startFrom(
+  subject: Subject,
+  choices: readonly PortionChoice[],
+  last?: LastPortion,
+): { choice: string; amount: string } {
+  const first = choices[0]!;
+  const usual = { choice: first.key, amount: first.start };
+  if (!last || subject.kind !== 'food') return usual;
+  const { portion, quantity, unit } = last;
+  if (!portion)
+    return unit === subject.food.referenceUnit
+      ? { choice: REFERENCE, amount: String(quantity) }
+      : usual;
+  const key = `${PORTION}${portion.name}`;
+  return choices.some((choice) => choice.key === key)
+    ? { choice: key, amount: String(portion.count) }
+    : usual;
 }
 
 export const amountOfChoice = (food: Food, choice: string, count: number): FoodAmount =>

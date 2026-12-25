@@ -1,5 +1,6 @@
 /** J-01 goals, J-02/J-02a new goal, J-03/J-03a/J-03b goal detail and J-04 outcome (SC-3, AC19, AC42). */
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { t as copy } from '@/lib/i18n';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { GoalsScreen } from '../GoalsScreen';
 import { NewGoalScreen } from '../NewGoalScreen';
@@ -166,6 +167,14 @@ describe('NewGoalScreen (J-02, J-02a)', () => {
     expect(second).toEqual(first);
   });
 
+  it('asks an empty new goal for its target, not for the name the app fills in', async () => {
+    mockMember = memberFixture({ data: { body: [body('2026-12-04', 78.6)] } });
+    await renderKit(<NewGoalScreen />);
+    await act(async () => fireEvent.press(screen.getByText('Create goal')));
+    expect(screen.queryByText('Give your goal a name.')).toBeNull();
+    expect(screen.getByText(copy('goalErrTarget'))).toBeOnTheScreen();
+  });
+
   it('refuses a target above the start of a weight-loss goal', async () => {
     mockMember = memberFixture({ data: { body: [body('2026-12-04', 78.6)] } });
     await renderKit(<NewGoalScreen />);
@@ -242,7 +251,22 @@ describe('NewGoalScreen (J-02, J-02a)', () => {
       expect(screen.getByLabelText('Goal name').props.value).toBe('Bench press: 225 lb');
       const sent = await create();
       expect(sent.baseline).toBeCloseTo(185 * LB, 9);
-      expect(sent.target).toBeCloseTo(225 * LB, 9);
+      // Rounded down to the six decimals an edited set is kept with, so that set reaches it too.
+      expect(sent.target).toBe(102.058283);
+    });
+
+    it.each([
+      ['Lose weight', '250', '225', { target: 102.058284 }],
+      ['Gain weight', '200', '225', { target: 102.058283 }],
+    ])('%s: the target is one its own weight reaches', async (type, from, to, kept) => {
+      const base = memberFixture();
+      mockMember = { ...base, profile: { ...base.profile, weightUnit: 'lb' } };
+      await renderKit(<NewGoalScreen />);
+      fireEvent.press(screen.getByRole('radio', { name: type }));
+      fireEvent.changeText(screen.getByLabelText('Starting weight (lb)'), from);
+      fireEvent.changeText(screen.getByLabelText('Target weight (lb)'), to);
+      await act(async () => fireEvent.press(screen.getByText('Create goal')));
+      expect(mockSaveGoal.mock.calls[0]![0]).toMatchObject(kept);
     });
 
     it('converts a typed starting number too', async () => {

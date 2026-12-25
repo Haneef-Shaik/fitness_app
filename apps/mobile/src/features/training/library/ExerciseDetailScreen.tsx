@@ -11,7 +11,7 @@ import { Ink } from '../parts/Ink';
 import { NotAvailable, TrainFrame } from '../parts/TrainFrame';
 import { ExerciseManage } from '@/features/manage/ExerciseManage';
 import { RoleBodyMap } from '../body-map/MuscleBodyMaps';
-import { latestVersions } from './library-model';
+import { latestVersions, recordOf } from './library-model';
 
 export const basisNoteKey = {
   total: 'trainBasisTotalNote',
@@ -51,7 +51,7 @@ export function ExerciseDetailScreen() {
   const exercise: Exercise | undefined = latestVersions(data.exercises).find((e) => e.id === id);
   if (!exercise) return <NotAvailable />;
   const own = exercise.ownerId === profile.id;
-  const best = trainingRecords(data.sessions).find((r) => r.exerciseId === exercise.id);
+  const best = recordOf(trainingRecords(data.sessions), exercise);
   // The lifts Progress has a chart for: a weight was recorded, and it is not help from a machine.
   const progress =
     best && (best.e1rm || best.maxLoad) && best.loadBasis !== 'assistance'

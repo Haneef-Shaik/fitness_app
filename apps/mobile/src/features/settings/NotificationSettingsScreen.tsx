@@ -125,16 +125,17 @@ function NotificationForm({
     setChoosingDays(on && days.length === 0);
     if (days.length > 0) toggle({ workoutReminders: on });
   };
-  const toggleDay = (day: number) => {
-    const next = days.includes(day)
-      ? days.filter((d) => d !== day)
-      : [...days, day].sort((a, b) => a - b);
-    setChoosingDays(next.length === 0);
-    change((now) => ({
-      reminderDays: next,
-      notifications: { ...now.notifications, workoutReminders: next.length > 0 },
-    }));
-  };
+  const toggleDay = (day: number) =>
+    change((now) => {
+      const next = now.reminderDays.includes(day)
+        ? now.reminderDays.filter((d) => d !== day)
+        : [...now.reminderDays, day].sort((a, b) => a - b);
+      setChoosingDays(next.length === 0);
+      return {
+        reminderDays: next,
+        notifications: { ...now.notifications, workoutReminders: next.length > 0 },
+      };
+    });
   const changeTime = (text: string) => {
     const time = text.trim();
     setTimeError(false);

@@ -91,11 +91,14 @@ jest.mock('@/data/MemberProvider', () => ({
 function mockMemberState() {
   return memberState;
 }
+/** Set `kept` to a map for a test that opens a form again: drafts then outlive the screen, as they do on a phone. */
+export const mockDrafts: { kept: Map<string, unknown> | null } = { kept: null };
 jest.mock('@/data/useDraft', () => {
   const { useState: useDraftState } = jest.requireActual<typeof import('react')>('react');
   return {
-    useDraft: <T,>(_key: string, initial: T) => {
-      const [value, set] = useDraftState(initial);
+    useDraft: <T,>(key: string, initial: T) => {
+      const [value, set] = useDraftState<T>(() => (mockDrafts.kept?.get(key) as T) ?? initial);
+      mockDrafts.kept?.set(key, value);
       return {
         value,
         setValue: (update: (d: T) => T) => set(update),
@@ -174,6 +177,7 @@ export async function show(
 export function resetScreenState() {
   setCurrentLocale('en');
   gymState.role = 'owner';
+  mockDrafts.kept = null;
   for (const key of Object.keys(mockRouteParams)) delete mockRouteParams[key];
   mockPush.mockReset();
   mockReplace.mockReset();

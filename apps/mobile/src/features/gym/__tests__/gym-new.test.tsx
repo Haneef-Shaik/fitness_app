@@ -169,6 +169,15 @@ describe('GymNewScreen (O-01)', () => {
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
+  it('says there is no connection, and that the gym may not be saved', async () => {
+    mockGymCommand.mockRejectedValue(new TypeError('Network request failed'));
+    await renderKit(<GymNewScreen />);
+    fill();
+    await pressCreate();
+    expect(screen.getByText(t('ownErrOffline'))).toBeOnTheScreen();
+    expect(mockClear).not.toHaveBeenCalled();
+  });
+
   it('keeps the draft and says so when the save fails for another reason', async () => {
     mockGymCommand.mockRejectedValue(new Error('boom in public.gyms'));
     await renderKit(<GymNewScreen />);

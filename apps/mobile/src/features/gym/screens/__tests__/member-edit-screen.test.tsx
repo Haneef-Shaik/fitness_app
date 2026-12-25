@@ -2,6 +2,7 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import {
   GYM_ID,
   MEMBER_ID,
+  mockDrafts,
   mockReplace,
   mockRouteParams,
   resetScreenState,
@@ -193,6 +194,28 @@ describe('an earlier try was saved, but its answer never came', () => {
     const [, second, third] = jest.mocked(gymCommand).mock.calls;
     expect(third).toEqual(second);
     expect(mockReplace).toHaveBeenCalledTimes(1);
+  });
+
+  test('a colleague’s edit made after it is not written over when the form is opened again', async () => {
+    mockDrafts.kept = new Map();
+    // The first send is from revision 4. It lands, and its answer is lost.
+    jest.mocked(gymCommand).mockRejectedValueOnce(new TypeError('Network request failed'));
+    const first = await show(<GymMemberEditScreen />);
+    fireEvent.changeText(screen.getByLabelText(t('memberName')), 'Asha R');
+    await save();
+    first.unmount();
+    // The form is opened again at 5, and a colleague saves 6 before this is sent.
+    jest.mocked(loadGymAccount).mockResolvedValueOnce(at(5));
+    await show(<GymMemberEditScreen />);
+    fireEvent.changeText(screen.getByLabelText(t('memberName')), 'Asha Rao R');
+    jest.mocked(loadGymAccount).mockResolvedValue(at(6));
+    jest.mocked(gymCommand).mockRejectedValueOnce(reused());
+    jest.mocked(gymCommand).mockRejectedValueOnce(coded('PT409', 'Member changed'));
+    await save();
+    expect(sent().map((x) => (x as { expectedRevision: number }).expectedRevision)).toEqual([
+      4, 4, 5,
+    ]);
+    expect(screen.getByText(t('ownErrChanged'))).toBeOnTheScreen();
   });
 
   test('a record someone else has changed since is not written over', async () => {

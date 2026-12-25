@@ -10,7 +10,7 @@ import { useShell } from '@/shell/ShellProvider';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Banner, Field, Header, Screen, StatePanel } from '@/ui';
 import { gymRoleFor } from './roles';
-import { isSavedBefore } from './screens/command-error';
+import { isConnectionProblem, isSavedBefore } from './screens/command-error';
 import { SavedBefore } from './screens/SavedBefore';
 
 const CODE = /^[A-Z0-9]{2,12}$/;
@@ -21,6 +21,7 @@ const OPEN_WAIT_MS = 5000;
 
 /** Why a new gym was not saved. The server's own words can name tables or constraints, so they are never shown. */
 const problemOf = (error: unknown): CopyKey => {
+  if (isConnectionProblem(error)) return 'ownErrOffline';
   const code = (error as { code?: unknown } | null)?.code;
   if (code === '23505') return 'deskGymCodeTaken';
   return code === '23514' ? 'deskGymCodeBad' : 'saveFailedDraft';

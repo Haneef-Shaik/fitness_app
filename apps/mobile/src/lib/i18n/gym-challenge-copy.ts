@@ -174,12 +174,12 @@ export const gymChallengeEn = {
   chlErrSelfReferral: 'A member cannot refer themselves.',
   chlErrAlreadyMember: 'This person was already a member before the code.',
   chlErrAttributed: 'This person already has a referral.',
-  chlErrVoided: 'This referral is already voided.',
+  chlErrVoided: 'This referral is already cancelled.',
   chlErrNotMissed: 'That week was not missed, so it needs no freeze.',
   chlErrFrozen: 'That week is already frozen.',
   chlNotListed: 'You are not on this board right now. Ask your gym if you think you should be.',
-  chlVoidWarning: 'A voided referral cannot be brought back.',
-  chlVoidConfirm: 'Yes, void it',
+  chlVoidWarning: 'A cancelled referral cannot be brought back.',
+  chlVoidConfirm: 'Yes, cancel it',
 } as const;
 
 export const gymChallengeHi: Record<keyof typeof gymChallengeEn, string> = {

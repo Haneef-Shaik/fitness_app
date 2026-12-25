@@ -40,7 +40,7 @@ function useMemberDraft(member?: GymMember) {
     {
       id: member?.id ?? Crypto.randomUUID(),
       operation: Crypto.randomUUID(),
-      /** The revision `operation` was sent against when it is not the one on screen, as text; empty otherwise. */
+      /** The revision `operation` was last sent against, as text; empty until it is sent. */
       base: '',
       name: member?.name ?? '',
       phone: member?.phone ?? '',
@@ -108,6 +108,8 @@ function useSaveMember(draft: MemberDraft, member?: GymMember) {
         operation,
       );
     const revision = value.base === '' ? member?.revision : Number(value.base);
+    // Kept with the operation: if this answer is lost and the form opened again, the record may have moved on more than once.
+    if (revision !== undefined) draft.setValue((d) => ({ ...d, base: String(revision) }));
     try {
       try {
         await send(value.operation, revision);

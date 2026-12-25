@@ -38,7 +38,7 @@ export const gymImportEn = {
   ownImportDoneTitle: 'Import finished',
   ownImportDone: '{saved} saved · {updated} updated · {skipped} skipped · {errors} not saved',
   ownImportAnother: 'Import another file',
-  ownImportOpenRegister: 'Open the register',
+  ownImportOpenRegister: 'See the members',
   ownImportStale: 'The file changed on the server. Check it again before saving.',
   ownImportNoRows: 'Select at least one row to save.',
   ownImportIgnored: 'These columns are not used: {columns}',

@@ -67,7 +67,7 @@ export const gymJoinEn = {
   permTitle: 'Gym permissions',
   permGymTitle: 'The gym’s records',
   permGymBody:
-    '{gym} owns your register entry, membership, payments, receipts and visits. It keeps them for its own accounts and can correct them.',
+    '{gym} owns your member record, membership, payments, receipts and visits. It keeps them for its own accounts and can correct them.',
   permPrivateTitle: 'Your private data',
   permPrivateBody:
     'Your workouts, food, body measurements, goals and photos belong to you. The owner, managers and front desk of {gym} can never read or change them, and nothing in this app turns that on.',
@@ -208,7 +208,7 @@ export const gymJoinHi = {
   permTitle: 'जिम अनुमतियाँ',
   permGymTitle: 'जिम के रिकॉर्ड',
   permGymBody:
-    '{gym} आपकी रजिस्टर एंट्री, सदस्यता, भुगतान, रसीदें और विज़िट का मालिक है। वह इन्हें अपने हिसाब-किताब के लिए रखता है और सुधार सकता है।',
+    '{gym} आपका सदस्य रिकॉर्ड, सदस्यता, भुगतान, रसीदें और विज़िट का मालिक है। वह इन्हें अपने हिसाब-किताब के लिए रखता है और सुधार सकता है।',
   permPrivateTitle: 'आपका निजी डेटा',
   permPrivateBody:
     'आपकी वर्कआउट, खाना, शरीर की माप, लक्ष्य और फ़ोटो आपकी अपनी हैं। {gym} के मालिक, मैनेजर और फ़्रंट डेस्क इन्हें कभी न पढ़ सकते हैं, न बदल सकते हैं, और इस ऐप में ऐसा कुछ चालू करने का तरीका नहीं है।',

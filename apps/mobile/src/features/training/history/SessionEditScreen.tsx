@@ -18,6 +18,7 @@ import { AppButton, AppText, Banner, Card, Chip, Dialog, ShapeBadge } from '@/ui
 import { Ink } from '../parts/Ink';
 import { NotAvailable, TrainFrame } from '../parts/TrainFrame';
 import { ActionFailure, useAction } from '../parts/use-action';
+import { DeleteWorkoutDialog } from '../session/WorkoutDialogs';
 import { SetEditRow } from './SessionEditRows';
 import { saveDraft } from './session-edit-apply';
 import { useLeaveGuard } from './use-leave-guard';
@@ -60,20 +61,24 @@ function Saved({
             {t('sessionEditSavedTitle')}
           </Ink>
         </View>
-        <Ink on="accent">
-          {line(
-            'sessionEditVolumeLine',
-            formatMeasure(outcome.volume.before, 'kgReps'),
-            formatMeasure(outcome.volume.after, 'kgReps'),
-          )}
-        </Ink>
-        <Ink on="accent">
-          {line(
-            'sessionEditSetsLine',
-            formatNumber(outcome.workingSets.before),
-            formatNumber(outcome.workingSets.after),
-          )}
-        </Ink>
+        {(outcome.volume.before !== null || outcome.volume.after !== null) && (
+          <Ink on="accent">
+            {line(
+              'sessionEditVolumeLine',
+              formatMeasure(outcome.volume.before, 'kgReps'),
+              formatMeasure(outcome.volume.after, 'kgReps'),
+            )}
+          </Ink>
+        )}
+        {outcome.workingSets.before !== outcome.workingSets.after && (
+          <Ink on="accent">
+            {line(
+              'sessionEditSetsLine',
+              formatNumber(outcome.workingSets.before),
+              formatNumber(outcome.workingSets.after),
+            )}
+          </Ink>
+        )}
         {outcome.records.map((r) => (
           <Ink key={r.name} on="accent">
             {r.moved
@@ -212,18 +217,14 @@ export function SessionEditScreen() {
         onPress={save}
       />
       <AppButton
-        label={t('trainSessionDelete')}
+        label={t('deleteWorkout')}
         icon="delete"
         variant="outline"
         disabled={busy}
         onPress={() => setConfirm(true)}
       />
-      <Dialog
+      <DeleteWorkoutDialog
         visible={confirm}
-        title={t('trainSessionDelete')}
-        message={t('trainSessionDeleteBody')}
-        confirmLabel={t('confirm')}
-        cancelLabel={t('cancel')}
         onCancel={() => setConfirm(false)}
         onConfirm={() => {
           setConfirm(false);

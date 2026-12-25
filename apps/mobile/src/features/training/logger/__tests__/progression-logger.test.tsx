@@ -14,6 +14,7 @@ import { superset } from '../../session/session-model';
 import { LoggerView, type LoggerNav } from '../LoggerView';
 import { prefillFor } from '../logger-model';
 import {
+  adviceText,
   answerTarget,
   canAnswer,
   confirmStep,
@@ -305,14 +306,67 @@ describe('the answer', () => {
   });
 });
 
+describe('adviceText', () => {
+  const state = {
+    ruleVersion: 1 as const,
+    action: 'hold' as const,
+    reason: 'below_minimum' as const,
+    proposed: { loadKg: 60, reps: 8, durationSeconds: null },
+    base: null,
+    decision: 'pending' as const,
+    evidenceSessionIds: [],
+    evidenceSetIds: [],
+    amrapSetId: null,
+  };
+  it('says to try, stay or go lighter; one more rep is something to try', () => {
+    expect(adviceText(state, 'kg')).toBe('Stay at 60 kg × 8');
+    expect(adviceText({ ...state, reason: 'add_reps' }, 'kg')).toBe('Try 60 kg × 8');
+    // Nothing to stay at: the member picks the weight, and the reps are the plan's.
+    const open = { ...state.proposed, loadKg: null };
+    expect(adviceText({ ...state, reason: 'mixed_loads', proposed: open }, 'kg')).toBe(
+      'Pick one weight and do 8 reps',
+    );
+    expect(adviceText({ ...state, reason: 'no_load', proposed: open }, 'kg')).toBe(
+      'Pick one weight and do 8 reps',
+    );
+    expect(adviceText({ ...state, action: 'increase', reason: 'met_all' }, 'kg')).toBe(
+      'Try 60 kg × 8',
+    );
+    expect(adviceText({ ...state, action: 'deload', reason: 'stall' }, 'kg')).toBe(
+      'Go lighter: 60 kg × 8',
+    );
+  });
+});
+
 describe('the logger', () => {
+  it('asks nothing when there is no earlier workout: one quiet line, and the decision stays pending', async () => {
+    const w = world({ start: Date.now() });
+    const store = w.open(offline);
+    const sessionId = await store.startWorkout('Push', day(rx({ repsMin: 8, repsMax: 12 })));
+    await show(store, sessionId);
+    expect(screen.getByTestId('set-aim')).toHaveTextContent('Aim for 8 to 12 reps');
+    expect(screen.queryByTestId('progression-target')).toBeNull();
+    expect(button(t('progressionUse'))).toBeNull();
+    expect(store.getSnapshot().data.sessions[0]!.instances[0]!.progression).toMatchObject({
+      reason: 'no_history',
+      decision: 'pending',
+    });
+  });
+
+  it('still lets the all-out set be marked with no earlier workout', async () => {
+    const w = world({ start: Date.now() });
+    const store = w.open(offline);
+    const plan = rx({ sets: 1, progression: { ...rule, kind: 'amrap' } });
+    const sessionId = await store.startWorkout('Push', day(plan));
+    await show(store, sessionId);
+    expect(screen.getByRole('checkbox', { name: t('progressionTopSetNext') })).toBeTruthy();
+  });
+
   it('shows the target and why, and prefills it only once taken', async () => {
     const { store, sessionId, current, performed } = await secondSession();
     const before = structuredClone(performed());
     await show(store, sessionId);
-    expect(
-      screen.getByText(tf('progressionLoadReps', { load: '62.5 kg', reps: '8' })),
-    ).toBeTruthy();
+    expect(screen.getByText(tf('progressionTry', { target: '62.5 kg × 8' }))).toBeTruthy();
     expect(
       screen.getByText(why(tf('progressionLoadReps', { load: '60 kg', reps: '8' }))),
     ).toBeTruthy();
@@ -340,14 +394,7 @@ describe('the logger', () => {
     const { store, sessionId, current } = await secondSession();
     await store.logSet(sessionId, setInput(current().instances[0]!.id, { loadKg: 60 }), 0);
     await show(store, sessionId);
-    expect(
-      screen.getByText(
-        tf('progressionLabel', {
-          action: t('progressionIncrease'),
-          rule: t('progressionRuleLinear'),
-        }),
-      ),
-    ).toBeTruthy();
+    expect(screen.getByTestId('progression-target')).toBeTruthy();
     expect(button(t('progressionUse'))).toBeNull();
     expect(button(t('progressionKeep'))).toBeNull();
   });
@@ -358,9 +405,7 @@ describe('the logger', () => {
     expect(screen.getByText(t('progressionWhyConfirmStep'))).toBeTruthy();
     press(tf('progressionStepChoice', { load: '2.5 kg' }));
     await waitFor(() =>
-      expect(
-        screen.getByText(tf('progressionLoadReps', { load: '62.5 kg', reps: '8' })),
-      ).toBeTruthy(),
+      expect(screen.getByText(tf('progressionTry', { target: '62.5 kg × 8' }))).toBeTruthy(),
     );
   });
 

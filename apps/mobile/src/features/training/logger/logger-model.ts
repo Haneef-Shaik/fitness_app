@@ -8,6 +8,7 @@ import {
   weightFromKg,
   withUnit,
 } from '@/lib/i18n';
+import { openingIndex } from '../session/follow-swap';
 
 /** Pure helpers for the live logger (SC-1). Every visible string goes through the catalog or a formatter. */
 
@@ -39,8 +40,16 @@ export function loadText(kg: number, unit: WeightUnit): string {
   return withUnit(loadFigure(kg, unit), unit);
 }
 
+/** An estimated one-rep max in the member's unit, to one decimal: it is an estimate, so more would mislead. */
+export const estimatedMaxText = (kg: number, unit: WeightUnit): string =>
+  withUnit(formatNumber(weightFromKg(kg, unit), { maximumFractionDigits: 1 }), unit);
+
 /** One set in words: `80 kg × 8`, `12 reps`, `45 s`, `400 m · 90 s`. */
-export function setValueText(set: PerformedSet, exercise: Exercise, unit: WeightUnit): string {
+export function setValueText(
+  set: Pick<PerformedSet, 'reps' | 'loadKg' | 'durationSeconds' | 'distanceMetres'>,
+  exercise: Exercise,
+  unit: WeightUnit,
+): string {
   if (exercise.type === 'timed' || exercise.type === 'distance') {
     const time = withUnit(formatMeasureNumber(set.durationSeconds, 's'), 's');
     return exercise.type === 'distance' && set.distanceMetres !== null
@@ -170,12 +179,76 @@ export function setProgress(workout: WorkoutSession): { done: number; total: num
   );
 }
 
-/** The next exercise after `index` that is not skipped. */
+/** Every planned set of the exercise is logged. Work with no plan has no end, so it is never "done". */
+export function exerciseDone(workout: WorkoutSession, instance: SessionInstance): boolean {
+  const planned = instance.skipped ? 0 : (instance.prescription?.sets ?? 0);
+  return planned > 0 && liveSetsOf(workout, instance.id).length >= planned;
+}
+
+/** Where to go once an exercise is done: the next one with work left, or an earlier one that was passed over. */
+export function nextToDo(
+  workout: WorkoutSession,
+  index: number,
+): { index: number; name: string } | null {
+  const order = workout.instances.map((_, n) => n);
+  const found = [...order.slice(index + 1), ...order.slice(0, index)].find((n) => {
+    const item = workout.instances[n]!;
+    if (item.skipped || exerciseDone(workout, item)) return false;
+    // Going back is only for planned work: an earlier extra has no number that says it is unfinished.
+    return n > index || (item.prescription?.sets ?? 0) > 0;
+  });
+  return found === undefined
+    ? null
+    : { index: found, name: workout.instances[found]!.exercise.name };
+}
+
+/** A plan that leaves the reps open (a superset made while training) names no number to aim for. */
+const isOpenRange = (p: { repsMin: number; repsMax: number }) => p.repsMin <= 1 && p.repsMax >= 100;
+
+/** What the plan asks of each set, in one quiet line; null when it asks for nothing in particular. */
+export function aimText(instance: SessionInstance): string | null {
+  const plan = instance.prescription;
+  if (!plan) return null;
+  const { type } = instance.exercise;
+  if (type === 'distance' && plan.distanceMetres !== null)
+    return tf('loggerAim', {
+      value: withUnit(formatMeasureNumber(plan.distanceMetres, 'm'), 'm'),
+    });
+  if (type === 'timed' || type === 'distance')
+    return plan.durationSeconds === null
+      ? null
+      : tf('loggerAimHold', {
+          time: withUnit(formatMeasureNumber(plan.durationSeconds, 's'), 's'),
+        });
+  if (isOpenRange(plan)) return null;
+  return plan.repsMin === plan.repsMax
+    ? tf('loggerAim', { value: formatCount('repCount', plan.repsMin) })
+    : tf('loggerAimRange', { min: formatNumber(plan.repsMin), max: formatNumber(plan.repsMax) });
+}
+
+/**
+ * Where a workout opens: the exercise of the newest set, or the one to do after it when its planned sets are done, so coming
+ * back to a workout (a locked phone, a closed app) goes on where the member was.
+ */
+export function resumeIndex(workout: WorkoutSession | undefined): number {
+  const newest = workout?.sets.reduce<PerformedSet | null>(
+    (last, s) =>
+      s.deletedAt || (last && Date.parse(last.performedAt) >= Date.parse(s.performedAt)) ? last : s,
+    null,
+  );
+  const at = workout?.instances.findIndex((i) => i.id === newest?.instanceId && !i.skipped) ?? -1;
+  if (!workout || at < 0) return openingIndex(workout?.instances);
+  return exerciseDone(workout, workout.instances[at]!) ? (nextToDo(workout, at)?.index ?? at) : at;
+}
+
+/** The next exercise after `index` with work left: neither skipped nor done. */
 export function upNext(
   workout: WorkoutSession,
   index: number,
 ): { index: number; name: string; sets: number | null } | null {
-  const found = workout.instances.findIndex((i, n) => n > index && !i.skipped);
+  const found = workout.instances.findIndex(
+    (i, n) => n > index && !i.skipped && !exerciseDone(workout, i),
+  );
   const next = found >= 0 ? workout.instances[found] : undefined;
   return next
     ? { index: found, name: next.exercise.name, sets: next.prescription?.sets ?? null }

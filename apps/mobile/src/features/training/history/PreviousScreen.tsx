@@ -25,22 +25,21 @@ export function PreviousScreen() {
   const live = data.sessions.filter((s) => s.status !== 'discarded' && !s.deletedAt);
   const reference = sessionId ? data.sessions.find((s) => s.id === sessionId) : undefined;
   const options = useMemo(() => {
+    const planDays = new Map(
+      data.programmes.flatMap((p) => p.days.map((d) => [d.id, `${p.name} · ${d.name}`] as const)),
+    );
+    // Only what the member has trained: nothing else has a last time to find.
     const exercises = new Map<string, string>();
     const muscles = new Set<string>();
     const days = new Map<string, string>();
-    for (const e of data.exercises)
-      if (!e.archived) {
-        exercises.set(e.id, e.name);
-        e.primaryMuscles.forEach((m) => muscles.add(m));
-      }
-    for (const p of data.programmes)
-      for (const d of p.days) days.set(d.id, `${p.name} · ${d.name}`);
     for (const s of live) {
       for (const i of s.instances) {
+        if (!s.sets.some((x) => x.instanceId === i.id && !x.deletedAt)) continue;
         exercises.set(i.exercise.id, i.exercise.name);
         i.exercise.primaryMuscles.forEach((m) => muscles.add(m));
       }
-      if (s.dayId && !days.has(s.dayId)) days.set(s.dayId, s.name);
+      if (s.dayId && s.sets.some((x) => !x.deletedAt))
+        days.set(s.dayId, planDays.get(s.dayId) ?? s.name);
     }
     const byName = (a: [string, string], b: [string, string]) => (a[1] < b[1] ? -1 : 1);
     return {
@@ -48,7 +47,7 @@ export function PreviousScreen() {
       day: [...days].sort(byName),
       muscle: [...muscles].sort().map((m): [string, string] => [m, m]),
     };
-  }, [data.exercises, data.programmes, live]);
+  }, [data.programmes, live]);
   const found: WorkoutSession | null | undefined = useMemo(() => {
     if (!by || !pick) return undefined;
     const query: PreviousQuery = {
@@ -85,24 +84,7 @@ export function PreviousScreen() {
           />
         ))}
       </View>
-      {!by ? (
-        <AppText tone="muted">{t('trainPreviousChoose')}</AppText>
-      ) : (
-        <>
-          <AppText variant="label">{t('trainPreviousPick')}</AppText>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-            {options[by].map(([id, name]) => (
-              <Chip
-                key={id}
-                label={name}
-                tone="neutral"
-                selected={pick === id}
-                onPress={() => setPick(id)}
-              />
-            ))}
-          </View>
-        </>
-      )}
+      {/* Above the list, so the answer is on screen however long the list is. */}
       {found === null && (
         <StatePanel kind="empty" title={t('trainPreviousNone')} body={t('trainPreviousNoneBody')} />
       )}
@@ -126,6 +108,26 @@ export function PreviousScreen() {
             onPress={() => router.push({ pathname: '/repeat', params: { id: found.id } })}
           />
         </Card>
+      )}
+      {!by ? (
+        <AppText tone="muted">{t('trainPreviousChoose')}</AppText>
+      ) : options[by].length === 0 ? (
+        <AppText tone="muted">{t('trainPreviousNoneBody')}</AppText>
+      ) : (
+        <>
+          <AppText variant="label">{t('trainPreviousPick')}</AppText>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+            {options[by].map(([id, name]) => (
+              <Chip
+                key={id}
+                label={name}
+                tone="neutral"
+                selected={pick === id}
+                onPress={() => setPick(id)}
+              />
+            ))}
+          </View>
+        </>
       )}
     </TrainFrame>
   );

@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import type { WorkoutSession } from '@fitlog/domain';
-import { formatDate } from '@/lib/i18n';
+import { formatDate, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { ListRow } from '@/ui';
 import { summaryLine, volumeText } from '../parts/format';
@@ -18,12 +18,15 @@ export function SessionRow({
 }) {
   const { theme } = useTheme();
   const volume = volumeText(session);
+  const facts = [
+    summaryLine(session),
+    ...(volume ? [tf('trainRowLifted', { value: volume })] : []),
+  ].join(' · ');
   return (
     <View style={{ gap: theme.spacing.xs }}>
       <ListRow
         title={session.name}
-        supporting={`${formatDate(session.localDate)} · ${summaryLine(session)}`}
-        {...(volume ? { trailingText: volume } : {})}
+        supporting={`${formatDate(session.localDate)}\n${facts}`}
         onPress={onPress}
       />
       {sync !== 'synced' && (

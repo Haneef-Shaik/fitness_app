@@ -133,6 +133,8 @@ export function shiftMonth(month: string, by: number): string {
 export interface SetFigures {
   reps: number | null;
   loadKg: number | null;
+  durationSeconds: number | null;
+  distanceMetres: number | null;
 }
 export interface SetDelta {
   index: number;
@@ -140,6 +142,8 @@ export interface SetDelta {
   after: SetFigures | null;
   repsDelta: number | null;
   loadDelta: number | null;
+  durationDelta: number | null;
+  distanceDelta: number | null;
 }
 export interface ExerciseComparison {
   exercise: Exercise;
@@ -191,9 +195,11 @@ function volumeOf(session: WorkoutSession, instance: SessionInstance): number | 
 }
 const sum = (values: (number | null)[]) =>
   values.some((v) => v !== null) ? values.reduce<number>((a, v) => a + (v ?? 0), 0) : null;
-const figures = (s: { reps: number | null; loadKg: number | null }): SetFigures => ({
+const figures = (s: SetFigures): SetFigures => ({
   reps: s.reps,
   loadKg: s.loadKg,
+  durationSeconds: s.durationSeconds,
+  distanceMetres: s.distanceMetres,
 });
 const diff = (a: number | null | undefined, b: number | null | undefined) =>
   a == null || b == null ? null : b - a;
@@ -217,6 +223,8 @@ export function compareSessions(before: WorkoutSession, after: WorkoutSession): 
       after: a[index] ? figures(a[index]!) : null,
       repsDelta: diff(b[index]?.reps, a[index]?.reps),
       loadDelta: diff(b[index]?.loadKg, a[index]?.loadKg),
+      durationDelta: diff(b[index]?.durationSeconds, a[index]?.durationSeconds),
+      distanceDelta: diff(b[index]?.distanceMetres, a[index]?.distanceMetres),
     }));
     rows.push({
       exercise: l.instance.exercise,
@@ -239,6 +247,8 @@ export function compareSessions(before: WorkoutSession, after: WorkoutSession): 
         after: figures(s),
         repsDelta: null,
         loadDelta: null,
+        durationDelta: null,
+        distanceDelta: null,
       })),
       volumeBefore: null,
       volumeAfter: volumeOf(after, r.instance),
@@ -258,9 +268,7 @@ export function compareSessions(before: WorkoutSession, after: WorkoutSession): 
 }
 
 // ---------------------------------------------------------------- repeat (F-05)
-export interface RepeatSet {
-  reps: number | null;
-  loadKg: number | null;
+export interface RepeatSet extends SetFigures {
   type: string;
   /** Where this figure came from: the earlier session's date and the set's place in it. */
   source: { sessionId: string; localDate: string; setNumber: number };
@@ -285,8 +293,7 @@ export function repeatPlan(previous: WorkoutSession): RepeatPlan {
     const performed = liveSets(previous, instance);
     if (!performed.length) continue;
     const sets: RepeatSet[] = performed.map((s, i) => ({
-      reps: s.reps,
-      loadKg: s.loadKg,
+      ...figures(s),
       type: s.type,
       source: { sessionId: previous.id, localDate: previous.localDate, setNumber: i + 1 },
       deltaLoadKg: diff(performed[i - 1]?.loadKg, s.loadKg),

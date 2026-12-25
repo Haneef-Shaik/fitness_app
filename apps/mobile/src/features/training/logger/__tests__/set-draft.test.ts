@@ -83,16 +83,27 @@ describe('draftToInput', () => {
     expect(result).toMatchObject({ ok: true, input: { loadKg: 82.5, rpe: 8.5, rir: 2 } });
   });
 
-  it('refuses what the exercise needs but is missing, and values outside PRD 7.2', () => {
-    expect(draftToInput({ ...base, reps: '' }, bench, 'kg').ok).toBe(false);
-    expect(draftToInput({ ...base, load: '' }, bench, 'kg').ok).toBe(false);
-    expect(draftToInput({ ...base, reps: '0' }, bench, 'kg').ok).toBe(false);
-    expect(draftToInput({ ...base, reps: '8.5' }, bench, 'kg').ok).toBe(false);
-    expect(draftToInput({ ...base, load: '2001' }, bench, 'kg').ok).toBe(false);
-    expect(draftToInput({ ...base, load: 'abc' }, bench, 'kg').ok).toBe(false);
-    expect(draftToInput({ ...base, rpe: '8.3' }, bench, 'kg').ok).toBe(false);
-    expect(draftToInput({ ...base, rir: '11' }, bench, 'kg').ok).toBe(false);
-    expect(draftToInput({ ...base, duration: '', reps: '' }, plank, 'kg').ok).toBe(false);
+  const run = {
+    ...bench,
+    exercise: { ...bench.exercise, type: 'distance' as const, loadBasis: 'none' as const },
+  };
+  it.each([
+    ['no weight', { load: '' }, bench, 'loggerNeedWeight'],
+    ['no weight and no reps: the first one', { load: '', reps: '' }, bench, 'loggerNeedWeight'],
+    ['no reps', { reps: '' }, bench, 'loggerNeedReps'],
+    ['no reps on a bodyweight exercise', { load: '', reps: '' }, pullUp, 'loggerNeedReps'],
+    ['no time on a hold', { duration: '', reps: '' }, plank, 'loggerNeedTime'],
+    ['no distance on a run', { duration: '60', distance: '' }, run, 'loggerNeedDistance'],
+    ['zero reps', { reps: '0' }, bench, 'loggerCheckReps'],
+    ['half a rep', { reps: '8.5' }, bench, 'loggerCheckReps'],
+    ['a weight past the limit', { load: '2001' }, bench, 'loggerCheckWeight'],
+    ['a weight that is not a number', { load: 'abc' }, bench, 'loggerCheckWeight'],
+    ['a time that is not whole', { duration: '4.5' }, plank, 'loggerCheckTime'],
+    ['an effort that is not in halves', { rpe: '8.3' }, bench, 'loggerCheckEffort'],
+    ['more reps left than 10', { rir: '11' }, bench, 'loggerCheckLeft'],
+    ['a note past the limit', { notes: 'x'.repeat(100_000) }, bench, 'loggerCheckNotes'],
+  ])('names the field to fill or fix: %s', (_name, change, on, problem) => {
+    expect(draftToInput({ ...base, ...change }, on, 'kg')).toEqual({ ok: false, problem });
   });
 
   it('keeps only the fields the exercise uses', () => {

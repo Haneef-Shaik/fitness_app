@@ -33,12 +33,12 @@ function NumberBox({
     <View
       style={{
         flex: 1,
-        minWidth: 96,
+        minWidth: 88,
         flexDirection: 'row',
         alignItems: 'center',
         gap: spacing.sm,
         minHeight: dimensions.buttonHeight,
-        paddingHorizontal: spacing.md,
+        paddingHorizontal: spacing.sm,
         borderRadius: radius.lg,
         borderWidth: dimensions.border,
         borderColor: bad ? colors.error : colors.outline,

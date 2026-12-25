@@ -1,27 +1,38 @@
 import { useMemo } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import { previousOccurrence, type WorkoutSession } from '@fitlog/domain';
+import { previousOccurrence, type Exercise, type WorkoutSession } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import {
+  formatCount,
   formatDate,
   formatMeasure,
   formatNumber,
-  formatWeight,
   t,
   tf,
   weightFromKg,
+  withUnit,
 } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppText, Card, StatePanel } from '@/ui';
+import { setValueText } from '../logger/logger-model';
 import { signed } from '../parts/format';
 import { NotAvailable, TrainFrame } from '../parts/TrainFrame';
-import { compareSessions, type SetFigures } from './history-model';
+import { compareSessions, type SetDelta, type SetFigures } from './history-model';
 
-const figures = (s: SetFigures | null, unit: 'kg' | 'lb') =>
-  s === null
-    ? t('trainCompareNoSet')
-    : `${s.loadKg === null ? '–' : formatWeight(s.loadKg, unit)} × ${s.reps === null ? '–' : formatNumber(s.reps)}`;
+/** What moved between the two sets, in the measure the exercise uses: "+2.5 kg · −2 reps", "+15 s". */
+function changesText(s: SetDelta, unit: 'kg' | 'lb'): string {
+  const moved = (delta: number | null, text: (delta: number) => string) =>
+    delta === null || delta === 0 ? [] : [text(delta)];
+  const kg = (delta: number) => Math.round(weightFromKg(delta, unit) * 100) / 100;
+  const changes = [
+    ...moved(s.loadDelta, (d) => withUnit(signed(kg(d)), unit)),
+    ...moved(s.repsDelta, (d) => `${d > 0 ? '+' : '−'}${formatCount('repCount', Math.abs(d))}`),
+    ...moved(s.distanceDelta, (d) => withUnit(signed(d), 'm')),
+    ...moved(s.durationDelta, (d) => withUnit(signed(d), 's')),
+  ];
+  return changes.length ? changes.join(' · ') : t('trainCompareSame');
+}
 
 /** The workout before this one: the latest earlier one of the same plan day, else one with any of the same exercises (PRD 8.1). */
 function earlier(
@@ -73,6 +84,8 @@ export function CompareScreen() {
         />
       </TrainFrame>
     );
+  const figures = (s: SetFigures, exercise: Exercise) =>
+    setValueText(s, exercise, profile.weightUnit);
   return (
     <TrainFrame title={t('trainCompareTitle')}>
       <AppText tone="muted">
@@ -92,52 +105,55 @@ export function CompareScreen() {
               {t(row.status === 'only-before' ? 'trainCompareOnlyBefore' : 'trainCompareOnlyAfter')}
             </AppText>
           )}
-          {row.sets.map((s) => {
-            const changes = [
-              s.loadDelta !== null && s.loadDelta !== 0
-                ? tf('trainCompareLoadDelta', {
-                    delta: signed(
-                      Math.round(weightFromKg(s.loadDelta, profile.weightUnit) * 100) / 100,
-                    ),
-                  })
-                : null,
-              s.repsDelta !== null && s.repsDelta !== 0
-                ? tf('trainCompareRepsDelta', { delta: signed(s.repsDelta) })
-                : null,
-            ].filter(Boolean);
-            return (
-              <View key={s.index} style={{ gap: theme.spacing.xs }}>
-                <AppText>
-                  {tf('trainCompareSetRow', {
-                    n: formatNumber(s.index),
-                    before: figures(s.before, profile.weightUnit),
-                    after: figures(s.after, profile.weightUnit),
-                  })}
+          {row.sets.map((s) => (
+            <View key={s.index} style={{ gap: theme.spacing.xs }}>
+              <AppText>
+                {s.before && s.after
+                  ? tf('trainCompareSetRow', {
+                      n: formatNumber(s.index),
+                      before: figures(s.before, row.exercise),
+                      after: figures(s.after, row.exercise),
+                    })
+                  : tf('trainSetLine', {
+                      n: formatNumber(s.index),
+                      value: figures((s.after ?? s.before)!, row.exercise),
+                    })}
+              </AppText>
+              {s.before && s.after ? (
+                <AppText variant="bodySmall" tone="muted">
+                  {changesText(s, profile.weightUnit)}
                 </AppText>
-                {s.before && s.after && (
+              ) : (
+                // An exercise done only once says so above its sets.
+                row.status === 'both' && (
                   <AppText variant="bodySmall" tone="muted">
-                    {changes.length ? changes.join(' · ') : t('trainCompareSame')}
+                    {t(s.after ? 'trainCompareOnlyAfter' : 'trainCompareOnlyBefore')}
                   </AppText>
-                )}
-              </View>
-            );
-          })}
+                )
+              )}
+            </View>
+          ))}
         </Card>
       ))}
-      <Card tone="tonal">
-        <AppText variant="titleMedium">
-          {tf('trainCompareVolume', {
-            before:
-              result.volumeBefore === null ? '–' : formatMeasure(result.volumeBefore, 'kgReps'),
-            after: result.volumeAfter === null ? '–' : formatMeasure(result.volumeAfter, 'kgReps'),
-          })}
-        </AppText>
-        <AppText tone="muted">
-          {result.volumePercent === null
-            ? t('trainComparePercentNone')
-            : tf('trainComparePercent', { value: `${signed(Math.round(result.volumePercent))}%` })}
-        </AppText>
-      </Card>
+      {(result.volumeBefore !== null || result.volumeAfter !== null) && (
+        <Card tone="tonal">
+          <AppText variant="titleMedium">
+            {tf('trainCompareVolume', {
+              before:
+                result.volumeBefore === null ? '–' : formatMeasure(result.volumeBefore, 'kgReps'),
+              after:
+                result.volumeAfter === null ? '–' : formatMeasure(result.volumeAfter, 'kgReps'),
+            })}
+          </AppText>
+          <AppText tone="muted">
+            {result.volumePercent === null
+              ? t('trainComparePercentNone')
+              : tf('trainComparePercent', {
+                  value: `${signed(Math.round(result.volumePercent))}%`,
+                })}
+          </AppText>
+        </Card>
+      )}
     </TrainFrame>
   );
 }

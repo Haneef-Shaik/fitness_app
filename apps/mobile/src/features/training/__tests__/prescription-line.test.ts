@@ -24,4 +24,26 @@ describe('prescriptionLine', () => {
   it('names a range when the minimum and maximum differ', () => {
     expect(prescriptionLine(rx(8, 12))).toBe('3 × 8 to 12 reps · rest 90 s');
   });
+
+  const of = (type: 'timed' | 'distance', change: Partial<Prescription>): Prescription => ({
+    ...rx(1, 1),
+    exercise: { ...bench, type, loadBasis: 'none' },
+    loadKg: null,
+    restSeconds: 60,
+    ...change,
+  });
+  it('names a hold by its time, never as one rep', () => {
+    expect(prescriptionLine(of('timed', { durationSeconds: 30 }))).toBe('3 × 30 s · rest 60 s');
+  });
+  it('counts the holds when the plan sets no time', () => {
+    expect(prescriptionLine(of('timed', {}))).toBe('3 holds · rest 60 s');
+    expect(prescriptionLine(of('timed', { sets: 1 }))).toBe('1 hold · rest 60 s');
+  });
+  it('names a distance, else its time, else the sets', () => {
+    expect(prescriptionLine(of('distance', { distanceMetres: 400, durationSeconds: 90 }))).toBe(
+      '3 × 400 m · rest 60 s',
+    );
+    expect(prescriptionLine(of('distance', { durationSeconds: 90 }))).toBe('3 × 90 s · rest 60 s');
+    expect(prescriptionLine(of('distance', {}))).toBe('3 sets · rest 60 s');
+  });
 });

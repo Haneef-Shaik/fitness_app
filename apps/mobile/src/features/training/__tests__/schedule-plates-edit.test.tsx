@@ -1,6 +1,6 @@
 /** C-08 schedule (AC38), E-12 plates, F-04 edit a set (SC-2). */
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { formatDate } from '@/lib/i18n';
+import { formatDate, t } from '@/lib/i18n';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { ScheduleScreen } from '../schedule/ScheduleScreen';
 import { PlatesScreen } from '../PlatesScreen';

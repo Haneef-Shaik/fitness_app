@@ -1,24 +1,21 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import {
-  instantAtLocalTime,
-  type PerformedSet,
-  type SessionInstance,
-  type WorkoutSession,
-} from '@fitlog/domain';
+import type { PerformedSet, SessionInstance, WorkoutSession } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { formatDate, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Card, Chip, Dialog, Field, ListRow, Sheet, StatePanel } from '@/ui';
+import { AppButton, AppText, Card, Chip, ListRow, StatePanel } from '@/ui';
 import { setValueText } from '../logger/logger-model';
 import { lateNote, summaryLine, volumeText } from '../parts/format';
 import { Ink } from '../parts/Ink';
 import { NotAvailable, SyncChip, TrainFrame, syncOf } from '../parts/TrainFrame';
 import { ActionFailure, useAction } from '../parts/use-action';
+import { DeleteWorkoutDialog } from '../session/WorkoutDialogs';
 import { RelinkSheet } from './RelinkSheet';
 import { RelinkStatus } from './RelinkStatus';
 import { openRelink } from './relink-model';
+import { TimesSheet } from './TimesSheet';
 
 const liveSets = (s: WorkoutSession, i: SessionInstance) =>
   s.sets
@@ -26,30 +23,6 @@ const liveSets = (s: WorkoutSession, i: SessionInstance) =>
     .sort(
       (a, b) => Date.parse(a.performedAt) - Date.parse(b.performedAt) || (a.id < b.id ? -1 : 1),
     );
-
-const WHEN = /^(\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2})$/;
-function parseWhen(value: string, zone: string): string | null {
-  const m = WHEN.exec(value.trim());
-  if (!m) return null;
-  try {
-    return instantAtLocalTime(m[1]!, zone, Number(m[2]), Number(m[3]));
-  } catch {
-    return null;
-  }
-}
-const localText = (iso: string, zone: string) => {
-  const p = new Intl.DateTimeFormat('en-CA', {
-    timeZone: zone,
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).formatToParts(Date.parse(iso));
-  const g = (type: string) => p.find((x) => x.type === type)?.value ?? '';
-  return `${g('year')}-${g('month')}-${g('day')} ${g('hour')}:${g('minute')}`;
-};
 
 /** F-03 workout detail and F-04 entry: a finished workout's sets, its actions and the explicit time change (PRD 8.1). */
 export function SessionDetailScreen() {
@@ -63,9 +36,6 @@ export function SessionDetailScreen() {
   const [moving, setMoving] = useState(false);
   const [gone, setGone] = useState(false);
   const workout = data.sessions.find((s) => s.id === id);
-  const [start, setStart] = useState('');
-  const [end, setEnd] = useState('');
-  const [bad, setBad] = useState(false);
   if (!workout || (workout.status !== 'completed' && !gone)) return <NotAvailable />;
   const deleted = gone || workout.deletedAt !== null;
   if (deleted)
@@ -91,21 +61,7 @@ export function SessionDetailScreen() {
   const late = lateNote(workout, data.occurrences);
   const relink = openRelink(operations, workout.id);
   const volume = volumeText(workout);
-  const openTimes = () => {
-    setStart(localText(workout.startedAt, workout.timezone));
-    setEnd(localText(workout.endedAt ?? workout.startedAt, workout.timezone));
-    setBad(false);
-    setTimes(true);
-  };
-  const saveTimes = () => {
-    const startedAt = parseWhen(start, workout.timezone);
-    const endedAt = parseWhen(end, workout.timezone);
-    if (!startedAt || !endedAt) return setBad(true);
-    setTimes(false);
-    void run(() =>
-      store.correctWorkoutTimes(workout.id, { startedAt, endedAt }).then(() => store.sync()),
-    );
-  };
+  const occurrence = data.occurrences.find((o) => o.id === workout.occurrenceId) ?? null;
   const rowFor = (set: PerformedSet, n: number, instance: SessionInstance) => (
     <ListRow
       key={set.id}
@@ -113,7 +69,7 @@ export function SessionDetailScreen() {
         n: String(n),
         value: setValueText(set, instance.exercise, profile.weightUnit),
       })}
-      {...(set.type === 'warmup' ? { supporting: t('trainSetWarmup') } : {})}
+      {...(set.type === 'working' ? {} : { supporting: t(set.type) })}
       onPress={() =>
         router.push({ pathname: '/set-edit', params: { sessionId: workout.id, setId: set.id } })
       }
@@ -182,37 +138,26 @@ export function SessionDetailScreen() {
         onPress={() => router.push({ pathname: '/repeat', params: { id: workout.id } })}
       />
       <AppButton
-        label={t('sessionEditButton')}
-        variant="secondary"
-        icon="edit"
-        onPress={() => router.push({ pathname: '/session-edit', params: { id: workout.id } })}
-      />
-      {!relink && (
-        <AppButton
-          label={t('relinkButton')}
-          variant="secondary"
-          icon="calendar_month"
-          onPress={() => setMoving(true)}
-          testID="relink-open"
-        />
-      )}
-      <AppButton
         label={t('trainSessionCompare')}
         variant="secondary"
         onPress={() => router.push({ pathname: '/compare', params: { id: workout.id } })}
       />
-      <AppButton label={t('trainSessionChangeTimes')} variant="secondary" onPress={openTimes} />
-      <AppButton
-        label={t('trainSessionDelete')}
-        variant="secondary"
-        onPress={() => setConfirm(true)}
-      />
-      <Dialog
+      <AppText variant="titleMedium" accessibilityRole="header">
+        {t('trainSessionMore')}
+      </AppText>
+      <View style={{ gap: theme.spacing.sm }}>
+        <ListRow
+          title={t('sessionEditButton')}
+          onPress={() => router.push({ pathname: '/session-edit', params: { id: workout.id } })}
+        />
+        <ListRow title={t('trainSessionChangeTimes')} onPress={() => setTimes(true)} />
+        {!relink && (
+          <ListRow title={t('relinkButton')} onPress={() => setMoving(true)} testID="relink-open" />
+        )}
+        <ListRow title={t('deleteWorkout')} onPress={() => setConfirm(true)} />
+      </View>
+      <DeleteWorkoutDialog
         visible={confirm}
-        title={t('trainSessionDelete')}
-        message={t('trainSessionDeleteBody')}
-        confirmLabel={t('confirm')}
-        cancelLabel={t('cancel')}
         onCancel={() => setConfirm(false)}
         onConfirm={() => {
           setConfirm(false);
@@ -224,31 +169,16 @@ export function SessionDetailScreen() {
         }}
       />
       <RelinkSheet workout={workout} visible={moving} onDismiss={() => setMoving(false)} />
-      <Sheet
+      <TimesSheet
+        workout={workout}
+        occurrence={occurrence}
         visible={times}
-        title={t('trainSessionChangeTimes')}
-        closeLabel={t('close')}
         onDismiss={() => setTimes(false)}
-      >
-        <View style={{ gap: theme.spacing.lg }}>
-          <AppText tone="muted">{t('trainSessionTimesBody')}</AppText>
-          <Field
-            label={t('trainSessionStart')}
-            value={start}
-            onChangeText={setStart}
-            autoCapitalize="none"
-            {...(bad && !parseWhen(start, workout.timezone) ? { error: t('trainTimeBad') } : {})}
-          />
-          <Field
-            label={t('trainSessionEnd')}
-            value={end}
-            onChangeText={setEnd}
-            autoCapitalize="none"
-            {...(bad && !parseWhen(end, workout.timezone) ? { error: t('trainTimeBad') } : {})}
-          />
-          <AppButton label={t('trainSessionTimesSave')} onPress={saveTimes} />
-        </View>
-      </Sheet>
+        onSave={(change) => {
+          setTimes(false);
+          void run(() => store.correctWorkoutTimes(workout.id, change).then(() => store.sync()));
+        }}
+      />
     </TrainFrame>
   );
 }

@@ -108,12 +108,25 @@ export const ruleKey: Readonly<Record<ProgressionKind, CopyKey>> = {
   timed: 'progressionRuleTimed',
   bodyweight: 'progressionRuleBodyweight',
 };
-export const actionKey: Readonly<Record<ProgressionState['action'], CopyKey>> = {
-  start: 'progressionStart',
-  increase: 'progressionIncrease',
-  hold: 'progressionHold',
-  deload: 'progressionDeload',
-};
+/** The target as advice: try it, stay there, or go lighter. One more rep at the same weight is a step up too. */
+export function adviceText(state: ProgressionState, unit: WeightUnit): string {
+  const target = targetText(state.proposed, unit);
+  // Last time gave no one weight to go on, so the reps are the plan's and the weight is the member's to pick.
+  if (state.reason === 'mixed_loads' || state.reason === 'no_load')
+    return tf('progressionPickWeight', { target });
+  if (state.action === 'deload') return tf('progressionTryLighter', { target });
+  return state.action === 'increase' || state.reason === 'add_reps'
+    ? tf('progressionTry', { target })
+    : tf('progressionStay', { target });
+}
+
+/**
+ * Whether there is a target to ask about. With no earlier workout the target is the plan's own numbers, which the pad
+ * shows already, so there is no question; the decision stays pending, which leaves the next comparison on the plan.
+ */
+export const hasQuestion = (state: ProgressionState) =>
+  state.reason !== 'no_history' && hasNumber(state.proposed);
+
 const reasonKey: Readonly<Record<ProgressionReason, CopyKey>> = {
   no_history: 'progressionWhyNoHistory',
   met_all: 'progressionWhyMetAll',
@@ -142,5 +155,5 @@ export function reasonText(state: ProgressionState, unit: WeightUnit): string {
 }
 
 /** A target with no number in it cannot be taken. */
-export const hasNumber = ({ loadKg, reps, durationSeconds }: ProgressionTarget) =>
+const hasNumber = ({ loadKg, reps, durationSeconds }: ProgressionTarget) =>
   loadKg !== null || reps !== null || durationSeconds !== null;

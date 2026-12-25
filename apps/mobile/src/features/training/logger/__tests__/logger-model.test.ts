@@ -8,6 +8,10 @@ import {
   setProgress,
   setValueText,
   syncLine,
+  aimText,
+  exerciseDone,
+  nextToDo,
+  resumeIndex,
   upNext,
 } from '../logger-model';
 import { exercise, instance, prescription, session, set } from './logger-fixtures';
@@ -182,5 +186,70 @@ describe('setProgress and upNext', () => {
     const workout = session([a, skipped, c], [], { status: 'in_progress' });
     expect(upNext(workout, 0)).toEqual({ index: 2, name: 'Incline press', sets: 3 });
     expect(upNext(workout, 2)).toBeNull();
+  });
+});
+
+describe('exerciseDone, nextToDo and aimText', () => {
+  const planned = (name: string, change = {}) =>
+    instance(exercise({ name }), prescription(exercise({ name }), { sets: 1, ...change }));
+  const first = planned('First');
+  const second = planned('Second');
+  const extra = instance(exercise({ name: 'Extra' }));
+  const did = (id: string) => set(id, 60, 8, '2026-12-10T10:00:00.000Z');
+
+  it('an exercise is done at its planned sets, and unplanned work never is', () => {
+    const workout = session([first, extra], [did(first.id), did(extra.id)]);
+    expect(exerciseDone(workout, first)).toBe(true);
+    expect(exerciseDone(workout, extra)).toBe(false);
+    expect(exerciseDone(session([first], []), first)).toBe(false);
+  });
+
+  it('leads to the next exercise with work left, then back to one passed over, then nowhere', () => {
+    expect(nextToDo(session([first, second], [did(first.id)]), 0)).toEqual({
+      index: 1,
+      name: 'Second',
+    });
+    expect(nextToDo(session([first, second], [did(second.id)]), 1)).toEqual({
+      index: 0,
+      name: 'First',
+    });
+    expect(nextToDo(session([first, second], [did(first.id), did(second.id)]), 1)).toBeNull();
+    expect(nextToDo(session([extra, second], [did(second.id)]), 1)).toBeNull();
+    expect(nextToDo(session([first, { ...second, skipped: true }], [did(first.id)]), 0)).toBeNull();
+  });
+
+  it('up next passes over an exercise that is already done', () => {
+    const third = planned('Third');
+    const workout = session([first, second, third], [did(second.id)]);
+    expect(upNext(workout, 0)).toMatchObject({ index: 2, name: 'Third' });
+  });
+
+  it('a workout reopens on the exercise of the newest set, or on the one after it once that is done', () => {
+    const two = planned('Two', { sets: 2 });
+    expect(resumeIndex(session([first, two], [did(two.id)]))).toBe(1);
+    expect(resumeIndex(session([two, first], [did(first.id)]))).toBe(0);
+    expect(resumeIndex(session([first, second], [did(first.id)]))).toBe(1);
+    expect(resumeIndex(session([first], [did(first.id)]))).toBe(0);
+    expect(resumeIndex(session([first, second], []))).toBe(0);
+    expect(resumeIndex(session([{ ...first, skipped: true }, second], []))).toBe(1);
+    const gone = { ...did(second.id), deletedAt: '2026-12-10T10:01:00.000Z' };
+    expect(resumeIndex(session([first, second], [gone]))).toBe(0);
+    expect(resumeIndex(undefined)).toBe(0);
+  });
+
+  it('names what the plan asks for in the exercise’s own measure, and nothing when it leaves it open', () => {
+    expect(aimText(planned('A', { repsMin: 8, repsMax: 12 }))).toBe('Aim for 8 to 12 reps');
+    expect(aimText(planned('A', { repsMin: 8, repsMax: 8 }))).toBe('Aim for 8 reps');
+    expect(aimText(planned('A', { repsMin: 1, repsMax: 1000 }))).toBeNull();
+    expect(aimText(extra)).toBeNull();
+    const hold = exercise({ type: 'timed', loadBasis: 'none' });
+    expect(aimText(instance(hold, prescription(hold, { durationSeconds: 30 })))).toBe(
+      'Aim to hold for 30 s',
+    );
+    expect(aimText(instance(hold, prescription(hold, { durationSeconds: null })))).toBeNull();
+    const run = exercise({ type: 'distance', loadBasis: 'none' });
+    expect(aimText(instance(run, prescription(run, { distanceMetres: 400 })))).toBe(
+      'Aim for 400 m',
+    );
   });
 });

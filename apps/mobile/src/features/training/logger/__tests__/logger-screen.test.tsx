@@ -10,7 +10,7 @@ import type { MemberTransport } from '@/data/member-store';
 import { setCurrentLocale, t, tf } from '@/lib/i18n';
 import { ThemeProvider } from '@/theme';
 import { createPreferenceStore } from '@/theme/preference-store';
-import { exercise as bench, world } from '@/data/__tests__/outbox-world';
+import { exercise as bench, setInput, world } from '@/data/__tests__/outbox-world';
 import { LoggerView, type LoggerNav } from '../LoggerView';
 
 jest.mock('react-native-reanimated', () =>
@@ -175,6 +175,69 @@ describe('live logger states', () => {
     expect(screen.getByRole('button', { name: t('logSet') })).toBeTruthy();
   });
 
+  it('keeps every exercise in one sideways row, and says which are finished in words', async () => {
+    const w = now();
+    const { store, sessionId } = await chestDay(w, offline);
+    const instanceId = store.getSnapshot().data.sessions[0]!.instances[0]!.id;
+    for (const reps of [8, 9, 10]) await store.logSet(sessionId, setInput(instanceId, { reps }), 0);
+    await show(store, sessionId);
+    expect(screen.getByTestId('exercise-row').props.horizontal).toBe(true);
+    expect(
+      screen.getByRole('radio', { name: tf('loggerExerciseDone', { name: 'Bench' }) }),
+    ).toBeTruthy();
+    fireEvent.press(screen.getByRole('radio', { name: 'Plank' }));
+    expect(screen.getByRole('header', { name: 'Plank' })).toBeTruthy();
+  });
+
+  it('checks an exercise only when its planned sets are logged, never for being the current one', async () => {
+    const w = now();
+    const { store, sessionId } = await chestDay(w, offline);
+    await show(store, sessionId);
+    const current = screen.getByRole('radio', { name: 'Bench' });
+    expect(current.props.accessibilityState).toMatchObject({ checked: true, selected: true });
+    const checks = () =>
+      screen.queryAllByTestId('exercise-check', { includeHiddenElements: true }).length;
+    expect(checks()).toBe(0);
+    const instanceId = store.getSnapshot().data.sessions[0]!.instances[0]!.id;
+    await act(async () => {
+      for (const reps of [8, 9, 10])
+        await store.logSet(sessionId, setInput(instanceId, { reps }), 0);
+    });
+    expect(checks()).toBe(1);
+  });
+
+  it('once the planned sets are done it leads to the next exercise, during the rest and after it', async () => {
+    const w = now();
+    const { store, sessionId } = await chestDay(w, offline);
+    const instanceId = store.getSnapshot().data.sessions[0]!.instances[0]!.id;
+    for (const reps of [8, 9]) await store.logSet(sessionId, setInput(instanceId, { reps }), 0);
+    await show(store, sessionId);
+    logSet();
+    expect(await screen.findByTestId('rest-timer')).toBeTruthy();
+    expect(screen.getByText(t('loggerNextExercise'))).toBeTruthy();
+    later(1_000);
+    endRest();
+    await act(async () => {});
+    expect(screen.getByRole('header', { name: 'Plank' })).toBeTruthy();
+    fireEvent.press(
+      screen.getByRole('radio', { name: tf('loggerExerciseDone', { name: 'Bench' }) }),
+    );
+    expect(screen.getByTestId('exercise-done')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: tf('loggerGoTo', { name: 'Plank' }) }));
+    expect(screen.getByRole('header', { name: 'Plank' })).toBeTruthy();
+  });
+
+  it('a plan with no rule shows what to aim for, and up next counts its sets', async () => {
+    const w = now();
+    const { store, sessionId } = await chestDay(w, offline);
+    await store.updateWorkout(sessionId, (s) => ({ ...s, instances: [...s.instances].reverse() }));
+    await show(store, sessionId);
+    expect(screen.queryByTestId('set-aim')).toBeNull();
+    expect(screen.getByText('Bench · 3 sets')).toBeTruthy();
+    fireEvent.press(screen.getByRole('radio', { name: 'Bench' }));
+    expect(screen.getByText(tf('loggerAimRange', { min: '8', max: '10' }))).toBeTruthy();
+  });
+
   it('empty: a workout with no exercises offers Add exercise, no Log set, and Finish waits for a set', async () => {
     const w = now();
     const store = w.open(offline);
@@ -200,7 +263,7 @@ describe('live logger states', () => {
     }
     // The 0 is only a hint: nothing was entered, so nothing can be logged.
     logSet();
-    expect(await screen.findByText(t('loggerSetIncomplete'))).toBeTruthy();
+    expect(await screen.findByText(t('loggerNeedWeight'))).toBeTruthy();
     expect(store.getSnapshot().data.sessions[0]?.sets).toHaveLength(0);
     fireEvent.press(screen.getByRole('button', { name: t('addExercise') }));
     expect(routes.toAddExercise).toHaveBeenCalledTimes(1);
@@ -259,21 +322,23 @@ describe('live logger states', () => {
     const finish = screen.getByRole('button', { name: t('finishWorkout') });
     expect(finish).not.toBeDisabled();
     fireEvent.press(finish);
-    fireEvent.press(screen.getByRole('button', { name: t('confirm') }));
+    fireEvent.press(screen.getByRole('button', { name: t('finishSave') }));
     await waitFor(() => expect(screen.getByTestId('workout-complete')).toBeTruthy());
     expect(store.getSnapshot().data.sessions[0]?.status).toBe('completed');
     expect(screen.getByTestId('complete-provisional')).toBeTruthy();
   });
 
-  it('refuses an incomplete set in words, keeps the values and saves nothing', async () => {
+  it('names the field a set still needs, saves nothing, and goes quiet on the next edit', async () => {
     const w = now();
     const { store, sessionId } = await chestDay(w, offline);
     await show(store, sessionId);
     fireEvent.changeText(screen.getByLabelText(t('loggerReps')), '');
     logSet();
-    expect(await screen.findByText(t('loggerSetIncomplete'))).toBeTruthy();
+    expect(await screen.findByText(t('loggerNeedReps'))).toBeTruthy();
     expect(store.getSnapshot().data.sessions[0]?.sets).toHaveLength(0);
     expect(screen.getByLabelText('Weight (kg)').props.value).toBe('60');
+    fireEvent.changeText(screen.getByLabelText(t('loggerReps')), '8');
+    expect(screen.queryByText(t('loggerNeedReps'))).toBeNull();
   });
 
   it('a double tap on Log set saves exactly one set', async () => {
@@ -593,11 +658,18 @@ describe('records and the finished workout', () => {
     later(1_000);
     fireEvent.press(keepGoing);
     fireEvent.press(screen.getByRole('button', { name: t('finishWorkout') }));
-    fireEvent.press(screen.getByRole('button', { name: t('confirm') }));
+    // One set of the planned three is logged, and the sheet says both.
+    expect(screen.getByText(tf('finishCount', { sets: '1 set' }))).toBeTruthy();
+    expect(screen.getByText(tf('finishLeft', { sets: '2 sets' }))).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: t('finishSave') }));
     const records = await screen.findByTestId('complete-records');
     expect(within(records).getByText('1')).toBeTruthy();
     expect(within(records).getByText('Bench')).toBeTruthy();
-    // A long volume ("1,237.5 kg·reps") pushes its unit onto the next line instead of being cut off.
+    // A normal set is not labelled, and nothing repeats its unit in jargon.
+    expect(screen.getByText('Set 1 · 60 kg × 8')).toBeTruthy();
+    expect(screen.getByText(t('completeVolume'))).toBeTruthy();
+    expect(screen.queryByText('Plank')).toBeNull();
+    // A long total ("1,23,237.5 kg") pushes its unit onto the next line instead of being cut off.
     const figures = screen.getAllByTestId('tile-figure');
     expect(figures).toHaveLength(4);
     for (const row of figures) expect(StyleSheet.flatten(row.props.style).flexWrap).toBe('wrap');
@@ -613,8 +685,8 @@ describe('records and the finished workout', () => {
     later(1_000);
     fireEvent.press(keepGoing);
     fireEvent.press(screen.getByRole('button', { name: t('finishWorkout') }));
-    fireEvent.changeText(screen.getByLabelText(t('notes')), '  Left shoulder felt tight  ');
-    fireEvent.press(screen.getByRole('button', { name: t('confirm') }));
+    fireEvent.changeText(screen.getByLabelText(t('finishNotes')), '  Left shoulder felt tight  ');
+    fireEvent.press(screen.getByRole('button', { name: t('finishSave') }));
     await screen.findByTestId('workout-complete');
     expect(store.getSnapshot().data.sessions.find((x) => x.id === sessionId)?.notes).toBe(
       'Left shoulder felt tight',
@@ -629,7 +701,7 @@ describe('records and the finished workout', () => {
     expect(store.getSnapshot().data.sessions.find((x) => x.id === sessionId)?.status).toBe(
       'in_progress',
     );
-    fireEvent.press(screen.getByRole('button', { name: t('confirm') }));
+    fireEvent.press(screen.getByRole('button', { name: t('discardWorkout') }));
     await waitFor(() =>
       expect(store.getSnapshot().data.sessions.find((x) => x.id === sessionId)?.status).toBe(
         'discarded',

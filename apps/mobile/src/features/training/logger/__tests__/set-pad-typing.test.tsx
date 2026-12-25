@@ -1,3 +1,4 @@
+import type { SessionInstance } from '@fitlog/domain';
 import { useState } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { exercise as bench } from '@/data/__tests__/outbox-world';
@@ -25,16 +26,20 @@ jest.mock(
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
 
-const instance = { id: 'i1', exercise: bench, prescription: null, skipped: false };
+const instance: SessionInstance = { id: 'i1', exercise: bench, prescription: null, skipped: false };
 const NOTHING = { loadKg: null, reps: null, durationSeconds: null, distanceMetres: null };
 
-async function show(onEdit: (update: (d: SetDraft) => SetDraft) => void, draft: SetDraft) {
+async function show(
+  onEdit: (update: (d: SetDraft) => SetDraft) => void,
+  draft: SetDraft,
+  of = instance,
+) {
   const themes = createPreferenceStore({ getItem: async () => null, setItem: async () => {} });
   await themes.hydrate();
   const view = render(
     <ThemeProvider store={themes}>
       <SetPad
-        instance={instance}
+        instance={of}
         draft={draft}
         onEdit={onEdit}
         unit="kg"
@@ -130,4 +135,11 @@ describe('the figure shrinks to fit its half of the pad', () => {
     expect(new Set(heights).size).toBe(1);
     expect(heights[0]).toBeGreaterThanOrEqual(80);
   });
+});
+
+it('names the number on an assisted machine as assistance, never as weight lifted', async () => {
+  const assisted = { ...instance, exercise: { ...bench, loadBasis: 'assistance' as const } };
+  await show(jest.fn(), draftFrom(NOTHING, 'kg'), assisted);
+  expect(screen.getByLabelText('Assistance (kg)')).toBeTruthy();
+  expect(screen.queryByLabelText('Weight (kg)')).toBeNull();
 });

@@ -146,18 +146,27 @@ describe('E-02 Session list', () => {
 });
 
 describe('E-07 Finish with notes', () => {
-  it('asks for optional notes and finishes only on Confirm, passing the notes', async () => {
+  it('says what is saved and what is left, and finishes only on Save workout, passing the notes', async () => {
     const onConfirm = jest.fn();
-    await renderKit(<FinishSheet visible onCancel={jest.fn()} onConfirm={onConfirm} />);
-    fireEvent.changeText(screen.getByLabelText('Notes'), 'Felt strong');
+    await renderKit(
+      <FinishSheet visible sets={5} left={1} onCancel={jest.fn()} onConfirm={onConfirm} />,
+    );
+    expect(screen.getByText('Ready to save 5 sets.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Still in your plan: 1 set. What you don’t log isn’t counted.'),
+    ).toBeOnTheScreen();
+    fireEvent.changeText(screen.getByLabelText('How did it go? (optional)'), 'Felt strong');
     expect(onConfirm).not.toHaveBeenCalled();
-    fireEvent.press(screen.getByText('Confirm'));
+    fireEvent.press(screen.getByText('Save workout'));
     expect(onConfirm).toHaveBeenCalledWith('Felt strong');
   });
-  it('lets the member cancel without finishing', async () => {
+  it('lets the member keep training, and says nothing is left when the plan is done', async () => {
     const onCancel = jest.fn();
-    await renderKit(<FinishSheet visible onCancel={onCancel} onConfirm={jest.fn()} />);
-    fireEvent.press(screen.getByText('Cancel'));
+    await renderKit(
+      <FinishSheet visible sets={1} left={0} onCancel={onCancel} onConfirm={jest.fn()} />,
+    );
+    expect(screen.queryByText(/Still in your plan/)).toBeNull();
+    fireEvent.press(screen.getByText('Keep training'));
     expect(onCancel).toHaveBeenCalled();
   });
 });

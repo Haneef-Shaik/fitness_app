@@ -2,11 +2,42 @@ import { Pressable, View } from 'react-native';
 import type { WorkoutSession } from '@fitlog/domain';
 import { formatCount, formatDate, formatNumber, t, tf, weekdayName } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton, AppText } from '@/ui';
+import { AppText, Icon } from '@/ui';
+import type { IconName } from '@/ui/icon-glyphs';
 import { monthGrid, shiftMonth } from './history-model';
 
 const MONDAY = '2026-11-30';
 const monthTitle = (month: string) => formatDate(`${month}-01`, 'long').replace(/^\d+\s+/, '');
+
+/** One month back or on: an arrow named for the screen reader, so the month's name keeps the middle of a narrow phone. */
+function MonthStep({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+}) {
+  const { theme } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        width: theme.dimensions.touchTarget,
+        height: theme.dimensions.touchTarget,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: theme.radius.full,
+        backgroundColor: pressed ? theme.colors.surfaceHighest : theme.colors.surfaceHigh,
+      })}
+    >
+      <Icon name={icon} role="onSurface" />
+    </Pressable>
+  );
+}
 
 /** F-07: a month of workouts. A day with workouts is a button that opens the list for that day. */
 export function CalendarView({
@@ -31,17 +62,22 @@ export function CalendarView({
   return (
     <View style={{ gap: theme.spacing.md }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <AppButton
+        <MonthStep
+          icon="arrow_back"
           label={t('trainCalendarPrev')}
-          variant="secondary"
           onPress={() => onMonth(shiftMonth(month, -1))}
         />
-        <AppText variant="titleMedium" accessibilityRole="header">
+        <AppText
+          variant="titleMedium"
+          accessibilityRole="header"
+          accessibilityLiveRegion="polite"
+          style={{ flex: 1, textAlign: 'center' }}
+        >
           {monthTitle(month)}
         </AppText>
-        <AppButton
+        <MonthStep
+          icon="arrow_forward"
           label={t('trainCalendarNext')}
-          variant="secondary"
           onPress={() => onMonth(shiftMonth(month, 1))}
         />
       </View>

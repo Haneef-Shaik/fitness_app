@@ -328,7 +328,9 @@ describe('D-02 Exercise detail', () => {
     expect(screen.getByText('Chest')).toBeOnTheScreen();
     expect(screen.getByText(/Your best/)).toBeOnTheScreen();
     expect(screen.queryByText('Edit')).toBeNull();
-    expect(screen.getByText('A catalogue exercise: it cannot be edited.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('This exercise comes with the app, so it can’t be edited.'),
+    ).toBeOnTheScreen();
   });
   it('lets the member edit and archive their own exercise, archiving only after confirming', async () => {
     mockParams = { id: mine.id };
@@ -368,7 +370,7 @@ describe('D-03 and D-04 Custom exercise', () => {
     ).toBeOnTheScreen();
     fireEvent.changeText(screen.getByLabelText('Equipment'), 'Barbell');
     fireEvent.press(screen.getByText('Save'));
-    expect(screen.getByText('Choose at least one primary muscle.')).toBeOnTheScreen();
+    expect(screen.getByText('Choose at least one main muscle.')).toBeOnTheScreen();
     fireEvent.press(screen.getByText('Choose muscles'));
     fireEvent.press(screen.getByText('Chest'));
     fireEvent.press(screen.getByText('Done'));

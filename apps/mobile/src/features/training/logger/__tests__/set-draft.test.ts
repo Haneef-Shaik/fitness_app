@@ -78,6 +78,14 @@ describe('draftToInput', () => {
     expect(lb.ok && lb.input.loadKg).toBeCloseTo(45.359237, 6);
   });
 
+  it('logs a suggested weight left as it was exactly, so repeating it in pounds is no new best', () => {
+    const suggested = draftFrom({ ...empty, loadKg: 12, reps: 8 }, 'lb');
+    expect(suggested.load).toBe('26.46');
+    expect(draftToInput(suggested, bench, 'lb')).toMatchObject({ input: { loadKg: 12 } });
+    const typed = draftToInput({ ...suggested, load: '30' }, bench, 'lb');
+    expect(typed.ok && typed.input.loadKg).toBeCloseTo(13.607771, 6);
+  });
+
   it('accepts a decimal comma, RPE in halves and an RIR', () => {
     const result = draftToInput({ ...base, load: '82,5', rpe: '8.5', rir: '2' }, bench, 'kg');
     expect(result).toMatchObject({ ok: true, input: { loadKg: 82.5, rpe: 8.5, rir: 2 } });

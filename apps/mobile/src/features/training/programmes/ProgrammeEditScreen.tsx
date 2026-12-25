@@ -2,7 +2,13 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
-import { exerciseSchema, localDateAt, programmeSchema, type Programme } from '@fitlog/domain';
+import {
+  exerciseSchema,
+  localDateAt,
+  programmeSchema,
+  type PlanDay,
+  type Programme,
+} from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { useDraft } from '@/data/useDraft';
 import { formatCount, t, tf } from '@/lib/i18n';
@@ -44,6 +50,8 @@ const blank = (current: boolean): Programme => ({
   createdAt: new Date().toISOString(),
   updatedAt: new Date().toISOString(),
 });
+
+const unnamed = (day: PlanDay) => day.name.trim() === '';
 
 /**
  * C-04 programme editor, with C-05 plan day and C-07 prescription inside it. The whole programme is a draft on this
@@ -87,8 +95,7 @@ export function ProgrammeEditScreen() {
   const shownDays = activeDays(programme);
   const save = () => {
     if (programme.name.trim() === '') return setProblem('trainEditNameNeeded');
-    if (programme.days.some((d) => d.name.trim() === ''))
-      return setProblem('trainEditDayNameNeeded');
+    if (programme.days.some(unnamed)) return setProblem('trainEditDayNameNeeded');
     setProblem(null);
     void run(async () => {
       const parsed = programmeSchema.parse(programme);
@@ -153,7 +160,9 @@ export function ProgrammeEditScreen() {
             value={programme.name}
             onChangeText={(name) => draft.setValue({ ...programme, name })}
             maxLength={100}
-            {...(problem === 'trainEditNameNeeded' ? { error: t(problem) } : {})}
+            {...(problem === 'trainEditNameNeeded' && programme.name.trim() === ''
+              ? { error: t(problem) }
+              : {})}
           />
           {shownDays.map((d, i) => (
             <View
@@ -191,7 +200,7 @@ export function ProgrammeEditScreen() {
               )}
             </View>
           ))}
-          {problem === 'trainEditDayNameNeeded' && (
+          {problem === 'trainEditDayNameNeeded' && programme.days.some(unnamed) && (
             <AppText tone="error" accessibilityLiveRegion="polite">
               {t(problem)}
             </AppText>

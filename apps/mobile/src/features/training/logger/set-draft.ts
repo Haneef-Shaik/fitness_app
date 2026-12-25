@@ -23,6 +23,8 @@ export interface SetDraft {
   rir: string;
   notes: string;
   type: PerformedSet['type'];
+  /** The exact kilograms behind a suggested load. While the field still reads as that load, these are what is logged. */
+  suggestedKg?: number | null;
 }
 
 export type SetInput = Omit<
@@ -47,6 +49,7 @@ const text = (value: number | null) => (value === null ? '' : plain(value));
 export function draftFrom(prefill: Prefill, unit: WeightUnit): SetDraft {
   return {
     load: prefill.loadKg === null ? '' : plain(weightFromKg(prefill.loadKg, unit)),
+    suggestedKg: prefill.loadKg,
     reps: text(prefill.reps),
     duration: text(prefill.durationSeconds),
     distance: text(prefill.distanceMetres),
@@ -116,6 +119,18 @@ const REQUIRED: Record<Exercise['type'], readonly (keyof typeof NEEDED)[]> = {
   distance: ['durationSeconds', 'distanceMetres'],
 };
 
+/**
+ * The load in kilograms. The field rounds to two decimals in the member's unit, so 12 kg reads 26.46 lb, and 26.46 lb is a hair
+ * over 12 kg: logged as typed, repeating a weight would be a false record.
+ */
+function loadKgOf(draft: SetDraft, unit: WeightUnit): number | null {
+  const typed = parse(draft.load);
+  if (typed === null || Number.isNaN(typed)) return typed;
+  const suggested = draft.suggestedKg ?? null;
+  if (suggested !== null && plain(typed) === plain(weightFromKg(suggested, unit))) return suggested;
+  return unit === 'lb' ? typed * KG_PER_LB : typed;
+}
+
 export function draftToInput(
   draft: SetDraft,
   instance: SessionInstance,
@@ -124,10 +139,9 @@ export function draftToInput(
   const { type } = instance.exercise;
   const lifts = type === 'resistance' || type === 'bodyweight';
   const timed = type === 'timed' || type === 'distance';
-  const load = lifts ? parse(draft.load) : null;
   const input: SetInput = {
     instanceId: instance.id,
-    loadKg: load === null || Number.isNaN(load) ? load : unit === 'lb' ? load * KG_PER_LB : load,
+    loadKg: lifts ? loadKgOf(draft, unit) : null,
     reps: lifts ? parse(draft.reps) : null,
     durationSeconds: timed ? parse(draft.duration) : null,
     distanceMetres: type === 'distance' ? parse(draft.distance) : null,

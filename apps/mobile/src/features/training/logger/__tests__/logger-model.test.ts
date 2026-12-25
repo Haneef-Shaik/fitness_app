@@ -78,6 +78,9 @@ describe('prefillFor (PRD 7.2 priority)', () => {
     expect(prefillFor(inst, [warmup], null)).toMatchObject({ loadKg: 60, reps: 8 });
     const heavier = set(inst.id, 62.5, 10, at(2));
     expect(prefillFor(inst, [warmup, heavier], null)).toMatchObject({ loadKg: 62.5, reps: 10 });
+    // Short of the plan's reps: the new weight stays, the aim does not drop.
+    const short = set(inst.id, 62.5, 6, at(3));
+    expect(prefillFor(inst, [heavier, short], null)).toMatchObject({ loadKg: 62.5, reps: 8 });
   });
 
   it('then the matching set of the previous session, by position', () => {

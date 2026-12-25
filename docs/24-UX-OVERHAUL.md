@@ -143,11 +143,14 @@ Before and after: [training](ux-overhaul/before-after-training.png), [food, prog
 **Also fixed on the way.** Found while walking the new journeys, not in the first audit:
 
 - Lifts and totals are shown in pounds to a member who uses pounds. The exercise page used to put "lb" on kilograms.
-- A weight or rep count changed on one set is offered for the next one (PRD 7.2). It used to go back to the plan's number.
+- A weight or rep count changed on one set is offered for the next one (PRD 7.2, changed for this). It used to go back to the plan's number.
 - Warm-ups no longer use up planned sets, in the logger or in a superset.
 - When the planned sets are done, the logger goes on to the next exercise, also when the rest runs out by itself.
 - A workout reopened after a refresh goes on at the right exercise, also after a swap or in a superset.
 - Changing a finished workout's times says why a time is refused, and never adds a day by accident.
+- After switching plans, one confirmed tap archives the old one and takes its coming days off the calendar.
+- Repeating a weight in pounds no longer counts as a new best. 26.46 lb used to be stored as a hair over 12 kg.
+- A form's message about a missing plan name goes away once the name is there.
 - A deleted food can be brought back, and a failed Undo can be tried again.
 
 **Not checked.** The phone builds: the walks used the web build only. The device flows in `journeys/flows` were updated for the
@@ -155,9 +158,8 @@ new words but not run. New Hindi text needs a native reader.
 
 **Known limits**
 
-- At 360 px the round + button on Today can cover the end of a card's button until the page is scrolled.
+- The round + button on Today floats over the page, so it can cover the right end of a card's button until the page is scrolled.
 - Strength goals are entered and shown in kilograms, and say so, also for a member who uses pounds.
-- After switching plans, the old plan's days stay on the calendar until that plan is archived. The app says so.
 - Some catalogue foods have long names, and a few exercises appear twice.
 - About shows no contact until a report address is configured for the build.
 - The web build cannot be refreshed while offline. A page that is already open keeps logging, and uploads later.

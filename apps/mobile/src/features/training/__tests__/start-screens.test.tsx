@@ -353,7 +353,7 @@ describe('C-01 Train hub', () => {
     expect(screen.getByText('Your workouts are not on the calendar yet')).toBeOnTheScreen();
     expect(screen.queryByText('Add to calendar')).toBeNull();
   });
-  it('points to a plan the member moved on from while its days are still on the calendar', async () => {
+  it('archives the plan the member moved on from, once they confirm, so its days leave the calendar', async () => {
     const old = { ...P, id: '30000000-0000-4000-8000-000000000009', name: 'Old', current: false };
     mockMember = trainMember({
       data: {
@@ -362,11 +362,12 @@ describe('C-01 Train hub', () => {
       },
     });
     await renderKit(<TrainScreen />);
-    fireEvent.press(screen.getByText('Open Old'));
-    expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/programme/[id]',
-      params: { id: old.id },
+    fireEvent.press(screen.getByText('Archive Old'));
+    expect(mockMember.store.archiveProgramme).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.press(screen.getByText('Archive plan'));
     });
+    expect(mockMember.store.archiveProgramme).toHaveBeenCalledWith(old.id);
   });
   it('links to the exercise library, the calendar, plans and history', async () => {
     await renderKit(<TrainScreen />);

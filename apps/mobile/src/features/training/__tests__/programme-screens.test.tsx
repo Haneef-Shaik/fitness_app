@@ -243,6 +243,7 @@ describe('C-04, C-05, C-07 Programme editor', () => {
     fireEvent.press(screen.getByText('Save plan'));
     expect(screen.getByText('Give the plan a name.')).toBeOnTheScreen();
     fireEvent.changeText(screen.getByLabelText('Plan name'), 'Chest day plan');
+    expect(screen.queryByText('Give the plan a name.')).toBeNull();
     fireEvent.press(screen.getByText('Day 1'));
     fireEvent.changeText(screen.getByLabelText('Day name'), '');
     fireEvent.press(screen.getByText('Done'));

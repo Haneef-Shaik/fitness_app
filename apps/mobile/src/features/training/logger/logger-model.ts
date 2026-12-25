@@ -81,8 +81,8 @@ const SAME_NUMBER = 0.01;
 /**
  * PRD 7.2 prefill, field by field: the explicit prescription (or the AP-3 target taken for it), then the matching set of the previous
  * session (same position), then the preceding set of this workout, then empty. A number the member changed
- * in the newest working set is kept for the next one, so a new weight is entered once and not at every set. A prefill is only
- * a suggestion; nothing is performed until Log set.
+ * in the newest working set is kept for the next one, so a new weight is entered once and not at every set; reps or time below
+ * the plan's are not. A prefill is only a suggestion; nothing is performed until Log set.
  */
 export function prefillFor(
   instance: SessionInstance,
@@ -105,9 +105,10 @@ export function prefillFor(
   const pick = (field: Field) => {
     const lifted = liveSets[last]?.[field] ?? null;
     const asked = suggested(field, last);
-    return lifted !== null && (asked === null || Math.abs(lifted - asked) >= SAME_NUMBER)
-      ? lifted
-      : suggested(field, liveSets.length);
+    const changed = lifted !== null && (asked === null || Math.abs(lifted - asked) >= SAME_NUMBER);
+    // Falling short of the plan's reps or time does not lower what the next set aims for.
+    const short = field !== 'loadKg' && lifted !== null && lifted < (planned[field] ?? 0);
+    return changed && !short ? lifted : suggested(field, liveSets.length);
   };
   return {
     loadKg: pick('loadKg'),

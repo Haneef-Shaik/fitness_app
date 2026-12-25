@@ -1,8 +1,9 @@
+import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { localDateAt, type Programme } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { t, tf } from '@/lib/i18n';
-import { AppText, Banner } from '@/ui';
+import { AppText, Banner, Dialog } from '@/ui';
 import { ActionFailure, useAction } from '../parts/use-action';
 import { leftoverPlans, planCalendar } from './plan-schedule';
 import { putOnCalendar, useAdopting } from './use-adopt-plan';
@@ -58,12 +59,43 @@ export function PlanCalendarNotice({ programme }: { programme: Programme }) {
     (p) => p.id !== programme.id,
   );
   if (!left) return null;
+  return <LeftoverPlan plan={left} />;
+}
+
+/** The plan used before still has workouts coming up: one confirmed tap archives it, which takes them off the calendar. */
+function LeftoverPlan({ plan }: { plan: Programme }) {
+  const { store } = useMember();
+  const { run, busy, failure } = useAction();
+  const [asking, setAsking] = useState(false);
+  const archive = () => {
+    setAsking(false);
+    void run(async () => {
+      await store.archiveProgramme(plan.id);
+      void store.sync();
+    });
+  };
   return (
-    <Banner
-      kind="info"
-      message={tf('planLeftover', { name: left.name })}
-      actionLabel={tf('planOpen', { name: left.name })}
-      onAction={() => router.push({ pathname: '/programme/[id]', params: { id: left.id } })}
-    />
+    <>
+      <Banner
+        kind="info"
+        message={tf('planLeftover', { name: plan.name })}
+        {...(busy
+          ? {}
+          : {
+              actionLabel: tf('planArchive', { name: plan.name }),
+              onAction: () => setAsking(true),
+            })}
+      />
+      <ActionFailure failure={failure} />
+      <Dialog
+        visible={asking}
+        title={tf('planArchive', { name: plan.name })}
+        message={t('trainProgArchiveBody')}
+        confirmLabel={t('trainProgArchiveTitle')}
+        cancelLabel={t('planKeepBoth')}
+        onCancel={() => setAsking(false)}
+        onConfirm={archive}
+      />
+    </>
   );
 }

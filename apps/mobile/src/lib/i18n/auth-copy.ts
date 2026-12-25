@@ -51,9 +51,8 @@ export const authEn = {
   authResent: 'Another email is on its way. The earlier code and link no longer work.',
   authErrInvalidEmail: 'Enter an email address like name@example.com.',
   authErrPasswordShort: 'Use at least 12 characters.',
-  authErrBadLogin: 'That email and password do not match. Check them and try again.',
-  authErrClosed:
-    'You can’t sign in to this account: it was closed or switched off. If that’s a mistake, contact support.',
+  authErrBadLogin:
+    'That email and password do not match, or the account was closed. Check them and try again.',
   authErrNotVerified: 'Verify your email first. Open the link we sent you, or ask for another.',
   authErrRateLimited: 'Too many tries. Wait a few minutes and try again.',
   authErrWeakPassword: 'That password is too easy to guess. Try a longer phrase.',
@@ -254,9 +253,8 @@ export const authHi = {
   authResent: 'एक और ईमेल भेजा जा रहा है। पहले वाला कोड और लिंक अब काम नहीं करेंगे।',
   authErrInvalidEmail: 'name@example.com जैसा ईमेल पता लिखें।',
   authErrPasswordShort: 'कम से कम 12 अक्षर रखें।',
-  authErrBadLogin: 'ईमेल और पासवर्ड मेल नहीं खाते। जाँचें और फिर कोशिश करें।',
-  authErrClosed:
-    'आप इस खाते में साइन इन नहीं कर सकते: इसे बंद कर दिया गया है। अगर यह गलती है, तो सहायता से संपर्क करें।',
+  authErrBadLogin:
+    'ईमेल और पासवर्ड मेल नहीं खाते, या खाता बंद कर दिया गया है। जाँचें और फिर कोशिश करें।',
   authErrNotVerified: 'पहले अपना ईमेल सत्यापित करें। भेजा गया लिंक खोलें, या नया माँगें।',
   authErrRateLimited: 'बहुत ज़्यादा कोशिशें हुईं। कुछ मिनट रुककर फिर कोशिश करें।',
   authErrWeakPassword: 'यह पासवर्ड बहुत आसान है। कोई लंबा वाक्यांश आज़माएँ।',

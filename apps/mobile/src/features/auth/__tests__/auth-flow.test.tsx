@@ -381,17 +381,24 @@ describe('A-04 log in', () => {
     expect(mockAuth.signInWithPassword).toHaveBeenCalledTimes(calls + 1);
   });
 
-  it('says the email and password do not match without saying which is wrong', async () => {
+  // The server says user_banned for a closed account whatever password is typed, so a second message would tell a stranger
+  // that the address had an account (PRD 5.1). One message covers both, and still tells its owner what may have happened.
+  it.each([
+    ['a wrong password', { code: 'invalid_credentials', message: 'Invalid login credentials' }],
+    ['a closed account', { code: 'user_banned', message: 'User is banned' }],
+  ])('answers %s with the same words, which name both reasons', async (_, failure) => {
     mockAuth.signInWithPassword.mockResolvedValue({
       data: null,
-      error: { code: 'invalid_credentials', status: 400, message: 'Invalid login credentials' },
+      error: { status: 400, ...failure },
     });
     await openLogIn();
     type(t('authEmail'), 'a@example.com');
     type(t('authPassword'), VALID_PASSWORD);
     press(t('authLoginAction'));
     await settle();
-    expect(screen.getByText(t('authErrBadLogin'))).toBeTruthy();
+    expect(
+      screen.getByText(/^That email and password do not match, or the account was closed\./),
+    ).toBeTruthy();
   });
 
   it('shows no server text for an unknown failure on log in', async () => {

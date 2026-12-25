@@ -5,7 +5,7 @@ import { t } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, Field } from '@/ui';
 import { AuthFrame, ErrorLine, FieldIcon, PasswordField, TextLink } from './AuthParts';
-import { authFailureKey, emailProblem } from './auth-rules';
+import { loginFailureKey, emailProblem } from './auth-rules';
 import { emailAndPassword, type ChoiceProps, type EmailProps } from './auth-screen-props';
 import { MethodChoice } from './MethodChoice';
 import { EmailCodeForm } from './EmailCodeForm';
@@ -75,7 +75,7 @@ function EmailPasswordLogIn({
       if (failure) throw failure;
     } catch (failure) {
       if ((failure as { code?: unknown }).code === 'email_not_confirmed') return onUnverified();
-      setError(t(authFailureKey(failure)));
+      setError(t(loginFailureKey(failure)));
     } finally {
       setBusy(false);
     }

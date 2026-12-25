@@ -106,14 +106,21 @@ export function isNetworkFailure(error: unknown): boolean {
   return NETWORK.test(typeof message === 'string' ? message : '');
 }
 
+/**
+ * The copy for a refused password log-in. Auth answers `user_banned` for a closed account even when the password is wrong, so
+ * it reads exactly like a wrong password: different words would say that the address has an account (PRD 5.1).
+ */
+export function loginFailureKey(error: unknown): CopyKey {
+  const code = (error as Failure | null)?.code;
+  return code === 'user_banned' ? 'authErrBadLogin' : authFailureKey(error);
+}
+
 /** The copy for a failed auth or onboarding call. Unknown failures get the generic line and never show their own text. */
 export function authFailureKey(error: unknown): CopyKey {
   if (typeof error !== 'object' || error === null) return 'authErrGeneric';
   const { code, status, message } = error as Failure;
   const text = typeof message === 'string' ? message : '';
   if (code === 'invalid_credentials') return 'authErrBadLogin';
-  // An account being erased or switched off: trying again can never work, so the words must not ask for it.
-  if (code === 'user_banned') return 'authErrClosed';
   // Auth answers a wrong code and an old one alike (403 otp_expired), so the screen says "wrong or expired".
   if (code === 'otp_expired') return 'authErrCodeWrong';
   if (code === 'email_not_confirmed') return 'authErrNotVerified';

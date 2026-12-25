@@ -92,3 +92,24 @@ catalogue hold the same names), and "accepted version demo" in About (demo data)
 
 Dues, Reports and Payments to check leave the More tab. All three stay in Money, which every role that could open them can reach.
 Import leaves the top of Members and stays in More and in the empty list. Nothing is removed.
+
+## 5. What was built
+
+Every row above marked with a change is built, except G20 (staff inviting a member to the app), which waits for an SMS provider.
+
+![The gym side before and after](ux-overhaul/before-after-gym.png)
+
+Walking the finished journeys and two code reviews turned up more, also fixed:
+
+| Found | Now |
+| ----- | --- |
+| A phone number another member already has said "changed elsewhere" | The form says the number is taken, and an owner or manager can save it anyway |
+| Being offline was reported as a fault "on our side" | Every screen says there is no connection |
+| A payment could be sent from the form in one tap | A separate check of the amount, then the receipt opens |
+| A save the server took, but whose answer was lost, could never be sent again | The form says it was saved before, or saves on top of it; nothing is doubled |
+| A screen left open since yesterday could still record visits | It is read again first, under the same 24 hours as the saved list |
+| The first member added left the setup steps unticked until a restart | Ticked as soon as Today is opened |
+| A start date inside a membership they hold came back as "changed elsewhere" | The dates in the way are named before anything is sent |
+| A new gym had to invent a code | Filled in from the name, still editable |
+| A challenge's dates were typed as `2026-12-25` | Chosen on the calendar |
+| The last setup screen said "Your plan starts today" on a rest day | "Your plan is ready" |

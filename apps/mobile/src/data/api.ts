@@ -16,6 +16,7 @@ import {
   type ImportPreview,
   type Operation,
 } from '@fitlog/domain';
+import { foodName } from './food-names';
 import * as Crypto from 'expo-crypto';
 import {
   bodyDeleteOperation,
@@ -172,6 +173,7 @@ export async function loadMemberData(): Promise<MemberData> {
     foods: foods.map((f) =>
       foodSchema.parse({
         ...f,
+        name: foodName(f.name, f.owner_id),
         ownerId: f.owner_id,
         referenceQuantity: f.reference_quantity,
         referenceUnit: f.reference_unit,

@@ -215,7 +215,7 @@ describe('TodayScreen (B-01)', () => {
     expect(screen.getByText('44 g to go')).toBeOnTheScreen();
     expect(screen.getByText('40% of the way · 78 kg on 5 Dec 2026')).toBeOnTheScreen();
     expect(screen.getByText('This week · 2 of 4')).toBeOnTheScreen();
-    expect(screen.getByText('2 sessions left to close the week')).toBeOnTheScreen();
+    expect(screen.getByText('2 more to reach your weekly goal')).toBeOnTheScreen();
   });
 
   it('recalculates every card after an edit and a delete in the source records', async () => {

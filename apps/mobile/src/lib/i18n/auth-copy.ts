@@ -204,8 +204,7 @@ export const authHi = {
   authLanguageChip: 'English · हिन्दी',
   authLanguageToggle: 'भाषा बदलें',
   authWelcomeHeadline: 'ट्रेन करें। खाएँ। ट्रैक करें। बढ़ें।',
-  authWelcomeBody:
-    'अपने वर्कआउट और भोजन कुछ ही टैप में दर्ज करें और अपनी ताकत बढ़ते देखें।',
+  authWelcomeBody: 'अपने वर्कआउट और भोजन कुछ ही टैप में दर्ज करें और अपनी ताकत बढ़ते देखें।',
   authGetStarted: 'शुरू करें',
   authHaveAccount: 'मेरे पास पहले से खाता है',
   authContinueGoogle: 'Google से जारी रखें',

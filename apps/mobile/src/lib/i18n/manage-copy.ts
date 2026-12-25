@@ -25,16 +25,13 @@ export const manageEn = {
   manageNameNeeded: 'Enter a name of 1 to 100 characters.',
   manageSave: 'Save name',
   manageCopyName: '{name} (copy)',
-  manageDeleteFailed: 'Could not delete. Check your connection and try again.',
   // Programmes
   manageDeleteProgrammeTitle: 'Delete this plan?',
   manageDeleteProgrammeBody:
     'This removes {name} and its planned days for good. It only works if you have never started a workout from it. Otherwise archive it, which keeps your history.',
   manageInUseProgramme:
     'You have workouts started from this plan, so it can’t be deleted. Archive it instead: your history stays and it leaves your list.',
-  manageProgrammeDeleted: 'Plan deleted',
   // Plan days
-  manageDayTitle: 'Manage day',
   manageDayLabel: 'Manage day {name}',
   manageArchivedDays: 'Archived days',
   manageArchivedDaysNote: 'Not offered to start and not planned. Restore a day to use it again.',
@@ -100,14 +97,11 @@ export const manageHi = {
   manageNameNeeded: '1 से 100 अक्षरों का नाम लिखें।',
   manageSave: 'नाम सेव करें',
   manageCopyName: '{name} (कॉपी)',
-  manageDeleteFailed: 'मिटा नहीं सके। कनेक्शन जाँचें और फिर कोशिश करें।',
   manageDeleteProgrammeTitle: 'यह प्लान मिटाएँ?',
   manageDeleteProgrammeBody:
     'इससे {name} और उसके तय दिन हमेशा के लिए हट जाएँगे। यह तभी चलेगा जब आपने इससे कभी कोई वर्कआउट शुरू न किया हो। नहीं तो इसे आर्काइव करें, इससे आपका इतिहास बना रहता है।',
   manageInUseProgramme:
     'इस प्लान से आपके वर्कआउट शुरू हुए हैं, इसलिए इसे मिटाया नहीं जा सकता। इसकी जगह आर्काइव करें: इतिहास बना रहेगा और यह आपकी सूची से हट जाएगा।',
-  manageProgrammeDeleted: 'प्लान मिटा दिया गया',
-  manageDayTitle: 'दिन प्रबंधित करें',
   manageDayLabel: 'दिन प्रबंधित करें: {name}',
   manageArchivedDays: 'आर्काइव किए दिन',
   manageArchivedDaysNote:

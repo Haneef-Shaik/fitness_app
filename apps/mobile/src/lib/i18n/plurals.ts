@@ -12,7 +12,7 @@ export const pluralsEn = {
   workingSetCount: { one: '{count} set', other: '{count} sets' },
   warmupCount: { one: '{count} warm-up', other: '{count} warm-ups' },
   exerciseCount: { one: '{count} exercise', other: '{count} exercises' },
-  sessionCount: { one: '{count} session', other: '{count} sessions' },
+  sessionCount: { one: '{count} workout', other: '{count} workouts' },
   measurementCount: { one: '{count} measurement', other: '{count} measurements' },
   dayCount: { one: '{count} day', other: '{count} days' },
   memberCount: { one: '{count} member', other: '{count} members' },
@@ -21,8 +21,8 @@ export const pluralsEn = {
   repCount: { one: '{count} rep', other: '{count} reps' },
   holdCount: { one: '{count} hold', other: '{count} holds' },
   sessionsLeft: {
-    one: '{count} session left to close the week',
-    other: '{count} sessions left to close the week',
+    one: '{count} more to reach your weekly goal',
+    other: '{count} more to reach your weekly goal',
   },
 } as const satisfies Record<string, PluralForms>;
 

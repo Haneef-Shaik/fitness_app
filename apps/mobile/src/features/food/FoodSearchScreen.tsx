@@ -159,6 +159,7 @@ export function FoodSearchScreen() {
       {!isToday && <AppText tone="muted">{formatDate(date, 'weekdayDayMonth')}</AppText>}
       <Field
         label={t('foodSearch')}
+        placeholder={t('foodSearchExample')}
         value={query}
         onChangeText={setQuery}
         autoCapitalize="none"

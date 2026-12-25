@@ -18,3 +18,14 @@ export function renewalTarget<T extends TermRow>(memberships: readonly T[]): T |
 export function defaultRenewalStart(target: TermRow | null, today: string): string {
   return target !== null && target.ends_on >= today ? target.ends_on : today;
 }
+
+/** The membership that already covers part of these days, if one does: the gym's records take one at a time. The end day is free. */
+export function overlapping<T extends TermRow>(
+  memberships: readonly T[],
+  startsOn: string,
+  endsOn: string,
+): T | undefined {
+  return memberships.find(
+    (m) => m.cancelled_on === null && m.starts_on < endsOn && startsOn < m.ends_on,
+  );
+}

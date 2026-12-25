@@ -55,6 +55,11 @@ export interface RosterCache {
 
 export type RosterFreshness = 'fresh' | 'stale' | 'purge';
 
+/** Whether something the server sent at `readAt` may still be the ground for a new record: the same 24 hours as a saved list. */
+export function isCurrentRead(readAt: number | null, now: number): boolean {
+  return readAt !== null && now >= readAt && now - readAt <= ROSTER_MUTATION_STOP_MS;
+}
+
 /** Picks the allow-listed fields of a register row and checks them. Throws on a row that lacks one. */
 export function toRosterEntry(row: unknown): RosterEntry {
   const source = (row ?? {}) as Record<string, unknown>;

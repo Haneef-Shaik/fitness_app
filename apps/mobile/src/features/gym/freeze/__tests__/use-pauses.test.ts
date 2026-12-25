@@ -62,6 +62,17 @@ test('a refusal is one of the app’s own sentences, and what was asked can be s
   expect(hook.current.problem).toBeNull();
 });
 
+test('a request that was saved unanswered is said so, read again, and the caller can renew its ids', async () => {
+  const reused = Object.assign(new Error('Command ID reused'), { code: '22023' });
+  jest.mocked(freezeCommand).mockRejectedValueOnce(reused);
+  const hook = start();
+  const savedBefore = jest.fn();
+  await act(async () => void (await hook.current.send('request', {}, 'operation-1', savedBefore)));
+  expect(savedBefore).toHaveBeenCalledTimes(1);
+  expect(refresh).toHaveBeenCalledTimes(1);
+  expect(hook.current.problem).toBe('deskErrSavedBefore');
+});
+
 test('dates that changed elsewhere close the review and read the member again', async () => {
   const hook = start();
   await act(async () => void (await hook.current.preview(FREEZE, 'approve')));

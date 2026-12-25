@@ -8,15 +8,16 @@ import { t, type CopyKey } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Banner, Choice, Field } from '@/ui';
 import { useGym } from '../GymProvider';
-import { commandErrorKey } from '../screens/command-error';
+import { commandErrorKey, isSavedBefore } from '../screens/command-error';
 import { planCodeFrom, planFormProblems } from './plan-form';
 
 const emptyPlan = () => ({
   id: Crypto.randomUUID(),
   operation: Crypto.randomUUID(),
   name: '',
-  /** Empty while the code follows the name; what someone types stays. */
   code: '',
+  /** False while the code follows the name; what someone types stays, even while it is empty. */
+  ownCode: false,
   fee: '',
   duration: '1',
   unit: 'months',
@@ -28,7 +29,7 @@ export function PlanForm(props: {
   readonly onSaved: () => Promise<void>;
   readonly onCancel: () => void;
 }) {
-  const { gym, plans } = useGym();
+  const { gym, plans, refresh } = useGym();
   const { theme } = useTheme();
   const draft = useDraft(`gym:${gym.id}:plan`, emptyPlan());
   const [busy, setBusy] = useState(false);
@@ -36,12 +37,11 @@ export function PlanForm(props: {
   const [problem, setProblem] = useState<CopyKey | null>(null);
   const sending = useRef(false);
   const value = draft.value;
-  const code =
-    value.code.trim() ||
-    planCodeFrom(
-      value.name,
-      plans.map((p) => p.code),
-    );
+  const suggested = planCodeFrom(
+    value.name,
+    plans.map((p) => p.code),
+  );
+  const shownCode = value.ownCode ? value.code : value.code || suggested;
   const problems = planFormProblems(value);
   const set = (patch: Partial<typeof value>) => draft.setValue((d) => ({ ...d, ...patch }));
   const errorOf = (key: CopyKey | undefined) => (tried && key ? { error: t(key) } : {});
@@ -60,7 +60,7 @@ export function PlanForm(props: {
           planId: value.id,
           baseVersion: 0,
           name: value.name.trim(),
-          code,
+          code: shownCode.trim() || suggested,
           feePaise: parseRupees(value.fee),
           durationValue: Number(value.duration),
           durationUnit: value.unit,
@@ -72,6 +72,11 @@ export function PlanForm(props: {
       await props.onSaved();
     } catch (error) {
       setProblem(commandErrorKey(error));
+      // The first try is among the plans now. Another save is another plan, so it gets ids of its own.
+      if (isSavedBefore(error)) {
+        set({ id: Crypto.randomUUID(), operation: Crypto.randomUUID() });
+        void refresh();
+      }
     } finally {
       sending.current = false;
       setBusy(false);
@@ -122,10 +127,10 @@ export function PlanForm(props: {
       <View style={{ gap: theme.spacing.sm }}>
         <Field
           label={t('planCode')}
-          value={code}
+          value={shownCode}
           autoCapitalize="characters"
           autoCorrect={false}
-          onChangeText={(typed) => set({ code: typed })}
+          onChangeText={(typed) => set({ code: typed, ownCode: true })}
         />
         <AppText variant="caption" tone="muted">
           {t('deskPlanCodeHint')}

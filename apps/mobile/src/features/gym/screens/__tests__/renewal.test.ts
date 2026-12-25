@@ -1,4 +1,4 @@
-import { defaultRenewalStart, renewalTarget } from '../renewal';
+import { defaultRenewalStart, overlapping, renewalTarget } from '../renewal';
 
 const ms = (id: string, starts: string, ends: string, cancelled: string | null = null) => ({
   id,
@@ -37,5 +37,23 @@ describe('defaultRenewalStart (the server refuses a renewal that does not start 
       '2026-12-06',
     );
     expect(defaultRenewalStart(null, '2026-12-06')).toBe('2026-12-06');
+  });
+});
+
+describe('overlapping: the membership that already covers part of the days', () => {
+  const held = [
+    ms('a', '2026-01-01', '2026-02-01'),
+    ms('b', '2026-03-01', '2026-04-01', '2026-03-02'),
+  ];
+  test.each([
+    ['2025-12-15', '2026-01-02', 'a'],
+    ['2026-01-31', '2026-02-28', 'a'],
+    ['2025-12-01', '2026-06-01', 'a'],
+  ])('%s to %s meets it', (from, to, id) => {
+    expect(overlapping(held, from, to)?.id).toBe(id);
+  });
+  test('the day it ends is free, and a cancelled one takes no days', () => {
+    expect(overlapping(held, '2026-02-01', '2026-03-31')).toBeUndefined();
+    expect(overlapping(held, '2025-12-01', '2026-01-01')).toBeUndefined();
   });
 });

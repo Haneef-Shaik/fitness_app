@@ -12,9 +12,19 @@ export function isRefusal(error: unknown): boolean {
   return code === '42501' || code === 'PT403' || code === 'PT404';
 }
 
+/**
+ * An earlier send with this operation id was saved, though its answer never came, and what is sent now is different. Only the
+ * server's words tell this apart from other bad input; they are never shown.
+ */
+export function isSavedBefore(error: unknown): boolean {
+  const { code, message } = (error ?? {}) as { code?: unknown; message?: unknown };
+  return code === '22023' && /command id reused/i.test(String(message));
+}
+
 /** Which sentence a failed gym command is shown as. The server's own message is never put on screen. */
 export function commandErrorKey(error: unknown): CopyKey {
   if (isConnectionProblem(error)) return 'ownErrOffline';
+  if (isSavedBefore(error)) return 'deskErrSavedBefore';
   const code = (error as { code?: unknown } | null)?.code;
   if (typeof code === 'string' && code !== '') {
     if (code === 'PT409' || code === '40001' || code === '23505') return 'ownErrChanged';

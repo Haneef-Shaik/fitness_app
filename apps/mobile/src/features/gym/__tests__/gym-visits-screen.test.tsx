@@ -369,6 +369,13 @@ describe('what is on this phone', () => {
     );
   });
 
+  it('a mark names the member with no list saved on the phone', async () => {
+    jest.mocked(gymOperations).mockReturnValue([op({})]);
+    await show();
+    expect(screen.getByText(/^Asha · /)).toBeOnTheScreen();
+    expect(screen.queryByText(new RegExp(`^${t('visitMemberFallback')} · `))).toBeNull();
+  });
+
   it('an operation of another kind or another gym is not listed', async () => {
     jest
       .mocked(gymOperations)

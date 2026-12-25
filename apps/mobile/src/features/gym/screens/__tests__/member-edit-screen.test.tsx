@@ -146,3 +146,35 @@ test('a record changed elsewhere is said as that, even when the phone was edited
   expect(screen.getByText(t('ownErrChanged'))).toBeOnTheScreen();
   expect(screen.queryByText(t('deskPhoneShared'))).toBeNull();
 });
+
+describe('an earlier try was saved, but its answer never came', () => {
+  const reused = () => coded('22023', 'Command ID reused');
+  const at = (revision: number) =>
+    ({ ...ACCOUNT, member: { ...ACCOUNT.member, revision } }) as never;
+
+  test('what the form holds now is saved on top of it', async () => {
+    mockRouteParams.memberId = 'new';
+    jest.mocked(gymCommand).mockRejectedValueOnce(reused());
+    jest.mocked(loadGymAccount).mockResolvedValue(at(1));
+    await show(<GymMemberEditScreen />);
+    fireEvent.changeText(screen.getByLabelText(t('memberName')), 'Dev Anand');
+    await save();
+    const [first, second] = jest.mocked(gymCommand).mock.calls;
+    expect(second![2]).toMatchObject({ name: 'Dev Anand', expectedRevision: 1 });
+    expect((second![2] as { memberId: string }).memberId).toBe(
+      (first![2] as { memberId: string }).memberId,
+    );
+    expect(second![3]).not.toBe(first![3]);
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+  });
+
+  test('a record someone else has changed since is not written over', async () => {
+    await show(<GymMemberEditScreen />);
+    jest.mocked(gymCommand).mockRejectedValueOnce(reused());
+    jest.mocked(gymCommand).mockRejectedValueOnce(coded('PT409', 'Member changed'));
+    jest.mocked(loadGymAccount).mockResolvedValue(at(9));
+    await save();
+    expect(sent()[1]).toMatchObject({ expectedRevision: 5 });
+    expect(screen.getByText(t('ownErrChanged'))).toBeOnTheScreen();
+  });
+});

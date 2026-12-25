@@ -10,8 +10,11 @@ import { useShell } from '@/shell/ShellProvider';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Banner, Field, Header, Screen } from '@/ui';
 import { gymRoleFor } from './roles';
+import { isSavedBefore } from './screens/command-error';
 
 const CODE = /^[A-Z0-9]{2,12}$/;
+/** Short enough to sit in front of every receipt number. */
+const CODE_FROM_NAME_MAX = 8;
 /** How long to wait for the account's gyms to list the new one before showing the list itself. */
 const OPEN_WAIT_MS = 5000;
 
@@ -21,6 +24,12 @@ const problemOf = (error: unknown): CopyKey => {
   if (code === '23505') return 'deskGymCodeTaken';
   return code === '23514' ? 'deskGymCodeBad' : 'saveFailedDraft';
 };
+
+const codeFromName = (name: string) =>
+  name
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .slice(0, CODE_FROM_NAME_MAX);
 
 /**
  * Opens a gym that was just created. The role is the server's, so the account's gyms are read again and the gym opens once they
@@ -56,6 +65,8 @@ export function GymNewScreen() {
     operation: Crypto.randomUUID(),
     name: '',
     code: '',
+    /** False while the code follows the name; what someone types stays, even when it is empty. */
+    ownCode: false,
     address: '',
     contact: '',
     timezone: profile.timezone,
@@ -66,7 +77,8 @@ export function GymNewScreen() {
   const [created, setCreated] = useState<string | null>(null);
   const value = draft.value;
   const nameMissing = value.name.trim() === '';
-  const codeWrong = !CODE.test(value.code);
+  const code = value.ownCode || value.code !== '' ? value.code : codeFromName(value.name);
+  const codeWrong = !CODE.test(code);
   const codeProblem = problem === 'deskGymCodeTaken' || problem === 'deskGymCodeBad';
   const set = (patch: Partial<typeof value>) => draft.setValue((d) => ({ ...d, ...patch }));
   const optional = (key: CopyKey) => tf('deskOptional', { label: t(key) });
@@ -77,14 +89,13 @@ export function GymNewScreen() {
     if (nameMissing || codeWrong || busy) return;
     setBusy(true);
     setProblem(null);
-    const { id, operation, name, code, address, contact, timezone } = value;
+    const { id, operation, name, address, contact, timezone } = value;
     try {
-      await gymCommand(
-        id,
-        'gym.create',
-        { name: name.trim(), code, address, contact, timezone },
-        operation,
-      );
+      const gym = { name: name.trim(), code, address, contact, timezone };
+      await gymCommand(id, 'gym.create', gym, operation).catch((error: unknown) => {
+        // An earlier try created it and the answer was lost: there is a gym to open, not one to make again.
+        if (!isSavedBefore(error)) throw error;
+      });
       await draft.clear();
       refresh();
       setCreated(id);
@@ -110,12 +121,12 @@ export function GymNewScreen() {
       <View style={{ gap: theme.spacing.sm }}>
         <Field
           label={t('gymCode')}
-          value={value.code}
+          value={code}
           autoCapitalize="characters"
           autoCorrect={false}
-          onChangeText={(code) => {
+          onChangeText={(typed) => {
             setProblem(null);
-            set({ code: code.trim().toUpperCase() });
+            set({ code: typed.trim().toUpperCase(), ownCode: true });
           }}
           {...(codeError === null ? {} : { error: codeError })}
         />

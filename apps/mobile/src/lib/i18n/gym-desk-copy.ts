@@ -86,6 +86,10 @@ export const gymDeskEn = {
   deskScheduled: 'Starts later',
   deskStartsFixed: 'Starts {date}, when the current one ends',
   deskShowMembers: 'Show all members',
+  deskErrSavedBefore:
+    'An earlier try was saved, though its answer never arrived. Check what is there before you send this again.',
+  deskDatesTaken:
+    'They already have a membership from {start} to {end}. Choose a start date outside it.',
   deskPhoneShared: 'Another member already has this phone number.',
   deskPhoneSharedAsk:
     'Another member already has this phone number. Ask the owner or manager to save it.',
@@ -200,6 +204,10 @@ export const gymDeskHi = {
   deskScheduled: 'बाद में शुरू',
   deskStartsFixed: '{date} से शुरू, जब मौजूदा सदस्यता ख़त्म होगी',
   deskShowMembers: 'सभी सदस्य दिखाएँ',
+  deskErrSavedBefore:
+    'पिछली कोशिश सेव हो गई थी, बस उसका जवाब नहीं पहुँचा। दोबारा भेजने से पहले देख लें कि क्या सेव हुआ है।',
+  deskDatesTaken:
+    'इनकी मेंबरशिप {start} से {end} तक पहले से है। इसके बाहर की शुरुआत की तारीख चुनें।',
   deskPhoneShared: 'यह फ़ोन नंबर किसी और सदस्य का है।',
   deskPhoneSharedAsk:
     'यह फ़ोन नंबर किसी और सदस्य का है। इसे सेव करने के लिए मालिक या मैनेजर से कहें।',

@@ -6,7 +6,7 @@ import { emptyMemberData, type LocalCache, type Profile } from '@/data/types';
 import { gymOperations } from '@/data/gym-outbox';
 import { gymCommand } from '@/data/gym-api';
 import { loadRegister } from '@/data/gym-register-api';
-import { refreshRoster } from '../../roster/roster-store';
+import { loadRoster, refreshRoster } from '../../roster/roster-store';
 import { ROSTER_MUTATION_STOP_MS } from '../../roster/roster-policy';
 import { MarkVisitScreen } from '../MarkVisitScreen';
 
@@ -223,6 +223,62 @@ describe('with a connection', () => {
       fireEvent.press(screen.getByText(t('tryAgain')));
     });
     expect(screen.getByText('Asha Rao · #12')).toBeOnTheScreen();
+  });
+});
+
+describe('what the marks are made from', () => {
+  afterEach(() => jest.restoreAllMocks());
+  const tap = (name: RegExp) =>
+    act(async () => {
+      fireEvent.press(screen.getByRole('button', { name }));
+    });
+
+  it('a screen left open for more than a day reads the list again and marks nothing from the old one', async () => {
+    await show();
+    const later = Date.now() + ROSTER_MUTATION_STOP_MS + 60_000;
+    jest.spyOn(Date, 'now').mockReturnValue(later);
+    jest.mocked(loadRegister).mockRejectedValue(offline());
+    await tap(/Asha Rao/);
+    expect(gymOperations(mockStore)).toHaveLength(0);
+    expect(screen.getByText(t('deskOfflineNoList'))).toBeOnTheScreen();
+  });
+
+  it('a second member tapped while the first is being saved is marked too', async () => {
+    await show();
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: /Asha Rao/ }));
+      fireEvent.press(screen.getByRole('button', { name: /Ravi Kumar/ }));
+      fireEvent.press(screen.getByRole('button', { name: /Ravi Kumar/ }));
+    });
+    expect(gymOperations(mockStore).map((o) => o.payload.memberId)).toEqual([ASHA, RAVI]);
+  });
+
+  it('a list saved for offline use is brought up to date here, and none is saved unasked', async () => {
+    const saved = () => loadRoster(mockStore, { userId: USER, gymId: GYM }, Date.now()).roster;
+    const first = await show();
+    expect(saved()).toBeNull();
+    first.unmount();
+    await seedRoster(ROSTER_MUTATION_STOP_MS - 60_000);
+    const before = saved()!.syncedAt;
+    await show();
+    expect(Date.parse(saved()!.syncedAt)).toBeGreaterThan(Date.parse(before));
+  });
+
+  it('when only the next page cannot be read, the members on show stay, once', async () => {
+    await seedRoster(1000);
+    jest
+      .mocked(loadRegister)
+      .mockImplementation(async (_gym, query) =>
+        query?.after !== undefined
+          ? Promise.reject(offline())
+          : ({ ...(page([row(ASHA, 12, 'Asha Rao')]) as object), nextCursor: 12 } as never),
+      );
+    await show();
+    await act(async () => {
+      fireEvent.press(screen.getByText(t('ownLoadMore')));
+    });
+    expect(screen.getAllByText('Asha Rao · #12')).toHaveLength(1);
+    expect(screen.queryByText(t('deskOfflineList'))).toBeNull();
   });
 });
 

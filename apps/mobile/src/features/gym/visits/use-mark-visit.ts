@@ -17,13 +17,13 @@ export interface MarkVisit {
   readonly mark: (memberId: string, source: GymAuthority['source']) => Promise<void>;
 }
 
-/** Marks a visit once: while one is being saved, and once one is marked for the day, another tap adds nothing. */
+/** Marks a visit once: while a member's is being saved, and once it is marked for the day, another tap on them adds nothing. */
 export function useMarkVisit(): MarkVisit {
   const { gym } = useGym();
   const { store, profile } = useMember();
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState<ReadonlySet<string>>(new Set());
   const [problem, setProblem] = useState<CopyKey | null>(null);
-  const sending = useRef(false);
+  const sending = useRef<ReadonlySet<string>>(new Set());
   useSyncExternalStore(store.subscribe, store.getSnapshot);
 
   const markOf = (memberId: string) =>
@@ -38,10 +38,15 @@ export function useMarkVisit(): MarkVisit {
     return status === 'pending' || status === 'confirmed';
   };
 
+  const setSending = (memberId: string, on: boolean) => {
+    const others = [...sending.current].filter((id) => id !== memberId);
+    sending.current = new Set(on ? [...others, memberId] : others);
+    setSaving(sending.current);
+  };
+
   async function mark(memberId: string, source: GymAuthority['source']) {
-    if (sending.current || isMarked(memberId)) return;
-    sending.current = true;
-    setSaving(true);
+    if (sending.current.has(memberId) || isMarked(memberId)) return;
+    setSending(memberId, true);
     setProblem(null);
     try {
       await markVisit(store, {
@@ -52,9 +57,8 @@ export function useMarkVisit(): MarkVisit {
     } catch (error) {
       setProblem(error instanceof RosterStaleError ? 'ownRosterStopped' : commandErrorKey(error));
     } finally {
-      sending.current = false;
-      setSaving(false);
+      setSending(memberId, false);
     }
   }
-  return { markOf, isMarked, saving, problem, mark };
+  return { markOf, isMarked, saving: saving.size > 0, problem, mark };
 }

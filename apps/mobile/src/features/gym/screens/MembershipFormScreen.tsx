@@ -13,7 +13,7 @@ import { useGym } from '../GymProvider';
 import { DayField } from '../member/DayField';
 import { pauseText, planEnd, planOption } from '../plans/plan-words';
 import { commandErrorKey } from './command-error';
-import { defaultRenewalStart, renewalTarget } from './renewal';
+import { defaultRenewalStart, overlapping, renewalTarget } from './renewal';
 import { LoadGate, useLoad } from './use-load';
 
 type Mode = 'start' | 'renew' | 'request';
@@ -79,6 +79,7 @@ function MembershipForm(props: {
     onSale.find((p) => p.id === draft.value.planId) ??
     (onSale.length === 1 ? onSale[0] : undefined);
   const end = plan ? planEnd(plan, start) : null;
+  const taken = end === null ? undefined : overlapping(account.memberships, start, end);
   const set = (patch: Partial<typeof draft.value>) => draft.setValue((d) => ({ ...d, ...patch }));
 
   async function send() {
@@ -114,6 +115,11 @@ function MembershipForm(props: {
       setProblem(key);
       // The member changed elsewhere: read the account again so the next try names the revision that is there now.
       if (key === 'ownErrChanged') reload();
+      // The first try is in the record now. Another send is another membership, so it gets ids of its own.
+      if (key === 'deskErrSavedBefore') {
+        set({ record: Crypto.randomUUID(), operation: Crypto.randomUUID() });
+        reload();
+      }
     } finally {
       setBusy(false);
     }
@@ -144,7 +150,16 @@ function MembershipForm(props: {
           today={today}
         />
       )}
-      {plan && end !== null && (
+      {taken && (
+        <Banner
+          kind="warning"
+          message={tf('deskDatesTaken', {
+            start: formatDate(taken.starts_on),
+            end: formatDate(addDays(taken.ends_on, -1)),
+          })}
+        />
+      )}
+      {plan && end !== null && !taken && (
         <Card tone="tonal">
           <AppText variant="title">
             {tf('ownValidThrough', { date: formatDate(addDays(end, -1)) })}
@@ -165,7 +180,12 @@ function MembershipForm(props: {
       <AppButton
         label={t(WORDS[mode].send)}
         loading={busy}
-        disabled={!plan || end === null || (mode === 'request' && draft.value.reason.trim() === '')}
+        disabled={
+          !plan ||
+          end === null ||
+          !!taken ||
+          (mode === 'request' && draft.value.reason.trim() === '')
+        }
         onPress={() => void send()}
       />
     </>

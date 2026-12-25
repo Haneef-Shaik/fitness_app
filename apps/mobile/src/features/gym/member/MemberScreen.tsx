@@ -6,6 +6,7 @@ import { t, tf } from '@/lib/i18n';
 import { AppButton, AppText, Header, ListRow, Screen } from '@/ui';
 import { useGym } from '../GymProvider';
 import { gymAccountBalance, inr, useGymAccount } from '../hooks';
+import { isCurrentRead } from '../roster/roster-policy';
 import { renewalTarget } from '../screens/renewal';
 import { UnlinkSection } from '../UnlinkAccount';
 import { MarkResult } from '../visits/MarkResult';
@@ -24,12 +25,12 @@ import { MemberStatusCard } from './MemberStatusCard';
 export function GymMemberScreen() {
   const { memberId } = useLocalSearchParams<{ memberId: string }>();
   const { role } = useGym();
-  const { account, failure, reload, refresh } = useGymAccount(memberId);
+  const { account, readAt, failure, reload, refresh } = useGymAccount(memberId);
   if (!account) return <AccountPending title={t('members')} failure={failure} reload={reload} />;
   return role === 'member' ? (
     <OwnRecord account={account} />
   ) : (
-    <StaffRecord account={account} refresh={refresh} />
+    <StaffRecord account={account} readAt={readAt} refresh={refresh} />
   );
 }
 
@@ -70,9 +71,10 @@ function OwnRecord({ account }: { readonly account: GymAccount }) {
 
 function StaffRecord(props: {
   readonly account: GymAccount;
+  readonly readAt: number | null;
   readonly refresh: () => Promise<GymAccount>;
 }) {
-  const { account, refresh } = props;
+  const { account, readAt, refresh } = props;
   const { member } = account;
   const { gym, can } = useGym();
   const router = useRouter();
@@ -91,6 +93,17 @@ function StaffRecord(props: {
     canIssue: can('membership.issue'),
     canRequest: can('membership.request'),
   });
+
+  // A page left open since yesterday is read again first; if it cannot be, the list saved on this phone and its 24 hours decide.
+  async function visit() {
+    const current =
+      isCurrentRead(readAt, Date.now()) ||
+      (await refresh().then(
+        () => true,
+        () => false,
+      ));
+    await marking.mark(member.id, current ? 'server' : 'roster');
+  }
 
   // The server took the mark: read the record again, so the visit is in it.
   const accepted = mark?.status === 'confirmed' ? mark.id : null;
@@ -121,7 +134,7 @@ function StaffRecord(props: {
         returning={renewalTarget(account.memberships) !== null}
         here={hereToday}
         saving={marking.saving}
-        onVisit={() => void marking.mark(member.id, 'server')}
+        onVisit={() => void visit()}
         onRestore={() => setArchiving(true)}
       />
       <MembershipSection account={account} main={main} />

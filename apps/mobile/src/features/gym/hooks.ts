@@ -13,13 +13,13 @@ export interface AccountFailure {
 
 export function useGymAccount(memberId: string) {
   const { gym } = useGym();
-  const [account, setAccount] = useState<GymAccount | null>(null);
+  const [read, setRead] = useState<{ account: GymAccount; at: number } | null>(null);
   const [error, setError] = useState('');
   const [failure, setFailure] = useState<AccountFailure | null>(null);
   const [attempt, setAttempt] = useState(0);
   const refresh = useCallback(async () => {
     const next = await loadGymAccount(gym.id, memberId);
-    setAccount(next);
+    setRead({ account: next, at: Date.now() });
     setError('');
     setFailure(null);
     return next;
@@ -30,7 +30,7 @@ export function useGymAccount(memberId: string) {
       void loadGymAccount(gym.id, memberId)
         .then((next) => {
           if (active) {
-            setAccount(next);
+            setRead({ account: next, at: Date.now() });
             setError('');
             setFailure(null);
           }
@@ -52,7 +52,16 @@ export function useGymAccount(memberId: string) {
     setFailure(null);
     setAttempt((n) => n + 1);
   }, []);
-  return { account, error, setError, refresh, failure, reload };
+  return {
+    account: read?.account ?? null,
+    /** When the account on show was read, for a job that may not be done from an old one. */
+    readAt: read?.at ?? null,
+    error,
+    setError,
+    refresh,
+    failure,
+    reload,
+  };
 }
 export function gymAccountBalance(account: GymAccount) {
   return accountBalance(

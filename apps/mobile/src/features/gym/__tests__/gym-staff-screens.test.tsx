@@ -1,8 +1,12 @@
+import { useState } from 'react';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { renderKit, schemes } from '@/ui/__tests__/kit-harness';
 import { setCurrentLocale, t, tf } from '@/lib/i18n';
 import { canDo as mockCanDo, type StaffAction } from '@/shell/staff-actions';
+import { AppText } from '@/ui';
+import { parseDashboard } from '../dashboard';
 import type { GymRole } from '../roles';
+import { SetupSteps } from '../today/SetupSteps';
 import { GymMoneyScreen, GymMoreScreen, GymTodayScreen, GymVisitsScreen } from '../GymHomeScreens';
 
 jest.mock('react-native-reanimated', () =>
@@ -261,6 +265,41 @@ describe('Today: the desk’s jobs come first, and every figure opens its list',
     await show(<GymTodayScreen />);
     expect(screen.getByText(tf('deskStepsCount', { done: 2, total: 3 }))).toBeOnTheScreen();
     expect(screen.getAllByText(t('deskStepDone'))).toHaveLength(2);
+  });
+
+  it('the first member, added while Today stayed open, ticks the step and brings in the desk’s jobs', async () => {
+    const empty = { ...OWNER_DASHBOARD, activeMembers: 0, collections: 0, recentPayments: [] };
+    mockRpc.mockResolvedValue({ data: empty, error: null });
+    mockRegister.mockResolvedValueOnce({ rows: [], nextCursor: null, today: '2026-12-06' });
+    // Coming back to Today reads the figures again, which hands the steps a new set.
+    function Today() {
+      const [data, setData] = useState(() => parseDashboard(empty));
+      return (
+        <>
+          <AppText onPress={() => setData({ ...data })}>come back</AppText>
+          <SetupSteps data={data}>
+            <AppText>desk jobs</AppText>
+          </SetupSteps>
+        </>
+      );
+    }
+    await show(<Today />);
+    expect(screen.queryByText('desk jobs')).toBeNull();
+    mockRegister.mockResolvedValueOnce({ rows: [{}], nextCursor: null, today: '2026-12-06' });
+    await act(async () => {
+      fireEvent.press(screen.getByText('come back'));
+    });
+    expect(screen.getByText('desk jobs')).toBeOnTheScreen();
+    expect(screen.getAllByText(t('deskStepDone'))).toHaveLength(2);
+  });
+
+  it('a member list that cannot be read does not take the desk’s jobs away', async () => {
+    const empty = { ...OWNER_DASHBOARD, activeMembers: 0, collections: 0, recentPayments: [] };
+    mockRpc.mockResolvedValue({ data: empty, error: null });
+    mockRegister.mockRejectedValueOnce(new Error('TypeError: Network request failed'));
+    await show(<GymTodayScreen />);
+    expect(screen.getByText(t('deskStepsTitle'))).toBeOnTheScreen();
+    expect(screen.getByText(t('markVisit'))).toBeOnTheScreen();
   });
 });
 

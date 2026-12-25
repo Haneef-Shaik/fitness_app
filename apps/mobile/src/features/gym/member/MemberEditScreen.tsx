@@ -3,14 +3,14 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { localDateAt } from '@fitlog/domain';
-import { gymCommand, type GymMember } from '@/data/gym-api';
+import { gymCommand, loadGymAccount, type GymMember } from '@/data/gym-api';
 import { useDraft } from '@/data/useDraft';
 import { formatDate, t, tf, type CopyKey } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Banner, Choice, Field, Header, Screen } from '@/ui';
 import { useGym } from '../GymProvider';
 import { useGymAccount } from '../hooks';
-import { commandErrorKey } from '../screens/command-error';
+import { commandErrorKey, isSavedBefore } from '../screens/command-error';
 import { AccountPending } from './AccountPending';
 import { DayField } from './DayField';
 import { memberFormProblems, phoneToSend } from './member-form';
@@ -78,13 +78,13 @@ function useSaveMember(draft: MemberDraft, member?: GymMember) {
     setBusy(true);
     setProblem(null);
     setShared(false);
-    try {
-      await gymCommand(
+    const send = (operation: string, expectedRevision: number | undefined) =>
+      gymCommand(
         gym.id,
         'member.save',
         {
           memberId: value.id,
-          expectedRevision: member?.revision,
+          expectedRevision,
           name: value.name.trim(),
           phone,
           email: value.email.trim(),
@@ -96,8 +96,19 @@ function useSaveMember(draft: MemberDraft, member?: GymMember) {
           ...(member ? { tags: member.tags ?? [] } : {}),
           ...(reviewSharedPhone ? { reviewSharedPhone: true } : {}),
         },
-        value.operation,
+        operation,
       );
+    try {
+      try {
+        await send(value.operation, member?.revision);
+      } catch (error) {
+        if (!isSavedBefore(error)) throw error;
+        // An earlier try was saved and its answer lost, so what the form holds now is a change to that record. One that has
+        // moved on further was changed by someone else too, and the server says so.
+        const revision = member?.revision ?? 0;
+        const saved = (await loadGymAccount(gym.id, value.id)).member.revision;
+        await send(Crypto.randomUUID(), Math.min(saved, revision + 1));
+      }
       await draft.clear();
       router.replace({
         pathname: '/gym/[gymId]/member',

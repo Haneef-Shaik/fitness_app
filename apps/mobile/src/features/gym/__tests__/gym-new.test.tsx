@@ -107,6 +107,29 @@ describe('GymNewScreen (O-01)', () => {
     });
   });
 
+  it('fills the code in from the name, and leaves alone one that was typed or cleared', async () => {
+    await renderKit(<GymNewScreen />);
+    const code = () => screen.getByLabelText(t('gymCode')).props.value as string;
+    fireEvent.changeText(screen.getByLabelText(t('gymName')), 'Iron & Steel Works');
+    expect(code()).toBe('IRONSTEE');
+    fireEvent.changeText(screen.getByLabelText(t('gymCode')), '');
+    expect(code()).toBe('');
+    fireEvent.changeText(screen.getByLabelText(t('gymCode')), 'isw');
+    fireEvent.changeText(screen.getByLabelText(t('gymName')), 'Iron Works');
+    expect(code()).toBe('ISW');
+  });
+
+  it('opens a gym that an earlier try created, though its answer was lost', async () => {
+    mockGymCommand.mockRejectedValue(
+      Object.assign(new Error('Command ID reused'), { code: '22023' }),
+    );
+    await renderKit(<GymNewScreen />);
+    fill();
+    await pressCreate();
+    expect(mockRefresh).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(t('saveFailedDraft'))).toBeNull();
+  });
+
   it('shows the list of gyms when the new one never appears', async () => {
     jest.useFakeTimers();
     mockGymCommand.mockResolvedValue({});

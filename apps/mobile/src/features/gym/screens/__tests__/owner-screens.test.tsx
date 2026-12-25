@@ -16,7 +16,7 @@ import { CoverageScreen } from '../CoverageScreen';
 import { DuesScreen } from '../DuesScreen';
 import { ExportScreen } from '../ExportScreen';
 import { RegisterListScreen } from '../RegisterListScreen';
-import { RenewScreen, RequestScreen } from '../MembershipFormScreen';
+import { GymMembershipScreen, RenewScreen, RequestScreen } from '../MembershipFormScreen';
 import { ReportsScreen } from '../ReportsScreen';
 import { RequestsScreen } from '../RequestsScreen';
 import { StaffScreen } from '../StaffScreen';
@@ -479,6 +479,39 @@ describe('O-08 renewal and the front-desk request (AC43)', () => {
       4, 6,
     ]);
     expect(calls[0]![3]).toBe(calls[1]![3]);
+  });
+
+  test('a first try that was saved unanswered is said so, and the next send has ids of its own', async () => {
+    jest.mocked(gymCommand).mockRejectedValueOnce(coded('22023', 'Command ID reused'));
+    await choosePlanAndSend('renew');
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: t('ownMembersRenew') }));
+    });
+    expect(screen.getByText(t('deskErrSavedBefore'))).toBeOnTheScreen();
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: t('ownMembersRenew') }));
+    });
+    const [first, second] = jest.mocked(gymCommand).mock.calls;
+    expect(second![3]).not.toBe(first![3]);
+  });
+
+  test('a start inside a membership they hold is named, and cannot be sent', async () => {
+    const held = { ...ACCOUNT.memberships[0], starts_on: '2026-12-01', ends_on: '2027-01-01' };
+    jest
+      .mocked(loadGymAccount)
+      .mockResolvedValue({ ...ACCOUNT, memberships: [{ ...held, cancelled_on: null }] } as never);
+    await show(<GymMembershipScreen />);
+    fireEvent.press(await screen.findByText(/^Monthly · ₹1,500 · /));
+    // The day offered is the first free one.
+    expect(screen.queryByText(/already have a membership/)).toBeNull();
+    fireEvent.press(screen.getByLabelText(new RegExp(t('startsOn'))));
+    fireEvent.press(screen.getByLabelText(t('datePreviousMonth')));
+    fireEvent.press(screen.getByLabelText('20 December 2026'));
+    expect(
+      screen.getByText(tf('deskDatesTaken', { start: '1 Dec 2026', end: '31 Dec 2026' })),
+    ).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('button', { name: t('issueMembership') }));
+    expect(gymCommand).not.toHaveBeenCalled();
   });
 
   test('a request needs a reason before it can be sent', async () => {

@@ -34,7 +34,7 @@ export function usePauses(input: {
   const [outcome, setOutcome] = useState<PauseReview | null>(null);
   const running = useRef(false);
 
-  async function run(work: () => Promise<void>): Promise<boolean> {
+  async function run(work: () => Promise<void>, onSavedBefore?: () => void): Promise<boolean> {
     if (running.current) return false;
     running.current = true;
     setBusy(true);
@@ -46,10 +46,11 @@ export function usePauses(input: {
       const key = commandErrorKey(error);
       setProblem(key);
       // The dates changed elsewhere, so this review is of a membership that no longer looks like that.
-      if (key === 'ownErrChanged') {
+      if (key === 'ownErrChanged' || key === 'deskErrSavedBefore') {
         setReview(null);
         await refresh().catch(() => undefined);
       }
+      if (key === 'deskErrSavedBefore') onSavedBefore?.();
       return false;
     } finally {
       running.current = false;
@@ -58,11 +59,16 @@ export function usePauses(input: {
   }
 
   /** Sends a request or a decision, then reads the member again. A refresh that fails does not undo the send. */
-  const send = (kind: FreezeAction, payload: Record<string, unknown>, operation: string) =>
+  const send = (
+    kind: FreezeAction,
+    payload: Record<string, unknown>,
+    operation: string,
+    onSavedBefore?: () => void,
+  ) =>
     run(async () => {
       await freezeCommand(gymId, kind, { memberId, ...payload }, operation);
       await refresh().catch(() => undefined);
-    });
+    }, onSavedBefore);
 
   const preview = (
     freeze: Freeze,

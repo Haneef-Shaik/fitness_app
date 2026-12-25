@@ -4,7 +4,7 @@ export const gymImportEn = {
   ownErrReadOnly: 'This gym has been offboarded and can’t be changed.',
   ownErrDenied: 'Your role can’t do this any more.',
   ownErrRejected: 'Some details aren’t accepted. Check them and try again.',
-  ownErrOffline: 'No connection. Nothing was saved. Try again when you are online.',
+  ownErrOffline: 'No connection, so this may not be saved. Try again when you are online.',
   ownErrGeneral: 'Couldn’t save this. Try again.',
   ownImportTitle: 'Import members',
   ownImportIntro:
@@ -109,7 +109,7 @@ export const gymImportHi = {
   ownErrReadOnly: 'इस जिम को ऑफ़बोर्ड कर दिया गया है और इसमें बदलाव नहीं हो सकता।',
   ownErrDenied: 'आपकी भूमिका अब यह नहीं कर सकती।',
   ownErrRejected: 'कुछ जानकारी स्वीकार नहीं हुई। जाँचकर फिर कोशिश करें।',
-  ownErrOffline: 'कनेक्शन नहीं है। कुछ भी सेव नहीं हुआ। ऑनलाइन होने पर फिर कोशिश करें।',
+  ownErrOffline: 'कनेक्शन नहीं है, इसलिए शायद यह सेव नहीं हुआ। ऑनलाइन होने पर फिर कोशिश करें।',
   ownErrGeneral: 'यह सेव नहीं हो सका। फिर कोशिश करें।',
   ownImportTitle: 'सदस्य इम्पोर्ट करें',
   ownImportIntro:

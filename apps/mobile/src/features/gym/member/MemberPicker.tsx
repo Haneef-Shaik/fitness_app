@@ -7,8 +7,10 @@ import { ErrorState } from '@/states/ErrorState';
 import { useTheme } from '@/theme';
 import { AppButton, Banner, Field, Icon, ListRow, StatePanel } from '@/ui';
 import { useGym } from '../GymProvider';
-import type { RosterEntry } from '../roster/roster-policy';
+import type { StaffRole } from '@/shell/workspace';
+import { isCurrentRead, type RosterEntry } from '../roster/roster-policy';
 import { loadRoster } from '../roster/roster-store';
+import { useRoster } from '../roster/use-roster';
 import { isConnectionProblem } from '../screens/command-error';
 import { useRegister } from '../screens/use-register';
 import { registerStatusWords } from './register-words';
@@ -34,8 +36,10 @@ type PickerRow = Pick<RosterEntry, 'id' | 'name' | 'number' | 'status' | 'validT
  * names stay readable, and nothing is recorded from a list more than 24 hours old).
  */
 export function MemberPicker({ onPick, doneWords }: PickerProps) {
-  const { gym } = useGym();
+  const { gym, role } = useGym();
   const { theme } = useTheme();
+  // A list saved for offline use is kept up to date from here, where it will be needed; none is saved unless staff asked for it.
+  useRoster(gym.id, role as StaffRole);
   const [search, setSearch] = useState('');
   const [settled, setSettled] = useState('');
   useEffect(() => {
@@ -47,11 +51,20 @@ export function MemberPicker({ onPick, doneWords }: PickerProps) {
     gym.id,
     useMemo(() => ({ limit: PAGE, archived: 'active' as const, ...(q === '' ? {} : { q }) }), [q]),
   );
-  const offline = register.state.status !== 'ready' && isConnectionProblem(register.lastError);
+  // Members already on show stay: it is only the next page that could not be read.
+  const offline =
+    register.state.status !== 'ready' &&
+    register.rows.length === 0 &&
+    isConnectionProblem(register.lastError);
   const loading = register.state.status === 'loading' && !offline;
   const rows = loading ? register.lastRows : register.rows;
-  const pick = (source: GymAuthority['source']) => (row: PickerRow) =>
-    onPick({ id: row.id, name: row.name, source });
+  const pickSaved = (row: PickerRow) => onPick({ id: row.id, name: row.name, source: 'roster' });
+  const pick = (row: PickerRow) => {
+    // A screen left open since yesterday is an old list too: read it again before anything is recorded from it.
+    if (isCurrentRead(register.readAt, Date.now()))
+      onPick({ id: row.id, name: row.name, source: 'server' });
+    else register.reload();
+  };
 
   return (
     <View style={{ gap: theme.spacing.sm }}>
@@ -67,7 +80,7 @@ export function MemberPicker({ onPick, doneWords }: PickerProps) {
         <SavedList
           search={search}
           retry={register.reload}
-          onPick={pick('roster')}
+          onPick={pickSaved}
           doneWords={doneWords}
         />
       )}
@@ -85,7 +98,7 @@ export function MemberPicker({ onPick, doneWords }: PickerProps) {
           title={t(q === '' ? 'noMembers' : 'ownMembersEmptyFiltered')}
         />
       )}
-      <Rows rows={rows} onPick={pick('server')} doneWords={doneWords} />
+      <Rows rows={rows} onPick={pick} doneWords={doneWords} />
       {register.hasMore && (
         <AppButton
           label={t('ownLoadMore')}

@@ -218,6 +218,13 @@ describe('TodayScreen (B-01)', () => {
     expect(screen.getByText('2 more to reach your weekly goal')).toBeOnTheScreen();
   });
 
+  it('says no average of a single day', async () => {
+    mockMember = memberFixture({ data: { body: [body(TODAY, 78)] } });
+    await renderKit(<TodayScreen />);
+    expect(screen.getByTestId('today-body-latest')).toHaveTextContent('78 kg');
+    expect(screen.queryByText(/7-day average/)).toBeNull();
+  });
+
   it('recalculates every card after an edit and a delete in the source records', async () => {
     const weight = body(TODAY, 78);
     const lunch = meal(60);

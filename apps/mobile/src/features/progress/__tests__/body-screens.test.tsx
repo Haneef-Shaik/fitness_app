@@ -332,9 +332,10 @@ describe('Progress body view (I-01)', () => {
     expect(screen.getByTestId('progress-weight-change')).toHaveTextContent('Down 1 kg since 3 Dec');
   });
 
-  it('shows no change after one weigh-in', async () => {
+  it('shows no change and no average after one weigh-in', async () => {
     mockMember = memberFixture({ data: { body: [body(TODAY, 78)] } });
     await renderKit(<ProgressScreen />);
     expect(screen.getByText('Log another day to see the change')).toBeOnTheScreen();
+    expect(screen.queryByText(/7-day average/)).toBeNull();
   });
 });

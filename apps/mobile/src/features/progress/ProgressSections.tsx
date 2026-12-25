@@ -209,7 +209,7 @@ export function ProgressWeight({ today }: { today: string }) {
           <AppText variant="bodyMedium" tone="muted">
             {tf('todayBodyOn', { date: formatDate(latest.localDate) })}
           </AppText>
-          {mean && (
+          {mean && mean.count > 1 && (
             <AppText variant="bodyMedium" tone="muted">
               {tf('todayBodyAverage', {
                 value: metricText('weight', mean.value, units),

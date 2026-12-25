@@ -49,7 +49,7 @@ function BodyCard({ summary, member }: { summary: TodaySummary; member: Member }
               testID="today-body-latest"
             />
             <AppText>{tf('todayBodyOn', { date: formatDate(latest.localDate) })}</AppText>
-            {sevenDay && (
+            {sevenDay && sevenDay.count > 1 && (
               <AppText>
                 {tf('todayBodyAverage', {
                   value: formatWeight(sevenDay.value, unit),

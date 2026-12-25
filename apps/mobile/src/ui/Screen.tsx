@@ -4,7 +4,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme';
 import { useKeyboardScroll } from './keyboard';
 
-/** A scrolling page. `foot` stays in view under it, for words that must be seen wherever the page is scrolled to. */
+/**
+ * A scrolling page. `foot` stays in view under it, for words that must be seen wherever the page is scrolled to; with the
+ * keyboard open it sits on the keyboard, and the page then ends above both without room of its own.
+ */
 export function Screen({
   children,
   fill = false,
@@ -20,7 +23,7 @@ export function Screen({
     >
       <ScrollView
         {...scrollProps}
-        contentContainerStyle={{ flexGrow: 1, paddingBottom: bottomRoom }}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: foot ? 0 : bottomRoom }}
       >
         <View
           style={{
@@ -38,7 +41,9 @@ export function Screen({
       </ScrollView>
       {foot && (
         <View
+          testID="screen-foot"
           style={{
+            marginBottom: bottomRoom,
             width: '100%',
             maxWidth: theme.dimensions.contentMaxWidth,
             alignSelf: 'center',

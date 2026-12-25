@@ -37,6 +37,7 @@ export const settingsEn = {
   setRowReportSub: 'Tell us what went wrong',
   setSignOutFailed: 'Couldn’t sign out. Check your connection and try again.',
   // Shared
+  setSaving: 'Saving…',
   setSaved: 'Saved.',
   setNameInvalid: 'Enter a name of up to 100 characters.',
   setUndone: 'Couldn’t save, so it’s back to how it was. Try again.',
@@ -308,6 +309,7 @@ export const settingsHi = {
   setRowAboutSub: 'संस्करण {version}',
   setRowReportSub: 'बताएँ क्या गड़बड़ हुई',
   setSignOutFailed: 'साइन आउट नहीं हो सका। कनेक्शन जाँचें और फिर कोशिश करें।',
+  setSaving: 'सेव हो रहा है…',
   setSaved: 'सहेजा गया।',
   setNameInvalid: '100 अक्षर तक का नाम लिखें।',
   setUndone: 'सेव नहीं हुआ, इसलिए पहले जैसा कर दिया। फिर कोशिश करें।',

@@ -1,5 +1,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Keyboard, ScrollView, StyleSheet, TextInput, type KeyboardEvent } from 'react-native';
+import {
+  Keyboard,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  type KeyboardEvent,
+} from 'react-native';
 import { ThemeProvider } from '@/theme';
 import { createPreferenceStore } from '@/theme/preference-store';
 import { Field } from '../Field';
@@ -63,12 +70,12 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-async function mount() {
+async function mount(foot?: React.ReactNode) {
   const store = createPreferenceStore({ getItem: async () => null, setItem: async () => {} });
   await store.hydrate();
   render(
     <ThemeProvider store={store}>
-      <Screen>
+      <Screen foot={foot}>
         <Field label="Email" testID="email" />
         <Field label="Password" testID="password" />
       </Screen>
@@ -110,6 +117,18 @@ describe('the Screen with the soft keyboard open', () => {
     show(300);
     expect(bottomPadding()).toBeGreaterThanOrEqual(resting + 300 - 48);
     expect(bottomPadding()).toBeGreaterThan(resting);
+  });
+
+  it('lifts what stays under the page above the keyboard, and gives the room once', async () => {
+    await mount(<Text>Not saved</Text>);
+    const lift = () =>
+      Number(StyleSheet.flatten(screen.getByTestId('screen-foot').props.style).marginBottom ?? 0);
+    expect(lift()).toBe(0);
+    show(300);
+    expect(lift()).toBe(300);
+    expect(bottomPadding()).toBe(restingPadding);
+    hide();
+    expect(lift()).toBe(0);
   });
 
   it('gives the room back when the keyboard closes', async () => {

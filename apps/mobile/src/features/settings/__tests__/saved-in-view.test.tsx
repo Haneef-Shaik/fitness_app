@@ -46,10 +46,21 @@ const mockMember = memberFixture();
 jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
 
 const SCREENS = [
-  ['units', UnitsLanguageScreen, () => screen.getByRole('radio', { name: 'lb' })],
-  ['notifications', NotificationSettingsScreen, () => switchNamed(t('setGymUpdates'))],
-  ['logging', LoggingPreferencesScreen, () => switchNamed(t('setSounds'))],
+  ['units', UnitsLanguageScreen, () => radio('lb'), () => radio('in')],
+  [
+    'notifications',
+    NotificationSettingsScreen,
+    () => switchNamed(t('setGymUpdates')),
+    () => switchNamed(t('setRestTimerAlert')),
+  ],
+  [
+    'logging',
+    LoggingPreferencesScreen,
+    () => switchNamed(t('setSounds')),
+    () => switchNamed(t('setHaptics')),
+  ],
 ] as const;
+const radio = (name: string) => screen.getByRole('radio', { name });
 const switchNamed = (name: string) => screen.getByRole('switch', { name });
 /** Drawn and loaded. */
 async function open(Settings: () => React.JSX.Element) {
@@ -58,7 +69,7 @@ async function open(Settings: () => React.JSX.Element) {
 }
 const page = () => within(screen.UNSAFE_getByType(ScrollView));
 
-describe.each(SCREENS)('%s', (_name, Settings, control) => {
+describe.each(SCREENS)('%s', (_name, Settings, control, again) => {
   beforeEach(() => mockSave.mockReset());
 
   it('says a failed save outside the scrolling page, so a choice never flips back unexplained', async () => {
@@ -67,6 +78,20 @@ describe.each(SCREENS)('%s', (_name, Settings, control) => {
     await act(async () => fireEvent.press(control()));
     expect(screen.getByText(t('setUndoneOffline'))).toBeOnTheScreen();
     expect(page().queryByText(t('setUndoneOffline'))).toBeNull();
+  });
+
+  it('says Saving while the next save is on its way, so the page does not jump under the finger', async () => {
+    mockSave.mockResolvedValueOnce({});
+    await open(Settings);
+    await act(async () => fireEvent.press(control()));
+    let finish: (saved: object) => void = () => {};
+    mockSave.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    await act(async () => fireEvent.press(again()));
+    expect(screen.queryByText(t('setSaved'))).toBeNull();
+    expect(screen.getByText(t('setSaving'))).toBeOnTheScreen();
+    await act(async () => finish({}));
+    expect(screen.queryByText(t('setSaving'))).toBeNull();
+    expect(screen.getByText(t('setSaved'))).toBeOnTheScreen();
   });
 
   it('says Saved outside it too, and keeps the note on how the page works in it', async () => {

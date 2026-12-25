@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { failureKind } from './account-api';
-import { NO_STATUS, failedStatus, type ActionStatus } from './parts';
+import { failedStatus, type ActionStatus } from './parts';
 import { t } from '@/lib/i18n';
 
 type Changes<T> = Partial<T>;
@@ -54,7 +54,8 @@ export function useInstantSave<T extends object>(
     if (Object.keys(changesBetween(current, next)).length === 0) return;
     wanted.current = next;
     setPending(next);
-    report(NO_STATUS);
+    // Words in the place of the last ones, not none: the foot stays, so the page does not move under the finger.
+    report({ text: t('setSaving'), tone: 'default' });
     if (!saving) void run(loaded);
   }
 

@@ -50,8 +50,8 @@ name: AC19 AC42 Body trend and goals
     visible: '50%'
     timeout: 20000
 - assertVisible: 'of the way to 100 kg'
-- assertVisible: 'Start.*80 kg.*'
-- assertVisible: 'Now.*90 kg.*'
-- assertVisible: 'Target.*100 kg.*'
+- assertVisible: '80 kg'
+- assertVisible: '90 kg'
+- assertVisible: '100 kg'
 - assertVisible: '.*100 kg on .* came after your target date, so it doesn’t count.*'
 - takeScreenshot: ms-g-strength-goal

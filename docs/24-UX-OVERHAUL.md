@@ -131,6 +131,9 @@ Total weight lifted is still weight × reps, summed over sets that are not warm-
 
 ## 5. Status, 25 December 2026
 
+> This was the state after the first pass. The second pass went on from here: the phone journeys have since been run, goals use the
+> member's own unit, and the gym screens have plain words. See [docs/25](25-UX-SECOND-PASS.md) for the current state.
+
 Every change in section 2 is built and was checked in the running web build, except as listed here:
 
 | ID | Status |

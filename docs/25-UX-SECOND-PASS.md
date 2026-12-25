@@ -101,31 +101,32 @@ Every row above marked with a change is built, except G20 (staff inviting a memb
 
 Walking the finished journeys and two code reviews turned up more, also fixed:
 
-| Found                                                                                              | Now                                                                                                          |
-| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| A phone number another member already has said "changed elsewhere"                                 | The form says the number is taken, and an owner or manager can save it anyway                                |
-| Being offline was reported as a fault "on our side"                                                | The gym forms say there is no connection                                                                     |
-| A payment could be sent from the form in one tap                                                   | A separate check of the amount, then the receipt number with Open receipt                                    |
-| A save the server took, but whose answer was lost, could never be sent again                       | The form steps aside, says it was already saved and opens it; nothing is doubled, and nobody is written over |
-| A screen left open since yesterday could still record visits                                       | It is read again first, under the same 24 hours as the saved list                                            |
-| The first member added left the setup steps unticked until a restart                               | Ticked as soon as Today is opened                                                                            |
-| A start date inside a membership they hold came back as "changed elsewhere"                        | The dates in the way are named before anything is sent                                                       |
-| A new gym had to invent a code                                                                     | Filled in from the name, still editable                                                                      |
-| A challenge's dates were typed as `2026-12-25`                                                     | Chosen on the calendar                                                                                       |
-| The last setup screen said "Your plan starts today" on a rest day                                  | "Your plan is ready"                                                                                         |
-| A recent food opened on 100 g whatever was eaten last time                                         | It opens on last time's portion                                                                              |
-| A 225 lb goal could stop at 99% after lifting 225 lb                                               | Reached with the very weight that was typed                                                                  |
-| "7-day average" was shown after a single weigh-in                                                  | Shown from two days on                                                                                       |
-| On an Android phone only the selected tab had a name; the other four were bare icons               | Every tab shows its name, in the app and in the gym workspace                                                |
-| An edit left unfinished on one phone could go over a colleague's later change with no word         | It is refused, their change is shown, what was typed is kept, and the next save works                        |
-| Making a challenge again after a lost answer could add a second one                                | The same challenge is asked for again, and the form says it was already saved                                |
-| A plan or gym setting that was saved was called "not saved" if the list could not be read after it | It says it was saved, and offers to read the list again                                                      |
-| A plan changed on another phone made every try to start a membership fail                          | The plan is read again, and the next try works                                                               |
-| Two people changed the same field of one member                                                    | The form shows what is saved now under what was typed                                                        |
-| On a phone, a setting that could not be saved flipped back while the reason was below the page     | The reason, and "Saved", stay in view under the page                                                         |
-| On Android the last line of a form could stay under the keyboard                                   | Every form keeps its whole foot above it                                                                     |
-| Signing in to a closed account said "Try again in a moment"                                        | It says the account was closed or switched off, and whom to ask                                              |
-| The delete-account button asked for the word DELETE when the password was what was missing         | It names what is missing                                                                                     |
+| Found                                                                                                            | Now                                                                                                          |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| A phone number another member already has said "changed elsewhere"                                               | The form says the number is taken, and an owner or manager can save it anyway                                |
+| Being offline was reported as a fault "on our side"                                                              | The gym forms say there is no connection                                                                     |
+| A payment could be sent from the form in one tap                                                                 | A separate check of the amount, then the receipt number with Open receipt                                    |
+| A save the server took, but whose answer was lost, could never be sent again                                     | The form steps aside, says it was already saved and opens it; nothing is doubled, and nobody is written over |
+| A screen left open since yesterday could still record visits                                                     | It is read again first, under the same 24 hours as the saved list                                            |
+| The first member added left the setup steps unticked until a restart                                             | Ticked as soon as Today is opened                                                                            |
+| A start date inside a membership they hold came back as "changed elsewhere"                                      | The dates in the way are named before anything is sent                                                       |
+| A new gym had to invent a code                                                                                   | Filled in from the name, still editable                                                                      |
+| A challenge's dates were typed as `2026-12-25`                                                                   | Chosen on the calendar                                                                                       |
+| The last setup screen said "Your plan starts today" on a rest day                                                | "Your plan is ready"                                                                                         |
+| A recent food opened on 100 g whatever was eaten last time                                                       | It opens on last time's portion                                                                              |
+| A 225 lb goal could stop at 99% after lifting 225 lb                                                             | Reached with the very weight that was typed                                                                  |
+| "7-day average" was shown after a single weigh-in                                                                | Shown from two days on                                                                                       |
+| On an Android phone only the selected tab had a name; the other four were bare icons                             | Every tab shows its name, in the app and in the gym workspace                                                |
+| An edit left unfinished on one phone could go over a colleague's later change with no word                       | It is refused, their change is shown, what was typed is kept, and the next save works                        |
+| Making a challenge again after a lost answer could add a second one                                              | The same challenge is asked for again, and the form says it was already saved                                |
+| A plan or gym setting that was saved was called "not saved" if the list could not be read after it               | It says it was saved, and offers to read the list again                                                      |
+| A plan changed on another phone made every try to start a membership fail                                        | The plan is read again, and the next try works                                                               |
+| Two people changed the same field of one member                                                                  | The form shows what is saved now under what was typed                                                        |
+| On a phone, a setting that could not be saved flipped back while the reason was below the page                   | The reason, and "Saved", stay in view under the page                                                         |
+| On Android the last line of a full-page form could stay under the keyboard                                       | Full-page forms keep their whole foot above it                                                               |
+| Signing in to a closed account said "Try again in a moment", which also told a stranger that the account existed | By password, by code and on the web deletion page it reads the same as wrong details (PRD 5.1)               |
+| Google sign-in to a closed account did nothing and said nothing                                                  | It says the account was closed or switched off                                                               |
+| The delete-account button asked for the word DELETE when the password was what was missing                       | It names what is missing                                                                                     |
 
 ## 6. Tested, 26 December 2026
 
@@ -143,6 +144,8 @@ several builds as fixes landed, so the build is given for each:
 
 **Not confirmed on the phone**
 
+- Sign-up and first-time setup as a whole: walked in the browser with a real new account, not on the phone.
+- The front-desk role: the gym desk was walked as the owner. The front desk was walked in the browser.
 - Account erasure (WK): export and asking for deletion pass, but the last step needs file storage, which the journey backend leaves out.
 - Turning the phone with a half-filled form: the phone does not let the test connection rotate it. It was checked in the browser.
 - iOS: nothing was run on an iPhone or a simulator.

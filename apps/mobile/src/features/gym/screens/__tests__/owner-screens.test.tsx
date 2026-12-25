@@ -3,6 +3,7 @@ import {
   GYM_ID,
   MEMBER_ID,
   mockPush,
+  mockReplace,
   mockRouteParams,
   resetScreenState,
   setRole,
@@ -481,19 +482,27 @@ describe('O-08 renewal and the front-desk request (AC43)', () => {
     expect(calls[0]![3]).toBe(calls[1]![3]);
   });
 
-  test('a first try that was saved unanswered is said so, and the next send has ids of its own', async () => {
-    jest.mocked(gymCommand).mockRejectedValueOnce(coded('22023', 'Command ID reused'));
-    await choosePlanAndSend('renew');
-    await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: t('ownMembersRenew') }));
-    });
-    expect(screen.getByText(t('deskErrSavedBefore'))).toBeOnTheScreen();
-    await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: t('ownMembersRenew') }));
-    });
-    const [first, second] = jest.mocked(gymCommand).mock.calls;
-    expect(second![3]).not.toBe(first![3]);
-  });
+  test.each([
+    ['renew', 'ownMembersRenew'],
+    ['request', 'ownRequestSend'],
+  ] as const)(
+    'when an earlier try of a %s was saved, the form steps aside: another tap would be a second one',
+    async (mode, label) => {
+      await choosePlanAndSend(mode);
+      if (mode === 'request')
+        fireEvent.changeText(screen.getByLabelText(t('ownRequestReason')), 'Asked at the desk');
+      jest.mocked(gymCommand).mockRejectedValueOnce(coded('22023', 'Command ID reused'));
+      await act(async () => {
+        fireEvent.press(screen.getByRole('button', { name: t(label) }));
+      });
+      expect(screen.getByText(t('deskSavedBefore'))).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: t(label) })).toBeNull();
+      fireEvent.press(screen.getByText(t('deskSavedSeeMember')));
+      expect(mockReplace).toHaveBeenCalledWith(
+        expect.objectContaining({ pathname: '/gym/[gymId]/member' }),
+      );
+    },
+  );
 
   test('a start inside a membership they hold is named, and cannot be sent', async () => {
     const held = { ...ACCOUNT.memberships[0], starts_on: '2026-12-01', ends_on: '2027-01-01' };

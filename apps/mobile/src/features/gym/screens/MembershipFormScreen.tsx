@@ -12,8 +12,9 @@ import { AppButton, AppText, Banner, Card, Choice, Field, Header, Screen, StateP
 import { useGym } from '../GymProvider';
 import { DayField } from '../member/DayField';
 import { pauseText, planEnd, planOption } from '../plans/plan-words';
-import { commandErrorKey } from './command-error';
+import { commandErrorKey, isSavedBefore } from './command-error';
 import { defaultRenewalStart, overlapping, renewalTarget } from './renewal';
+import { SavedBefore } from './SavedBefore';
 import { LoadGate, useLoad } from './use-load';
 
 type Mode = 'start' | 'renew' | 'request';
@@ -66,6 +67,7 @@ function MembershipForm(props: {
   });
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  const [savedBefore, setSavedBefore] = useState(false);
   const [problem, setProblem] = useState<CopyKey | null>(null);
   const target = renewalTarget(account.memberships);
   // The gym's records only take a renewal of a running membership from the day it ends, so there is no date to choose.
@@ -111,20 +113,31 @@ function MembershipForm(props: {
       await draft.clear();
       if (mode !== 'request') router.back();
     } catch (error) {
+      if (isSavedBefore(error)) {
+        await draft.clear();
+        return setSavedBefore(true);
+      }
       const key = commandErrorKey(error);
       setProblem(key);
       // The member changed elsewhere: read the account again so the next try names the revision that is there now.
       if (key === 'ownErrChanged') reload();
-      // The first try is in the record now. Another send is another membership, so it gets ids of its own.
-      if (key === 'deskErrSavedBefore') {
-        set({ record: Crypto.randomUUID(), operation: Crypto.randomUUID() });
-        reload();
-      }
     } finally {
       setBusy(false);
     }
   }
 
+  if (savedBefore)
+    return (
+      <SavedBefore
+        label={t('deskSavedSeeMember')}
+        onOpen={() =>
+          router.replace({
+            pathname: '/gym/[gymId]/member',
+            params: { gymId: gym.id, memberId },
+          })
+        }
+      />
+    );
   if (sent) return <RequestSent memberId={memberId} />;
   return (
     <>

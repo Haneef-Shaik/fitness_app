@@ -58,17 +58,17 @@ export function PauseForm(props: {
       endsOn,
       reason: reason.trim(),
     };
-    // After a first try that was saved unanswered, another send is another request, so it gets ids of its own.
-    const newIds = () =>
-      draft.setValue((d) => ({ ...d, id: Crypto.randomUUID(), operation: Crypto.randomUUID() }));
-    if (!(await pauses.send('request', payload, operation, newIds))) return;
+    // Empties the form. Without a reason it cannot be sent, so one more tap never asks for the same pause twice.
+    const startOver = () =>
+      draft.setValue((d) => ({
+        ...d,
+        id: Crypto.randomUUID(),
+        operation: Crypto.randomUUID(),
+        reason: '',
+      }));
+    if (!(await pauses.send('request', payload, operation, startOver))) return;
     await draft.clear();
-    draft.setValue((d) => ({
-      ...d,
-      id: Crypto.randomUUID(),
-      operation: Crypto.randomUUID(),
-      reason: '',
-    }));
+    startOver();
     setSent(true);
   }
 

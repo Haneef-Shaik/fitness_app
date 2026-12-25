@@ -152,19 +152,46 @@ describe('an earlier try was saved, but its answer never came', () => {
   const at = (revision: number) =>
     ({ ...ACCOUNT, member: { ...ACCOUNT.member, revision } }) as never;
 
-  test('what the form holds now is saved on top of it', async () => {
+  // The draft of a new member outlives the screen, so what is typed next may be about someone else entirely.
+  test('a new member is not written over: the form steps aside for the one that was saved', async () => {
     mockRouteParams.memberId = 'new';
     jest.mocked(gymCommand).mockRejectedValueOnce(reused());
-    jest.mocked(loadGymAccount).mockResolvedValue(at(1));
     await show(<GymMemberEditScreen />);
-    fireEvent.changeText(screen.getByLabelText(t('memberName')), 'Dev Anand');
+    fireEvent.changeText(screen.getByLabelText(t('memberName')), 'Ravi Kumar');
+    await save();
+    expect(gymCommand).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(t('deskSavedBefore'))).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: t('save') })).toBeNull();
+    const { memberId } = sent()[0] as { memberId: string };
+    fireEvent.press(screen.getByText(t('deskSavedSeeMember')));
+    expect(mockReplace).toHaveBeenCalledWith({
+      pathname: '/gym/[gymId]/member',
+      params: { gymId: GYM_ID, memberId },
+    });
+  });
+
+  test('an edit is saved on top of the earlier one', async () => {
+    await show(<GymMemberEditScreen />);
+    jest.mocked(gymCommand).mockRejectedValueOnce(reused());
+    jest.mocked(loadGymAccount).mockResolvedValue(at(5));
+    fireEvent.changeText(screen.getByLabelText(t('memberName')), 'Asha R');
     await save();
     const [first, second] = jest.mocked(gymCommand).mock.calls;
-    expect(second![2]).toMatchObject({ name: 'Dev Anand', expectedRevision: 1 });
-    expect((second![2] as { memberId: string }).memberId).toBe(
-      (first![2] as { memberId: string }).memberId,
-    );
+    expect(second![2]).toMatchObject({ name: 'Asha R', expectedRevision: 5 });
     expect(second![3]).not.toBe(first![3]);
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+  });
+
+  test('when that answer is lost too, the next try is the same send again, not a new edit', async () => {
+    await show(<GymMemberEditScreen />);
+    jest.mocked(gymCommand).mockRejectedValueOnce(reused());
+    jest.mocked(gymCommand).mockRejectedValueOnce(new TypeError('Network request failed'));
+    jest.mocked(loadGymAccount).mockResolvedValue(at(5));
+    await save();
+    expect(screen.getByText(t('ownErrOffline'))).toBeOnTheScreen();
+    await save();
+    const [, second, third] = jest.mocked(gymCommand).mock.calls;
+    expect(third).toEqual(second);
     expect(mockReplace).toHaveBeenCalledTimes(1);
   });
 

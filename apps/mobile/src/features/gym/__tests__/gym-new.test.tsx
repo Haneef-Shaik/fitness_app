@@ -119,7 +119,7 @@ describe('GymNewScreen (O-01)', () => {
     expect(code()).toBe('ISW');
   });
 
-  it('opens a gym that an earlier try created, though its answer was lost', async () => {
+  it('says the gym was created by an earlier try, as it was then, before opening it', async () => {
     mockGymCommand.mockRejectedValue(
       Object.assign(new Error('Command ID reused'), { code: '22023' }),
     );
@@ -127,7 +127,11 @@ describe('GymNewScreen (O-01)', () => {
     fill();
     await pressCreate();
     expect(mockRefresh).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText(t('saveFailedDraft'))).toBeNull();
+    expect(screen.getByText(t('deskSavedBefore'))).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: t('createGym') })).toBeNull();
+    expect(mockReplace).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByText(t('deskSavedSeeGym')));
+    expect(screen.getByText(t('loadingData'))).toBeOnTheScreen();
   });
 
   it('shows the list of gyms when the new one never appears', async () => {

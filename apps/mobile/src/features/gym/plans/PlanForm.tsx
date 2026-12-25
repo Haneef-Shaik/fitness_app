@@ -9,6 +9,7 @@ import { useTheme } from '@/theme';
 import { AppButton, AppText, Banner, Choice, Field } from '@/ui';
 import { useGym } from '../GymProvider';
 import { commandErrorKey, isSavedBefore } from '../screens/command-error';
+import { SavedBefore } from '../screens/SavedBefore';
 import { planCodeFrom, planFormProblems } from './plan-form';
 
 const emptyPlan = () => ({
@@ -29,12 +30,13 @@ export function PlanForm(props: {
   readonly onSaved: () => Promise<void>;
   readonly onCancel: () => void;
 }) {
-  const { gym, plans, refresh } = useGym();
+  const { gym, plans } = useGym();
   const { theme } = useTheme();
   const draft = useDraft(`gym:${gym.id}:plan`, emptyPlan());
   const [busy, setBusy] = useState(false);
   const [tried, setTried] = useState(false);
   const [problem, setProblem] = useState<CopyKey | null>(null);
+  const [savedBefore, setSavedBefore] = useState(false);
   const sending = useRef(false);
   const value = draft.value;
   const suggested = planCodeFrom(
@@ -71,18 +73,24 @@ export function PlanForm(props: {
       await draft.clear();
       await props.onSaved();
     } catch (error) {
-      setProblem(commandErrorKey(error));
-      // The first try is among the plans now. Another save is another plan, so it gets ids of its own.
       if (isSavedBefore(error)) {
-        set({ id: Crypto.randomUUID(), operation: Crypto.randomUUID() });
-        void refresh();
+        await draft.clear();
+        return setSavedBefore(true);
       }
+      setProblem(commandErrorKey(error));
     } finally {
       sending.current = false;
       setBusy(false);
     }
   }
 
+  if (savedBefore)
+    return (
+      <SavedBefore
+        label={t('deskSavedSeePlans')}
+        onOpen={() => void props.onSaved().catch(() => undefined)}
+      />
+    );
   return (
     <View style={{ gap: theme.spacing.lg }}>
       <Field

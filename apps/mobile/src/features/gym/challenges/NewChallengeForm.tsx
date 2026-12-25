@@ -135,6 +135,7 @@ export function NewChallengeForm({
             value={draft.first}
             onChange={(first) => change({ first, last: lastWithin(first, draft.last) })}
             today={today}
+            min={addDays(today, 1 - CHALLENGE_RULES.maxDays)}
           />
           <DayField
             label={t('chlLastDay')}

@@ -17,6 +17,8 @@ import { registerStatusWords } from './register-words';
 
 const PAGE = 30;
 const SETTLE_MS = 250;
+/** How old the saved list may be before this screen downloads it again: marks come minutes apart, and it is the whole gym. */
+const SAVED_LIST_MAX_AGE_MS = 60 * 60_000;
 
 export interface PickedMember {
   readonly id: string;
@@ -39,9 +41,10 @@ export function MemberPicker({ onPick, doneWords }: PickerProps) {
   const { gym, role } = useGym();
   const { theme } = useTheme();
   // A list saved for offline use is kept up to date from here, where it will be needed; none is saved unless staff asked for it.
-  useRoster(gym.id, role as StaffRole);
+  useRoster(gym.id, role as StaffRole, SAVED_LIST_MAX_AGE_MS);
   const [search, setSearch] = useState('');
   const [settled, setSettled] = useState('');
+  const [reread, setReread] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setSettled(search), SETTLE_MS);
     return () => clearTimeout(timer);
@@ -61,8 +64,9 @@ export function MemberPicker({ onPick, doneWords }: PickerProps) {
   const pickSaved = (row: PickerRow) => onPick({ id: row.id, name: row.name, source: 'roster' });
   const pick = (row: PickerRow) => {
     // A screen left open since yesterday is an old list too: read it again before anything is recorded from it.
-    if (isCurrentRead(register.readAt, Date.now()))
-      onPick({ id: row.id, name: row.name, source: 'server' });
+    const current = isCurrentRead(register.readAt, Date.now());
+    setReread(!current);
+    if (current) onPick({ id: row.id, name: row.name, source: 'server' });
     else register.reload();
   };
 
@@ -90,6 +94,9 @@ export function MemberPicker({ onPick, doneWords }: PickerProps) {
           error={register.state.error}
           onRetry={register.reload}
         />
+      )}
+      {reread && register.state.status === 'ready' && (
+        <Banner kind="info" message={t('deskListReread')} />
       )}
       {loading && rows.length === 0 && <StatePanel kind="loading" title={t('loadingData')} />}
       {register.state.status === 'ready' && rows.length === 0 && (

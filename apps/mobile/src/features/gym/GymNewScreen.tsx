@@ -8,9 +8,10 @@ import { useMember } from '@/data/MemberProvider';
 import { t, tf, type CopyKey } from '@/lib/i18n';
 import { useShell } from '@/shell/ShellProvider';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Banner, Field, Header, Screen } from '@/ui';
+import { AppButton, AppText, Banner, Field, Header, Screen, StatePanel } from '@/ui';
 import { gymRoleFor } from './roles';
 import { isSavedBefore } from './screens/command-error';
+import { SavedBefore } from './screens/SavedBefore';
 
 const CODE = /^[A-Z0-9]{2,12}$/;
 /** Short enough to sit in front of every receipt number. */
@@ -75,6 +76,7 @@ export function GymNewScreen() {
   const [tried, setTried] = useState(false);
   const [problem, setProblem] = useState<CopyKey | null>(null);
   const [created, setCreated] = useState<string | null>(null);
+  const [savedBefore, setSavedBefore] = useState<string | null>(null);
   const value = draft.value;
   const nameMissing = value.name.trim() === '';
   const code = value.ownCode || value.code !== '' ? value.code : codeFromName(value.name);
@@ -92,19 +94,33 @@ export function GymNewScreen() {
     const { id, operation, name, address, contact, timezone } = value;
     try {
       const gym = { name: name.trim(), code, address, contact, timezone };
-      await gymCommand(id, 'gym.create', gym, operation).catch((error: unknown) => {
-        // An earlier try created it and the answer was lost: there is a gym to open, not one to make again.
-        if (!isSavedBefore(error)) throw error;
-      });
+      await gymCommand(id, 'gym.create', gym, operation);
       await draft.clear();
       refresh();
       setCreated(id);
     } catch (error) {
+      // An earlier try created it, with the name and code it had then. They cannot be changed here, so that is said first.
+      if (isSavedBefore(error)) {
+        await draft.clear();
+        refresh();
+        return setSavedBefore(id);
+      }
       setProblem(problemOf(error));
       setBusy(false);
     }
   }
 
+  if (savedBefore !== null)
+    return (
+      <Screen>
+        <Header title={t('createGym')} back />
+        {created === null ? (
+          <SavedBefore label={t('deskSavedSeeGym')} onOpen={() => setCreated(savedBefore)} />
+        ) : (
+          <StatePanel kind="loading" title={t('loadingData')} />
+        )}
+      </Screen>
+    );
   const codeError =
     tried && codeWrong ? t('deskGymCodeBad') : codeProblem && problem ? t(problem) : null;
   return (

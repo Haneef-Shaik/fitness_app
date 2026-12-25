@@ -86,6 +86,14 @@ export const gymDeskEn = {
   deskShowMembers: 'Show all members',
   deskErrSavedBefore:
     'An earlier try was saved, though its answer never arrived. Check what is there before you send this again.',
+  deskSavedBefore: 'This was already saved',
+  deskSavedBeforeBody:
+    'An earlier try was saved, though its answer never arrived. Anything you changed after it was not. Check what was saved before you add another.',
+  deskSavedSeeMember: 'See the member',
+  deskSavedSeeGym: 'Open the gym',
+  deskSavedSeePlans: 'See the plans',
+  deskListReread:
+    'This list was more than a day old, so it has been read again. Tap the name once more.',
   deskDatesTaken:
     'They already have a membership from {start} to {end}. Choose a start date outside it.',
   deskPhoneShared: 'Another member already has this phone number.',
@@ -202,6 +210,14 @@ export const gymDeskHi = {
   deskShowMembers: 'सभी सदस्य दिखाएँ',
   deskErrSavedBefore:
     'पिछली कोशिश सेव हो गई थी, बस उसका जवाब नहीं पहुँचा। दोबारा भेजने से पहले देख लें कि क्या सेव हुआ है।',
+  deskSavedBefore: 'यह पहले ही सेव हो चुका है',
+  deskSavedBeforeBody:
+    'पिछली कोशिश सेव हो गई थी, बस उसका जवाब नहीं पहुँचा। उसके बाद जो बदला वह सेव नहीं हुआ। एक और जोड़ने से पहले देख लें कि क्या सेव हुआ है।',
+  deskSavedSeeMember: 'सदस्य देखें',
+  deskSavedSeeGym: 'जिम खोलें',
+  deskSavedSeePlans: 'प्लान देखें',
+  deskListReread:
+    'यह सूची एक दिन से ज़्यादा पुरानी थी, इसलिए इसे फिर से लाया गया है। नाम पर एक बार और टैप करें।',
   deskDatesTaken:
     'इनकी मेंबरशिप {start} से {end} तक पहले से है। इसके बाहर की शुरुआत की तारीख चुनें।',
   deskPhoneShared: 'यह फ़ोन नंबर किसी और सदस्य का है।',

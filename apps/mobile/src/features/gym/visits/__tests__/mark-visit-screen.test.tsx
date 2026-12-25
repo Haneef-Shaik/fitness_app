@@ -243,6 +243,25 @@ describe('what the marks are made from', () => {
     expect(screen.getByText(t('deskOfflineNoList'))).toBeOnTheScreen();
   });
 
+  it('says the old list was read again, so that tap is not lost without a word', async () => {
+    await show();
+    const later = Date.now() + ROSTER_MUTATION_STOP_MS + 60_000;
+    jest.spyOn(Date, 'now').mockReturnValue(later);
+    await tap(/Asha Rao/);
+    expect(gymOperations(mockStore)).toHaveLength(0);
+    expect(screen.getByText(t('deskListReread'))).toBeOnTheScreen();
+    await tap(/Asha Rao/);
+    expect(gymOperations(mockStore)).toHaveLength(1);
+    expect(screen.queryByText(t('deskListReread'))).toBeNull();
+  });
+
+  it('a saved list read within the last hour is not downloaded again', async () => {
+    await seedRoster(30 * 60_000);
+    await show();
+    // The one read is the list on this screen.
+    expect(loadRegister).toHaveBeenCalledTimes(1);
+  });
+
   it('a second member tapped while the first is being saved is marked too', async () => {
     await show();
     await act(async () => {

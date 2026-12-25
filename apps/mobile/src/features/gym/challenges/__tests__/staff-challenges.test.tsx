@@ -124,6 +124,18 @@ describe('O-18 set up', () => {
     });
   });
 
+  it('offers no first day from which every last day would be too late', async () => {
+    answer(reads());
+    await show(<StaffChallengesScreen />);
+    await press(t('chlNew'));
+    fireEvent.press(screen.getByRole('radio', { name: t('chlDatesCustom') }));
+    fireEvent.press(screen.getByLabelText(new RegExp(`^${t('chlFirstDay')}, `)));
+    for (let i = 0; i < 3; i += 1) fireEvent.press(screen.getByLabelText(t('datePreviousMonth')));
+    // 92 days that end today, 23 December, start on 23 September.
+    expect(screen.getByLabelText('22 September 2026')).toBeDisabled();
+    expect(screen.getByLabelText('23 September 2026')).toBeEnabled();
+  });
+
   it('says why the gym refused a challenge', async () => {
     answer({
       ...reads(),

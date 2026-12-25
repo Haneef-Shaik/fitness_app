@@ -11,6 +11,7 @@ import { AppButton, AppText, Banner, Choice, Field, Header, Screen } from '@/ui'
 import { useGym } from '../GymProvider';
 import { useGymAccount } from '../hooks';
 import { commandErrorKey, isSavedBefore } from '../screens/command-error';
+import { SavedBefore } from '../screens/SavedBefore';
 import { AccountPending } from './AccountPending';
 import { DayField } from './DayField';
 import { memberFormProblems, phoneToSend } from './member-form';
@@ -39,6 +40,8 @@ function useMemberDraft(member?: GymMember) {
     {
       id: member?.id ?? Crypto.randomUUID(),
       operation: Crypto.randomUUID(),
+      /** The revision `operation` was sent against when it is not the one on screen, as text; empty otherwise. */
+      base: '',
       name: member?.name ?? '',
       phone: member?.phone ?? '',
       email: member?.email ?? '',
@@ -68,9 +71,15 @@ function useSaveMember(draft: MemberDraft, member?: GymMember) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<CopyKey | null>(null);
   const [shared, setShared] = useState(false);
+  const [savedBefore, setSavedBefore] = useState(false);
   const sending = useRef(false);
   const value = draft.value;
   const phone = phoneToSend(value.phone) ?? '';
+  const openMember = () =>
+    router.replace({
+      pathname: '/gym/[gymId]/member',
+      params: { gymId: gym.id, memberId: value.id },
+    });
 
   async function save(reviewSharedPhone: boolean) {
     if (sending.current) return;
@@ -98,37 +107,49 @@ function useSaveMember(draft: MemberDraft, member?: GymMember) {
         },
         operation,
       );
+    const revision = value.base === '' ? member?.revision : Number(value.base);
     try {
       try {
-        await send(value.operation, member?.revision);
+        await send(value.operation, revision);
       } catch (error) {
         if (!isSavedBefore(error)) throw error;
-        // An earlier try was saved and its answer lost, so what the form holds now is a change to that record. One that has
-        // moved on further was changed by someone else too, and the server says so.
-        const revision = member?.revision ?? 0;
+        // A new member's form can hold somebody else by now, so it is never saved over the member the earlier try added.
+        if (revision === undefined) {
+          await draft.clear();
+          setSavedBefore(true);
+          return;
+        }
+        // An earlier edit was saved and its answer lost, so what the form holds now is a change to that record. One that has
+        // moved on further was changed by someone else too, and the server says so. Kept in the draft: this answer can be lost too.
         const saved = (await loadGymAccount(gym.id, value.id)).member.revision;
-        await send(Crypto.randomUUID(), Math.min(saved, revision + 1));
+        const next = {
+          operation: Crypto.randomUUID(),
+          base: String(Math.min(saved, revision + 1)),
+        };
+        draft.setValue((d) => ({ ...d, ...next }));
+        await send(next.operation, Number(next.base));
       }
       await draft.clear();
-      router.replace({
-        pathname: '/gym/[gymId]/member',
-        params: { gymId: gym.id, memberId: value.id },
-      });
+      openMember();
     } catch (error) {
-      if (samePhone(error) && !reviewSharedPhone) setShared(true);
-      else setProblem(commandErrorKey(error));
+      if (samePhone(error) && !reviewSharedPhone) return setShared(true);
+      const key = commandErrorKey(error);
+      setProblem(key);
+      // Changed by someone else: the next try starts from the record as it is then.
+      if (key === 'ownErrChanged')
+        draft.setValue((d) => ({ ...d, operation: Crypto.randomUUID(), base: '' }));
     } finally {
       sending.current = false;
       setBusy(false);
     }
   }
-  return { save, busy, problem, shared };
+  return { save, busy, problem, shared, savedBefore, openMember };
 }
 
 function MemberForm({ member }: { member?: GymMember }) {
   const { gym, can } = useGym();
   const draft = useMemberDraft(member);
-  const { save, busy, problem, shared } = useSaveMember(draft, member);
+  const { save, busy, problem, shared, savedBefore, openMember } = useSaveMember(draft, member);
   const [tried, setTried] = useState(false);
   const value = draft.value;
   const problems = memberFormProblems(value);
@@ -139,6 +160,13 @@ function MemberForm({ member }: { member?: GymMember }) {
   // The same roles the server lets put one phone on two members (a parent and a child, say).
   const mayShare = can('membership.issue');
 
+  if (savedBefore)
+    return (
+      <Screen>
+        <Header title={t('addMember')} back />
+        <SavedBefore label={t('deskSavedSeeMember')} onOpen={openMember} />
+      </Screen>
+    );
   return (
     <Screen>
       <Header title={t(member ? 'deskEditMember' : 'addMember')} back />

@@ -107,7 +107,8 @@ describe('TodayScreen (B-01)', () => {
 
   it.each([
     [60.3, 29.2, '90 of 140 g', '50 g to go'],
-    [100.3, 40, '140 of 140 g', '0 g to go'],
+    [100.3, 40, '140 of 140 g', 'Target reached'],
+    [120, 40, '160 of 140 g', 'Target reached'],
   ])('keeps the rounded protein figures agreeing (%s + %s)', async (a, b, amount, left) => {
     mockMember = memberFixture({ data: { meals: [meal(a), meal(b)], targets: [target] } });
     await renderKit(<TodayScreen />);
@@ -117,10 +118,12 @@ describe('TodayScreen (B-01)', () => {
 
   it('shows a new member what to do next and no invented progress', async () => {
     await renderKit(<TodayScreen />);
-    expect(screen.getByText('Choose a workout')).toBeOnTheScreen();
+    expect(screen.getByText('Choose a plan')).toBeOnTheScreen();
+    fireEvent.press(screen.getByText('See plans'));
+    expect(mockPush).toHaveBeenCalledWith('/programmes');
     expect(screen.getByText('Nothing logged yet today')).toBeOnTheScreen();
-    expect(screen.getByText('Not measured yet')).toBeOnTheScreen();
-    expect(screen.getByText('No active goals')).toBeOnTheScreen();
+    expect(screen.getByText('Not logged yet')).toBeOnTheScreen();
+    expect(screen.getByText('No goals yet')).toBeOnTheScreen();
     expect(screen.getByText('This week · 0 of 4')).toBeOnTheScreen();
     expect(screen.queryByText(/%/)).toBeNull();
     expect(screen.queryByText(/\b0 kg\b|\b0 g\b/)).toBeNull();
@@ -130,10 +133,65 @@ describe('TodayScreen (B-01)', () => {
     const done = session(TODAY, [[100, 5]], { name: 'Leg day', status: 'completed' });
     mockMember = memberFixture({ data: { sessions: [done] } });
     await renderKit(<TodayScreen />);
-    expect(screen.getByText('Work put in.')).toBeOnTheScreen();
+    expect(screen.getByText('Done for today')).toBeOnTheScreen();
     expect(screen.getByText('Leg day')).toBeOnTheScreen();
     expect(screen.queryByText('Nothing planned today')).toBeNull();
-    expect(screen.getByText('Choose a workout')).toBeOnTheScreen();
+    fireEvent.press(screen.getByText('See what you did'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/session/[id]', params: { id: done.id } });
+    expect(screen.getByText('Start another workout')).toBeOnTheScreen();
+  });
+
+  it('calls a day with nothing planned a rest day, and says what comes next', async () => {
+    mockMember = memberFixture({
+      data: { programmes: [programme()], occurrences: [occurrence('2026-12-07')] },
+    });
+    await renderKit(<TodayScreen />);
+    expect(screen.getByText('Rest day')).toBeOnTheScreen();
+    expect(screen.getByText('Next: Push day, Monday, 7 December')).toBeOnTheScreen();
+    fireEvent.press(screen.getByText('Train anyway'));
+    expect(mockPush).toHaveBeenCalledWith('/workout-start');
+  });
+
+  it('offers only the plan in use, not one the member moved on from', async () => {
+    const old = programme({ id: '30000000-0000-4000-8000-000000000009', current: false });
+    mockMember = memberFixture({
+      data: {
+        programmes: [programme(), old],
+        occurrences: [occurrence(TODAY, { programmeId: old.id }), occurrence('2026-12-07')],
+      },
+    });
+    await renderKit(<TodayScreen />);
+    expect(screen.getByText('Rest day')).toBeOnTheScreen();
+    expect(screen.queryByText('Start workout')).toBeNull();
+  });
+
+  it('follows a plan that is on the calendar without being marked in use', async () => {
+    mockMember = memberFixture({
+      data: {
+        programmes: [programme({ current: false })],
+        occurrences: [occurrence('2026-12-07')],
+      },
+    });
+    await renderKit(<TodayScreen />);
+    expect(screen.getByText('Rest day')).toBeOnTheScreen();
+    expect(screen.getByText('Next: Push day, Monday, 7 December')).toBeOnTheScreen();
+  });
+
+  it('with no plan but some history, offers the last workout again', async () => {
+    const last = session('2026-12-03', [[8, 80]], { name: 'Leg day' });
+    mockMember = memberFixture({ data: { sessions: [last] } });
+    await renderKit(<TodayScreen />);
+    fireEvent.press(screen.getByText('Repeat Leg day'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/repeat', params: { id: last.id } });
+  });
+
+  it('shows calories and protein together, and flags only calories for going over', async () => {
+    mockMember = memberFixture({ data: { meals: [meal(30)] } });
+    await renderKit(<TodayScreen />);
+    expect(screen.getByTestId('today-calories')).toBeOnTheScreen();
+    expect(screen.getByTestId('today-protein')).toHaveTextContent('30 g');
+    fireEvent.press(screen.getByText('Set daily targets'));
+    expect(mockPush).toHaveBeenCalledWith('/nutrition-targets');
   });
 
   it('shows the latest weight of the day, the seven-day mean with its days, protein and goal progress', async () => {
@@ -152,12 +210,19 @@ describe('TodayScreen (B-01)', () => {
     });
     await renderKit(<TodayScreen />);
     expect(screen.getByTestId('today-body-latest')).toHaveTextContent('78 kg');
-    expect(screen.getByText('7-day average 78.5 kg · 2 days measured')).toBeOnTheScreen();
+    expect(screen.getByText('7-day average 78.5 kg, from 2 days')).toBeOnTheScreen();
     expect(screen.getByTestId('today-protein')).toHaveTextContent('96 of 140 g');
     expect(screen.getByText('44 g to go')).toBeOnTheScreen();
-    expect(screen.getByText('40% · 78 kg on 5 Dec 2026')).toBeOnTheScreen();
+    expect(screen.getByText('40% of the way · 78 kg on 5 Dec 2026')).toBeOnTheScreen();
     expect(screen.getByText('This week · 2 of 4')).toBeOnTheScreen();
-    expect(screen.getByText('2 sessions left to close the week')).toBeOnTheScreen();
+    expect(screen.getByText('2 more to reach your weekly goal')).toBeOnTheScreen();
+  });
+
+  it('says no average of a single day', async () => {
+    mockMember = memberFixture({ data: { body: [body(TODAY, 78)] } });
+    await renderKit(<TodayScreen />);
+    expect(screen.getByTestId('today-body-latest')).toHaveTextContent('78 kg');
+    expect(screen.queryByText(/7-day average/)).toBeNull();
   });
 
   it('recalculates every card after an edit and a delete in the source records', async () => {
@@ -167,7 +232,7 @@ describe('TodayScreen (B-01)', () => {
       data: { body: [weight], goals: [goal()], meals: [lunch], targets: [target] },
     });
     const view = await renderLive(<TodayScreen />);
-    expect(screen.getByText('40% · 78 kg on 5 Dec 2026')).toBeOnTheScreen();
+    expect(screen.getByText('40% of the way · 78 kg on 5 Dec 2026')).toBeOnTheScreen();
     mockMember = memberFixture({
       data: {
         body: [{ ...weight, weightKg: 77, revision: 2 }],
@@ -178,7 +243,7 @@ describe('TodayScreen (B-01)', () => {
     });
     view.rerender(<TodayScreen />);
     expect(screen.getByTestId('today-body-latest')).toHaveTextContent('77 kg');
-    expect(screen.getByText('60% · 77 kg on 5 Dec 2026')).toBeOnTheScreen();
+    expect(screen.getByText('60% of the way · 77 kg on 5 Dec 2026')).toBeOnTheScreen();
     expect(screen.getByText('Nothing logged yet today')).toBeOnTheScreen();
   });
 
@@ -269,7 +334,7 @@ describe('TodayScreen (B-01)', () => {
     await renderKit(<TodayScreen />);
     expect(screen.getByTestId('today-card-error-body')).toBeOnTheScreen();
     expect(screen.getByTestId('today-protein')).toHaveTextContent('30 g');
-    expect(screen.getByText('Choose a workout')).toBeOnTheScreen();
+    expect(screen.getByText('Choose a plan')).toBeOnTheScreen();
   });
 
   it('leaves out a card the member hid', async () => {
@@ -282,8 +347,8 @@ describe('TodayScreen (B-01)', () => {
     );
     await renderKit(<TodayScreen />);
     await act(async () => {});
-    expect(screen.queryByText('Not measured yet')).toBeNull();
-    expect(screen.getByText('No active goals')).toBeOnTheScreen();
+    expect(screen.queryByText('Not logged yet')).toBeNull();
+    expect(screen.getByText('No goals yet')).toBeOnTheScreen();
   });
 
   it('moves to the new day at local midnight', async () => {
@@ -301,21 +366,26 @@ describe('TodayScreen (B-01)', () => {
 describe('Quick actions (B-03)', () => {
   it('opens the menu and sends each action to its screen', async () => {
     await renderKit(<TodayScreen />);
-    fireEvent.press(screen.getByLabelText('Quick actions'));
+    fireEvent.press(screen.getByLabelText('Add'));
     fireEvent.press(screen.getByTestId('quick-body'));
     expect(mockPush).toHaveBeenCalledWith('/body-add');
-    fireEvent.press(screen.getByLabelText('Quick actions'));
+    fireEvent.press(screen.getByLabelText('Add'));
     fireEvent.press(screen.getByTestId('quick-food'));
-    expect(mockPush).toHaveBeenCalledWith('/food');
-    fireEvent.press(screen.getByLabelText('Quick actions'));
+    expect(mockPush).toHaveBeenCalledWith('/food?add=1');
+    fireEvent.press(screen.getByLabelText('Add'));
     await act(async () => fireEvent.press(screen.getByTestId('quick-workout')));
-    expect(mockMember.store.startWorkout).toHaveBeenCalled();
+    // Nothing is planned, so which workout it is gets chosen on the start screen.
+    expect(mockPush).toHaveBeenCalledWith('/workout-start');
+    expect(mockMember.store.startWorkout).not.toHaveBeenCalled();
   });
 
   it('keeps the sheet open and shows the error when a start fails, and clears it on reopen', async () => {
+    mockMember = memberFixture({
+      data: { programmes: [programme()], occurrences: [occurrence(TODAY)] },
+    });
     jest.mocked(mockMember.store.startWorkout).mockRejectedValueOnce(new Error('disk full'));
     await renderKit(<TodayScreen />);
-    fireEvent.press(screen.getByLabelText('Quick actions'));
+    fireEvent.press(screen.getByLabelText('Add'));
     await act(async () => fireEvent.press(screen.getByTestId('quick-workout')));
     expect(mockPush).not.toHaveBeenCalledWith(
       expect.objectContaining({ pathname: '/workout/[id]' }),
@@ -325,18 +395,21 @@ describe('Quick actions (B-03)', () => {
       'The workout could not start. Try again.',
     );
     expect(screen.queryByText('disk full')).toBeNull();
-    fireEvent.press(screen.getByText('Close quick actions'));
-    fireEvent.press(screen.getByLabelText('Quick actions'));
+    fireEvent.press(screen.getByText('Close'));
+    fireEvent.press(screen.getByLabelText('Add'));
     expect(screen.queryByTestId('quick-error')).toBeNull();
   });
 
   it('a second tap while the start is pending starts one workout', async () => {
+    mockMember = memberFixture({
+      data: { programmes: [programme()], occurrences: [occurrence(TODAY)] },
+    });
     let finish: (id: string) => void = () => undefined;
     jest
       .mocked(mockMember.store.startWorkout)
       .mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)) as never);
     await renderKit(<TodayScreen />);
-    fireEvent.press(screen.getByLabelText('Quick actions'));
+    fireEvent.press(screen.getByLabelText('Add'));
     fireEvent.press(screen.getByTestId('quick-workout'));
     fireEvent.press(screen.getByTestId('quick-workout'));
     expect(mockMember.store.startWorkout).toHaveBeenCalledTimes(1);
@@ -348,8 +421,11 @@ describe('Quick actions (B-03)', () => {
   });
 
   it('closes the sheet once a start succeeds', async () => {
+    mockMember = memberFixture({
+      data: { programmes: [programme()], occurrences: [occurrence(TODAY)] },
+    });
     await renderKit(<TodayScreen />);
-    fireEvent.press(screen.getByLabelText('Quick actions'));
+    fireEvent.press(screen.getByLabelText('Add'));
     await act(async () => fireEvent.press(screen.getByTestId('quick-workout')));
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/workout/[id]',

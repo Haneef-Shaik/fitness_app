@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { GymCard } from '@/features/gym/GymCardScreen';
 import { t } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, Screen, ShapeBadge, StatePanel } from '@/ui';
@@ -12,8 +13,6 @@ export function firstLinkedGym(access: GymAccess): string | null {
 
 export interface GymTabViewProps {
   readonly gyms: Source<GymAccess>;
-  /** The gym links kept on this phone, used only while there is no live answer (G19.app). */
-  readonly kept?: ReadonlyMap<string, string> | null | undefined;
   readonly onRetry: () => void;
   readonly onOpenCard: (gymId: string) => void;
   /** Opens the staff side of a gym the account holds a role in. */
@@ -29,21 +28,11 @@ export interface GymTabViewProps {
  */
 export function GymTabView({
   gyms,
-  kept,
   onRetry,
   onOpenCard,
   onOpenWorkspace = () => {},
   onJoin,
 }: GymTabViewProps) {
-  if (gyms.status !== 'ready' && kept && kept.size > 0) {
-    return (
-      <GymEntry
-        cardGymId={[...kept.keys()].sort()[0]!}
-        onOpenCard={onOpenCard}
-        {...(gyms.status === 'unavailable' && { onRetry })}
-      />
-    );
-  }
   if (gyms.status === 'loading') {
     return (
       <Screen>
@@ -91,14 +80,11 @@ function GymEntry({
   staffGymId = null,
   onOpenCard,
   onOpenWorkspace,
-  onRetry,
 }: {
   readonly cardGymId: string | null;
   readonly staffGymId?: string | null;
   readonly onOpenCard: (gymId: string) => void;
   readonly onOpenWorkspace?: (gymId: string) => void;
-  /** Offered when the gym access could not be read, so it can be asked for again. */
-  readonly onRetry?: () => void;
 }) {
   const { theme } = useTheme();
   return (
@@ -123,18 +109,30 @@ function GymEntry({
           />
         </Card>
       )}
-      {onRetry && <AppButton label={t('retry')} variant="secondary" onPress={onRetry} />}
     </Screen>
   );
+}
+
+/**
+ * The gym whose card is the whole tab: an account that is only a member has nothing else here. Staff choose between their card and
+ * the gym they run, so they get both ways in; links kept on this phone say nothing of roles, so they too only offer the card.
+ */
+export function cardOnlyGym(
+  gyms: Source<GymAccess>,
+  kept: ReadonlyMap<string, string> | null | undefined,
+): string | null {
+  if (gyms.status === 'ready') return gyms.value.roles.size > 0 ? null : firstLinkedGym(gyms.value);
+  return kept ? ([...kept.keys()].sort()[0] ?? null) : null;
 }
 
 export function GymTabScreen() {
   const { gyms, cachedLinked, refresh } = useShell();
   const router = useRouter();
+  const cardGymId = cardOnlyGym(gyms, cachedLinked);
+  if (cardGymId !== null) return <GymCard gymId={cardGymId} />;
   return (
     <GymTabView
       gyms={gyms}
-      kept={cachedLinked}
       onRetry={refresh}
       onOpenCard={(gymId) => router.push({ pathname: '/gym/[gymId]/card', params: { gymId } })}
       onOpenWorkspace={(gymId) =>

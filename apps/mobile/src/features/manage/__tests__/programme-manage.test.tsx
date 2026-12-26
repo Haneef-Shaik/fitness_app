@@ -152,7 +152,7 @@ describe('programme manage sheet', () => {
     await openManage();
     await press('Archive');
     expect(mockMember.store.archiveProgramme).not.toHaveBeenCalled();
-    expect(screen.getByText(/Future planned days are cancelled/)).toBeOnTheScreen();
+    expect(screen.getByText(/Its planned days come off your calendar/)).toBeOnTheScreen();
     await press('Confirm');
     expect(mockMember.store.archiveProgramme).toHaveBeenCalledWith(PLAN);
   });
@@ -162,12 +162,12 @@ describe('programme delete', () => {
   it('asks first, naming what is lost, and sends nothing until Delete is confirmed; Cancel sends nothing', async () => {
     await openManage();
     await press('Delete');
-    expect(screen.getByText('Delete this programme?')).toBeOnTheScreen();
+    expect(screen.getByText('Delete this plan?')).toBeOnTheScreen();
     expect(screen.getByText(/never started a workout from it/)).toBeOnTheScreen();
     expect(mockRpc).not.toHaveBeenCalled();
     await press('Cancel');
     expect(mockRpc).not.toHaveBeenCalled();
-    expect(screen.queryByText('Delete this programme?')).toBeNull();
+    expect(screen.queryByText('Delete this plan?')).toBeNull();
   });
   it('confirms: sends exactly one programme.delete at the version seen, goes through onlineDelete (which reloads the cache) and leaves for the list', async () => {
     await openManage();
@@ -191,7 +191,7 @@ describe('programme delete', () => {
     await act(async () => {
       fireEvent.press(within(screen.getByTestId('dialog')).getByText('Delete'));
     });
-    expect(screen.getByText(/You have workouts started from this programme/)).toBeOnTheScreen();
+    expect(screen.getByText(/You have workouts started from this plan/)).toBeOnTheScreen();
     expect(mockReplace).not.toHaveBeenCalled();
     await press('Archive instead');
     expect(mockMember.store.archiveProgramme).toHaveBeenCalledWith(PLAN);
@@ -238,7 +238,7 @@ describe('an archived programme', () => {
     await act(async () => {
       fireEvent.press(within(screen.getByTestId('dialog')).getByText('Delete'));
     });
-    expect(screen.getByText(/workouts started from this programme/)).toBeOnTheScreen();
+    expect(screen.getByText(/workouts started from this plan/)).toBeOnTheScreen();
     expect(screen.queryByText('Archive instead')).toBeNull();
   });
   it('offers Restore and Delete, not Archive or Rename, from its detail screen and restores after confirming', async () => {

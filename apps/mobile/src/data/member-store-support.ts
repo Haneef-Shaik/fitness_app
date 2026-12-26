@@ -97,10 +97,13 @@ export function reflectOperations(data: MemberData, operations: Operation[]): Me
   });
   return { ...data, sessions };
 }
+/** Sets that use up a plan, by exercise. A warm-up comes on top of it, so it takes no superset turn. */
 export const liveSetCounts = (sets: readonly PerformedSet[]) =>
   sets.reduce(
     (counts, s) =>
-      s.deletedAt ? counts : counts.set(s.instanceId, (counts.get(s.instanceId) ?? 0) + 1),
+      s.deletedAt || s.type === 'warmup'
+        ? counts
+        : counts.set(s.instanceId, (counts.get(s.instanceId) ?? 0) + 1),
     new Map<string, number>(),
   );
 export function supersetInstances(

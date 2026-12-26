@@ -9,18 +9,20 @@ export interface PluralForms {
 
 export const pluralsEn = {
   setCount: { one: '{count} set', other: '{count} sets' },
-  workingSetCount: { one: '{count} working set', other: '{count} working sets' },
+  workingSetCount: { one: '{count} set', other: '{count} sets' },
+  warmupCount: { one: '{count} warm-up', other: '{count} warm-ups' },
   exerciseCount: { one: '{count} exercise', other: '{count} exercises' },
-  sessionCount: { one: '{count} session', other: '{count} sessions' },
+  sessionCount: { one: '{count} workout', other: '{count} workouts' },
   measurementCount: { one: '{count} measurement', other: '{count} measurements' },
   dayCount: { one: '{count} day', other: '{count} days' },
   memberCount: { one: '{count} member', other: '{count} members' },
   receiptCount: { one: '{count} receipt', other: '{count} receipts' },
   goalCount: { one: '{count} goal', other: '{count} goals' },
   repCount: { one: '{count} rep', other: '{count} reps' },
+  holdCount: { one: '{count} hold', other: '{count} holds' },
   sessionsLeft: {
-    one: '{count} session left to close the week',
-    other: '{count} sessions left to close the week',
+    one: '{count} more to reach your weekly goal',
+    other: '{count} more to reach your weekly goal',
   },
 } as const satisfies Record<string, PluralForms>;
 
@@ -28,7 +30,8 @@ export type PluralKey = keyof typeof pluralsEn;
 
 export const pluralsHi = {
   setCount: { one: '{count} सेट', other: '{count} सेट' },
-  workingSetCount: { one: '{count} वर्किंग सेट', other: '{count} वर्किंग सेट' },
+  workingSetCount: { one: '{count} सेट', other: '{count} सेट' },
+  warmupCount: { one: '{count} वार्म-अप', other: '{count} वार्म-अप' },
   exerciseCount: { one: '{count} व्यायाम', other: '{count} व्यायाम' },
   sessionCount: { one: '{count} सेशन', other: '{count} सेशन' },
   measurementCount: { one: '{count} माप', other: '{count} माप' },
@@ -37,6 +40,7 @@ export const pluralsHi = {
   receiptCount: { one: '{count} रसीद', other: '{count} रसीदें' },
   goalCount: { one: '{count} लक्ष्य', other: '{count} लक्ष्य' },
   repCount: { one: '{count} रेप', other: '{count} रेप' },
+  holdCount: { one: '{count} होल्ड', other: '{count} होल्ड' },
   sessionsLeft: {
     one: 'हफ़्ता पूरा करने को {count} सेशन बाकी',
     other: 'हफ़्ता पूरा करने को {count} सेशन बाकी',

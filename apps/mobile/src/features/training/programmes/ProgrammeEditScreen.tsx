@@ -2,14 +2,23 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
-import { exerciseSchema, programmeSchema, type Programme } from '@fitlog/domain';
+import {
+  exerciseSchema,
+  localDateAt,
+  programmeSchema,
+  type PlanDay,
+  type Programme,
+} from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { useDraft } from '@/data/useDraft';
 import { formatCount, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Field, ListRow } from '@/ui';
 import { NotAvailable, TrainFrame } from '../parts/TrainFrame';
+import { IconButton } from '@/features/progress/IconButton';
 import { ActionFailure, useAction } from '../parts/use-action';
+import { currentPlan, planCalendar } from '../schedule/plan-schedule';
+import { useAdoptPlan } from '../schedule/use-adopt-plan';
 import { DayEditor } from './DayEditor';
 import { PrescriptionSheet } from './PrescriptionSheet';
 import {
@@ -19,6 +28,7 @@ import {
   moveDay,
   removeDay,
   updatePrescription,
+  weekdayText,
 } from './programme-model';
 
 const blank = (current: boolean): Programme => ({
@@ -26,12 +36,22 @@ const blank = (current: boolean): Programme => ({
   name: '',
   description: '',
   version: 1,
-  days: [{ id: Crypto.randomUUID(), name: '', notes: '', exercises: [], weekdays: [] }],
+  days: [
+    {
+      id: Crypto.randomUUID(),
+      name: tf('trainEditDayCount', { n: '1' }),
+      notes: '',
+      exercises: [],
+      weekdays: [],
+    },
+  ],
   archived: false,
   current,
   createdAt: new Date().toISOString(),
   updatedAt: new Date().toISOString(),
 });
+
+const unnamed = (day: PlanDay) => day.name.trim() === '';
 
 /**
  * C-04 programme editor, with C-05 plan day and C-07 prescription inside it. The whole programme is a draft on this
@@ -47,9 +67,10 @@ export function ProgrammeEditScreen() {
   const existing = data.programmes.find((p) => p.id === id);
   const draft = useDraft<Programme>(
     `programme:${id ?? 'new'}`,
-    existing ?? blank(data.programmes.length === 0),
+    existing ?? blank(currentPlan(data.programmes) === null),
     (raw) => programmeSchema.parse(raw),
   );
+  const adopt = useAdoptPlan();
   const programme = draft.value;
   const [dayId, setDayId] = useState<string | null>(null);
   const [rx, setRx] = useState<string | null>(null);
@@ -74,14 +95,18 @@ export function ProgrammeEditScreen() {
   const shownDays = activeDays(programme);
   const save = () => {
     if (programme.name.trim() === '') return setProblem('trainEditNameNeeded');
-    if (programme.days.some((d) => d.name.trim() === ''))
-      return setProblem('trainEditDayNameNeeded');
+    if (programme.days.some(unnamed)) return setProblem('trainEditDayNameNeeded');
     setProblem(null);
     void run(async () => {
       const parsed = programmeSchema.parse(programme);
       await store.saveProgramme(parsed);
       await draft.clear();
-      void store.sync();
+      // The plan in use goes on the calendar with its first save; one already there is brought up to date by the server.
+      // Nothing here waits for it, so no edit can be typed into a form that is already saved.
+      const today = localDateAt(new Date(), profile.timezone);
+      if (parsed.current && planCalendar(parsed, data.occurrences, today) === 'unscheduled')
+        void adopt(parsed.id);
+      else void store.sync();
       router.replace({ pathname: '/programme/[id]', params: { id: parsed.id } });
     });
   };
@@ -93,6 +118,7 @@ export function ProgrammeEditScreen() {
           ? day.name || t('trainEditUntitledDay')
           : t(existing ? 'trainEditTitle' : 'trainEditTitleNew')
       }
+      {...(day ? { onBack: () => setDayId(null) } : {})}
     >
       {day ? (
         <>
@@ -129,42 +155,52 @@ export function ProgrammeEditScreen() {
       ) : (
         <>
           <Field
-            label={t('programmeName')}
+            label={t('planNameField')}
+            placeholder={t('planNameExample')}
             value={programme.name}
             onChangeText={(name) => draft.setValue({ ...programme, name })}
             maxLength={100}
-            {...(problem === 'trainEditNameNeeded' ? { error: t(problem) } : {})}
-          />
-          <Field
-            label={t('description')}
-            value={programme.description}
-            multiline
-            onChangeText={(description) => draft.setValue({ ...programme, description })}
+            {...(problem === 'trainEditNameNeeded' && programme.name.trim() === ''
+              ? { error: t(problem) }
+              : {})}
           />
           {shownDays.map((d, i) => (
-            <View key={d.id} style={{ gap: theme.spacing.sm }}>
-              <ListRow
-                title={d.name || t('trainEditUntitledDay')}
-                supporting={`${tf('trainEditDayCount', { n: String(i + 1) })} · ${formatCount('exerciseCount', d.exercises.length)}`}
-                onPress={() => setDayId(d.id)}
-              />
-              <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-                <AppButton
-                  label={t('moveUp')}
-                  variant="secondary"
-                  disabled={i === 0}
-                  onPress={() => draft.setValue(moveDay(programme, d.id, -1))}
-                />
-                <AppButton
-                  label={t('moveDown')}
-                  variant="secondary"
-                  disabled={i === shownDays.length - 1}
-                  onPress={() => draft.setValue(moveDay(programme, d.id, 1))}
+            <View
+              key={d.id}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs }}
+            >
+              <View style={{ flex: 1 }}>
+                <ListRow
+                  title={d.name || t('trainEditUntitledDay')}
+                  supporting={
+                    weekdayText(d.weekdays)
+                      ? tf('loggerPair', {
+                          first: weekdayText(d.weekdays),
+                          second: formatCount('exerciseCount', d.exercises.length),
+                        })
+                      : formatCount('exerciseCount', d.exercises.length)
+                  }
+                  onPress={() => setDayId(d.id)}
                 />
               </View>
+              {i > 0 && (
+                <IconButton
+                  icon="expand_more"
+                  flip
+                  label={tf('trainRowAction', { name: d.name, action: t('moveUp') })}
+                  onPress={() => draft.setValue(moveDay(programme, d.id, -1))}
+                />
+              )}
+              {i < shownDays.length - 1 && (
+                <IconButton
+                  icon="expand_more"
+                  label={tf('trainRowAction', { name: d.name, action: t('moveDown') })}
+                  onPress={() => draft.setValue(moveDay(programme, d.id, 1))}
+                />
+              )}
             </View>
           ))}
-          {problem === 'trainEditDayNameNeeded' && (
+          {problem === 'trainEditDayNameNeeded' && programme.days.some(unnamed) && (
             <AppText tone="error" accessibilityLiveRegion="polite">
               {t(problem)}
             </AppText>
@@ -175,16 +211,28 @@ export function ProgrammeEditScreen() {
             icon="add"
             onPress={() => {
               const next = Crypto.randomUUID();
-              draft.setValue(addDay(programme, next));
+              draft.setValue(
+                addDay(
+                  programme,
+                  next,
+                  tf('trainEditDayCount', { n: String(programme.days.length + 1) }),
+                ),
+              );
               setDayId(next);
             }}
+          />
+          <Field
+            label={t('description')}
+            value={programme.description}
+            multiline
+            onChangeText={(description) => draft.setValue({ ...programme, description })}
           />
           <AppText variant="caption" tone="muted">
             {t('trainEditDraftNote')}
           </AppText>
           {draft.storageError && <AppText tone="error">{t('saveFailedDraft')}</AppText>}
           <ActionFailure failure={failure} />
-          <AppButton label={t('save')} loading={busy} onPress={save} />
+          <AppButton label={t('planSave')} loading={busy} onPress={save} />
         </>
       )}
     </TrainFrame>

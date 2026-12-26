@@ -106,6 +106,24 @@ export function isNetworkFailure(error: unknown): boolean {
   return NETWORK.test(typeof message === 'string' ? message : '');
 }
 
+/**
+ * The copy for a refused password log-in. Auth answers `user_banned` for a closed account even when the password is wrong, so
+ * it reads exactly like a wrong password: different words would say that the address has an account (PRD 5.1).
+ */
+export function loginFailureKey(error: unknown): CopyKey {
+  const code = (error as Failure | null)?.code;
+  return code === 'user_banned' ? 'authErrBadLogin' : authFailureKey(error);
+}
+
+/**
+ * True when Auth refused a code. It answers `user_banned` for a closed account before it looks at the code, so that counts as
+ * a wrong code in every way the screen shows (PRD 5.1).
+ */
+export function isRefusedCode(error: unknown): boolean {
+  const code = (error as Failure | null)?.code;
+  return code === 'otp_expired' || code === 'user_banned';
+}
+
 /** The copy for a failed auth or onboarding call. Unknown failures get the generic line and never show their own text. */
 export function authFailureKey(error: unknown): CopyKey {
   if (typeof error !== 'object' || error === null) return 'authErrGeneric';

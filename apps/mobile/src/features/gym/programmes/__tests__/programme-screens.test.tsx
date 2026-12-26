@@ -309,7 +309,7 @@ describe('O-24 offers', () => {
       expect(
         screen.getByText(tf('gpOfferTitle', { member: member!, status: status! })),
       ).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: /withdraw/i })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /^take back/i })).toHaveLength(1);
     expect(screen.getByText(t('gpPrivacy'))).toBeTruthy();
     expect(new Set(fake.state.reads)).toEqual(new Set(['gym_offers_v1']));
   });

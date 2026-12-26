@@ -3,9 +3,10 @@ import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 import { useMember } from '@/data/MemberProvider';
-import { formatDate, formatNumber, formatCount, formatWeight, t, tf } from '@/lib/i18n';
+import { formatDate, formatNumber, formatWeight, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, StatePanel } from '@/ui';
+import { setValueText } from '../logger/logger-model';
 import { NotAvailable, TrainFrame } from '../parts/TrainFrame';
 import { RecoveryCard } from '../start/RecoveryCard';
 import { activeWorkout } from '../start/start-model';
@@ -57,10 +58,7 @@ export function RepeatScreen() {
           {e.sets.map((s) => (
             <View key={s.source.setNumber} style={{ gap: theme.spacing.xs }}>
               <AppText variant="bodyLarge">
-                {s.loadKg === null
-                  ? t('trainRepeatLoadUnset')
-                  : formatWeight(s.loadKg, profile.weightUnit)}{' '}
-                × {s.reps === null ? '–' : formatCount('repCount', s.reps)}
+                {setValueText(s, e.exercise, profile.weightUnit)}
               </AppText>
               <AppText variant="bodySmall" tone="muted">
                 {tf('trainRepeatSource', {

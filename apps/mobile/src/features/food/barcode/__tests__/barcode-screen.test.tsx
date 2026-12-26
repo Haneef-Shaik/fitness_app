@@ -160,7 +160,7 @@ describe('camera permission', () => {
     const text = words().join(' ');
     expect(text).toContain('Opening the camera');
     expect(text).toContain('The barcode number is sent to Open Food Facts');
-    expect(text).toContain('Adding food needs a connection');
+    expect(text).toContain('You’re offline. You can add food when you’re back online.');
   });
 
   it('reads the permission again when the member comes back from Settings', async () => {
@@ -411,7 +411,7 @@ describe('guards', () => {
     expect(words().join(' ')).toContain('did not answer properly');
   });
 
-  it('opens on breakfast today in the member’s time zone without parameters', async () => {
+  it('without parameters it adds to today, and to the meal for the time of day, in the member’s time zone', async () => {
     jest.useFakeTimers().setSystemTime(new Date('2026-12-05T19:00:00Z'));
     mockParams = {};
     mockFetch.mockResolvedValue(reply(404, { status: 0 }));
@@ -420,7 +420,7 @@ describe('guards', () => {
     await press('Create this food');
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/food-custom',
-      params: { category: 'breakfast', date: '2026-12-06', barcode: BUTTER },
+      params: { category: 'snack', date: '2026-12-06', barcode: BUTTER },
     });
     jest.useRealTimers();
   });

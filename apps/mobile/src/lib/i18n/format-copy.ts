@@ -18,11 +18,13 @@ export const formatCopyEn = {
   unitKcal: 'kcal',
   unitSeconds: 's',
   unitMinutes: 'min',
-  unitKgReps: 'kg·reps',
+  unitKgReps: 'kg',
   timeAm: 'am',
   timePm: 'pm',
-  e1rmFormula: 'Epley e1RM v2',
   weekProgress: 'This week · {done} of {goal}',
+  planOpenLine: '{sets} · rest {rest}',
+  planHoldLine: '{sets} × {time} · rest {rest}',
+  planDistanceLine: '{sets} × {distance} · rest {rest}',
 } as const;
 
 export const formatCopyHi = {
@@ -39,9 +41,11 @@ export const formatCopyHi = {
   unitKcal: 'कैलोरी',
   unitSeconds: 'सेकंड',
   unitMinutes: 'मिनट',
-  unitKgReps: 'किग्रा·रेप्स',
+  unitKgReps: 'किग्रा',
   timeAm: 'am',
   timePm: 'pm',
-  e1rmFormula: 'एप्ली e1RM v2',
   weekProgress: 'इस हफ़्ते · {goal} में से {done}',
+  planOpenLine: '{sets} · आराम {rest}',
+  planHoldLine: '{sets} × {time} · आराम {rest}',
+  planDistanceLine: '{sets} × {distance} · आराम {rest}',
 } as const satisfies Record<keyof typeof formatCopyEn, string>;

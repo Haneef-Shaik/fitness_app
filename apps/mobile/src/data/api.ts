@@ -16,6 +16,8 @@ import {
   type ImportPreview,
   type Operation,
 } from '@fitlog/domain';
+import { foodName } from './food-names';
+import { loggedPortion } from './logged-portion';
 import * as Crypto from 'expo-crypto';
 import {
   bodyDeleteOperation,
@@ -172,14 +174,15 @@ export async function loadMemberData(): Promise<MemberData> {
     foods: foods.map((f) =>
       foodSchema.parse({
         ...f,
+        name: foodName(f.name, f.owner_id),
         ownerId: f.owner_id,
         referenceQuantity: f.reference_quantity,
         referenceUnit: f.reference_unit,
         sourceVersion: f.source_version,
       }),
     ),
-    meals: meals.map((m) =>
-      mealItemSchema.parse({
+    meals: meals.map((m) => ({
+      ...mealItemSchema.parse({
         ...m,
         ownerId: m.owner_id,
         foodId: m.food_id,
@@ -188,7 +191,8 @@ export async function loadMemberData(): Promise<MemberData> {
         deletedAt: m.deleted_at,
         nutrients: { kcal: m.kcal, protein: m.protein, carbs: m.carbs, fat: m.fat, fibre: m.fibre },
       }),
-    ),
+      portion: loggedPortion(m.portion),
+    })),
     targets: targets.map((t) => targetSchema.parse({ ...t, effectiveDate: t.effective_date })),
     body: body.map((b) =>
       bodyEntrySchema.parse({

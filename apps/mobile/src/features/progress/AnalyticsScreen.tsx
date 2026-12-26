@@ -6,17 +6,20 @@ import { useMember } from '@/data/MemberProvider';
 import {
   formatCount,
   formatDate,
-  formatMeasure,
+  formatLifted,
   formatNumber,
   t,
   tf,
   type CopyKey,
+  liftedFromKg,
+  liftedUnit,
 } from '@/lib/i18n';
 import { CachedContent } from '@/states/CachedContent';
 import { cachedState } from './cached-state';
 import { useTheme } from '@/theme';
 import { AppText, Card, Header, ListRow, Screen, StatePanel } from '@/ui';
 import { analyticsOverview, weeklyVolumes, type AnalyticsView } from './analytics-model';
+import { mostWeekText } from './change-text';
 import { Figure } from './Figure';
 import { percentText } from './goal-text';
 import { RangePicker, useRange } from './RangePicker';
@@ -68,13 +71,14 @@ export function AnalyticsScreen() {
   const { data, profile } = member;
   const { theme } = useTheme();
   const router = useRouter();
+  const unit = profile.weightUnit;
   const today = localDateAt(new Date(), profile.timezone);
   const range = useRange(today, '30');
   const o = range.dates ? analyticsOverview(data, range.dates, today) : null;
   const weeks = range.dates ? weeklyVolumes(data.sessions, range.dates) : [];
   const points: ChartPoint[] = weeks.map((w) => {
     const date = formatDate(w.week);
-    const valueText = formatMeasure(w.volumeKgReps, 'kgReps');
+    const valueText = formatLifted(w.volumeKgReps, unit);
     return {
       key: w.week,
       value: w.volumeKgReps,
@@ -86,6 +90,7 @@ export function AnalyticsScreen() {
           : tf('chartPoint', { date: tf('analyticsWeekOf', { date }), value: valueText }),
     };
   });
+  const most = mostWeekText(weeks, unit);
   const open = (view: AnalyticsView) =>
     router.push({
       pathname: '/analytics/[view]',
@@ -120,7 +125,11 @@ export function AnalyticsScreen() {
                 label={t('analyticsTotalVolume')}
                 {...(o.volumeKgReps === null ? { note: t('analyticsNoLoad') } : {})}
               >
-                <Figure value={o.volumeKgReps} unit="kgReps" testID="analytics-volume" />
+                <Figure
+                  value={o.volumeKgReps === null ? null : liftedFromKg(o.volumeKgReps, unit)}
+                  unit={liftedUnit(unit)}
+                  testID="analytics-volume"
+                />
               </Stat>
               <Stat label={t('analyticsRecords')} note={t('analyticsRecordsBody')}>
                 <AppText variant="number" testID="analytics-records">
@@ -135,6 +144,7 @@ export function AnalyticsScreen() {
             </View>
             <Card>
               <AppText variant="title">{t('analyticsWeekly')}</AppText>
+              {most && <AppText>{most}</AppText>}
               <TrendChart points={points} kind="bar" />
             </Card>
           </View>

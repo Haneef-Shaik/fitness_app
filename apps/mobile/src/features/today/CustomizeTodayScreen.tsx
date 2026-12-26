@@ -1,4 +1,4 @@
-import { Switch, View } from 'react-native';
+import { Platform, Switch, View } from 'react-native';
 import { useMember } from '@/data/MemberProvider';
 import { t, tf, type CopyKey } from '@/lib/i18n';
 import { useTheme } from '@/theme';
@@ -14,6 +14,10 @@ const NAMES: Record<TodayCard, { title: CopyKey; detail: CopyKey }> = {
   goals: { title: 'cardGoals', detail: 'cardGoalsDetail' },
   week: { title: 'cardWeek', detail: 'cardWeekDetail' },
 };
+
+/** A web-only prop the native types do not know. */
+const webThumb = (color: string) =>
+  Platform.OS === 'web' ? ({ activeThumbColor: color } as object) : {};
 
 /** B-02: show, hide and reorder the Today cards. Up and down buttons reorder, so it works without dragging. */
 export function CustomizeTodayScreen() {
@@ -78,6 +82,8 @@ export function CustomizeTodayScreen() {
                   false: theme.colors.surfaceHighest,
                 }}
                 thumbColor={theme.colors.onSurface}
+                // react-native-web draws the thumb of a switch that is on in its own teal unless told otherwise.
+                {...webThumb(theme.colors.onPrimaryContainer)}
                 onValueChange={() => {
                   void save(toggleCard(layout, card));
                 }}

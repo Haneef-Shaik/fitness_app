@@ -43,11 +43,16 @@ const IDENTITY_REFUSED = /error creating identity/i;
 const CANCELLED = new Set(['access_denied', 'user_cancelled_login', 'user_cancelled_authorize']);
 
 /** The error a callback URL carries, from its query or its fragment; null when it carries none. */
-function callbackError(url: string): { code: string; description: string } | null {
+function callbackError(url: string): { code: string; detail: string; description: string } | null {
   const parts = url.split(/[?#]/).slice(1).join('&');
   const params = new URLSearchParams(parts);
   const code = params.get('error');
-  return code ? { code, description: params.get('error_description') ?? '' } : null;
+  if (!code) return null;
+  return {
+    code,
+    detail: params.get('error_code') ?? '',
+    description: params.get('error_description') ?? '',
+  };
 }
 
 export async function signInWithGoogleOAuth(deps: GoogleOAuthDeps): Promise<ProviderOutcome> {
@@ -69,6 +74,8 @@ export async function signInWithGoogleOAuth(deps: GoogleOAuthDeps): Promise<Prov
   const failure = callbackError(result.url);
   if (failure) {
     if (IDENTITY_REFUSED.test(failure.description)) return { status: 'account_exists' };
+    // Before the cancels: Auth sends a closed account back as access_denied too.
+    if (failure.detail === 'user_banned') return { status: 'closed' };
     return CANCELLED.has(failure.code)
       ? { status: 'cancelled' }
       : { status: 'failed', reason: failure.code };

@@ -280,6 +280,12 @@ Support add/edit/remove/duplicate/reorder days/exercises and deep-copy programme
 Incomplete plans save as drafts; scheduling requires at least one exercise. Archive cancels future
 pending occurrences after confirmation, preserving old occurrences/history. Restore does not silently
 recreate cancelled schedules. One current weekly programme is selected; others can be started manually.
+Making a programme current, wherever that happens (setup, a ready-made plan, Use this plan, or the first
+save of a member's own), schedules its days from today. That needs a connection: without one the
+programme is kept and the member is shown, with one tap to finish, that its days are not on the calendar
+yet. A programme the member moved on from keeps its scheduled days until it is archived; the app says so
+and offers it, and Today shows only the current programme's days. Copy says "plan" for a member's
+programme.
 Days recur on selected weekdays from an effective date. Multiple days/date warn but are allowed.
 Persist versioned occurrences: pending/completed/missed/cancelled. Recurrence edits affect future
 pending occurrences only. A session links to at most one occurrence; cancelled occurrences never
@@ -291,9 +297,11 @@ template, and template edits never alter accepted copies or sessions.
 
 ### 6.3 Matching actual sessions to scheduled occurrences
 
-On Start, show **Counts toward: [named occurrence/date]** with change choice. Starting from an exact
-Today/calendar occurrence preselects that occurrence and the user confirms it with Start; programme,
-repeat or scratch starts default to Unscheduled and offer today's and missed occurrences no more
+When a start could complete a planned date, ask **Which planned day is this?** with each named date and
+Extra workout. Today's own workout card (Today, Train) names one exact occurrence, so pressing its Start is
+the choice; from the calendar the occurrence is preselected and confirmed with Start; programme, repeat or
+scratch starts default to Extra workout (Unscheduled, below). With no such date there is nothing to ask,
+and the press is the start. Programme starts offer today's and missed occurrences no more
 than seven calendar days overdue. Never infer “the oldest missed workout” from exercise similarity.
 A Tuesday session may complete Monday's missed day **only if Monday is explicitly selected**;
 otherwise selecting Tuesday completes Tuesday, or Unscheduled completes neither. These choices do
@@ -359,6 +367,8 @@ renders feedback/rest and synchronizes. No network/AI call on this path. p95 tap
 <100 ms. Prevent double tap locally; repeated mutation delivery creates one set.
 
 Prefill priority: explicit prescription, matching prior-session set, preceding local set, then empty.
+A number the member changed in the newest working set is kept for the next set, ahead of all of these,
+except reps, time or distance below the plan's.
 Prefill/Repeat stays pending until Log set. Display prior date and load basis. Previous-read failure
 does not block input. Add/reorder/skip/remove/swap instances during logging. Removing performed work
 requires confirmation. Swap retains old performed sets under the old exercise and adds a new instance
@@ -406,7 +416,7 @@ from headline volume/PRs, optionally shown separately. Calculate unrounded canon
 | Metric | Definition |
 |---|---|
 | External set volume | reps × load_kg × saved multiplier, eligible resistance or externally weighted bodyweight sets |
-| Exercise/session/range volume | Sum external set volume; labelled kg·reps external-load volume |
+| Exercise/session/range volume | Sum external set volume (kg·reps); shown as **Total weight lifted**, in the member's weight unit |
 | Non-loaded/assisted/timed work | Show reps/sets/time/distance separately, no invented kg volume; weighted bodyweight counts external load only |
 | Muscle volume | Equal allocation across primary muscles; secondary excluded from headline total |
 | Muscle working sets | Count once per primary muscle; explicitly non-additive exposure |
@@ -651,8 +661,10 @@ Default card order: active/scheduled workout, nutrition, latest body trend, acti
 Cards link to source screens and expose date/unit/staleness; dashboard totals use the same formulas
 as domain screens. Default date is user's Today, refreshed at local midnight/foreground.
 
-Workout card: Resume active, otherwise Start scheduled, otherwise Choose workout. Nutrition: consumed/
-target/remaining plus Add food. Body: latest and seven-day average with Log. Goals: next relevant
+Workout card: Resume active; otherwise Start today's scheduled workout; otherwise what was done today;
+otherwise, with a current programme, a rest day naming the next workout and its date; otherwise choose a
+plan, start without one or repeat the last. Nutrition: calories and protein consumed/target/remaining
+plus Add food; reaching a protein target reads as reached, not as over. Body: latest and seven-day average with Log. Goals: next relevant
 measurement action. Gym: selected linked gym, membership/dues, check-in and programme offers. Multiple
 gyms have a selector; no blended gym balance or ranking. A widget failure must not hide other cards.
 Earned praise refers to stored achievements; no random points, shame copy or fabricated improvement.

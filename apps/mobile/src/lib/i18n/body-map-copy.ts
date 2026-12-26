@@ -12,12 +12,13 @@ export const bodyMapEn = {
   bodyMapSome: 'Some',
   bodyMapFewest: 'Fewest',
   bodyMapLabel: 'Muscle map.',
-  bodyMapVolumeLabel: 'Muscle map of working sets.',
+  bodyMapVolumeLabel: 'Muscle map of the sets you did.',
   bodyMapMainList: 'Main muscles: {list}.',
   bodyMapSecondaryList: 'Also worked: {list}.',
   bodyMapRow: '{muscle}: {sets}.',
   bodyMapUndrawn: 'Not drawn on the diagram: {list}.',
-  bodyMapVolumeNote: 'Shaded by working sets for each main muscle in this period.',
+  bodyMapVolumeNote:
+    'The stronger the colour, the more sets that muscle did in this period. Warm-ups aren’t counted.',
   setArtworkSection: 'Body diagram',
   setArtworkLicence: '{licence} licence',
 } as const;
@@ -32,12 +33,13 @@ export const bodyMapHi = {
   bodyMapSome: 'कुछ सेट',
   bodyMapFewest: 'सबसे कम सेट',
   bodyMapLabel: 'मांसपेशी नक्शा।',
-  bodyMapVolumeLabel: 'वर्किंग सेट का मांसपेशी नक्शा।',
+  bodyMapVolumeLabel: 'आपके किए सेट का मांसपेशी नक्शा।',
   bodyMapMainList: 'मुख्य मांसपेशियाँ: {list}।',
   bodyMapSecondaryList: 'साथ में काम करने वाली: {list}।',
   bodyMapRow: '{muscle}: {sets}।',
   bodyMapUndrawn: 'चित्र पर नहीं दिखाई गई: {list}।',
-  bodyMapVolumeNote: 'इस अवधि में हर मुख्य मांसपेशी के वर्किंग सेट के हिसाब से रंग।',
+  bodyMapVolumeNote:
+    'रंग जितना गहरा, इस अवधि में उस मांसपेशी के उतने ज़्यादा सेट। वार्म-अप नहीं गिने जाते।',
   setArtworkSection: 'शरीर का चित्र',
   setArtworkLicence: '{licence} लाइसेंस',
 } as const;

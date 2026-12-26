@@ -35,10 +35,10 @@ name: PERM Log food with notifications denied
 - assertVisible: '400'
 - hideKeyboard
 - scrollUntilVisible:
-    element: 'Save'
+    element: 'Add to (Breakfast|Lunch|Dinner|Snack)'
     timeout: 60000
     visibilityPercentage: 50
-- tapOn: 'Save'
+- tapOn: 'Add to (Breakfast|Lunch|Dinner|Snack)'
 - extendedWaitUntil:
     visible: 'Meals'
     timeout: 60000

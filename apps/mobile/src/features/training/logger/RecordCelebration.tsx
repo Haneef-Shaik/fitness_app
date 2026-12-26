@@ -6,10 +6,14 @@ import { useTheme } from '@/theme';
 import { AppButton, AppText, Chip, ShapeBadge } from '@/ui';
 import { MomentumAsset } from '@/ui/MomentumAsset';
 import type { LiveRecord } from './live-record';
-import { loadFigure, setValueText, unitName, type WeightUnit } from './logger-model';
+import {
+  estimatedMaxText,
+  loadFigure,
+  setValueText,
+  unitName,
+  type WeightUnit,
+} from './logger-model';
 import { LoggerFrame } from './LoggerFrame';
-
-const kg = (n: number) => formatNumber(n, { maximumFractionDigits: 1 });
 
 function Bar({
   label,
@@ -143,8 +147,11 @@ export function RecordCelebration({
             icon="arrow_forward"
             label={
               record.e1rmDeltaKg !== null
-                ? tf('recordE1rmUp', { value: kg(record.e1rmKg), delta: kg(record.e1rmDeltaKg) })
-                : tf('loggerE1rm', { value: kg(record.e1rmKg) })
+                ? tf('recordE1rmUp', {
+                    value: estimatedMaxText(record.e1rmKg, unit),
+                    delta: estimatedMaxText(record.e1rmDeltaKg, unit),
+                  })
+                : tf('loggerE1rm', { value: estimatedMaxText(record.e1rmKg, unit) })
             }
           />
         )}

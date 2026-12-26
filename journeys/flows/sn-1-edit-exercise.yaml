@@ -27,7 +27,7 @@ name: AC15 Edit an exercise after use; the old workout keeps its version
 - takeScreenshot: sn-exercise-detail
 - tapOn: 'Edit'
 - extendedWaitUntil:
-    visible: 'Saving makes a new version\. Past workouts keep the version they used\.'
+    visible: 'Past workouts keep the details they were logged with\.'
     timeout: 20000
 - takeScreenshot: sn-exercise-editor
 - tapOn: 'Exercise name'

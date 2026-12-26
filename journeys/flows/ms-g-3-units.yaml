@@ -19,11 +19,7 @@ name: AC16 Weight unit change keeps the records
     visible: 'App language'
     timeout: 15000
 - tapOn: 'lb'
-- scrollUntilVisible:
-    element: 'Save preferences'
-    timeout: 60000
-    visibilityPercentage: 50
-- tapOn: 'Save preferences'
+# There is no Save: a choice is saved as it is made.
 - extendedWaitUntil:
     visible: 'Saved\.'
     timeout: 30000
@@ -31,10 +27,10 @@ name: AC16 Weight unit change keeps the records
 - back
 - back
 - tapOn: 'Progress'
-- tapOn: 'Body'
-- extendedWaitUntil:
-    visible: 'Latest on ${PREV_DATE}'
-    timeout: 20000
+- scrollUntilVisible:
+    element: 'Logged on ${PREV_DATE}'
+    timeout: 60000
+    visibilityPercentage: 50
 - assertVisible: '174\.1.*'
-- assertVisible: '7-day average 175\.9.* lb · 2 days measured'
+- assertVisible: '7-day average 175\.9.* lb, from 2 days'
 - takeScreenshot: ms-g-pounds

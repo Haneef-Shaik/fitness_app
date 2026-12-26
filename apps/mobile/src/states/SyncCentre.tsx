@@ -244,14 +244,22 @@ export function SyncCentre({
   );
   return (
     <View style={{ gap: theme.spacing.md }}>
-      <AppButton label={t('syncNow')} loading={syncing} onPress={onSync} />
+      {waiting.length > 0 && <AppButton label={t('syncNow')} loading={syncing} onPress={onSync} />}
       <CachedContent
         staleReason={offline ? 'offline' : null}
         lastUpdated={lastUpdated}
         timeZone={timeZone}
       >
         {waiting.length === 0 ? (
-          <StatePanel kind="empty" icon="check_circle" title={t('emptySync')} />
+          <>
+            <StatePanel kind="empty" icon="check_circle" title={t('emptySync')} />
+            <AppButton
+              label={t('syncCheck')}
+              variant="secondary"
+              loading={syncing}
+              onPress={onSync}
+            />
+          </>
         ) : (
           waiting.map((item) => (
             <SyncRow

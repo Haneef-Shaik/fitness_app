@@ -5,7 +5,7 @@ import { t } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, Field } from '@/ui';
 import { AuthFrame, ErrorLine, FieldIcon, PasswordField, TextLink } from './AuthParts';
-import { authFailureKey, emailProblem } from './auth-rules';
+import { loginFailureKey, emailProblem } from './auth-rules';
 import { emailAndPassword, type ChoiceProps, type EmailProps } from './auth-screen-props';
 import { MethodChoice } from './MethodChoice';
 import { EmailCodeForm } from './EmailCodeForm';
@@ -62,6 +62,7 @@ function EmailPasswordLogIn({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function submit() {
+    if (busy) return; // Enter may be pressed twice while the first try is on its way
     const problem = emailProblem(email);
     if (problem || !password) return setError(t(problem ?? 'authErrBadLogin'));
     setBusy(true);
@@ -74,7 +75,7 @@ function EmailPasswordLogIn({
       if (failure) throw failure;
     } catch (failure) {
       if ((failure as { code?: unknown }).code === 'email_not_confirmed') return onUnverified();
-      setError(t(authFailureKey(failure)));
+      setError(t(loginFailureKey(failure)));
     } finally {
       setBusy(false);
     }
@@ -92,7 +93,12 @@ function EmailPasswordLogIn({
         leading={<FieldIcon name="mail" />}
       />
       <View style={{ gap: theme.spacing.xs }}>
-        <PasswordField label={t('authPassword')} value={password} onChangeText={setPassword} />
+        <PasswordField
+          label={t('authPassword')}
+          value={password}
+          onChangeText={setPassword}
+          onSubmit={() => void submit()}
+        />
         <TextLink label={t('authForgot')} onPress={onForgot} align="end" />
       </View>
       <ErrorLine message={error} />

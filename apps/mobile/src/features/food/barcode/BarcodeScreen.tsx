@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { localDateAt, type Food } from '@fitlog/domain';
+import { useRouter } from 'expo-router';
+import type { Food } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { sendOperation } from '@/data/api';
 import { t, tf } from '@/lib/i18n';
 import { AppButton, AppText, Banner, Field, Header, Screen, StatePanel } from '@/ui';
-import { categoryLabel, readCategories } from '../food-categories';
+import { categoryLabel } from '../food-categories';
 import { foodSaveOperation, submitFoodOperation } from '../food-commands';
 import { PortionSheet } from '../PortionSheet';
+import { useMealDestination } from '../useMealDestination';
 import { readBarcode } from './barcode';
 import type { Lookup } from './off-product';
 import { ProductCard } from './ProductCard';
@@ -58,10 +59,9 @@ function TypedEntry({ onRead }: { readonly onRead: ReturnType<typeof useBarcodeS
  * then an ordinary confirmed item. A barcode the database does not know leads to a custom food or a quick add.
  */
 export function BarcodeScreen() {
-  const { data, profile, store, offline, drafts } = useMember();
+  const { data, profile, store, offline } = useMember();
   const router = useRouter();
-  const { category = 'breakfast', date = localDateAt(new Date(), profile.timezone) } =
-    useLocalSearchParams<{ category?: string; date?: string }>();
+  const { category, date, categories, finish } = useMealDestination();
   const { scan, saved, lookup, read, retry, clear } = useBarcodeScan(data.foods, profile.id);
   const [reviewing, setReviewing] = useState(false);
   const product = lookup?.status === 'found' ? lookup.product : null;
@@ -117,13 +117,12 @@ export function BarcodeScreen() {
           key={food.id}
           subject={{ kind: 'food', food }}
           category={category}
-          categories={readCategories(drafts)}
+          categories={categories}
           date={date}
           favourite={data.favourites.some((f) => f.kind === 'food' && f.id === food.id)}
           {...(saved
             ? {}
             : {
-                attribution: t('barcodeFromOff'),
                 save: () =>
                   submitFoodOperation(
                     store,
@@ -134,7 +133,7 @@ export function BarcodeScreen() {
           onDismiss={() => setReviewing(false)}
           onAdded={() => {
             setReviewing(false);
-            router.back();
+            finish();
           }}
         />
       )}

@@ -6,10 +6,11 @@ import {
   formatDate,
   formatMeasureNumber,
   formatNumber,
+  liftedFromKg,
+  liftedUnit,
   t,
   tf,
   unitLabel,
-  withUnit,
 } from '@/lib/i18n';
 import { Pop } from '@/motion';
 import { useTheme } from '@/theme';
@@ -35,7 +36,8 @@ function Tile({
   label: string;
   figure: string;
   unit?: string | undefined;
-  caption: string;
+  /** Only what the figure does not say already. */
+  caption?: string | undefined;
   accent?: boolean;
   testID?: string;
 }) {
@@ -80,15 +82,17 @@ function Tile({
           </AppText>
         )}
       </View>
-      <AppText variant="bodySmall" tone="muted">
-        {caption}
-      </AppText>
+      {caption && (
+        <AppText variant="bodySmall" tone="muted">
+          {caption}
+        </AppText>
+      )}
     </View>
   );
 }
 
 /**
- * E-08: the finished workout. Four numbers, and only Records in the accent. Every figure is the
+ * E-08: the finished workout. Four numbers, and only New bests in the accent. Every figure is the
  * workout's own: no invented streak, comparison or gym name. Records are provisional until the
  * workout has synced (PRD 7.1: an offline finish is provisional).
  */
@@ -110,9 +114,11 @@ export function WorkoutComplete({
   const { theme } = useTheme();
   const summary = sessionSummary(workout);
   const records = useMemo(() => completedRecords(sessions, workout), [sessions, workout]);
-  const minutes = withUnit(formatNumber(Math.round(summary.durationSeconds / 60)), 'min');
+  const warmups = workout.sets.filter((s) => !s.deletedAt && s.type === 'warmup').length;
+  const exercises = formatCount('exerciseCount', summary.exerciseCount);
   const synced = workout.syncState === 'synced';
   const muscles = workoutMuscles(workout);
+  const trained = workout.instances.filter((i) => liveSetsOf(workout, i.id).length > 0);
   const worked = muscles.primary.length > 0 || muscles.secondary.length > 0;
   return (
     <LoggerFrame
@@ -134,20 +140,19 @@ export function WorkoutComplete({
           {tf('completeTitle', { name: workout.name })}
         </AppText>
         <AppText variant="bodyMedium" tone="muted">
-          {tf('completeMeta', { date: formatDate(workout.localDate, 'medium'), duration: minutes })}
+          {formatDate(workout.localDate, 'full')}
         </AppText>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.md }}>
         <Tile
           icon="monitoring"
           label={t('completeVolume')}
-          figure={
-            summary.volume === null
-              ? formatMeasureNumber(null, 'kgReps')
-              : formatMeasureNumber(summary.volume, 'kgReps')
-          }
-          unit={summary.volume === null ? undefined : unitLabel('kgReps')}
-          caption={summary.volume === null ? t('completeNoVolume') : t('volume')}
+          figure={formatMeasureNumber(
+            summary.volume === null ? null : liftedFromKg(summary.volume, unit),
+            liftedUnit(unit),
+          )}
+          unit={summary.volume === null ? undefined : unitLabel(liftedUnit(unit))}
+          caption={summary.volume === null ? t('completeNoVolume') : undefined}
         />
         <Tile
           testID="complete-records"
@@ -161,14 +166,16 @@ export function WorkoutComplete({
           icon="check_circle"
           label={t('completeSets')}
           figure={formatNumber(summary.workingSets)}
-          caption={formatCount('workingSetCount', summary.workingSets)}
+          caption={
+            warmups
+              ? tf('loggerPair', {
+                  first: exercises,
+                  second: tf('completeWarmups', { warmups: formatCount('warmupCount', warmups) }),
+                })
+              : exercises
+          }
         />
-        <Tile
-          icon="timer"
-          label={t('completeTime')}
-          figure={clockText(summary.durationSeconds)}
-          caption={formatCount('exerciseCount', summary.exerciseCount)}
-        />
+        <Tile icon="timer" label={t('completeTime')} figure={clockText(summary.durationSeconds)} />
       </View>
       <AppText
         testID={synced ? 'complete-synced' : 'complete-provisional'}
@@ -190,7 +197,7 @@ export function WorkoutComplete({
         </View>
       )}
       <AppText variant="titleMedium">{t('completeSetList')}</AppText>
-      {workout.instances.map((item) => (
+      {trained.map((item) => (
         <View key={item.id} style={{ gap: theme.spacing.xs }}>
           <AppText variant="labelLarge">{item.exercise.name}</AppText>
           {liveSetsOf(workout, item.id).map((s, i) => {
@@ -206,7 +213,11 @@ export function WorkoutComplete({
                 <AppText>
                   {tf('loggerPair', {
                     first: tf('loggerSetN', { n: formatNumber(i + 1) }),
-                    second: tf('loggerPair', { first: value, second: t(s.type) }),
+                    // Only a set that is not a normal one says what it was.
+                    second:
+                      s.type === 'working'
+                        ? value
+                        : tf('loggerPair', { first: value, second: t(s.type) }),
                   })}
                 </AppText>
               </Pressable>
@@ -214,7 +225,20 @@ export function WorkoutComplete({
           })}
         </View>
       ))}
-      <AppButton label={t('deleteWorkout')} variant="secondary" onPress={onDelete} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('deleteWorkout')}
+        onPress={onDelete}
+        style={{
+          minHeight: theme.dimensions.touchTarget,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <AppText variant="label" tone="muted">
+          {t('deleteWorkout')}
+        </AppText>
+      </Pressable>
     </LoggerFrame>
   );
 }

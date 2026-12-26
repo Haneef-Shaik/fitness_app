@@ -2,14 +2,16 @@ import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { previousPerformance, trainingRecords, type Exercise } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
-import { formatDate, formatMeasure, t, tf } from '@/lib/i18n';
+import { formatDate, formatWeight, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppText, Banner, Card, Chip } from '@/ui';
+import { AppButton, AppText, Banner, Card, Chip } from '@/ui';
+import { LIFT_PERIOD_DAYS, liftKey } from '@/features/progress/lift-progress';
+import { estimatedMaxText } from '../logger/logger-model';
 import { Ink } from '../parts/Ink';
 import { NotAvailable, TrainFrame } from '../parts/TrainFrame';
 import { ExerciseManage } from '@/features/manage/ExerciseManage';
 import { RoleBodyMap } from '../body-map/MuscleBodyMaps';
-import { latestVersions } from './library-model';
+import { latestVersions, recordOf } from './library-model';
 
 export const basisNoteKey = {
   total: 'trainBasisTotalNote',
@@ -49,7 +51,12 @@ export function ExerciseDetailScreen() {
   const exercise: Exercise | undefined = latestVersions(data.exercises).find((e) => e.id === id);
   if (!exercise) return <NotAvailable />;
   const own = exercise.ownerId === profile.id;
-  const best = trainingRecords(data.sessions).find((r) => r.exerciseId === exercise.id);
+  const best = recordOf(trainingRecords(data.sessions), exercise);
+  // The lifts Progress has a chart for: a weight was recorded, and it is not help from a machine.
+  const progress =
+    best && (best.e1rm || best.maxLoad) && best.loadBasis !== 'assistance'
+      ? liftKey({ ...best, loadBasis: best.loadBasis })
+      : null;
   const last = previousPerformance(data.sessions, exercise, new Date().toISOString());
   return (
     <TrainFrame
@@ -82,12 +89,14 @@ export function ExerciseDetailScreen() {
       <Card tone="tonal">
         {best?.e1rm ? (
           <Ink on="tonal" variant="titleMedium">
-            {tf('trainDetailBest', { value: formatMeasure(best.e1rm.e1rmKg, profile.weightUnit) })}
+            {tf('trainDetailBest', {
+              value: estimatedMaxText(best.e1rm.e1rmKg, profile.weightUnit),
+            })}
           </Ink>
         ) : best?.maxLoad ? (
           <Ink on="tonal" variant="titleMedium">
             {tf('trainDetailBestLoad', {
-              value: formatMeasure(best.maxLoad.loadKg, profile.weightUnit),
+              value: formatWeight(best.maxLoad.loadKg, profile.weightUnit),
             })}
           </Ink>
         ) : (
@@ -99,6 +108,19 @@ export function ExerciseDetailScreen() {
           </Ink>
         )}
       </Card>
+      {progress && (
+        <AppButton
+          label={t('trainDetailProgress')}
+          icon="monitoring"
+          variant="secondary"
+          onPress={() =>
+            router.push({
+              pathname: '/analytics/[view]',
+              params: { view: 'progression', range: `${LIFT_PERIOD_DAYS}`, lift: progress },
+            })
+          }
+        />
+      )}
       {!own && (
         <AppText variant="caption" tone="muted">
           {t('trainDetailCatalogue')}

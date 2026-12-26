@@ -14,14 +14,25 @@ describe.each(['dark', 'light'] as const)('native tab colours · %s', (scheme) =
   const colors = momentum.colors[scheme];
   const props = nativeTabColors(colors);
 
-  it('draws the selected pill and icons in the Figma roles', () => {
+  // With four tabs or more Android names only the selected one unless it is told to, and an icon alone has to be guessed.
+  it('draws the selected pill and icons in the Figma roles, and the name of every tab', () => {
     expect(props).toEqual({
       backgroundColor: colors.surfaceContainer,
       tintColor: colors.primary,
       indicatorColor: colors.secondaryContainer,
       rippleColor: colors.secondaryContainer,
       iconColor: { default: colors.onSurfaceVariant, selected: colors.onSecondaryContainer },
+      labelStyle: {
+        default: { color: colors.onSurfaceVariant },
+        selected: { color: colors.primary },
+      },
+      labelVisibilityMode: 'labeled',
     });
+  });
+
+  it('keeps every tab name readable on the bar', () => {
+    for (const ink of [colors.onSurfaceVariant, colors.primary])
+      expect(contrastRatio(ink, colors.surfaceContainer)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('keeps the icons at the 3:1 graphics bar on what they sit on', () => {

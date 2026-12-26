@@ -59,7 +59,7 @@ describe('SessionExpiredState', () => {
     await renderKit(<SessionExpiredState onSignIn={() => {}} />);
     expect(
       screen.getByText(
-        'Sign in again with the same account to continue. Work saved on this device syncs after you sign in.',
+        'Sign in again with the same account to continue. What you logged on this device is saved to your account after that.',
       ),
     ).toBeOnTheScreen();
   });

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { refilled, withoutUntouched } from './draft-fields';
 import { useMember } from './MemberProvider';
 
 export interface DraftOptions<T> {
@@ -8,18 +9,6 @@ export interface DraftOptions<T> {
    * constant: a new list on every render would restart the autosave.
    */
   readonly fromServer?: readonly (keyof T & string)[];
-}
-
-function withoutUntouched<T extends object>(
-  value: T,
-  initial: T,
-  fields: readonly string[],
-): Partial<T> {
-  const untouched = (key: string, held: unknown) =>
-    fields.includes(key) && held === (initial as Record<string, unknown>)[key];
-  return Object.fromEntries(
-    Object.entries(value).filter(([key, held]) => !untouched(key, held)),
-  ) as Partial<T>;
 }
 
 /** Unsaved forms are drafts only; they never enter diary/analytics totals. */
@@ -51,7 +40,7 @@ export function useDraft<T extends object>(
     ) as T;
   });
   const [storageError, setStorageError] = useState(false);
-  const [initial] = useState(defaults);
+  const [initial, setInitial] = useState(defaults);
   const { fromServer } = options;
   useEffect(() => {
     if (!editing) return;
@@ -65,5 +54,10 @@ export function useDraft<T extends object>(
     setEditing(false);
     await store.saveDraft(key, null);
   };
-  return { value, setValue, clear, resume: () => setEditing(true), storageError };
+  /** The record was read again: fields nobody touched take the new values, and what was typed stays. */
+  const refill = (fresh: Partial<T>) => {
+    setValue((held) => refilled(held, initial, fresh));
+    setInitial((was) => ({ ...was, ...fresh }));
+  };
+  return { value, setValue, refill, clear, resume: () => setEditing(true), storageError };
 }

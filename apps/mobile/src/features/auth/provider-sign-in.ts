@@ -137,6 +137,8 @@ export function providerOutcomeKey(outcome: ProviderOutcome): CopyKey | null {
       return null;
     case 'account_exists':
       return 'authErrProviderExists';
+    case 'closed':
+      return 'authErrClosed';
     default:
       return 'authErrProviderFailed';
   }

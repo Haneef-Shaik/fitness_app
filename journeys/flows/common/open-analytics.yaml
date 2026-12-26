@@ -3,14 +3,13 @@ appId: ${APP_ID}
 ---
 - tapOn: 'Progress'
 - extendedWaitUntil:
-    visible: 'Strength'
+    visible: 'Workouts this week'
     timeout: 20000
-- tapOn: 'Strength'
 - scrollUntilVisible:
-    element: 'Analytics'
+    element: 'See all trends'
     timeout: 60000
     visibilityPercentage: 50
-- tapOn: 'Analytics'
+- tapOn: 'See all trends'
 - extendedWaitUntil:
-    visible: 'Total volume'
+    visible: 'Total weight lifted'
     timeout: 20000

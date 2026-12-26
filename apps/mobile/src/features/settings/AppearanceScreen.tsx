@@ -3,7 +3,7 @@ import { Link } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { t } from '@/lib/i18n';
 import { useTheme, type ThemePreference } from '@/theme';
-import { AppButton, AppText, Screen } from '@/ui';
+import { AppButton, AppText, Header, Screen } from '@/ui';
 
 const choices = [
   { value: 'system', label: 'system', detail: 'systemDetail' },
@@ -92,12 +92,8 @@ export function AppearanceScreen() {
   const { colors, spacing, radius, dimensions } = theme;
   return (
     <Screen>
-      <View style={{ gap: spacing.md }}>
-        <AppText variant="headline" accessibilityRole="header">
-          {t('appearance')}
-        </AppText>
-        <AppText tone="muted">{t('appearanceIntro')}</AppText>
-      </View>
+      <Header title={t('appearance')} back />
+      <AppText tone="muted">{t('appearanceIntro')}</AppText>
 
       <View
         style={{ gap: spacing.md }}

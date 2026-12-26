@@ -3,10 +3,12 @@ import {
   GYM_ID,
   MEMBER_ID,
   mockPush,
+  mockReplace,
   mockRouteParams,
   resetScreenState,
   setRole,
   show,
+  mockRefreshGym,
 } from './harness';
 import { gymCommand, loadGymAccount } from '@/data/gym-api';
 import * as api from '@/data/gym-register-api';
@@ -16,7 +18,7 @@ import { CoverageScreen } from '../CoverageScreen';
 import { DuesScreen } from '../DuesScreen';
 import { ExportScreen } from '../ExportScreen';
 import { RegisterListScreen } from '../RegisterListScreen';
-import { RenewScreen, RequestScreen } from '../MembershipFormScreen';
+import { GymMembershipScreen, RenewScreen, RequestScreen } from '../MembershipFormScreen';
 import { ReportsScreen } from '../ReportsScreen';
 import { RequestsScreen } from '../RequestsScreen';
 import { StaffScreen } from '../StaffScreen';
@@ -120,8 +122,10 @@ describe('O-03 register list', () => {
       .mockResolvedValue(page([row(1, { dueAmountPaise: 50000, pendingRequest: true })]) as never);
     await show(<RegisterListScreen />);
     expect(screen.getByText('Member 1')).toBeOnTheScreen();
-    expect(screen.getByText(`${t('dues')}: ${formatMoney(50000)}`)).toBeOnTheScreen();
-    expect(screen.getByText(t('ownMembersPending'))).toBeOnTheScreen();
+    // The membership, what is owed and what is waiting, in one line.
+    const line = screen.getByText(new RegExp(tf('deskOwes', { amount: '₹500' })));
+    expect(line).toBeOnTheScreen();
+    expect(screen.getByText(new RegExp(t('ownMembersPending')))).toBeOnTheScreen();
   });
 
   test('front desk sees no dues amounts and no Overdue filter, but may import and add', async () => {
@@ -130,10 +134,22 @@ describe('O-03 register list', () => {
       .mocked(api.loadRegister)
       .mockResolvedValue(page([row(1, { dueAmountPaise: 50000 })]) as never);
     await show(<RegisterListScreen />);
-    expect(screen.queryByText(`${t('dues')}: ${formatMoney(50000)}`)).toBeNull();
+    expect(screen.queryByText(/₹/)).toBeNull();
     expect(screen.queryByText(t('ownMembersFilterDue'))).toBeNull();
-    expect(screen.getByText(t('ownMembersImport'))).toBeOnTheScreen();
     expect(screen.getByText(t('addMember'))).toBeOnTheScreen();
+    // A list that has members starts with the search; import waits in More.
+    expect(screen.queryByText(t('deskImportInstead'))).toBeNull();
+  });
+
+  test('an empty gym is offered both ways in: add one, or bring a spreadsheet', async () => {
+    setRole('front_desk');
+    await show(<RegisterListScreen />);
+    fireEvent.press(screen.getByText(t('deskImportInstead')));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/gym/[gymId]/import',
+      params: { gymId: GYM_ID },
+    });
+    expect(screen.getAllByText(t('addMember')).length).toBeGreaterThan(0);
   });
 
   test('a search with no match is the filtered-empty state, an empty register the empty state', async () => {
@@ -190,7 +206,7 @@ describe('O-03 register list', () => {
 });
 
 describe('O-11 dues', () => {
-  test('asks the register for overdue members only and shows what each owes', async () => {
+  test('lists everyone who owes, so it adds up to the total that opened it, and the overdue ones alone on request', async () => {
     jest
       .mocked(api.loadRegister)
       .mockResolvedValue(
@@ -198,12 +214,11 @@ describe('O-11 dues', () => {
       );
     await show(<DuesScreen />);
     expect(jest.mocked(api.loadRegister).mock.calls[0]![1]).toMatchObject({
-      due: 'overdue',
+      due: 'any',
       archived: 'active',
     });
-    expect(
-      screen.getByText(tf('ownDueLine', { due: formatMoney(90000), overdue: formatMoney(40000) })),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('₹900')).toBeOnTheScreen();
+    expect(screen.getByText(tf('ownDuePart', { overdue: '₹400' }))).toBeOnTheScreen();
     fireEvent.press(screen.getByText('Member 3 · #3'));
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/gym/[gymId]/member',
@@ -211,8 +226,13 @@ describe('O-11 dues', () => {
     });
   });
 
-  test('nobody overdue is an empty state', async () => {
+  test('nobody owing, and nobody overdue, are each an empty state in their own words', async () => {
     await show(<DuesScreen />);
+    expect(screen.getByText(t('deskDuesNone'))).toBeOnTheScreen();
+    await act(async () => {
+      fireEvent.press(screen.getByText(t('ownMembersFilterDue')));
+    });
+    expect(jest.mocked(api.loadRegister).mock.calls.at(-1)![1]).toMatchObject({ due: 'overdue' });
     expect(screen.getByText(t('ownDuesEmpty'))).toBeOnTheScreen();
   });
 });
@@ -369,6 +389,26 @@ describe('O-20 coverage', () => {
       openingDays: [1, 2, 3, 4, 5, 6],
     });
   });
+
+  test('is still saved when the gym cannot be read again after it', async () => {
+    jest.mocked(api.adminCommand).mockResolvedValue({});
+    mockRefreshGym.mockRejectedValue(new TypeError('Network request failed'));
+    await show(<CoverageScreen />);
+    await act(async () => {
+      fireEvent.press(screen.getByText(t('ownCoverageSave')));
+    });
+    expect(screen.getByText(t('ownCoverageSaved'))).toBeOnTheScreen();
+  });
+
+  test('reads the gym again when it was changed on another phone', async () => {
+    jest.mocked(api.adminCommand).mockRejectedValue(coded('PT409', 'Gym changed'));
+    await show(<CoverageScreen />);
+    await act(async () => {
+      fireEvent.press(screen.getByText(t('ownCoverageSave')));
+    });
+    expect(mockRefreshGym).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(t('deskChangedUpdated'))).toBeOnTheScreen();
+  });
 });
 
 describe('O-08 renewal and the front-desk request (AC43)', () => {
@@ -402,13 +442,23 @@ describe('O-08 renewal and the front-desk request (AC43)', () => {
   async function choosePlanAndSend(label: string) {
     await show(label === 'renew' ? <RenewScreen /> : <RequestScreen />);
     await screen.findByText('Asha Rao · #12');
-    fireEvent.press(screen.getByText(`Monthly · ${formatMoney(150000)}`));
+    fireEvent.press(screen.getByText(/^Monthly · ₹1,500 · /));
   }
+
+  test('a plan changed on another phone is read again, so the next try can work', async () => {
+    jest.mocked(gymCommand).mockRejectedValueOnce(coded('40001', 'Plan changed; review price'));
+    await choosePlanAndSend('renew');
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: t('ownMembersRenew') }));
+    });
+    expect(mockRefreshGym).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(t('deskChangedUpdated'))).toBeOnTheScreen();
+  });
 
   test('owner and manager issue a renewal that continues the open membership', async () => {
     await choosePlanAndSend('renew');
     await act(async () => {
-      fireEvent.press(screen.getByText(t('confirm')));
+      fireEvent.press(screen.getByRole('button', { name: t('ownMembersRenew') }));
     });
     const [, kind, payload] = jest.mocked(gymCommand).mock.calls[0]!;
     expect(kind).toBe('membership.issue');
@@ -451,16 +501,57 @@ describe('O-08 renewal and the front-desk request (AC43)', () => {
       .mocked(loadGymAccount)
       .mockResolvedValue({ ...ACCOUNT, member: { ...ACCOUNT.member, revision: 6 } } as never);
     await act(async () => {
-      fireEvent.press(screen.getByText(t('confirm')));
+      fireEvent.press(screen.getByRole('button', { name: t('ownMembersRenew') }));
     });
     await act(async () => {
-      fireEvent.press(screen.getByText(t('confirm')));
+      fireEvent.press(screen.getByRole('button', { name: t('ownMembersRenew') }));
     });
     const calls = jest.mocked(gymCommand).mock.calls;
     expect(calls.map((c) => (c[2] as { expectedRevision: number }).expectedRevision)).toEqual([
       4, 6,
     ]);
     expect(calls[0]![3]).toBe(calls[1]![3]);
+  });
+
+  test.each([
+    ['renew', 'ownMembersRenew'],
+    ['request', 'ownRequestSend'],
+  ] as const)(
+    'when an earlier try of a %s was saved, the form steps aside: another tap would be a second one',
+    async (mode, label) => {
+      await choosePlanAndSend(mode);
+      if (mode === 'request')
+        fireEvent.changeText(screen.getByLabelText(t('ownRequestReason')), 'Asked at the desk');
+      jest.mocked(gymCommand).mockRejectedValueOnce(coded('22023', 'Command ID reused'));
+      await act(async () => {
+        fireEvent.press(screen.getByRole('button', { name: t(label) }));
+      });
+      expect(screen.getByText(t('deskSavedBefore'))).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: t(label) })).toBeNull();
+      fireEvent.press(screen.getByText(t('deskSavedSeeMember')));
+      expect(mockReplace).toHaveBeenCalledWith(
+        expect.objectContaining({ pathname: '/gym/[gymId]/member' }),
+      );
+    },
+  );
+
+  test('a start inside a membership they hold is named, and cannot be sent', async () => {
+    const held = { ...ACCOUNT.memberships[0], starts_on: '2026-12-01', ends_on: '2027-01-01' };
+    jest
+      .mocked(loadGymAccount)
+      .mockResolvedValue({ ...ACCOUNT, memberships: [{ ...held, cancelled_on: null }] } as never);
+    await show(<GymMembershipScreen />);
+    fireEvent.press(await screen.findByText(/^Monthly · ₹1,500 · /));
+    // The day offered is the first free one.
+    expect(screen.queryByText(/already have a membership/)).toBeNull();
+    fireEvent.press(screen.getByLabelText(new RegExp(t('startsOn'))));
+    fireEvent.press(screen.getByLabelText(t('datePreviousMonth')));
+    fireEvent.press(screen.getByLabelText('20 December 2026'));
+    expect(
+      screen.getByText(tf('deskDatesTaken', { start: '1 Dec 2026', end: '31 Dec 2026' })),
+    ).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('button', { name: t('issueMembership') }));
+    expect(gymCommand).not.toHaveBeenCalled();
   });
 
   test('a request needs a reason before it can be sent', async () => {

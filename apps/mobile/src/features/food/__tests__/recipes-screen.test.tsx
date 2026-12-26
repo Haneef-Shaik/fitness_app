@@ -67,7 +67,7 @@ describe('RecipesScreen (H-11 list)', () => {
     await renderKit(<RecipesScreen />);
     expect(screen.getByText('Rajma chawal')).toBeOnTheScreen();
     expect(screen.getByText(/410 kcal/)).toBeOnTheScreen();
-    expect(screen.getByText(/known subtotal/)).toBeOnTheScreen();
+    expect(screen.getByText(/Some ingredients have missing values/)).toBeOnTheScreen();
   });
 
   it('hides archived recipes until asked', async () => {
@@ -81,6 +81,40 @@ describe('RecipesScreen (H-11 list)', () => {
     fireEvent.press(screen.getByRole('checkbox', { name: 'Archived recipes' }));
     expect(screen.getByText('Old shake')).toBeOnTheScreen();
     expect(screen.queryByText('Live shake')).toBeNull();
+  });
+});
+
+describe('logging a recipe from the list', () => {
+  const shake = recipe({ name: 'Shake' });
+  beforeEach(() => {
+    mockParams = { category: 'snack', date: '2026-12-05' };
+    mockMember = memberFixture({ data: { recipes: [shake] } });
+  });
+
+  it('logs a serving to the meal the list was opened for', async () => {
+    await renderKit(<RecipesScreen />);
+    fireEvent.press(screen.getByRole('button', { name: /Shake/ }));
+    mockSend.mockResolvedValueOnce({});
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Add to Snack' }));
+    });
+    expect(mockSend.mock.calls[0]![0].payload.meal).toMatchObject({
+      source: 'recipe',
+      amount: { kind: 'reference', quantity: 1, unit: 'serving' },
+      category: 'snack',
+      localDate: '2026-12-05',
+    });
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps editing the recipe one tap further', async () => {
+    await renderKit(<RecipesScreen />);
+    fireEvent.press(screen.getByRole('button', { name: /Shake/ }));
+    fireEvent.press(screen.getByRole('button', { name: 'Edit recipe' }));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/food-recipe-edit',
+      params: { id: shake.id },
+    });
   });
 });
 

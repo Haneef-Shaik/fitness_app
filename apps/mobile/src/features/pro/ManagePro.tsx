@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import type { ProStatus } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
-import { t, tf } from '@/lib/i18n';
+import { formatTime, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, ShapeBadge, WavyProgress } from '@/ui';
 import { dayOf } from './model';
@@ -45,6 +45,7 @@ function StateCard({ status }: { status: ProStatus }) {
 }
 
 function Usage({ allowance }: { allowance: ProStatus['allowance'] }) {
+  const { profile } = useMember();
   const rows = [
     { key: 'proUsageText', counts: allowance.text },
     { key: 'proUsagePhoto', counts: allowance.photo },
@@ -67,7 +68,9 @@ function Usage({ allowance }: { allowance: ProStatus['allowance'] }) {
         );
       })}
       <AppText variant="caption" tone="muted">
-        {t('proUsageReset')}
+        {tf('proUsageReset', {
+          time: formatTime(allowance.resetsAt, profile.timezone),
+        })}
       </AppText>
     </Card>
   );

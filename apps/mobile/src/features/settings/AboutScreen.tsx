@@ -1,10 +1,11 @@
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMember } from '@/data/MemberProvider';
+import { useReportProblem } from '@/features/report/report-context';
 import { t, tf } from '@/lib/i18n';
 import { ErrorState } from '@/states/ErrorState';
 import { useTheme } from '@/theme';
-import { AppText, Card, Header, ListRow, Screen, ShapeBadge } from '@/ui';
+import { AppButton, AppText, Card, Header, ListRow, Screen, ShapeBadge } from '@/ui';
 import { loadNotices, type NoticePair } from './account-api';
 import { RemoteView, RowIcon, useRemote } from './parts';
 import { appVersion } from './SettingsScreen';
@@ -15,6 +16,7 @@ export function AboutScreen() {
   const router = useRouter();
   const { profile } = useMember();
   const remote = useRemote(loadNotices);
+  const report = useReportProblem();
   return (
     <Screen>
       <Header title={t('setAboutTitle')} back />
@@ -38,7 +40,10 @@ export function AboutScreen() {
       />
       <Card>
         <AppText variant="titleMedium">{t('setSupport')}</AppText>
-        <AppText tone="muted">{t('setSupportPending')}</AppText>
+        <AppText tone="muted">{t(report ? 'setSupportBody' : 'setSupportNone')}</AppText>
+        {report && (
+          <AppButton label={t('reportTitle')} variant="secondary" onPress={() => report()} />
+        )}
       </Card>
     </Screen>
   );

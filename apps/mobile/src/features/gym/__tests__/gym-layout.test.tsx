@@ -59,7 +59,7 @@ it.each(['card', 'checkin', 'permissions'])('%s opens at once and loads no gym',
   expect(mockLoadGym).not.toHaveBeenCalled();
 });
 
-it.each(['(tabs)', 'member', 'receipt', 'freezes', 'mark-visit', 'device-visits', 'payment'])(
+it.each(['member', 'receipt', 'freezes', 'mark-visit', 'device-visits', 'payment'])(
   '%s waits for the gym',
   async (name) => {
     mockRoute = name;
@@ -69,3 +69,24 @@ it.each(['(tabs)', 'member', 'receipt', 'freezes', 'mark-visit', 'device-visits'
     expect(mockLoadGym).toHaveBeenCalledTimes(1);
   },
 );
+
+it('the staff tab bar mounts at once for a confirmed role, and leaves the waiting to each tab', async () => {
+  mockRoute = '(tabs)';
+  await renderKit(<GymLayout />);
+  expect(screen.getByTestId('page')).toBeOnTheScreen();
+  expect(mockLoadGym).not.toHaveBeenCalled();
+});
+
+it.each([
+  ['roles still loading', { status: 'loading' }],
+  ['roles that cannot be read', { status: 'unavailable' }],
+  [
+    'a link but no role',
+    { status: 'ready', value: { roles: new Map(), linked: new Map([[GYM, 'm']]) } },
+  ],
+])('the staff tab bar does not mount with %s', async (_, gyms) => {
+  mockRoute = '(tabs)';
+  mockShell = { ...mockShell, gyms } as ShellValue;
+  await renderKit(<GymLayout />);
+  expect(screen.queryByTestId('page')).toBeNull();
+});

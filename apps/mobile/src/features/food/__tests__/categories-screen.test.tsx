@@ -46,8 +46,8 @@ describe('CategoriesScreen (H-16)', () => {
 
   it('adds a custom category and saves the list under the categories key', async () => {
     await renderKit(<CategoriesScreen />);
-    fireEvent.changeText(screen.getByLabelText('New category'), 'Pre-workout');
-    fireEvent.press(screen.getByRole('button', { name: 'Add a category' }));
+    fireEvent.changeText(screen.getByLabelText('New meal'), 'Pre-workout');
+    fireEvent.press(screen.getByRole('button', { name: 'Add a meal' }));
     await waitFor(() => expect(mockMember.store.saveDraft).toHaveBeenCalled());
     expect(saved()).toEqual([
       'food-categories',
@@ -65,7 +65,7 @@ describe('CategoriesScreen (H-16)', () => {
   it('renames a category and removes one, but keeps at least one', async () => {
     await renderKit(<CategoriesScreen />);
     fireEvent.press(screen.getByRole('button', { name: 'Rename Snack' }));
-    fireEvent.changeText(screen.getByLabelText('Category name'), 'Evening snack');
+    fireEvent.changeText(screen.getByLabelText('Meal name'), 'Evening snack');
     fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() =>
       expect(saved()[1]).toEqual(['breakfast', 'lunch', 'dinner', 'Evening snack']),
@@ -74,11 +74,25 @@ describe('CategoriesScreen (H-16)', () => {
     await waitFor(() => expect(saved()[1]).toEqual(['lunch', 'dinner', 'snack']));
   });
 
+  it('puts a removed meal back where it was on Undo', async () => {
+    await renderKit(<CategoriesScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'Remove Lunch' }));
+    expect(await screen.findByText('Lunch removed.')).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(saved()[1]).toEqual(['breakfast', 'lunch', 'dinner', 'snack']));
+  });
+
+  it('cannot move the first meal up or the last one down', async () => {
+    await renderKit(<CategoriesScreen />);
+    expect(screen.getByRole('button', { name: 'Move Breakfast up' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Move Snack down' })).toBeDisabled();
+  });
+
   it('refuses to remove the last category', async () => {
     mockMember = memberFixture({ drafts: { 'food-categories': ['snack'] } });
     await renderKit(<CategoriesScreen />);
     fireEvent.press(screen.getByRole('button', { name: 'Remove Snack' }));
-    expect(screen.getByText('Keep at least one category.')).toBeOnTheScreen();
+    expect(screen.getByText('Keep at least one meal.')).toBeOnTheScreen();
     expect(mockMember.store.saveDraft).not.toHaveBeenCalled();
   });
 

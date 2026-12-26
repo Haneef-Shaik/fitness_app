@@ -165,10 +165,12 @@ describe('F-04 edit a workout from three days ago', () => {
 
     // The totals and the best e1RM are said in words, and they are the recomputed ones.
     expect(screen.getByTestId('session-edit-saved')).toBeOnTheScreen();
-    expect(screen.getByText(/Volume 2,040 kg·reps to 980 kg·reps/)).toBeOnTheScreen();
-    expect(screen.getByText(/Working sets 3 to 2/)).toBeOnTheScreen();
-    expect(screen.getByText(/Bench best e1RM 120 kg to 116\.67 kg/)).toBeOnTheScreen();
-    expect(screen.getByTestId('session-edit-kept')).toHaveTextContent(/Kept: .*, .* to .*, 40 min/);
+    expect(screen.getByText(/Total weight lifted: 2,040 kg to 980 kg/)).toBeOnTheScreen();
+    expect(screen.getByText(/Sets: 3 to 2/)).toBeOnTheScreen();
+    expect(screen.getByText(/Bench: best estimated max 120 kg to 116\.7 kg/)).toBeOnTheScreen();
+    expect(screen.getByTestId('session-edit-kept')).toHaveTextContent(
+      /Same as before: .*, .* to .*, 40 min/,
+    );
   });
 
   it('removing every set leaves a finished workout with no working sets, never a live one', async () => {
@@ -178,7 +180,7 @@ describe('F-04 edit a workout from three days ago', () => {
     await press('Remove set 1');
     await press('Remove set 3');
     await save();
-    expect(screen.getByText(/Working sets 3 to 0/)).toBeOnTheScreen();
+    expect(screen.getByText(/Sets: 3 to 0/)).toBeOnTheScreen();
     expect(
       store
         .getSnapshot()
@@ -261,7 +263,7 @@ describe('F-04 edit a workout from three days ago', () => {
     await pastWorkout();
     await renderKit(<SessionEditScreen />);
     expect(screen.queryByLabelText(/Start|End/)).toBeNull();
-    expect(screen.getByText(/The start, end and duration stay as they were/)).toBeOnTheScreen();
+    expect(screen.getByText(/The day, start and end stay as they are/)).toBeOnTheScreen();
   });
 
   it('shows a save that failed with Try again, keeps what was typed, and a retry sends only what is left', async () => {
@@ -292,7 +294,7 @@ describe('F-04 edit a workout from three days ago', () => {
         .sets.filter((s) => !s.deletedAt)
         .map((s) => s.reps),
     ).toEqual([6, 8]);
-    expect(screen.getByText(/Volume 2,040 kg·reps to 1,240 kg·reps/)).toBeOnTheScreen();
+    expect(screen.getByText(/Total weight lifted: 2,040 kg to 1,240 kg/)).toBeOnTheScreen();
   });
 
   it('sends the draft as it is now on Try again, not as it was when Save was pressed', async () => {
@@ -335,7 +337,7 @@ describe('F-04 edit a workout from three days ago', () => {
     await renderKit(<SessionEditScreen />);
     await press('Remove set 2');
     await save();
-    expect(screen.getByText(/Bench best e1RM 264\.55 lb to 257\.21 lb/)).toBeOnTheScreen();
+    expect(screen.getByText(/Bench: best estimated max 264\.6 lb to 257\.2 lb/)).toBeOnTheScreen();
   });
 
   it('a set that changes while the editor is open follows the sync until it is touched', async () => {
@@ -361,7 +363,7 @@ describe('F-04 edit a workout from three days ago', () => {
     expect(session().deletedAt).toBeNull();
     expect(kinds(store)).not.toContain('session.delete');
     await act(async () => {
-      fireEvent.press(screen.getByText('Confirm'));
+      fireEvent.press(screen.getAllByText('Delete workout').at(-1)!);
     });
     // The fake server does not model a delete, so the settled copy is not read here; the queued command is.
     expect(kinds(store)).toContain('session.delete');
@@ -378,7 +380,7 @@ describe('F-04 edit a workout from three days ago', () => {
       fireEvent.press(screen.getByText('Delete workout'));
     });
     await act(async () => {
-      fireEvent.press(screen.getByText('Cancel'));
+      fireEvent.press(screen.getByText('Keep it'));
     });
     expect(session().deletedAt).toBeNull();
   });
@@ -519,7 +521,7 @@ describe('leaving F-04 with unsaved edits', () => {
       fireEvent.press(screen.getByText('Delete workout'));
     });
     await act(async () => {
-      fireEvent.press(screen.getByText('Confirm'));
+      fireEvent.press(screen.getAllByText('Delete workout').at(-1)!);
     });
     expect(mockReplace).toHaveBeenCalledWith({
       pathname: '/session/[id]',
@@ -541,13 +543,13 @@ describe('F-03 leads to F-04', () => {
   it('shows the edit as the member then sees it: the workout page keeps its date and duration, with new totals', async () => {
     await pastWorkout();
     await renderKit(<SessionDetailScreen />);
-    expect(screen.getByText(/3 working sets · 40 min/)).toBeOnTheScreen();
+    expect(screen.getByText(/3 sets · 40 min/)).toBeOnTheScreen();
     screen.unmount();
     await renderKit(<SessionEditScreen />);
     await press('Remove set 2');
     await save();
     screen.unmount();
     await renderKit(<SessionDetailScreen />);
-    expect(screen.getByText(/2 working sets · 40 min/)).toBeOnTheScreen();
+    expect(screen.getByText(/2 sets · 40 min/)).toBeOnTheScreen();
   });
 });

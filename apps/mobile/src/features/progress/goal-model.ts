@@ -160,7 +160,8 @@ export type GoalCheck =
     }
   | { ok: false; error: CopyKey };
 
-const num = (text: string) => {
+/** A number as typed (a comma works as the decimal point); null when it is not one. */
+export const typedNumber = (text: string) => {
   const t = text.trim().replace(',', '.');
   const n = /^\d+(\.\d+)?$/.test(t) ? Number(t) : null;
   return n !== null && Number.isFinite(n) ? n : null;
@@ -170,29 +171,39 @@ const isDate = (value: string) =>
   !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) &&
   new Date(`${value}T00:00:00Z`).toISOString().startsWith(value);
 
-/** A numeric goal's fields, checked (PRD 11.2): positive values, a maintenance range low ≤ high, start ≤ target date. */
+/**
+ * A numeric goal's fields, checked (PRD 11.2): positive values, a maintenance range low ≤ high, start ≤ target date. The first
+ * problem is the first on the form; the name is last there, and is filled in from the target.
+ */
 export function validateGoalDraft(
   type: Goal['type'],
   d: GoalDraftFields,
   today: string,
 ): GoalCheck {
-  if (!d.name.trim() || d.name.trim().length > 100) return { ok: false, error: 'goalErrName' };
-  const baseline = num(d.baseline);
-  const target = num(d.target);
+  const baseline = typedNumber(d.baseline);
+  const target = typedNumber(d.target);
   if (type !== 'custom' && (baseline === null || baseline <= 0))
     return { ok: false, error: 'goalErrBaseline' };
   let rangeMin: number | null = null;
   let rangeMax: number | null = null;
   if (type === 'maintenance') {
-    rangeMin = num(d.rangeMin);
-    rangeMax = num(d.rangeMax);
+    rangeMin = typedNumber(d.rangeMin);
+    rangeMax = typedNumber(d.rangeMax);
     if (rangeMin === null || rangeMax === null || rangeMin <= 0 || rangeMin > rangeMax)
       return { ok: false, error: 'goalErrRange' };
   } else if (type !== 'custom' && (target === null || target <= 0))
     return { ok: false, error: 'goalErrTarget' };
+  // A target on the wrong side of the start would read as already reached.
+  if (
+    baseline !== null &&
+    target !== null &&
+    ((type === 'loss' && target >= baseline) || (type === 'gain' && target <= baseline))
+  )
+    return { ok: false, error: type === 'loss' ? 'goalErrLossTarget' : 'goalErrGainTarget' };
   const deadline = d.deadline.trim() || null;
   if (deadline !== null && (!isDate(deadline) || deadline < today))
     return { ok: false, error: 'goalErrDeadline' };
+  if (!d.name.trim() || d.name.trim().length > 100) return { ok: false, error: 'goalErrName' };
   const fallback = type === 'maintenance' ? ((rangeMin ?? 0) + (rangeMax ?? 0)) / 2 : 0;
   return {
     ok: true,

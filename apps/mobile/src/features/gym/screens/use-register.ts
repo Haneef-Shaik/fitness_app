@@ -10,6 +10,8 @@ interface Loaded {
   readonly rows: readonly Row[];
   readonly cursor: number | null;
   readonly today: string;
+  /** When this phone got the answer. */
+  readonly readAt: number;
 }
 interface Failure {
   readonly id: string;
@@ -41,7 +43,13 @@ export function useRegister(gymId: string, query: GymRegisterQuery) {
     loadRegister(gymId, JSON.parse(key) as GymRegisterQuery).then(
       (next) => {
         if (current) {
-          setPage({ id, rows: next.rows, cursor: next.nextCursor, today: next.today });
+          setPage({
+            id,
+            rows: next.rows,
+            cursor: next.nextCursor,
+            today: next.today,
+            readAt: Date.now(),
+          });
           setFailure(null);
         }
       },
@@ -86,7 +94,13 @@ export function useRegister(gymId: string, query: GymRegisterQuery) {
 
   return {
     rows: shown?.rows ?? [],
+    /** The last rows read, for a picker that keeps them in place while the next search is on its way. */
+    lastRows: page?.rows ?? [],
+    /** The last failure, kept until a read succeeds, so "no connection" does not blink off and on while someone types. */
+    lastError: failure?.error ?? null,
     today: shown?.today ?? null,
+    /** When the rows on show were read, for a job that may not be done from old ones. */
+    readAt: page?.readAt ?? null,
     state,
     hasMore: cursor !== null,
     loadingMore,

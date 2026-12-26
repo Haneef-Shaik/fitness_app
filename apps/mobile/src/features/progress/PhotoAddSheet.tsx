@@ -10,9 +10,10 @@ import {
   type PhotoFile,
   type PhotoView,
 } from '@/data/photos';
-import { t, tf, type CopyKey } from '@/lib/i18n';
+import { formatDate, t, tf, type CopyKey } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Choice, Field, Sheet } from '@/ui';
+import { AppButton, AppText, Choice, DateField, Field, Sheet } from '@/ui';
+import { OLDEST_DATE } from './RangePicker';
 import type { PhotoPicker } from './photo-picker';
 import { photoDateProblem, photoErrorCopy, storageText, viewName } from './photo-text';
 
@@ -47,7 +48,8 @@ export function PhotoAddSheet({
   const { theme } = useTheme();
   const { profile } = useMember();
   const [file, setFile] = useState<PhotoFile | null>(null);
-  const [takenOn, setTakenOn] = useState(() => localDateAt(new Date(), profile.timezone));
+  const today = localDateAt(new Date(), profile.timezone);
+  const [takenOn, setTakenOn] = useState(today);
   const [view, setView] = useState<PhotoView>('front');
   const [label, setLabel] = useState('');
   const [caption, setCaption] = useState('');
@@ -73,7 +75,7 @@ export function PhotoAddSheet({
 
   function check(): CopyKey | null {
     if (!file || !ids.current) return 'photosErrNoFile';
-    const dated = photoDateProblem(takenOn.trim(), localDateAt(new Date(), profile.timezone));
+    const dated = photoDateProblem(takenOn, today);
     if (dated) return dated;
     if (view === 'custom' && (label.trim() === '' || label.trim().length > 40))
       return 'photosErrLabel';
@@ -100,7 +102,7 @@ export function PhotoAddSheet({
     if (refused || !file || !ids.current || busy) return;
     const draft = pending ?? {
       ...ids.current,
-      takenOn: takenOn.trim(),
+      takenOn,
       view,
       label: label.trim(),
       caption,
@@ -143,12 +145,22 @@ export function PhotoAddSheet({
         />
         {file && <AppText>{tf('photosPicked', { size: storageText(file.bytes.length) })}</AppText>}
         {locked && <AppText tone="muted">{t('photosLocked')}</AppText>}
-        <Field
-          label={t('photosDate')}
-          value={pending?.takenOn ?? takenOn}
-          onChangeText={setTakenOn}
-          editable={!locked}
-        />
+        {pending ? (
+          <View style={{ gap: theme.spacing.xs }}>
+            <AppText variant="label">{t('photosDate')}</AppText>
+            <AppText>{formatDate(pending.takenOn, 'long')}</AppText>
+          </View>
+        ) : (
+          <DateField
+            label={t('photosDate')}
+            value={takenOn}
+            onChange={setTakenOn}
+            placeholder={t('datePick')}
+            openYear={Number(today.slice(0, 4))}
+            min={OLDEST_DATE}
+            max={today}
+          />
+        )}
         <AppText variant="label">{t('photosView')}</AppText>
         <View accessibilityRole="radiogroup" style={{ gap: theme.spacing.sm }}>
           {VIEWS.map((v) => (

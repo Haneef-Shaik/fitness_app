@@ -70,10 +70,12 @@ jest.mock('expo-router', () => {
     useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
   };
 });
+const EMPTY_SNAPSHOT = { drafts: {} };
 /** The member store the mocked provider hands screens. A test replaces `store` with a real one when it needs the outbox or roster. */
 export const memberState: { store: unknown; data?: unknown } = {
   store: {
-    getSnapshot: () => ({ drafts: {} }),
+    getSnapshot: () => EMPTY_SNAPSHOT,
+    subscribe: () => () => undefined,
     saveDraft: async () => {},
     mutateDraft: async () => {},
   },
@@ -89,14 +91,27 @@ jest.mock('@/data/MemberProvider', () => ({
 function mockMemberState() {
   return memberState;
 }
+function mockRefilled<T extends object>(held: T, filled: T, fresh: Partial<T>): T {
+  return jest
+    .requireActual<typeof import('@/data/draft-fields')>('@/data/draft-fields')
+    .refilled(held, filled, fresh);
+}
+/** Set `kept` to a map for a test that opens a form again: drafts then outlive the screen, as they do on a phone. */
+export const mockDrafts: { kept: Map<string, unknown> | null } = { kept: null };
 jest.mock('@/data/useDraft', () => {
   const { useState: useDraftState } = jest.requireActual<typeof import('react')>('react');
   return {
-    useDraft: <T,>(_key: string, initial: T) => {
-      const [value, set] = useDraftState(initial);
+    useDraft: <T,>(key: string, initial: T) => {
+      const [value, set] = useDraftState<T>(() => (mockDrafts.kept?.get(key) as T) ?? initial);
+      const [filled, setFilled] = useDraftState<T>(initial);
+      mockDrafts.kept?.set(key, value);
       return {
         value,
         setValue: (update: (d: T) => T) => set(update),
+        refill: (fresh: Partial<T>) => {
+          set((held) => mockRefilled(held as object, filled as object, fresh) as T);
+          setFilled((was) => ({ ...was, ...fresh }));
+        },
         clear: jest.fn(async () => {}),
         resume: jest.fn(),
       };
@@ -118,6 +133,8 @@ export const PLAN = {
   archived: false,
 };
 
+/** The gym read again. A test rejects it for a phone that lost its connection. */
+export const mockRefreshGym = jest.fn(async () => undefined);
 /** The role the mocked gym holds in the current test. Change it with `setRole`. */
 export const gymState = { role: 'owner' as 'owner' | 'manager' | 'front_desk' | 'member' };
 export const setRole = (role: typeof gymState.role) => {
@@ -152,7 +169,7 @@ jest.mock('../../GymProvider', () => ({
       jest
         .requireActual<typeof import('@/shell/staff-actions')>('@/shell/staff-actions')
         .canDo(mockGymState().role, action),
-    refresh: jest.fn(),
+    refresh: mockRefreshGym,
   }),
 }));
 function mockGymState() {
@@ -172,8 +189,10 @@ export async function show(
 export function resetScreenState() {
   setCurrentLocale('en');
   gymState.role = 'owner';
+  mockDrafts.kept = null;
   for (const key of Object.keys(mockRouteParams)) delete mockRouteParams[key];
   mockPush.mockReset();
+  mockRefreshGym.mockReset().mockResolvedValue(undefined);
   mockReplace.mockReset();
   mockDismissTo.mockReset();
   mockNavigation.leaving.clear();

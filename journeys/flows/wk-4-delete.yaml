@@ -45,6 +45,25 @@ name: AC30 Delete the account
     timeout: 60000
     visibilityPercentage: 50
 - tapOn: 'Delete account'
+# The sign-in is good for ten minutes and the export steps before this take about as long: when it runs out here, the page asks again.
+- waitForAnimationToEnd:
+    timeout: 6000
+- runFlow:
+    when:
+      visible: 'Confirm it’s you'
+    commands:
+      - tapOn: 'Password'
+      - inputText: ${PASSWORD}
+      - hideKeyboard
+      - tapOn: 'Confirm'
+      - extendedWaitUntil:
+          notVisible: 'Confirm it’s you'
+          timeout: 30000
+      - scrollUntilVisible:
+          element: 'Delete account'
+          timeout: 60000
+          visibilityPercentage: 50
+      - tapOn: 'Delete account'
 - extendedWaitUntil:
     visible: 'Deletion requested'
     timeout: 60000

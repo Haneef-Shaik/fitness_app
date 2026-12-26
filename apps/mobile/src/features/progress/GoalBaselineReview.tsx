@@ -4,13 +4,14 @@ import type { Goal, WorkoutSession } from '@fitlog/domain';
 import { labelWithUnit, t, type CopyKey } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, Choice, Field } from '@/ui';
-import { baselineCandidates, strengthOptions, type StrengthMetric } from './goal-model';
+import {
+  baselineCandidates,
+  strengthOptions,
+  typedNumber,
+  type StrengthMetric,
+} from './goal-model';
 import { candidateLabel } from './goal-text';
-
-const num = (text: string) => {
-  const v = text.trim().replace(',', '.');
-  return /^\d+(\.\d+)?$/.test(v) ? Number(v) : null;
-};
+import { typedToMetric, type WeightUnit } from './goal-units';
 
 /**
  * J-03a: the set a strength baseline came from was changed or deleted, so progress is paused. The member picks a new
@@ -19,11 +20,13 @@ const num = (text: string) => {
 export function GoalBaselineReview({
   goal,
   sessions,
+  unit,
   busy,
   onSave,
 }: {
   goal: Goal;
   sessions: readonly WorkoutSession[];
+  unit: WeightUnit;
   busy: boolean;
   onSave: (patch: Pick<Goal, 'baseline' | 'baselineSetId' | 'baselineCutoff'>) => void;
 }) {
@@ -48,20 +51,25 @@ export function GoalBaselineReview({
         baselineSetId: chosen.setId,
         baselineCutoff: chosen.performedAt,
       });
-    const value = num(reference);
+    const value = typedNumber(reference);
     if (value === null || value <= 0) return setProblem('goalErrBaselineSet');
-    onSave({ baseline: value, baselineSetId: null, baselineCutoff: new Date().toISOString() });
+    onSave({
+      baseline: typedToMetric(metric, value, unit),
+      baselineSetId: null,
+      baselineCutoff: new Date().toISOString(),
+    });
   }
 
   return (
     <Card tone="high" testID="goal-review">
       <AppText variant="title">{t('goalReviewTitle')}</AppText>
       <AppText tone="muted">{t('goalReviewBody')}</AppText>
+      {!candidates.length && <AppText tone="muted">{t('goalNoCandidates')}</AppText>}
       <View accessibilityRole="radiogroup" style={{ gap: theme.spacing.sm }}>
         {candidates.slice(0, 12).map((c) => (
           <Choice
             key={c.setId}
-            label={candidateLabel(c, metric)}
+            label={candidateLabel(c, metric, unit)}
             selected={setId === c.setId}
             onPress={() => {
               setSetId(c.setId);
@@ -72,7 +80,7 @@ export function GoalBaselineReview({
       </View>
       <Field
         label={
-          metric === 'reps' ? t('goalReferenceLabel') : labelWithUnit(t('goalReferenceLabel'), 'kg')
+          metric === 'reps' ? t('goalReferenceLabel') : labelWithUnit(t('goalReferenceLabel'), unit)
         }
         value={reference}
         inputMode="decimal"

@@ -12,28 +12,21 @@ import {
 } from '@fitlog/domain';
 import type { MemberStore } from '@/data/member-store';
 import type { MemberData, Profile } from '@/data/types';
-import { formatNumber, t, tf } from '@/lib/i18n';
+import { formatCount, formatNumber, t, tf } from '@/lib/i18n';
 import { signalMoment } from '@/motion/moments';
 import { useTheme } from '@/theme';
-import {
-  AppButton,
-  AppText,
-  Card,
-  Choice,
-  Dialog,
-  Header,
-  ListRow,
-  Screen,
-  Sheet,
-  WavyProgress,
-} from '@/ui';
+import { AppButton, AppText, Card, Header, ListRow, Screen, Sheet, WavyProgress } from '@/ui';
 import { liveRecord, sessionsWithExercise, type LiveRecord } from './live-record';
 import { answerTarget, canAnswer, confirmStep, markTopSet } from './progression-model';
+import { ExerciseRow } from './ExerciseRow';
 import { TargetCard } from './TargetCard';
 import { IconButton, LoggerFrame, SyncLineView } from './LoggerFrame';
 import {
   clockText,
+  exerciseDone,
   liveSetsOf,
+  nextToDo,
+  resumeIndex,
   prefillFor,
   restState,
   restTotal,
@@ -43,16 +36,19 @@ import {
   upNext,
 } from './logger-model';
 import { RecordCelebration } from './RecordCelebration';
-import { LoggedBanner, RestPanel, type LoggedSummary } from './RestPanel';
+import { DoneNote } from './DoneNote';
+import { LoggedBanner, RestPanel, type LoggedSummary, type RestNext } from './RestPanel';
 import { draftFrom, draftPreview, type SetDraft } from './set-draft';
 import { ExerciseHero, SetChips, SetPad } from './SetPad';
 import { probeMark } from './js-lag-probe';
+import { useRestEnd } from './use-rest-end';
 import { useSetCommit } from './use-set-commit';
 import { useClockAt, useTick } from './use-tick';
 import { WorkoutComplete } from './WorkoutComplete';
 import { FinishSheet } from '../session/FinishSheet';
+import { DeleteWorkoutDialog, DiscardWorkoutDialog } from '../session/WorkoutDialogs';
 import { SessionListSheet } from '../session/SessionListSheet';
-import { openingIndex, useFollowSwap } from '../session/follow-swap';
+import { useFollowSwap } from '../session/follow-swap';
 import { indexAfter } from '../session/session-model';
 
 /** What the logger reads from the member workspace (`useMember()` gives all of it). */
@@ -127,7 +123,8 @@ export function LoggerView({
   const { theme } = useTheme();
   const unit = profile.weightUnit;
   const workout = data.sessions.find((s) => s.id === sessionId);
-  const [index, setIndex] = useState(() => openingIndex(workout?.instances));
+  const opening = () => resumeIndex(workout, (id) => store.nextInstance(sessionId, id));
+  const [index, setIndex] = useState(opening);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [actions, setActions] = useState(false);
   const [list, setList] = useState(false);
@@ -140,7 +137,7 @@ export function LoggerView({
     null,
   );
   const celebrated = useRef(new Set<string>());
-  useFollowSwap(workout?.instances, index, setIndex);
+  useFollowSwap(workout?.instances, index, setIndex, opening);
   const instance = workout?.instances[index];
   const liveSets = workout && instance ? liveSetsOf(workout, instance.id) : [];
   const draftKey = `${instance?.id ?? ''}:${liveSets.length}`;
@@ -165,6 +162,7 @@ export function LoggerView({
     const next = update(latestDraft.current);
     latestDraft.current = next;
     setEdited({ key: draftKey, draft: next });
+    clearProblem();
   };
   const pace = usePace(data.sessions, workout, instance, draft, unit);
 
@@ -174,7 +172,7 @@ export function LoggerView({
     return () => clearTimeout(timer);
   }, [justSaved]);
 
-  const { commit, problem, justCommitted, markFooterChange } = useSetCommit({
+  const { commit, problem, justCommitted, markFooterChange, clearProblem } = useSetCommit({
     store,
     workout: workout ?? ({ id: sessionId } as WorkoutSession),
     instance,
@@ -206,13 +204,16 @@ export function LoggerView({
         setCelebration({ record, exercise: instance.exercise });
         signalMoment('personalRecord', t('recordNew'));
       } else signalMoment('setLogged', t('setLogged'));
-      const next = store.nextInstance(sessionId, instance.id);
+      // After a warm-up the member stays for the set it was for.
+      const next = saved.type === 'warmup' ? null : store.nextInstance(sessionId, instance.id);
       const nextIndex = next ? current.instances.findIndex((i) => i.id === next) : -1;
       if (nextIndex >= 0) setIndex(nextIndex);
       void store.sync(AUTO_SYNC);
       probeMark('onDurable.end');
     },
   });
+
+  useRestEnd(workout, restClock, index, setIndex, markFooterChange);
 
   // A discarded workout is gone for the member: it is never shown as a finished one.
   if (!workout || workout.status === 'discarded')
@@ -240,7 +241,7 @@ export function LoggerView({
           deletedAt={workout.deletedAt}
           onUndo={() => run(() => store.deleteWorkout(workout.id, true))}
         />
-        <AppButton label={t('done')} onPress={nav.toHistory} />
+        <AppButton label={t('done')} variant="secondary" onPress={nav.toHistory} />
         {failed && <AppText tone="error">{t('loggerActionFailed')}</AppText>}
       </Screen>
     );
@@ -256,8 +257,8 @@ export function LoggerView({
           onEditSet={(s: PerformedSet) => nav.toEditSet(s.id)}
           onDelete={() => setConfirm('delete')}
         />
-        <ConfirmDialog
-          confirm={confirm}
+        <DeleteWorkoutDialog
+          visible={confirm === 'delete'}
           onCancel={() => setConfirm(null)}
           onConfirm={() => {
             setConfirm(null);
@@ -282,6 +283,8 @@ export function LoggerView({
   const rest = restState(workout, restClock);
   const progress = setProgress(workout);
   const next = upNext(workout, index);
+  const done = instance ? exerciseDone(workout, instance) : false;
+  const ahead = done ? nextToDo(workout, index) : null;
   const line = syncLine(workout, { offline, syncing, justSaved, review });
   const header = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
@@ -309,124 +312,141 @@ export function LoggerView({
   );
   const footer = rest ? (
     <AppButton
-      label={t('loggerEndRest')}
+      label={t(ahead ? 'loggerEndRestNext' : done ? 'loggerEndRestDone' : 'loggerEndRest')}
       size="logger"
       onPress={() => {
         if (justCommitted()) return;
         probeMark('endRest.press');
         markFooterChange();
+        // The planned sets are done, so the next set belongs to the next exercise.
+        if (ahead) setIndex(ahead.index);
         run(() => store.adjustRest(workout.id, null));
       }}
     />
   ) : instance ? (
-    <AppButton label={t('logSet')} icon="check" size="logger" onPress={commit as () => void} />
-  ) : undefined;
-  const hasSets = workout.sets.some((s) => !s.deletedAt);
-  const nextPreview = instance ? draftPreview(draft, instance, unit) : null;
-
-  return (
-    <LoggerFrame header={header} footer={footer}>
-      <WavyProgress
-        variant="linear"
-        value={progress.total ? progress.done / progress.total : 0}
-        label={t('loggerProgress')}
-        valueText={tf('loggerProgressValue', {
-          done: formatNumber(progress.done),
-          total: formatNumber(progress.total),
-        })}
-      />
-      {workout.instances.length > 1 && (
-        <View
-          accessibilityLabel={t('loggerExercisePicker')}
-          style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}
-        >
-          {workout.instances.map((item, i) => (
-            <Choice
-              key={item.id}
-              label={item.exercise.name}
-              selected={index === i}
-              onPress={() => setIndex(i)}
-            />
-          ))}
-        </View>
-      )}
-      {rest && logged && <LoggedBanner logged={logged} />}
-      {instance ? (
-        <>
-          {!rest && <ExerciseHero instance={instance} />}
-          <SetChips
-            workout={workout}
-            instance={instance}
-            unit={unit}
-            current={!rest}
-            onEdit={(s) => nav.toEditSet(s.id)}
-          />
-          {/* While resting, only an exercise not yet started still has its answer to give. */}
-          {(!rest || canAnswer(workout, instance.id)) && (
-            <TargetCard
-              workout={workout}
-              instance={instance}
-              unit={unit}
-              topSetArmed={topSetFor === instance.id}
-              onAnswer={(decision) => {
-                // The dials show the answer's numbers, not an edit made before it.
-                setEdited(null);
-                run(() =>
-                  store.updateWorkout(workout.id, (s) => answerTarget(s, instance.id, decision)),
-                );
-              }}
-              onStep={(step) =>
-                run(() =>
-                  store.updateWorkout(workout.id, (s) =>
-                    confirmStep(s, instance.id, step, unit, data.sessions),
-                  ),
-                )
-              }
-              onArmTopSet={() => setTopSetFor(topSetFor === instance.id ? null : instance.id)}
-              onMarkTopSet={(setId) =>
-                run(() => store.updateWorkout(workout.id, (s) => markTopSet(s, instance.id, setId)))
-              }
-            />
-          )}
-          {rest ? (
-            <RestPanel
-              deadlineMs={Date.parse(workout.restDeadline ?? '')}
-              total={restTotal(workout) ?? 0}
-              nextSet={liveSets.length + 1}
-              nextValue={nextPreview ? setValueText(nextPreview, instance.exercise, unit) : null}
-              onAdjust={(s) => run(() => store.adjustRest(workout.id, s))}
-            />
-          ) : (
-            <SetPad
-              instance={instance}
-              draft={draft}
-              onEdit={editDraft}
-              unit={unit}
-              prior={prior ? { sets: prior.sets, localDate: prior.session.localDate } : null}
-              recordPace={pace}
-            />
-          )}
-        </>
-      ) : (
-        <Card>
-          <AppText>{t('loggerChooseExercise')}</AppText>
-          <AppButton label={t('addExercise')} variant="secondary" onPress={nav.toAddExercise} />
-        </Card>
-      )}
+    <>
       {problem && (
         <AppText tone="error" accessibilityLiveRegion="polite">
           {t(problem)}
         </AppText>
       )}
+      <AppButton label={t('logSet')} icon="check" size="logger" onPress={commit as () => void} />
+    </>
+  ) : undefined;
+  const hasSets = workout.sets.some((s) => !s.deletedAt);
+  const nextPreview = instance ? draftPreview(draft, instance, unit) : null;
+  const restNext: RestNext = done
+    ? {
+        kind: 'exercise',
+        label: t(ahead ? 'loggerNextExercise' : 'loggerPlanDone'),
+        value: ahead?.name ?? null,
+      }
+    : {
+        kind: 'set',
+        label: tf('loggerNextSet', { n: formatNumber(liveSets.length + 1) }),
+        value: nextPreview && instance ? setValueText(nextPreview, instance.exercise, unit) : null,
+      };
+
+  return (
+    <LoggerFrame header={header} footer={footer}>
+      {/* Everything down to the dials is one tight group: set 1 of a plan fits a 360 x 800 screen without scrolling. */}
+      <View style={{ gap: theme.spacing.sm }}>
+        <WavyProgress
+          variant="linear"
+          value={progress.total ? progress.done / progress.total : 0}
+          label={t('loggerProgress')}
+          valueText={tf('loggerProgressValue', {
+            done: formatNumber(progress.done),
+            total: formatNumber(progress.total),
+          })}
+        />
+        {workout.instances.length > 1 && (
+          <ExerciseRow workout={workout} index={index} onSelect={setIndex} />
+        )}
+        {rest && logged && <LoggedBanner logged={logged} unit={unit} />}
+        {instance ? (
+          <>
+            {!rest && <ExerciseHero instance={instance} />}
+            <SetChips
+              workout={workout}
+              instance={instance}
+              unit={unit}
+              current={!rest}
+              onEdit={(s) => nav.toEditSet(s.id)}
+            />
+            {done && !rest && (
+              <DoneNote
+                sets={liveSets.length}
+                ahead={ahead?.name ?? null}
+                onAhead={() => (ahead ? setIndex(ahead.index) : setConfirm('finish'))}
+              />
+            )}
+            {/* While resting, only an exercise not yet started still has its answer to give. */}
+            {(!rest || done || canAnswer(workout, instance.id)) && (
+              <TargetCard
+                workout={workout}
+                instance={instance}
+                unit={unit}
+                done={done}
+                topSetArmed={topSetFor === instance.id}
+                onAnswer={(decision) => {
+                  // The dials show the answer's numbers, not an edit made before it.
+                  setEdited(null);
+                  run(() =>
+                    store.updateWorkout(workout.id, (s) => answerTarget(s, instance.id, decision)),
+                  );
+                }}
+                onStep={(step) =>
+                  run(() =>
+                    store.updateWorkout(workout.id, (s) =>
+                      confirmStep(s, instance.id, step, unit, data.sessions),
+                    ),
+                  )
+                }
+                onArmTopSet={() => setTopSetFor(topSetFor === instance.id ? null : instance.id)}
+                onMarkTopSet={(setId) =>
+                  run(() =>
+                    store.updateWorkout(workout.id, (s) => markTopSet(s, instance.id, setId)),
+                  )
+                }
+              />
+            )}
+            {rest ? (
+              <RestPanel
+                deadlineMs={Date.parse(workout.restDeadline ?? '')}
+                total={restTotal(workout) ?? 0}
+                next={restNext}
+                onAdjust={(s) => run(() => store.adjustRest(workout.id, s))}
+              />
+            ) : (
+              <SetPad
+                instance={instance}
+                draft={draft}
+                onEdit={editDraft}
+                unit={unit}
+                prior={prior ? { sets: prior.sets, localDate: prior.session.localDate } : null}
+                started={liveSets.length > 0}
+                recordPace={pace}
+              />
+            )}
+          </>
+        ) : (
+          <Card>
+            <AppText>{t('loggerChooseExercise')}</AppText>
+            <AppButton label={t('addExercise')} variant="secondary" onPress={nav.toAddExercise} />
+          </Card>
+        )}
+      </View>
       {failed && <AppText tone="error">{t('loggerActionFailed')}</AppText>}
-      {next && (
+      {/* The rest panel already names the next exercise once this one is done. */}
+      {next && !(rest && ahead) && (
         <ListRow
           title={t('loggerUpNext')}
           supporting={
             next.sets
               ? tf('loggerUpNextValue', {
                   name: next.name,
-                  sets: tf('loggerSetN', { n: formatNumber(next.sets) }),
+                  sets: formatCount('setCount', next.sets),
                 })
               : next.name
           }
@@ -441,7 +461,6 @@ export function LoggerView({
           onPress={nav.toAddExercise}
         />
       )}
-      <SyncLineView line={line} onReview={nav.toSync} />
       <AppButton
         label={t('finishWorkout')}
         variant="secondary"
@@ -458,6 +477,8 @@ export function LoggerView({
           {t('loggerFinishReviewNote')}
         </AppText>
       )}
+      {/* With nothing logged there is nothing to call saved. */}
+      {(hasSets || line !== 'synced') && <SyncLineView line={line} onReview={nav.toSync} />}
       <Sheet
         visible={actions}
         title={t('loggerMoreActions')}
@@ -520,14 +541,17 @@ export function LoggerView({
       />
       <FinishSheet
         visible={confirm === 'finish'}
+        sets={workout.sets.filter((s) => !s.deletedAt).length}
+        left={progress.total - progress.done}
         onCancel={() => setConfirm(null)}
         onConfirm={(notes) => {
           setConfirm(null);
           run(() => store.finishWorkout(workout.id, false, notes));
         }}
       />
-      <ConfirmDialog
-        confirm={confirm === 'finish' ? null : confirm}
+      <DiscardWorkoutDialog
+        visible={confirm === 'discard'}
+        workout={workout}
         onCancel={() => setConfirm(null)}
         onConfirm={() => {
           setConfirm(null);
@@ -597,33 +621,4 @@ function togglePause(store: MemberStore, workout: WorkoutSession) {
           : [...s.pauses, { startedAt: time, endedAt: null }],
     };
   });
-}
-
-const confirmCopy = {
-  finish: ['finishWorkout', 'confirmFinish'],
-  discard: ['discardWorkout', 'confirmDiscard'],
-  delete: ['deleteWorkout', 'confirmDeleteWorkout'],
-} as const;
-
-function ConfirmDialog({
-  confirm,
-  onConfirm,
-  onCancel,
-}: {
-  confirm: Confirm | null;
-  onConfirm: () => void;
-  onCancel: () => void;
-}) {
-  const [title, message] = confirmCopy[confirm ?? 'finish'];
-  return (
-    <Dialog
-      visible={confirm !== null}
-      title={t(title)}
-      message={t(message)}
-      confirmLabel={t('confirm')}
-      cancelLabel={t('cancel')}
-      onConfirm={onConfirm}
-      onCancel={onCancel}
-    />
-  );
 }

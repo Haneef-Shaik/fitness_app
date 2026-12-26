@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { reminderTimeSchema, type Preferences } from '@fitlog/domain';
@@ -6,44 +6,52 @@ import { useMember } from '@/data/MemberProvider';
 import { t, weekdayName } from '@/lib/i18n';
 import { usePermissionPrimer } from '@/states/PermissionGate';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Field, Header, Screen, StatePanel } from '@/ui';
-import { failureKind, loadPreferences, savePreferences } from './account-api';
+import { AppText, Field, Header, Screen, StatePanel } from '@/ui';
+import { loadPreferences, savePreferences } from './account-api';
 import { notificationGateway } from './device-notifier';
 import {
   CheckChip,
-  RemoteView,
-  SettingsGroup,
   NO_STATUS,
+  RemoteView,
+  SavedAsYouGo,
+  SettingsGroup,
   StatusLine,
-  failedStatus,
-  type ActionStatus,
   SwitchRow,
-  saveFailureText,
+  savedFoot,
   useRemote,
+  type ActionStatus,
 } from './parts';
 import { applyReminders, type ReminderOutcome } from './reminder-sync';
+import { useInstantSave } from './use-instant-save';
 
 /** ISO weekdays, Monday 1 to Sunday 7, named from the week of Monday 14 December 2026 so labels follow the language. */
 const WEEK = [1, 2, 3, 4, 5, 6, 7] as const;
 const dayDate = (day: number) => `2026-12-${13 + day}`;
 const DEFAULT_TIME = '07:00';
 
-interface Draft {
-  readonly reminders: boolean;
-  readonly days: readonly number[];
-  readonly time: string;
-  readonly restTimer: boolean;
-  readonly gymUpdates: boolean;
+/** The choices as update_preferences_v1 keeps them, each filled in. */
+interface Choices {
+  readonly reminderDays: readonly number[];
+  readonly reminderTime: string;
+  readonly notifications: {
+    readonly workoutReminders: boolean;
+    readonly restTimer: boolean;
+    readonly gymUpdates: boolean;
+  };
 }
 
-const draftFrom = (prefs: Preferences): Draft => ({
-  reminders:
-    (prefs.reminderDays?.length ?? 0) > 0 && prefs.notifications?.workoutReminders !== false,
-  days: prefs.reminderDays ?? [],
-  time: prefs.reminderTime ?? DEFAULT_TIME,
-  restTimer: prefs.notifications?.restTimer ?? true,
-  gymUpdates: prefs.notifications?.gymUpdates ?? true,
+const choicesFrom = (prefs: Preferences): Choices => ({
+  reminderDays: prefs.reminderDays ?? [],
+  reminderTime: prefs.reminderTime ?? DEFAULT_TIME,
+  notifications: {
+    workoutReminders: prefs.notifications?.workoutReminders !== false,
+    restTimer: prefs.notifications?.restTimer ?? true,
+    gymUpdates: prefs.notifications?.gymUpdates ?? true,
+  },
 });
+
+const remindersOf = (c: Choices) =>
+  JSON.stringify([c.reminderDays, c.reminderTime, c.notifications.workoutReminders]);
 
 const OUTCOME_COPY = {
   scheduled: 'setRemindersSet',
@@ -53,13 +61,14 @@ const OUTCOME_COPY = {
 
 /**
  * K-06: the workout reminder (days and time), the rest-timer alert and gym messages: the notification choices
- * update_preferences_v1 keeps. There is no "missed workout" reminder (PRD 19.3).
+ * update_preferences_v1 keeps, each saved as it is changed. There is no "missed workout" reminder (PRD 19.3).
  */
 export function NotificationSettingsScreen() {
   const { profile } = useMember();
   const remote = useRemote(loadPreferences);
+  const [status, setStatus] = useState(NO_STATUS);
   return (
-    <Screen>
+    <Screen foot={savedFoot(status)}>
       <Header title={t('setNotificationsTitle')} back />
       <RemoteView
         remote={remote}
@@ -67,7 +76,12 @@ export function NotificationSettingsScreen() {
         loadingLabel={t('setNotificationsTitle')}
       >
         {(prefs) => (
-          <NotificationForm prefs={prefs} timeZone={profile.timezone} onSaved={remote.replace} />
+          <NotificationForm
+            prefs={prefs}
+            timeZone={profile.timezone}
+            onSaved={remote.replace}
+            report={setStatus}
+          />
         )}
       </RemoteView>
     </Screen>
@@ -78,69 +92,73 @@ function NotificationForm({
   prefs,
   timeZone,
   onSaved,
+  report,
 }: {
   prefs: Preferences;
   timeZone: string;
   onSaved: (next: Preferences) => void;
+  report: (status: ActionStatus) => void;
 }) {
   const { theme } = useTheme();
   const [gateway] = useState(() => notificationGateway());
   const primer = usePermissionPrimer('notifications', gateway, AsyncStorage);
-  // Edits made since the last save; null follows the loaded preferences, so a refreshed load shows through only when
-  // nothing is being edited.
-  const [edited, setEdited] = useState<Draft | null>(null);
-  const draft = edited ?? draftFrom(prefs);
-  const [status, setStatus] = useState<ActionStatus>(NO_STATUS);
-  const [busy, setBusy] = useState(false);
-  const edit = (next: Partial<Draft>) => {
-    setStatus(NO_STATUS);
-    setEdited({ ...draft, ...next });
-  };
-  const toggleDay = (day: number) =>
-    edit({
-      days: draft.days.includes(day)
-        ? draft.days.filter((d) => d !== day)
-        : [...draft.days, day].sort((a, b) => a - b),
-    });
-
-  async function save() {
-    if (draft.reminders && draft.days.length === 0) {
-      setStatus({ text: t('setReminderNoDays'), tone: 'error' });
-      return;
-    }
-    if (!reminderTimeSchema.safeParse(draft.time).success) {
-      setStatus({ text: t('setReminderTimeInvalid'), tone: 'error' });
-      return;
-    }
-    const sent = draft;
-    const update = {
-      reminderDays: [...draft.days],
-      reminderTime: draft.time,
-      notifications: {
-        workoutReminders: draft.reminders,
-        restTimer: draft.restTimer,
-        gymUpdates: draft.gymUpdates,
-      },
-    };
-    setBusy(true);
-    try {
-      const saved = await savePreferences(update);
-      // An edit made while the save was on its way stays in the form, unsaved.
-      setEdited((current) => (current === sent ? null : current));
+  const outcome = useRef<ReminderOutcome | null>(null);
+  const loaded = useMemo(() => choicesFrom(prefs), [prefs]);
+  const { value, change } = useInstantSave(
+    loaded,
+    async ({ reminderDays, ...changes }: Partial<Choices>, wanted: Choices) => {
+      const saved = await savePreferences({
+        ...changes,
+        ...(reminderDays ? { reminderDays: [...reminderDays] } : {}),
+      });
       onSaved(saved);
       // The choices are saved; if this phone cannot schedule right now, the next save or time-zone change catches up.
-      const outcome = await applyReminders(update, timeZone).catch(() => null);
-      setStatus({ text: outcome ? t(OUTCOME_COPY[outcome]) : t('setSaved'), tone: 'default' });
-    } catch (failure) {
-      setStatus(failedStatus(saveFailureText(failureKind(failure))));
-    } finally {
-      setBusy(false);
-    }
-  }
+      const applied = await applyReminders(
+        { ...wanted, reminderDays: [...wanted.reminderDays] },
+        timeZone,
+      ).catch(() => null);
+      outcome.current = remindersOf(wanted) === remindersOf(loaded) ? null : applied;
+      return wanted;
+    },
+    report,
+    () => t(outcome.current ? OUTCOME_COPY[outcome.current] : 'setSaved'),
+  );
+  // Turned on with no day picked there is nothing to remind of yet, so nothing is saved until the first day.
+  const [choosingDays, setChoosingDays] = useState(false);
+  // What is typed while it is not a time yet; null follows the saved one.
+  const [typedTime, setTypedTime] = useState<string | null>(null);
+  const [timeError, setTimeError] = useState(false);
+  const { reminderDays: days, notifications } = value;
+  const reminders = (days.length > 0 && notifications.workoutReminders) || choosingDays;
+
+  const toggle = (next: Partial<Choices['notifications']>) =>
+    change((now) => ({ notifications: { ...now.notifications, ...next } }));
+  const toggleReminders = (on: boolean) => {
+    setChoosingDays(on && days.length === 0);
+    if (days.length > 0) toggle({ workoutReminders: on });
+  };
+  const toggleDay = (day: number) =>
+    change((now) => {
+      const next = now.reminderDays.includes(day)
+        ? now.reminderDays.filter((d) => d !== day)
+        : [...now.reminderDays, day].sort((a, b) => a - b);
+      setChoosingDays(next.length === 0);
+      return {
+        reminderDays: next,
+        notifications: { ...now.notifications, workoutReminders: next.length > 0 },
+      };
+    });
+  const changeTime = (text: string) => {
+    const time = text.trim();
+    setTimeError(false);
+    if (!reminderTimeSchema.safeParse(time).success) return setTypedTime(time);
+    setTypedTime(null);
+    if (time !== value.reminderTime) change(() => ({ reminderTime: time }));
+  };
 
   return (
     <View style={{ gap: theme.spacing.lg }}>
-      {draft.reminders && primer.phase === 'primer' && (
+      {reminders && primer.phase === 'primer' && (
         <StatePanel
           kind="empty"
           icon="notifications"
@@ -158,7 +176,7 @@ function NotificationForm({
           secondaryAction={{ label: t('permNotNow'), onPress: () => void primer.decline() }}
         />
       )}
-      {draft.reminders && primer.phase === 'manual' && (
+      {reminders && primer.phase === 'manual' && (
         <StatePanel
           kind="unauthorized"
           title={t('permNotificationsOffTitle')}
@@ -170,11 +188,11 @@ function NotificationForm({
         <SwitchRow
           icon="fitness_center"
           title={t('setWorkoutReminder')}
-          value={draft.reminders}
-          onChange={(reminders) => edit({ reminders })}
+          value={reminders}
+          onChange={toggleReminders}
         />
       </SettingsGroup>
-      {draft.reminders && (
+      {reminders && (
         <View style={{ gap: theme.spacing.md }}>
           <AppText variant="label" tone="muted">
             {t('setReminderDays')}
@@ -187,18 +205,21 @@ function NotificationForm({
               <CheckChip
                 key={day}
                 label={weekdayName(dayDate(day), 'short')}
-                checked={draft.days.includes(day)}
+                checked={days.includes(day)}
                 onPress={() => toggleDay(day)}
               />
             ))}
           </View>
+          {days.length === 0 && <AppText tone="accent">{t('setReminderNoDays')}</AppText>}
           <Field
             label={t('setReminderTime')}
-            value={draft.time}
-            onChangeText={(time) => edit({ time: time.trim() })}
+            value={typedTime ?? value.reminderTime}
+            onChangeText={changeTime}
+            onBlur={() => setTimeError(typedTime !== null)}
             inputMode="numeric"
             maxLength={5}
           />
+          {timeError && <StatusLine text={t('setReminderTimeInvalid')} tone="error" />}
         </View>
       )}
       <SettingsGroup>
@@ -206,20 +227,19 @@ function NotificationForm({
           icon="timer"
           title={t('setRestTimerAlert')}
           supporting={t('setRestTimerAlertSub')}
-          value={draft.restTimer}
-          onChange={(restTimer) => edit({ restTimer })}
+          value={notifications.restTimer}
+          onChange={(restTimer) => toggle({ restTimer })}
         />
         <SwitchRow
           icon="notifications"
           title={t('setGymUpdates')}
           supporting={t('setGymUpdatesSub')}
-          value={draft.gymUpdates}
-          onChange={(gymUpdates) => edit({ gymUpdates })}
+          value={notifications.gymUpdates}
+          onChange={(gymUpdates) => toggle({ gymUpdates })}
         />
       </SettingsGroup>
       <AppText tone="muted">{t('setNotificationsNote')}</AppText>
-      <StatusLine text={status.text} tone={status.tone} reference={status.reference} />
-      <AppButton label={t('setSavePreferences')} loading={busy} onPress={() => void save()} />
+      <SavedAsYouGo />
     </View>
   );
 }

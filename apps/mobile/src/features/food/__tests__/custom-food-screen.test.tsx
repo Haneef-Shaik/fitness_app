@@ -104,7 +104,9 @@ describe('CustomFoodScreen: create', () => {
     type('Protein (g)', '30');
     type('Carbs (g)', '30');
     type('Fat (g)', '20');
-    expect(screen.getByText(/The calories don’t match the macros/)).toBeOnTheScreen();
+    expect(
+      screen.getByText(/The calories don’t match the protein, carbs and fat/),
+    ).toBeOnTheScreen();
     mockSend.mockResolvedValueOnce({});
     await save();
     expect(mockSend.mock.calls[0]![0].payload.food.nutrients.kcal).toBe(50);
@@ -135,7 +137,7 @@ describe('CustomFoodScreen: edit (AC15 through the UI)', () => {
     mockMember = memberFixture({ data: { foods: [mine] } });
     await renderKit(<CustomFoodScreen />);
     expect(screen.getByLabelText('Name').props.value).toBe('My dal');
-    expect(screen.getByText('Version 3')).toBeOnTheScreen();
+    expect(screen.getByText('Meals you’ve already logged won’t change.')).toBeOnTheScreen();
     type('Calories', '130');
     mockSend.mockResolvedValueOnce({});
     await save();

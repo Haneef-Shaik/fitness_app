@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import * as Crypto from 'expo-crypto';
 import { View } from 'react-native';
 import { CHALLENGE_RULES, CHALLENGE_TITLES, localDateAt } from '@fitlog/domain';
 import { challengeCommand, type Challenge } from '@/data/gym-challenges-api';
 import { t, type CopyKey } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, ButtonGroup, Card, Chip, Field } from '@/ui';
+import { DayField } from '../member/DayField';
+import { SavedBefore } from '../screens/SavedBefore';
 import { addDays, daysBetween, isDate, TITLE_KEYS } from './challenge-view';
 import { ErrorLine } from './ErrorLine';
 import { useCommand } from './use-command';
@@ -18,7 +19,7 @@ interface Draft {
   readonly target: string;
 }
 
-/** What to send, or why it cannot be sent. The last day a person types becomes the server's end-exclusive date. */
+/** What to send, or why it cannot be sent. The last day a person chooses becomes the server's end-exclusive date. */
 export function challengePayload(
   draft: Draft,
   challengeId: string,
@@ -47,27 +48,47 @@ export function challengePayload(
   };
 }
 
+const DEFAULT_DAYS = 30;
+
+/** Keeps the last day where the gym's rules allow it when the first day moves. */
+function lastWithin(first: string, last: string): string {
+  const latest = addDays(first, CHALLENGE_RULES.maxDays - 1);
+  if (last < first) return first;
+  return last > latest ? latest : last;
+}
+
 /** A new challenge: a title from the fixed list (never typed text), this month or chosen days, and a target. */
 export function NewChallengeForm({
   gymId,
   timezone,
+  challengeId,
   onCreated,
+  onSavedBefore,
 }: {
   readonly gymId: string;
   readonly timezone: string;
+  /** Kept by the screen, so that a form opened anew after a lost answer asks for the same challenge and not a second one. */
+  readonly challengeId: string;
   readonly onCreated: () => void;
+  /** An earlier try turns out to have been saved: the list is behind. */
+  readonly onSavedBefore: () => void;
 }) {
   const { theme } = useTheme();
-  const command = useCommand(onCreated);
-  const [challengeId] = useState(() => Crypto.randomUUID());
+  const [savedBefore, setSavedBefore] = useState(false);
+  // The one refusal of a new challenge that means the list is behind is that this challenge is there already.
+  const command = useCommand(() => {
+    setSavedBefore(true);
+    onSavedBefore();
+  });
   const [refusal, setRefusal] = useState<CopyKey | null>(null);
-  const [draft, setDraft] = useState<Draft>({
+  const today = localDateAt(new Date(), timezone);
+  const [draft, setDraft] = useState<Draft>(() => ({
     title: 'monthly',
     custom: false,
-    first: '',
-    last: '',
+    first: today,
+    last: addDays(today, DEFAULT_DAYS - 1),
     target: String(CHALLENGE_RULES.defaultTarget),
-  });
+  }));
   const change = (next: Partial<Draft>) => {
     setRefusal(null);
     command.clear();
@@ -86,6 +107,7 @@ export function NewChallengeForm({
     if (done) onCreated();
   }
 
+  if (savedBefore) return <SavedBefore label={t('chlSavedSee')} onOpen={onCreated} />;
   return (
     <Card>
       <AppText variant="label">{t('chlNameLabel')}</AppText>
@@ -119,19 +141,20 @@ export function NewChallengeForm({
       />
       {draft.custom && (
         <>
-          <Field
+          <DayField
             label={t('chlFirstDay')}
             value={draft.first}
-            onChangeText={(first) => change({ first })}
-            keyboardType="numbers-and-punctuation"
-            maxLength={10}
+            onChange={(first) => change({ first, last: lastWithin(first, draft.last) })}
+            today={today}
+            min={addDays(today, 1 - CHALLENGE_RULES.maxDays)}
           />
-          <Field
+          <DayField
             label={t('chlLastDay')}
             value={draft.last}
-            onChangeText={(last) => change({ last })}
-            keyboardType="numbers-and-punctuation"
-            maxLength={10}
+            onChange={(last) => change({ last })}
+            today={today}
+            min={draft.first > today ? draft.first : today}
+            max={addDays(draft.first, CHALLENGE_RULES.maxDays - 1)}
           />
         </>
       )}

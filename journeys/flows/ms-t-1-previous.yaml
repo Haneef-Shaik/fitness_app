@@ -8,7 +8,7 @@ name: AC02 Previous chest workout and repeat plan
 - runFlow:
     file: common/open-train.yaml
     env:
-      WAITFOR: 'History'
+      WAITFOR: 'Follow a plan, or just start.*|Start a workout|Start another workout|Exercise library|Build your own plan'
 - scrollUntilVisible:
     element: 'Workout history'
     timeout: 60000
@@ -21,7 +21,7 @@ name: AC02 Previous chest workout and repeat plan
 # The draft is not a finished workout: the history lists the two completed ones only.
 - assertVisible: 'Chest day.*${AC03_DATE}.*'
 - assertVisible: 'Chest day.*${OLD_DATE}.*'
-- tapOn: 'Previous workout'
+- tapOn: 'Find last time'
 - extendedWaitUntil:
     visible: 'Find the last time you did'
     timeout: 15000

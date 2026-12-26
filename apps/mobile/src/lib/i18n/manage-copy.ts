@@ -25,38 +25,34 @@ export const manageEn = {
   manageNameNeeded: 'Enter a name of 1 to 100 characters.',
   manageSave: 'Save name',
   manageCopyName: '{name} (copy)',
-  manageDeleteFailed: 'Could not delete. Check your connection and try again.',
   // Programmes
-  manageDeleteProgrammeTitle: 'Delete this programme?',
+  manageDeleteProgrammeTitle: 'Delete this plan?',
   manageDeleteProgrammeBody:
     'This removes {name} and its planned days for good. It only works if you have never started a workout from it. Otherwise archive it, which keeps your history.',
   manageInUseProgramme:
-    'You have workouts started from this programme, so it can’t be deleted. Archive it instead: your history stays and it leaves your list.',
-  manageProgrammeDeleted: 'Programme deleted',
+    'You have workouts started from this plan, so it can’t be deleted. Archive it instead: your history stays and it leaves your list.',
   // Plan days
-  manageDayTitle: 'Manage day',
   manageDayLabel: 'Manage day {name}',
   manageArchivedDays: 'Archived days',
   manageArchivedDaysNote: 'Not offered to start and not planned. Restore a day to use it again.',
   manageArchiveDayTitle: 'Archive this day?',
   manageArchiveDayBody:
-    'Future planned days of {name} are cancelled and it is no longer offered to start. It stays in the programme and you can restore it.',
+    'Future planned days of {name} are cancelled and it is no longer offered to start. It stays in the plan and you can restore it.',
   manageRestoreDayTitle: 'Restore this day?',
-  manageRestoreDayBody:
-    '{name} comes back into the programme. Days already cancelled stay cancelled.',
+  manageRestoreDayBody: '{name} comes back into the plan. Days already cancelled stay cancelled.',
   manageDeleteDayTitle: 'Delete this day?',
   manageDeleteDayBody:
-    'This removes {name} and its exercises from the programme and cancels its future planned days. Workouts you already did keep their own copy.',
+    'This removes {name} and its exercises from the plan and cancels its future planned days. Workouts you already did keep their own copy.',
   manageDayDuplicateSuffix: '{name} (copy)',
   // Custom exercises
   manageDeleteExerciseTitle: 'Delete this exercise?',
   manageDeleteExerciseBody:
-    'This removes {name} and every version of it for good. It only works if no programme, workout or goal uses it. Otherwise archive it.',
+    'This removes {name} and every version of it for good. It only works if no plan, workout or goal uses it. Otherwise archive it.',
   manageInUseExercise:
-    'This exercise is used in a programme, a workout or a goal, so it can’t be deleted. Archive it instead: your history stays and it leaves the picker.',
+    'This exercise is used in a plan, a workout or a goal, so it can’t be deleted. Archive it instead: your history stays and it leaves the picker.',
   manageArchiveExerciseTitle: 'Archive this exercise?',
   manageArchiveExerciseBody:
-    '{name} leaves the exercise picker. Workouts and programmes that already use it keep it, and you can restore it any time.',
+    '{name} leaves the exercise picker. Workouts and plans that already use it keep it, and you can restore it any time.',
   // Custom foods
   manageRestoreTitle: 'Restore this?',
   manageRestoreBody: '{name} comes back and can be used again.',
@@ -101,36 +97,33 @@ export const manageHi = {
   manageNameNeeded: '1 से 100 अक्षरों का नाम लिखें।',
   manageSave: 'नाम सेव करें',
   manageCopyName: '{name} (कॉपी)',
-  manageDeleteFailed: 'मिटा नहीं सके। कनेक्शन जाँचें और फिर कोशिश करें।',
-  manageDeleteProgrammeTitle: 'यह प्रोग्राम मिटाएँ?',
+  manageDeleteProgrammeTitle: 'यह प्लान मिटाएँ?',
   manageDeleteProgrammeBody:
     'इससे {name} और उसके तय दिन हमेशा के लिए हट जाएँगे। यह तभी चलेगा जब आपने इससे कभी कोई वर्कआउट शुरू न किया हो। नहीं तो इसे आर्काइव करें, इससे आपका इतिहास बना रहता है।',
   manageInUseProgramme:
-    'इस प्रोग्राम से आपके वर्कआउट शुरू हुए हैं, इसलिए इसे मिटाया नहीं जा सकता। इसकी जगह आर्काइव करें: इतिहास बना रहेगा और यह आपकी सूची से हट जाएगा।',
-  manageProgrammeDeleted: 'प्रोग्राम मिटा दिया गया',
-  manageDayTitle: 'दिन प्रबंधित करें',
+    'इस प्लान से आपके वर्कआउट शुरू हुए हैं, इसलिए इसे मिटाया नहीं जा सकता। इसकी जगह आर्काइव करें: इतिहास बना रहेगा और यह आपकी सूची से हट जाएगा।',
   manageDayLabel: 'दिन प्रबंधित करें: {name}',
   manageArchivedDays: 'आर्काइव किए दिन',
   manageArchivedDaysNote:
     'शुरू करने के लिए नहीं दिखते और तय नहीं होते। फिर से इस्तेमाल के लिए दिन वापस लाएँ।',
   manageArchiveDayTitle: 'यह दिन आर्काइव करें?',
   manageArchiveDayBody:
-    '{name} के आगे के तय दिन रद्द हो जाएँगे और यह शुरू करने के लिए नहीं दिखेगा। यह प्रोग्राम में रहेगा और आप इसे वापस ला सकते हैं।',
+    '{name} के आगे के तय दिन रद्द हो जाएँगे और यह शुरू करने के लिए नहीं दिखेगा। यह प्लान में रहेगा और आप इसे वापस ला सकते हैं।',
   manageRestoreDayTitle: 'यह दिन वापस लाएँ?',
   manageRestoreDayBody:
-    '{name} प्रोग्राम में वापस आ जाएगा। जो दिन रद्द हो चुके हैं, वे रद्द ही रहेंगे।',
+    '{name} प्लान में वापस आ जाएगा। जो दिन रद्द हो चुके हैं, वे रद्द ही रहेंगे।',
   manageDeleteDayTitle: 'यह दिन मिटाएँ?',
   manageDeleteDayBody:
-    'इससे {name} और उसके अभ्यास प्रोग्राम से हट जाएँगे और उसके आगे के तय दिन रद्द हो जाएँगे। जो वर्कआउट आप कर चुके हैं, उनकी अपनी कॉपी बनी रहती है।',
+    'इससे {name} और उसके अभ्यास प्लान से हट जाएँगे और उसके आगे के तय दिन रद्द हो जाएँगे। जो वर्कआउट आप कर चुके हैं, उनकी अपनी कॉपी बनी रहती है।',
   manageDayDuplicateSuffix: '{name} (कॉपी)',
   manageDeleteExerciseTitle: 'यह अभ्यास मिटाएँ?',
   manageDeleteExerciseBody:
-    'इससे {name} और उसके सभी संस्करण हमेशा के लिए हट जाएँगे। यह तभी चलेगा जब कोई प्रोग्राम, वर्कआउट या लक्ष्य इसे इस्तेमाल न करता हो। नहीं तो आर्काइव करें।',
+    'इससे {name} और उसके सभी संस्करण हमेशा के लिए हट जाएँगे। यह तभी चलेगा जब कोई प्लान, वर्कआउट या लक्ष्य इसे इस्तेमाल न करता हो। नहीं तो आर्काइव करें।',
   manageInUseExercise:
-    'यह अभ्यास किसी प्रोग्राम, वर्कआउट या लक्ष्य में इस्तेमाल हो रहा है, इसलिए मिटाया नहीं जा सकता। इसकी जगह आर्काइव करें: इतिहास बना रहेगा और यह चुनाव सूची से हट जाएगा।',
+    'यह अभ्यास किसी प्लान, वर्कआउट या लक्ष्य में इस्तेमाल हो रहा है, इसलिए मिटाया नहीं जा सकता। इसकी जगह आर्काइव करें: इतिहास बना रहेगा और यह चुनाव सूची से हट जाएगा।',
   manageArchiveExerciseTitle: 'यह अभ्यास आर्काइव करें?',
   manageArchiveExerciseBody:
-    '{name} अभ्यास चुनने की सूची से हट जाएगा। जिन वर्कआउट और प्रोग्राम में यह पहले से है, उनमें बना रहेगा, और आप इसे कभी भी वापस ला सकते हैं।',
+    '{name} अभ्यास चुनने की सूची से हट जाएगा। जिन वर्कआउट और प्लान में यह पहले से है, उनमें बना रहेगा, और आप इसे कभी भी वापस ला सकते हैं।',
   manageRestoreTitle: 'इसे वापस लाएँ?',
   manageRestoreBody: '{name} वापस आ जाएगा और फिर इस्तेमाल हो सकेगा।',
   manageDeleteFoodTitle: 'यह खाना मिटाएँ?',

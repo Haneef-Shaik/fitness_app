@@ -43,7 +43,7 @@ jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
 describe('SyncScreen', () => {
   it('shows the shared sync centre with no raw server text', async () => {
     await renderKit(<SyncScreen />);
-    expect(screen.getByRole('header', { name: 'Sync centre' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Saved changes' })).toBeOnTheScreen();
     expect(screen.getByText('Set')).toBeOnTheScreen();
     expect(screen.getByText('You are offline')).toBeOnTheScreen();
     expect(words().join(' ')).not.toContain('row-level security');
@@ -51,7 +51,7 @@ describe('SyncScreen', () => {
 
   it('syncs when the member asks', async () => {
     await renderKit(<SyncScreen />);
-    fireEvent.press(screen.getByRole('button', { name: 'Sync now' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Upload now' }));
     expect(sync).toHaveBeenCalledTimes(1);
   });
 });

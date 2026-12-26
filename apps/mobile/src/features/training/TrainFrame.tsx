@@ -14,6 +14,8 @@ import { AppText, Chip, Header, Screen, StatePanel } from '@/ui';
 export interface TrainFrameProps {
   title: string;
   back?: boolean;
+  /** What Back does when this screen has a step of its own to return to. */
+  onBack?: () => void;
   action?: string | undefined;
   onAction?: (() => void) | undefined;
 }
@@ -25,6 +27,7 @@ export interface TrainFrameProps {
 export function TrainFrame({
   title,
   back = true,
+  onBack,
   action,
   onAction,
   children,
@@ -34,7 +37,12 @@ export function TrainFrame({
   const [reference] = useState(() => Crypto.randomUUID());
   return (
     <Screen>
-      <Header title={title} back={back} {...(action && onAction ? { action, onAction } : {})} />
+      <Header
+        title={title}
+        back={back}
+        {...(onBack ? { onBack } : {})}
+        {...(action && onAction ? { action, onAction } : {})}
+      />
       <CachedContent {...cachedState(member)}>
         <View style={{ gap: theme.spacing.lg }}>
           {member.error !== null && (

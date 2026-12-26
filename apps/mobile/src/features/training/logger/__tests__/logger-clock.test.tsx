@@ -180,6 +180,42 @@ describe('the logger clock (SC-1.perf)', () => {
     expect(screen.getByRole('button', { name: t('logSet') })).toBeTruthy();
   });
 
+  describe('a rest that runs out by itself', () => {
+    const plank = { ...bench, id: '00000000-0000-4000-8000-0000000000f2', name: 'Plank' };
+    /** Bench with its one planned set just logged, then an exercise not started. */
+    async function restAfterLastSet() {
+      const { store, sessionId, world: w } = await workoutOnBench();
+      await store.updateWorkout(sessionId, (s) => ({
+        ...s,
+        instances: [
+          { ...s.instances[0]!, prescription: { ...s.instances[0]!.prescription!, sets: 1 } },
+          { id: w.uuid(), exercise: plank, prescription: null, skipped: false },
+        ],
+      }));
+      await show(store, sessionId);
+      fireEvent.press(screen.getByRole('button', { name: t('logSet') }));
+      await act(async () => {});
+      expect(screen.getByTestId('rest-timer')).toBeTruthy();
+    }
+
+    it('leads to the exercise it named, and a tap meant for End rest logs nothing there', async () => {
+      await restAfterLastSet();
+      tick(121_000);
+      expect(screen.queryByTestId('rest-timer')).toBeNull();
+      expect(screen.getByRole('header', { name: 'Plank' })).toBeTruthy();
+      fireEvent.press(screen.getByRole('button', { name: t('logSet') }));
+      await act(async () => {});
+      expect(screen.queryByTestId('rest-timer')).toBeNull();
+    });
+
+    it('leaves the member on an exercise they picked meanwhile', async () => {
+      await restAfterLastSet();
+      fireEvent.press(screen.getByRole('radio', { name: 'Plank' }));
+      tick(121_000);
+      expect(screen.getByRole('header', { name: 'Plank' })).toBeTruthy();
+    });
+  });
+
   it('shows the length of the rest, not the time since the screen opened, when a set is logged after a long wait', async () => {
     const { store, sessionId, world: w } = await workoutOnBench();
     await show(store, sessionId);

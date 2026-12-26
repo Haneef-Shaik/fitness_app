@@ -1,6 +1,7 @@
 /** H-02 meal detail and H-12 copy: totals with unknown kept unknown, edit and delete against a revision, copy that appends. */
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { renderKit, words } from '@/ui/__tests__/kit-harness';
+import { clearDiaryNotice } from '../diary-notice';
 import { MealScreen } from '../MealScreen';
 import { food, meal, memberFixture, TODAY } from './food-fixtures';
 
@@ -27,6 +28,7 @@ const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: jest.fn(), push: mockPush, canGoBack: () => true, replace: jest.fn() }),
   useLocalSearchParams: () => ({ category: 'lunch', date: '2026-12-05' }),
+  useFocusEffect: (run: () => void) => jest.requireActual('react').useEffect(run, [run]),
 }));
 const mockSend = jest.fn();
 jest.mock('@/data/api', () => ({ sendOperation: (...args: unknown[]) => mockSend(...args) }));
@@ -50,6 +52,7 @@ const recipeItem = meal({ label: 'Shake', source: 'recipe:v1', estimate: false }
 
 beforeEach(() => {
   jest.useFakeTimers().setSystemTime(new Date('2026-12-05T06:00:00Z'));
+  clearDiaryNotice();
   mockSend.mockReset();
   mockPush.mockReset();
   mockMember = memberFixture({
@@ -126,7 +129,7 @@ describe('MealScreen (H-02)', () => {
   it('edits a food item by quantity, keeping the food and the version it used', async () => {
     await renderKit(<MealScreen />);
     fireEvent.press(screen.getByRole('button', { name: 'Edit Paneer, raw' }));
-    fireEvent.changeText(screen.getByLabelText('Quantity'), '200');
+    fireEvent.changeText(screen.getByLabelText('Amount (g)'), '200');
     mockSend.mockResolvedValueOnce({});
     await act1('Save');
     expect(mockSend.mock.calls[0]![0].payload.meal).toMatchObject({
@@ -134,6 +137,40 @@ describe('MealScreen (H-02)', () => {
       foodId: paneerFood.id,
       foodVersion: null,
       amount: { kind: 'reference', quantity: 200, unit: 'g' },
+    });
+  });
+
+  it('moves an item to another meal and says so', async () => {
+    await renderKit(<MealScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'Edit Paneer, raw' }));
+    fireEvent.press(screen.getByRole('checkbox', { name: 'Dinner' }));
+    mockSend.mockResolvedValueOnce({});
+    await act1('Save');
+    expect(mockSend.mock.calls[0]![0].payload.meal).toMatchObject({
+      category: 'dinner',
+      localDate: TODAY,
+      amount: { kind: 'reference', quantity: 120, unit: 'g' },
+    });
+    expect(screen.getByText('Moved to Dinner')).toBeOnTheScreen();
+  });
+
+  it('keeps the portion an item was logged by when only its meal changes', async () => {
+    const [paneer] = mockMember.data.meals.filter((m) => m.label === 'Paneer, raw');
+    mockMember = memberFixture({
+      data: {
+        ...mockMember.data,
+        meals: [{ ...paneer!, quantity: 60, portion: { name: 'slice', count: 2 } }],
+      },
+    });
+    await renderKit(<MealScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'Edit Paneer, raw' }));
+    fireEvent.press(screen.getByRole('checkbox', { name: 'Dinner' }));
+    mockSend.mockResolvedValueOnce({});
+    await act1('Save');
+    expect(mockSend.mock.calls[0]![0].payload.meal.amount).toEqual({
+      kind: 'portion',
+      name: 'slice',
+      count: 2,
     });
   });
 
@@ -159,7 +196,7 @@ describe('MealScreen (H-02)', () => {
 describe('Copy (H-12)', () => {
   const copy = async () => {
     await renderKit(<MealScreen />);
-    fireEvent.press(screen.getByRole('button', { name: 'Copy' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Copy this meal' }));
   };
 
   it('copies this meal to tomorrow, to the same meal, as one command that appends', async () => {
@@ -187,7 +224,7 @@ describe('Copy (H-12)', () => {
     await copy();
     fireEvent.press(screen.getByRole('radio', { name: 'Whole day' }));
     fireEvent.press(screen.getByRole('checkbox', { name: 'Tomorrow' }));
-    expect(screen.getByText(/adds to what is already there/i)).toBeOnTheScreen();
+    expect(screen.getByText(/This adds to it and replaces nothing/)).toBeOnTheScreen();
     mockSend.mockResolvedValueOnce({});
     await act1(/^Copy 1 item to /);
     expect(mockSend.mock.calls[0]![0].payload).toMatchObject({
@@ -196,12 +233,19 @@ describe('Copy (H-12)', () => {
     });
   });
 
-  it('refuses a date that is not a date before sending', async () => {
+  it('starts on tomorrow for a meal of today, and says where the copy went', async () => {
+    await copy();
+    expect(screen.getByRole('checkbox', { name: 'Tomorrow' })).toBeChecked();
+    mockSend.mockResolvedValueOnce({});
+    await act1(/^Copy 4 items to /);
+    expect(screen.getByText('Copied to Sunday, 6 December')).toBeOnTheScreen();
+  });
+
+  it('cannot copy to another date before one is chosen', async () => {
     await copy();
     fireEvent.press(screen.getByRole('checkbox', { name: 'Other date' }));
-    fireEvent.changeText(screen.getByLabelText('Date'), '2026-13-45');
-    await act1(/^Copy 4 items/);
+    expect(screen.getByRole('button', { name: 'Choose a date to copy to.' })).toBeDisabled();
+    await act1('Choose a date to copy to.');
     expect(mockSend).not.toHaveBeenCalled();
-    expect(screen.getByText(/Enter a date as year-month-day/)).toBeOnTheScreen();
   });
 });

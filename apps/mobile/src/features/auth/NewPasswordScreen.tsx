@@ -13,6 +13,7 @@ export function NewPasswordScreen({ onDone }: { onDone: () => void }) {
   const [error, setError] = useState('');
   const matches = confirm.length > 0 && confirm === password;
   async function save() {
+    if (busy) return;
     const problem = passwordProblem(password);
     if (problem) return setError(t(problem));
     if (!matches) return setError(t('authErrPasswordsDiffer'));
@@ -42,6 +43,7 @@ export function NewPasswordScreen({ onDone }: { onDone: () => void }) {
         value={confirm}
         onChangeText={setConfirm}
         newPassword
+        onSubmit={() => void save()}
       />
       {confirm.length > 0 && (
         <AppText tone={matches ? 'accent' : 'muted'} accessibilityLiveRegion="polite">

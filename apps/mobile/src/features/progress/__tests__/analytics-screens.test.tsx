@@ -14,6 +14,7 @@ import {
   LOADED_AT,
   memberFixture,
   occurrence,
+  exercise,
   session,
   TODAY,
   ZONE,
@@ -64,27 +65,27 @@ describe('AnalyticsScreen (G-01)', () => {
   it('shows a new member an empty state, not zero results', async () => {
     await renderKit(<AnalyticsScreen />);
     expect(screen.getByText('No finished workouts in this range')).toBeOnTheScreen();
-    expect(screen.queryByText(/kg·reps/)).toBeNull();
+    expect(screen.queryByText(/kg/)).toBeNull();
     expect(screen.queryByText(/%/)).toBeNull();
   });
 
-  it('gives the AC03 session: 1 session, 1,920 kg·reps, 1 record and Not scheduled', async () => {
+  it('gives the AC03 session: 1 session, 1,920 kg, 1 record and Not scheduled', async () => {
     mockMember = memberFixture({ data: { sessions: [ac03()] } });
     await renderKit(<AnalyticsScreen />);
     expect(screen.getByTestId('analytics-sessions')).toHaveTextContent('1');
-    expect(screen.getByTestId('analytics-volume')).toHaveTextContent('1,920 kg·reps');
+    expect(screen.getByTestId('analytics-volume')).toHaveTextContent('1,920 kg');
     expect(screen.getByTestId('analytics-records')).toHaveTextContent('1');
-    expect(screen.getByTestId('analytics-adherence')).toHaveTextContent('Not scheduled');
+    expect(screen.getByTestId('analytics-adherence')).toHaveTextContent('None planned');
   });
 
   it('changes range and opens each view', async () => {
     mockMember = memberFixture({ data: { sessions: [session('2026-11-20', [[10, 60]])] } });
     await renderKit(<AnalyticsScreen />);
-    expect(screen.getByTestId('analytics-volume')).toHaveTextContent('600 kg·reps');
+    expect(screen.getByTestId('analytics-volume')).toHaveTextContent('600 kg');
     fireEvent.press(screen.getByText('7 days'));
     expect(screen.getByText('No finished workouts in this range')).toBeOnTheScreen();
     fireEvent.press(screen.getByText('30 days'));
-    fireEvent.press(screen.getByText('Volume'));
+    fireEvent.press(screen.getByText('Each workout and each week'));
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/analytics/[view]',
       params: { view: 'volume', range: '30' },
@@ -99,18 +100,71 @@ describe('AnalyticsViewScreen (G-02…G-07)', () => {
     await renderKit(<AnalyticsViewScreen />);
     expect(
       screen.getByTestId(`volume-session-${mockMember.data.sessions[0]!.id}`),
-    ).toHaveTextContent(/1,920 kg·reps/);
+    ).toHaveTextContent(/1,920 kg/);
     fireEvent.press(screen.getByText('Show as table'));
-    expect(screen.getByTestId('trend-row-2026-11-30')).toHaveTextContent(/1,920 kg·reps/);
+    expect(screen.getByTestId('trend-row-2026-11-30')).toHaveTextContent(/1,920 kg/);
   });
 
   it('G-03 reads out the e1RM on touch and lists the sets', async () => {
     mockMember = memberFixture({ data: { sessions: [ac03()] } });
     mockParams = { view: 'progression' };
     await renderKit(<AnalyticsViewScreen />);
-    fireEvent.press(screen.getByLabelText(/Saturday, 5 December 2026: 101.33 kg/));
-    expect(screen.getByTestId('trend-readout')).toHaveTextContent(/101.33 kg/);
-    expect(screen.getAllByText('80 kg × 8 · e1RM 101.33 kg')).toHaveLength(3);
+    fireEvent.press(screen.getByLabelText(/Saturday, 5 December 2026: 101.3 kg/));
+    expect(screen.getByTestId('trend-readout')).toHaveTextContent(/101.3 kg/);
+    expect(screen.getAllByText('80 kg × 8 · estimated max 101.3 kg')).toHaveLength(3);
+  });
+
+  it('opened from a lift, it shows that lift first and the others when asked', async () => {
+    const press = { id: '20000000-0000-4000-8000-000000000002', name: 'Leg press' };
+    mockMember = memberFixture({
+      data: {
+        sessions: [ac03(), session(TODAY, [[8, 200]], { exercise: { ...exercise(), ...press } })],
+      },
+    });
+    mockParams = { view: 'progression', lift: `${press.id}:1:total` };
+    await renderKit(<AnalyticsViewScreen />);
+    expect(screen.getByRole('radio', { name: 'Leg press' })).toBeChecked();
+    expect(screen.queryByRole('radio', { name: 'Bench press' })).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'See another lift' }));
+    fireEvent.press(screen.getByRole('radio', { name: 'Bench press' }));
+    expect(screen.getByRole('radio', { name: 'Bench press' })).toBeChecked();
+  });
+
+  it('opened from a pull-up done with added weight, it charts the pull-up', async () => {
+    const pullUp = exercise({
+      id: '20000000-0000-4000-8000-000000000004',
+      name: 'Pull-up',
+      type: 'bodyweight',
+      loadBasis: 'total',
+    });
+    mockMember = memberFixture({
+      data: { sessions: [ac03(), session(TODAY, [[8, 10]], { exercise: pullUp })] },
+    });
+    mockParams = { view: 'progression', lift: `${pullUp.id}:1:total` };
+    await renderKit(<AnalyticsViewScreen />);
+    expect(screen.getByRole('radio', { name: /Pull-up/ })).toBeChecked();
+    expect(screen.queryByRole('radio', { name: 'Bench press' })).toBeNull();
+  });
+
+  it('a lift with no estimate opens on its heaviest set, and says how it changed', async () => {
+    mockMember = memberFixture({
+      data: { sessions: [session('2026-11-20', [[40, 20]]), session(TODAY, [[40, 25]])] },
+    });
+    mockParams = { view: 'progression' };
+    await renderKit(<AnalyticsViewScreen />);
+    expect(screen.getByTestId('lift-change')).toHaveTextContent('Up 5 kg since 20 Nov');
+    fireEvent.press(screen.getByRole('radio', { name: 'Estimated max' }));
+    expect(screen.queryByTestId('lift-change')).toBeNull();
+  });
+
+  it('shows lifts and the total lifted in pounds to a member who uses pounds', async () => {
+    const base = memberFixture({ data: { sessions: [ac03()] } });
+    mockMember = { ...base, profile: { ...base.profile, weightUnit: 'lb' } };
+    mockParams = { view: 'records' };
+    await renderKit(<AnalyticsViewScreen />);
+    expect(screen.getByText('176.37 lb')).toBeOnTheScreen();
+    expect(screen.getByText('4,233 lb')).toBeOnTheScreen();
+    expect(screen.queryByText(/ kg/)).toBeNull();
   });
 
   it('G-04 lists records per exercise, each figure beside its name', async () => {
@@ -122,10 +176,10 @@ describe('AnalyticsViewScreen (G-02…G-07)', () => {
     for (const text of [
       'Heaviest set',
       '80 kg',
-      'Est. one-rep max',
-      '101.33 kg',
-      'Best session volume',
-      '1,920 kg·reps',
+      'Estimated max',
+      '101.3 kg',
+      'Most weight lifted in one workout',
+      '1,920 kg',
     ])
       expect(within(card).getByText(text)).toBeOnTheScreen();
   });
@@ -134,15 +188,15 @@ describe('AnalyticsViewScreen (G-02…G-07)', () => {
     mockMember = memberFixture({ data: { sessions: [ac03()] } });
     mockParams = { view: 'balance' };
     await renderKit(<AnalyticsViewScreen />);
-    expect(screen.getByText('Chest · 3 working sets · 960 kg·reps')).toBeOnTheScreen();
-    expect(screen.getByText('Triceps · 3 working sets · 960 kg·reps')).toBeOnTheScreen();
+    expect(screen.getByText('Chest · 3 sets · 960 kg')).toBeOnTheScreen();
+    expect(screen.getByText('Triceps · 3 sets · 960 kg')).toBeOnTheScreen();
     expect(screen.getByText(/counts once for each primary muscle/)).toBeOnTheScreen();
   });
 
   it('G-06 says Not scheduled with no due sessions, and gives completed of due when there are', async () => {
     mockParams = { view: 'adherence' };
     await renderKit(<AnalyticsViewScreen />);
-    expect(screen.getByText('Not scheduled')).toBeOnTheScreen();
+    expect(screen.getByText('None planned')).toBeOnTheScreen();
     mockMember = memberFixture({
       data: {
         occurrences: [
@@ -153,17 +207,17 @@ describe('AnalyticsViewScreen (G-02…G-07)', () => {
       },
     });
     await renderKit(<AnalyticsViewScreen />);
-    expect(screen.getByText('1 of 3 planned sessions done')).toBeOnTheScreen();
+    expect(screen.getByText('1 of 3 planned workouts done')).toBeOnTheScreen();
     expect(screen.getByText('33%')).toBeOnTheScreen();
   });
 
   it('G-07 explains Epley v2, what stays on v1, and the AC03 example', async () => {
     mockParams = { view: 'formula' };
     await renderKit(<AnalyticsViewScreen />);
-    expect(screen.getByText('load × (1 + reps ÷ 30)')).toBeOnTheScreen();
-    expect(screen.getByText(/80 kg × 8 reps → 101.33 kg/)).toBeOnTheScreen();
+    expect(screen.getByText('weight × (1 + reps ÷ 30)')).toBeOnTheScreen();
+    expect(screen.getByText(/80 kg for 8 reps gives 101.3 kg/)).toBeOnTheScreen();
     expect(screen.getByText(/1 to 12 reps/)).toBeOnTheScreen();
-    expect(screen.getByText(/keep their v1 estimate/)).toBeOnTheScreen();
+    expect(screen.getByText(/keep their version 1 estimate/)).toBeOnTheScreen();
   });
 
   it('shows not found for an unknown view', async () => {
@@ -183,14 +237,14 @@ describe('AnalyticsViewScreen (G-02…G-07)', () => {
   });
 });
 
-describe('ProgressScreen strength and habits (I-01)', () => {
+describe('ProgressScreen (I-01)', () => {
   it('shows the latest e1RM per lift and opens analytics', async () => {
     mockMember = memberFixture({ data: { sessions: [ac03()] } });
     await renderKit(<ProgressScreen />);
     expect(screen.getByText('Bench press')).toBeOnTheScreen();
-    expect(screen.getByText('Est. one-rep max')).toBeOnTheScreen();
-    expect(screen.getByText('101.33 kg')).toBeOnTheScreen();
-    fireEvent.press(screen.getByText('Analytics'));
+    expect(screen.getByText('One day so far, not enough to compare yet')).toBeOnTheScreen();
+    expect(screen.getByText('101.3 kg')).toBeOnTheScreen();
+    fireEvent.press(screen.getByText('See all trends'));
     expect(mockPush).toHaveBeenCalledWith('/analytics');
   });
 
@@ -198,15 +252,30 @@ describe('ProgressScreen strength and habits (I-01)', () => {
     mockMember = memberFixture({ data: { sessions: [session(TODAY, [[8, 0]])] } });
     await renderKit(<ProgressScreen />);
     expect(screen.queryByText('Bench press')).toBeNull();
-    expect(screen.getByText('Your records are ahead of you.')).toBeOnTheScreen();
+    expect(screen.getByText('Your lifts will show here')).toBeOnTheScreen();
   });
 
-  it('shows habits as this week and adherence, Not scheduled with no plan', async () => {
+  it('says how each lift changed, and opens that lift', async () => {
+    mockMember = memberFixture({ data: { sessions: [session('2026-11-20', [[8, 70]]), ac03()] } });
+    await renderKit(<ProgressScreen />);
+    expect(screen.getByText('Up 12.6 kg since 20 Nov')).toBeOnTheScreen();
+    fireEvent.press(screen.getByText('Bench press'));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/analytics/[view]',
+      params: {
+        view: 'progression',
+        range: '90',
+        lift: '20000000-0000-4000-8000-000000000001:1:total',
+      },
+    });
+  });
+
+  it('shows this week against the weekly goal, and no plan figure without a plan', async () => {
     mockMember = memberFixture({ data: { sessions: [ac03()] } });
     await renderKit(<ProgressScreen />);
-    fireEvent.press(screen.getByText('Habits'));
-    expect(screen.getByTestId('habits-week')).toHaveTextContent('1');
-    expect(screen.getByTestId('habits-adherence')).toHaveTextContent('Not scheduled');
+    expect(screen.getByTestId('progress-week')).toHaveTextContent('1/4');
+    expect(screen.getByText('3 more to reach your weekly goal.')).toBeOnTheScreen();
+    expect(screen.queryByTestId('progress-planned')).toBeNull();
   });
 });
 
@@ -217,11 +286,9 @@ describe('SC-3 review findings (empty and offline states)', () => {
     expect(screen.queryByText(/\d kg/)).toBeNull();
   });
 
-  it('Progress habits for a new member: 0 sessions this week and Not scheduled, no % (box 3)', async () => {
+  it('Progress for a new member: 0 workouts this week, no plan figure, no % (box 3)', async () => {
     await renderKit(<ProgressScreen />);
-    fireEvent.press(screen.getByText('Habits'));
-    expect(screen.getByTestId('habits-week')).toHaveTextContent('0');
-    expect(screen.getByTestId('habits-adherence')).toHaveTextContent('Not scheduled');
+    expect(screen.getByTestId('progress-week')).toHaveTextContent('0/4');
     expect(screen.queryByText(/%/)).toBeNull();
   });
 
@@ -333,12 +400,20 @@ describe('SC-3 review findings (empty and offline states)', () => {
     expect(screen.getByText('Reach 75 kg')).toBeOnTheScreen();
   });
 
-  it('refuses a custom range longer than a year instead of drawing every day', async () => {
+  it('falls back to the last 30 days for dates in a link that no calendar gives', async () => {
     mockMember = memberFixture({ data: { sessions: [ac03()] } });
     mockParams = { view: 'volume', range: 'custom', from: '0001-01-01', to: '9999-12-31' };
     await renderKit(<AnalyticsViewScreen />);
+    expect(screen.getByLabelText('From, 6 November 2026')).toBeOnTheScreen();
+    expect(screen.getByLabelText('To, 5 December 2026')).toBeOnTheScreen();
+  });
+
+  it('refuses a custom range longer than a year instead of drawing every day', async () => {
+    mockMember = memberFixture({ data: { sessions: [ac03()] } });
+    mockParams = { view: 'volume', range: 'custom', from: '2020-01-01', to: TODAY };
+    await renderKit(<AnalyticsViewScreen />);
     expect(
-      screen.getByText('Enter two real dates up to a year apart, the first one earlier.'),
+      screen.getByText('Choose two dates up to a year apart, the first one earlier.'),
     ).toBeOnTheScreen();
     expect(screen.queryByTestId('trend-chart')).toBeNull();
   });

@@ -39,8 +39,12 @@ export function deletionApi(send, api, key) {
   };
 }
 
+const REFUSED_SIGN_IN = new Set(['invalid_credentials', 'otp_expired', 'user_banned']);
+
 /** Words for a failed call: never the server's raw text, which may name internals. */
 export function failureText(result) {
+  // Auth names a closed account before it checks the password or the code, so it must read like wrong details (PRD 5.1).
+  if (REFUSED_SIGN_IN.has(result.data?.error_code)) return 'Those sign-in details did not work.';
   if (
     result.status === 400 &&
     /invalid/i.test(result.data?.error_description ?? result.data?.msg ?? '')

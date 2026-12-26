@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { View } from 'react-native';
-import { t, tf } from '@/lib/i18n';
+import { t, tf, type CopyKey } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppText, Chip, ListRow, Sheet } from '@/ui';
+import { AppText, ListRow, ShapeBadge, Sheet } from '@/ui';
+import type { IconName } from '@/ui/icon-glyphs';
 import { categoryLabel } from './food-categories';
+import { MealChips } from './MealChips';
 
 export interface AddFoodSheetProps {
   visible: boolean;
@@ -15,34 +17,51 @@ export interface AddFoodSheetProps {
   onDismiss: () => void;
 }
 
+interface Way {
+  readonly title: CopyKey;
+  readonly hint: CopyKey;
+  readonly icon: IconName;
+  readonly route: Extract<Href, string>;
+}
+
+/** The ways that work for everyone, the most used first. */
 const WAYS = [
-  { key: 'search', title: 'foodSearch', hint: 'foodChooserSearchHint', route: '/food-search' },
-  { key: 'barcode', title: 'barcodeWayTitle', hint: 'barcodeWayHint', route: '/food-barcode' },
+  { title: 'foodSearch', hint: 'foodChooserSearchHint', icon: 'search', route: '/food-search' },
   {
-    key: 'photo',
-    title: 'foodAiPhotoWay',
-    hint: 'foodAiPhotoHint',
-    route: '/food-ai-photo',
+    title: 'barcodeWayTitle',
+    hint: 'barcodeWayHint',
+    icon: 'photo_camera',
+    route: '/food-barcode',
   },
+  { title: 'quickAdd', hint: 'foodChooserQuickHint', icon: 'bolt', route: '/food-quick' },
   {
-    key: 'describe',
-    title: 'foodAiDescribeWay',
-    hint: 'foodAiDescribeHint',
-    route: '/food-ai-describe',
-  },
-  { key: 'quick', title: 'quickAdd', hint: 'foodChooserQuickHint', route: '/food-quick' },
-  {
-    key: 'recipes',
     title: 'foodChooserRecipes',
     hint: 'foodChooserRecipesHint',
+    icon: 'restaurant',
     route: '/food-recipes',
   },
-  { key: 'new', title: 'foodChooserNew', hint: 'foodChooserNewHint', route: '/food-custom' },
-] as const;
+  { title: 'foodChooserNew', hint: 'foodChooserNewHint', icon: 'edit', route: '/food-custom' },
+] as const satisfies readonly Way[];
+
+/** The ways that need FitLog Pro. The row says so before the tap. */
+const AI_WAYS = [
+  {
+    title: 'foodAiDescribeWay',
+    hint: 'foodAiDescribeHint',
+    icon: 'mic',
+    route: '/food-ai-describe',
+  },
+  {
+    title: 'foodAiPhotoWay',
+    hint: 'foodAiPhotoHint',
+    icon: 'psychology',
+    route: '/food-ai-photo',
+  },
+] as const satisfies readonly Way[];
 
 /**
- * H-03: how to add food to a meal on a day. Barcode scanning is AP-7 (H-17). The two AI ways (photo, describe) show
- * their own locked state without a plan (G15 sets who has one). Every other way works without a plan.
+ * H-03: how to add food to a meal on a day. The two AI ways come last, under their own heading, and show their own locked
+ * state without a plan (G15 sets who has one). Every other way works without a plan.
  */
 export function AddFoodSheet({
   visible,
@@ -54,14 +73,15 @@ export function AddFoodSheet({
   const router = useRouter();
   const { theme } = useTheme();
   const [chosen, setChosen] = useState<string | null>(null);
-  // A meal picked here applies to this opening only: closing the sheet or opening it from another meal starts afresh.
-  const [seen, setSeen] = useState({ visible, category });
-  if (seen.visible !== visible || seen.category !== category) {
-    setSeen({ visible, category });
+  // A meal picked here applies to this opening only. The one it opened on stays too, though the usual meal may change
+  // meanwhile with the clock or with a sync.
+  const [opened, setOpened] = useState({ visible, category });
+  if (opened.visible !== visible) {
+    setOpened({ visible, category });
     setChosen(null);
   }
-  const meal = chosen && categories.includes(chosen) ? chosen : category;
-  const go = (route: (typeof WAYS)[number]['route']) => {
+  const meal = chosen ?? opened.category;
+  const go = (route: (typeof WAYS | typeof AI_WAYS)[number]['route']) => {
     onDismiss();
     router.push({ pathname: route, params: { category: meal, date } });
   };
@@ -73,27 +93,38 @@ export function AddFoodSheet({
       onDismiss={onDismiss}
       testID="add-food-sheet"
     >
-      <AppText variant="label" tone="muted">
-        {t('foodChooseCategory')}
-      </AppText>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-        {categories.map((name) => (
-          <Chip
-            key={name}
-            label={categoryLabel(name)}
-            selected={name === meal}
-            onPress={() => setChosen(name)}
+      <MealChips categories={categories} value={meal} onChange={setChosen} />
+      <View style={{ gap: theme.spacing.xs }}>
+        {WAYS.map((way) => (
+          <ListRow
+            key={way.route}
+            title={t(way.title)}
+            supporting={t(way.hint)}
+            leading={
+              <ShapeBadge
+                icon={way.icon}
+                tone={way.route === '/food-search' ? 'accent' : 'tonal'}
+              />
+            }
+            onPress={() => go(way.route)}
           />
         ))}
       </View>
-      {WAYS.map((way) => (
-        <ListRow
-          key={way.key}
-          title={t(way.title)}
-          supporting={t(way.hint)}
-          onPress={() => go(way.route)}
-        />
-      ))}
+      <AppText variant="titleSmall" accessibilityRole="header">
+        {t('foodChooserAi')}
+      </AppText>
+      <View style={{ gap: theme.spacing.xs }}>
+        {AI_WAYS.map((way) => (
+          <ListRow
+            key={way.route}
+            title={t(way.title)}
+            supporting={t(way.hint)}
+            leading={<ShapeBadge icon={way.icon} tone="coach" />}
+            trailingText={t('foodChooserAiPro')}
+            onPress={() => go(way.route)}
+          />
+        ))}
+      </View>
     </Sheet>
   );
 }

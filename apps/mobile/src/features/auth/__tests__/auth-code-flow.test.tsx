@@ -180,6 +180,19 @@ describe('every error state of the code screen', () => {
     expect(screen.queryByText(/raw server text/)).toBeNull();
   });
 
+  // Auth says user_banned for a closed account before it looks at the code, so any difference here (the words, the emptied
+  // field or the tries left) would tell a stranger that the address has an account (PRD 5.1).
+  it('answers a closed account exactly as it answers a wrong code', async () => {
+    mockAuth.verifyOtp.mockResolvedValue(fail('user_banned', 403));
+    await toCodeScreen();
+    await submitCode();
+    expect(screen.getByText(t('authErrCodeWrong'))).toBeTruthy();
+    expect(
+      screen.getByText(tf('authCodeTriesLeft', { count: MAX_CODE_ATTEMPTS - 1 })),
+    ).toBeTruthy();
+    expect(screen.getByLabelText(t('authCodeLabel')).props.value).toBe('');
+  });
+
   it('locks after five wrong codes: no sixth request is made until a new code is asked for', async () => {
     mockAuth.verifyOtp.mockResolvedValue(fail('otp_expired', 403));
     await toCodeScreen();

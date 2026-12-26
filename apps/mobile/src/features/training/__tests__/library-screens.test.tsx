@@ -1,5 +1,6 @@
 /** D-01 library, D-02 detail, D-03 custom exercise, D-04 muscles, E-05 add and swap (SC-2, AC15 exercise part). */
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { t as copy } from '@/lib/i18n';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { ExerciseLibraryScreen } from '../library/ExerciseLibraryScreen';
 import { ExerciseDetailScreen } from '../library/ExerciseDetailScreen';
@@ -114,6 +115,46 @@ describe('D-01 Exercise library', () => {
       pathname: '/exercise-detail',
       params: { id: squat.id },
     });
+  });
+  it('opens with the exercises logged last, each listed once, until something is searched or filtered', async () => {
+    mockMember = trainMember({
+      data: {
+        exercises: [bench, squat, row],
+        sessions: [
+          session('2026-11-28', [[8, 60]]),
+          session('2026-12-01', [[8, 60]], { exercise: row }),
+        ],
+      },
+    });
+    await renderKit(<ExerciseLibraryScreen />);
+    const wanted = [
+      'Your recent exercises',
+      'All other exercises',
+      'Cable row',
+      'Bench press',
+      'Squat',
+    ];
+    const order = () =>
+      screen
+        .getAllByText(new RegExp(`^(${wanted.join('|')})$`))
+        .map((node) => String(node.props.children));
+    expect(order()).toEqual([
+      'Your recent exercises',
+      'Cable row',
+      'Bench press',
+      'All other exercises',
+      'Squat',
+    ]);
+    fireEvent.changeText(screen.getByLabelText('Search exercises'), 'bench');
+    expect(order()).toEqual(['Bench press']);
+    fireEvent.changeText(screen.getByLabelText('Search exercises'), '');
+    fireEvent.press(screen.getByLabelText('Legs'));
+    expect(order()).toEqual(['Squat']);
+  });
+  it('shows a member with no history the plain list, with no headings', async () => {
+    await renderKit(<ExerciseLibraryScreen />);
+    expect(screen.queryByText('Your recent exercises')).toBeNull();
+    expect(screen.queryByText('All other exercises')).toBeNull();
   });
   it('searches names and aliases without caring about case', async () => {
     await renderKit(<ExerciseLibraryScreen />);
@@ -326,9 +367,45 @@ describe('D-02 Exercise detail', () => {
     await renderKit(<ExerciseDetailScreen />);
     expect(screen.getByText('Lie flat. Press up.')).toBeOnTheScreen();
     expect(screen.getByText('Chest')).toBeOnTheScreen();
-    expect(screen.getByText(/Your best/)).toBeOnTheScreen();
+    expect(screen.getByText(/Your best.*76 kg/)).toBeOnTheScreen();
     expect(screen.queryByText('Edit')).toBeNull();
-    expect(screen.getByText('A catalogue exercise: it cannot be edited.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('This exercise comes with the app, so it can’t be edited.'),
+    ).toBeOnTheScreen();
+  });
+  it.each([
+    ['the version it shows', 3, 105],
+    ['the newest version with records when that one has none', 4, 105],
+  ])('takes the best and the progress link from %s', async (_what, version, load) => {
+    const at = (v: number) => ({ ...bench, version: v });
+    mockParams = { id: bench.id };
+    mockMember = trainMember({
+      data: {
+        exercises: [at(version)],
+        sessions: [
+          session('2026-11-01', [[1, 60]], { exercise: at(1) }),
+          session('2026-11-08', [[1, 80]], { exercise: at(2) }),
+          session('2026-12-01', [[1, load]], { exercise: at(3) }),
+        ],
+      },
+    });
+    await renderKit(<ExerciseDetailScreen />);
+    expect(screen.getByText(/Your best.*108.5 kg/)).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('button', { name: copy('trainDetailProgress') }));
+    expect(mockPush).toHaveBeenCalledWith(
+      expect.objectContaining({
+        params: expect.objectContaining({ lift: `${bench.id}:3:total` }),
+      }),
+    );
+  });
+  it('converts the member’s best to pounds, not only its label', async () => {
+    mockParams = { id: bench.id };
+    const base = trainMember({
+      data: { exercises: [bench], sessions: [session('2026-12-01', [[8, 60]])] },
+    });
+    mockMember = { ...base, profile: { ...base.profile, weightUnit: 'lb' } };
+    await renderKit(<ExerciseDetailScreen />);
+    expect(screen.getByText(/167.6 lb/)).toBeOnTheScreen();
   });
   it('lets the member edit and archive their own exercise, archiving only after confirming', async () => {
     mockParams = { id: mine.id };
@@ -368,7 +445,7 @@ describe('D-03 and D-04 Custom exercise', () => {
     ).toBeOnTheScreen();
     fireEvent.changeText(screen.getByLabelText('Equipment'), 'Barbell');
     fireEvent.press(screen.getByText('Save'));
-    expect(screen.getByText('Choose at least one primary muscle.')).toBeOnTheScreen();
+    expect(screen.getByText('Choose at least one main muscle.')).toBeOnTheScreen();
     fireEvent.press(screen.getByText('Choose muscles'));
     fireEvent.press(screen.getByText('Chest'));
     fireEvent.press(screen.getByText('Done'));
@@ -386,6 +463,17 @@ describe('D-03 and D-04 Custom exercise', () => {
       { baseRevision: 0, operationId: expect.any(String) },
     );
     expect(mockBack).toHaveBeenCalled();
+  });
+  it('says everything that is missing at once', async () => {
+    await renderKit(<ExerciseEditorScreen />);
+    fireEvent.press(screen.getByText('Save'));
+    expect(screen.getByText('Give the exercise a name.')).toBeOnTheScreen();
+    expect(screen.getByText(copy('trainEditorEquipmentNeeded'))).toBeOnTheScreen();
+    expect(screen.getByText('Choose at least one main muscle.')).toBeOnTheScreen();
+    fireEvent.changeText(screen.getByLabelText('Exercise name'), 'Landmine press');
+    expect(screen.queryByText('Give the exercise a name.')).toBeNull();
+    expect(screen.getByText(copy('trainEditorEquipmentNeeded'))).toBeOnTheScreen();
+    expect(mockSave).not.toHaveBeenCalled();
   });
   it('saves a per-hand exercise with the multiplier 2, and an edit as the next version from the one it was made from', async () => {
     mockParams = { id: mine.id };

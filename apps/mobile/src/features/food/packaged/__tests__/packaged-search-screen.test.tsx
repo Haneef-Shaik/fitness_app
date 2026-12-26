@@ -53,7 +53,7 @@ const butter: PackagedFood = {
   portions: [{ name: '10gm', quantity: 10, unit: 'g' }],
 };
 const ghee: PackagedFood = { ...butter, code: '8901262150019', name: 'Amul Ghee' };
-const CREDIT = 'Source: Open Food Facts';
+const CREDIT = 'From Open Food Facts · ODbL';
 
 const settle = (ms = 1000) => act(async () => jest.advanceTimersByTimeAsync(ms));
 const type = (text: string) => fireEvent.changeText(screen.getByLabelText('Search foods'), text);
@@ -76,17 +76,17 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 describe('packaged products in food search', () => {
-  it('lists a branded product under the foods on the device, with its credit and product link', async () => {
+  it('lists a branded product under the foods on the device, with one credit for the list', async () => {
+    mockSearch.mockResolvedValue([butter, ghee]);
     await renderKit(<FoodSearchScreen />);
     await search('butter');
     const text = words().join(' | ');
     expect(text.indexOf('Butter chicken')).toBeLessThan(text.indexOf('Amul Butter'));
     expect(screen.getByText('Packaged products')).toBeOnTheScreen();
-    expect(screen.getByText('Amul · per 100 g')).toBeOnTheScreen();
-    fireEvent.press(screen.getByRole('link', { name: `${CREDIT}, Amul Butter` }));
-    expect(mockBrowser).toHaveBeenCalledWith(
-      'https://world.openfoodfacts.org/product/8901262010320',
-    );
+    expect(screen.getAllByText('Amul · per 100 g')).toHaveLength(2);
+    expect(screen.getByText('Amul Ghee')).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('link', { name: CREDIT }));
+    expect(mockBrowser).toHaveBeenCalledWith('https://world.openfoodfacts.org');
   });
 
   it('asks once the member pauses, not for every letter, and not for one letter', async () => {
@@ -137,7 +137,7 @@ describe('packaged products in food search', () => {
     await renderKit(<FoodSearchScreen />);
     await search('butter');
     expect(screen.getByText('Butter chicken')).toBeOnTheScreen();
-    expect(screen.getByText('Packaged products could not be loaded.')).toBeOnTheScreen();
+    expect(screen.getByText('Packaged products didn’t load.')).toBeOnTheScreen();
     expect(words().join(' ')).not.toContain('TypeError');
     await press('Try again');
     await settle();
@@ -151,7 +151,7 @@ describe('packaged products in food search', () => {
     await search('');
     mockSearch.mockReturnValueOnce(new Promise(() => {}));
     await search('butter');
-    expect(screen.queryByText('Packaged products could not be loaded.')).toBeNull();
+    expect(screen.queryByText('Packaged products didn’t load.')).toBeNull();
     expect(screen.getByText('Looking for packaged products…')).toBeOnTheScreen();
   });
 
@@ -160,13 +160,18 @@ describe('packaged products in food search', () => {
     await renderKit(<FoodSearchScreen />);
     await search('butter');
     expect(mockSearch).not.toHaveBeenCalled();
-    expect(screen.getByText('Packaged products need a connection.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('You’re offline, so packaged products can’t be searched.'),
+    ).toBeOnTheScreen();
   });
 
   it('keeps products out of the scopes that list only what the member has', async () => {
+    mockMember = memberFixture({
+      data: { foods: [food({ name: 'Old butter', ownerId: OWNER, archived: true })] },
+    });
     await renderKit(<FoodSearchScreen />);
     await search('butter');
-    for (const scope of ['My foods', 'Recipes', 'Favourites', 'Archived']) {
+    for (const scope of ['My foods', 'Archived', 'Recipes', 'Favourites']) {
       fireEvent.press(screen.getByRole('checkbox', { name: scope }));
       await settle();
       expect(screen.queryByText('Amul Butter')).toBeNull();
@@ -201,7 +206,11 @@ describe('logging a packaged product', () => {
 
   it('saves it as the member’s own food with its credit, then logs that food', async () => {
     await open();
-    expect(screen.getByText('From Open Food Facts · ODbL')).toBeOnTheScreen();
+    // The product itself links to its own page.
+    fireEvent.press(screen.getByRole('link', { name: `${CREDIT}, Amul Butter` }));
+    expect(mockBrowser).toHaveBeenCalledWith(
+      'https://world.openfoodfacts.org/product/8901262010320',
+    );
     // Not on the server yet, so it can be neither a favourite nor edited.
     expect(screen.queryByRole('button', { name: 'Add to favourites' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Edit food' })).toBeNull();

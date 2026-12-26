@@ -89,6 +89,7 @@ describe('A-07 what each screen asks and saves', () => {
       units: { weightUnit: 'lb', lengthUnit: 'in', timezone: 'Asia/Kolkata' },
     });
     expect(disabled(next())).toBe(true); // experience has no default
+    expect(screen.getByText(t('authNeedsExperience'))).toBeTruthy();
     press(t('authUnitKg'));
     press(NEW);
     await goOn();

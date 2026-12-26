@@ -96,7 +96,7 @@ describe('widgetView', () => {
     const unstated = figures({ protein: { grams: null, target: null, incomplete: true } });
     expect(unstated.protein).toMatchObject({
       amount: '—',
-      note: 'Protein not stated',
+      note: 'No protein info',
       target: null,
     });
   });

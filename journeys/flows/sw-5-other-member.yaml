@@ -15,14 +15,14 @@ name: AC29 part 5, the next member sees nothing of the first
 - runFlow:
     file: common/open-train.yaml
     env:
-      WAITFOR: 'History'
+      WAITFOR: 'Follow a plan, or just start.*|Start a workout|Start another workout|Exercise library|Build your own plan'
 - scrollUntilVisible:
     element: 'Workout history'
     timeout: 60000
     visibilityPercentage: 50
 - tapOn: 'Workout history'
 - extendedWaitUntil:
-    visible: 'Your first session starts the story\.'
+    visible: 'Your workouts will show here'
     timeout: 30000
 - assertNotVisible: 'Barbell bench press.*'
 - takeScreenshot: sw-other-history

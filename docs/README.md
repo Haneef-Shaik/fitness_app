@@ -20,6 +20,7 @@ implementation evidence.
 | Local planner and live status | [plan/README.md](plan/README.md) |
 | Decisions, goal handoffs and milestone declarations (the board owns status; ACCEPTANCE.md owns results) | [09 — Project tracker](09-PROJECT-TRACKER.md) |
 | Momentum reference and current-vs-historical Figma scope delta | [22 — Momentum](22-UI-MOMENTUM.md) |
+| UX overhaul: audit, new journeys, words and status | [24 — UX overhaul](24-UX-OVERHAUL.md) |
 | Owner decisions and questions | [plan/INBOX.md](plan/INBOX.md) |
 | Goal execution instructions | [plan/SESSION-PROMPT.md](plan/SESSION-PROMPT.md) |
 | Plan orchestration | [plan/ORCHESTRATOR.md](plan/ORCHESTRATOR.md) |

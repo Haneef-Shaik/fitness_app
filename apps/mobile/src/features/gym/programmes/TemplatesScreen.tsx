@@ -93,10 +93,12 @@ function TemplateList({
           />
         </Card>
       ))}
-      <Card>
-        <AppText variant="titleMedium">{t('gpHistoryTitle')}</AppText>
-        <AppText tone="muted">{t('gpHistoryBody')}</AppText>
-      </Card>
+      {templates.length > 0 && (
+        <Card>
+          <AppText variant="titleMedium">{t('gpHistoryTitle')}</AppText>
+          <AppText tone="muted">{t('gpHistoryBody')}</AppText>
+        </Card>
+      )}
       <AppButton
         label={t('gpCreate')}
         onPress={() => router.push({ pathname: '/gym/[gymId]/programme-template', params })}

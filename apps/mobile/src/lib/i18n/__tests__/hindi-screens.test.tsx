@@ -4,13 +4,13 @@
  *   - a phrase that holds numbers comes from one catalog entry, so Hindi word order is a translation
  *     choice, not code.
  */
-import { fireEvent, render, screen, type RenderResult } from '@testing-library/react-native';
+import { render, screen, type RenderResult } from '@testing-library/react-native';
 import { StyleSheet, type TextStyle } from 'react-native';
 import { localDateAt, type BodyEntry } from '@fitlog/domain';
 import { emptyMemberData, type MemberData, type Profile } from '@/data/types';
 import { ProgressScreen } from '@/features/progress/ProgressScreen';
 import { TodayScreen } from '@/features/today/TodayScreen';
-import { formatNumber, setCurrentLocale, t, tf, unitLabel } from '@/lib/i18n';
+import { formatNumber, setCurrentLocale, tf, unitLabel } from '@/lib/i18n';
 import { ThemeProvider } from '@/theme';
 import { createPreferenceStore } from '@/theme/preference-store';
 import { hindiFonts } from '@/theme/tokens';
@@ -156,7 +156,6 @@ describe('migrated screens in Hindi', () => {
 
   it('Progress shows body weight as a number with its Hindi unit in a Devanagari font', async () => {
     const result = await renderInHindi(<ProgressScreen />);
-    fireEvent.press(screen.getByText(t('body', 'hi')));
     expect(screen.getAllByText(formatNumber(82.5, {}, 'hi')).length).toBeGreaterThan(0);
     expect(screen.getAllByText(unitLabel('kg', 'hi')).length).toBeGreaterThan(0);
     expect(devanagariInLatinFaces(result)).toEqual([]);

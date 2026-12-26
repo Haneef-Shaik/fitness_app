@@ -8,7 +8,7 @@ import {
   type GymOperation,
 } from '@/data/gym-outbox';
 import { useMember } from '@/data/MemberProvider';
-import { formatMoney, t, tf } from '@/lib/i18n';
+import { formatDateTime, formatMoney, t, tf } from '@/lib/i18n';
 import type { CopyKey } from '@/lib/i18n';
 import { AppButton, AppText, Banner, Card, Header, Screen, StatePanel } from '@/ui';
 import { useGym } from '../GymProvider';
@@ -73,7 +73,9 @@ function OperationCard({ operation, canReview }: { operation: GymOperation; canR
     <Card>
       <AppText variant="title">{tf('ownReconcileAmount', { amount: formatMoney(amount) })}</AppText>
       <AppText tone={operation.status === 'pending' ? 'muted' : 'error'}>{t(info.key)}</AppText>
-      <AppText variant="caption" tone="muted">{`${t('operationId')}: ${operation.id}`}</AppText>
+      <AppText variant="caption" tone="muted">
+        {formatDateTime(operation.createdAt, gym.timezone)}
+      </AppText>
       {info.action === 'again' && (
         <AppButton
           label={t('ownReconcileSendAgain')}

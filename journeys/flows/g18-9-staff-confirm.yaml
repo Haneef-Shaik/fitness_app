@@ -10,10 +10,10 @@ name: G18 the owner confirms a join request
       PASSWORD: ${OWNER_PASSWORD}
 - tapOn: 'Settings'
 - scrollUntilVisible:
-    element: 'Workspaces.*'
+    element: 'Your gyms.*'
     timeout: 60000
     visibilityPercentage: 50
-- tapOn: 'Workspaces.*'
+- tapOn: 'Your gyms.*'
 - extendedWaitUntil:
     visible: '${GYM_NAME}.*'
     timeout: 60000

@@ -29,7 +29,7 @@ describe('ConflictState', () => {
     expect(
       screen.getByRole('header', { name: 'This was changed in two places' }),
     ).toBeOnTheScreen();
-    expect(screen.getByText('On the server')).toBeOnTheScreen();
+    expect(screen.getByText('In your account')).toBeOnTheScreen();
     expect(screen.getByText('On this device')).toBeOnTheScreen();
     expect(screen.getByText('Bench press 3 x 5 at 60 kg')).toBeOnTheScreen();
     expect(screen.getByText('Bench press 3 x 5 at 62.5 kg')).toBeOnTheScreen();
@@ -59,22 +59,20 @@ describe('ConflictState', () => {
     await renderKit(<ConflictState {...versions} onKeepServer={keep} onReview={review} />);
     const buttons = screen.getAllByRole('button');
     expect(buttons.map((b) => b.props.accessibilityLabel)).toEqual([
-      'Keep server version',
-      'Review my version',
+      'Keep the saved one',
+      'Look at mine',
     ]);
-    fireEvent.press(screen.getByRole('button', { name: 'Review my version' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Look at mine' }));
     expect(review).toHaveBeenCalledTimes(1);
     expect(keep).not.toHaveBeenCalled();
-    fireEvent.press(screen.getByRole('button', { name: 'Keep server version' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Keep the saved one' }));
     expect(keep).toHaveBeenCalledTimes(1);
     expect(review).toHaveBeenCalledTimes(1);
   });
 
   it('says the member’s version is kept on the device until they decide', async () => {
     await renderKit(<ConflictState {...versions} onKeepServer={() => {}} onReview={() => {}} />);
-    expect(
-      screen.getByText('Your version stays on this device until you choose.'),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('Yours stays on this device until you choose.')).toBeOnTheScreen();
   });
 });
 

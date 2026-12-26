@@ -28,8 +28,8 @@ const NON_TEXT = 3;
 const LABEL = 'Save set';
 
 type ButtonProps = ComponentProps<typeof AppButton>;
-/** The filled variants; the unfilled `outline` is measured in button-states.test.tsx. */
-type Variant = Exclude<NonNullable<ButtonProps['variant']>, 'outline'>;
+/** The filled variants; the unfilled `outline` and `danger` are measured in button-states.test.tsx. */
+type Variant = Exclude<NonNullable<ButtonProps['variant']>, 'outline' | 'danger'>;
 type Unavailability = 'disabled' | 'loading';
 
 const schemes = ['dark', 'light'] as const satisfies readonly ColorScheme[];

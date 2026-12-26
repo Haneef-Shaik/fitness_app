@@ -77,16 +77,13 @@ export function ExerciseEditorScreen() {
   const newId = useRef(Crypto.randomUUID());
   if (id && (!existing || existing.ownerId !== profile.id)) return <NotAvailable />;
   const similar = findSimilarExercise(form.name, all, id ?? null);
-  const problem =
-    form.name.trim() === ''
-      ? 'trainEditorNameNeeded'
-      : form.equipment.trim() === ''
-        ? 'trainEditorEquipmentNeeded'
-        : form.primary.length === 0
-          ? 'trainEditorMuscleNeeded'
-          : null;
+  const missing = {
+    trainEditorNameNeeded: form.name.trim() === '',
+    trainEditorEquipmentNeeded: form.equipment.trim() === '',
+    trainEditorMuscleNeeded: form.primary.length === 0,
+  };
   const save = () => {
-    if (problem) return setTried(true);
+    if (Object.values(missing).some(Boolean)) return setTried(true);
     const aliases = form.aliases
       .split(',')
       .map((a) => a.trim())
@@ -128,7 +125,7 @@ export function ExerciseEditorScreen() {
     });
   };
   const err = (key: 'trainEditorNameNeeded' | 'trainEditorEquipmentNeeded') =>
-    tried && problem === key ? { error: t(key) } : {};
+    tried && missing[key] ? { error: t(key) } : {};
   return (
     <TrainFrame title={t(existing ? 'trainEditorEdit' : 'customExercise')}>
       {existing && (
@@ -199,9 +196,9 @@ export function ExerciseEditorScreen() {
           {t('trainEditorTooLong')}
         </AppText>
       )}
-      {tried && problem === 'trainEditorMuscleNeeded' && (
+      {tried && missing.trainEditorMuscleNeeded && (
         <AppText tone="error" accessibilityLiveRegion="polite">
-          {t(problem)}
+          {t('trainEditorMuscleNeeded')}
         </AppText>
       )}
       <AppButton

@@ -3,7 +3,7 @@ export const authEn = {
   authLanguageChip: 'English · हिन्दी',
   authLanguageToggle: 'Change language',
   authWelcomeHeadline: 'Train. Eat. Track. Grow.',
-  authWelcomeBody: 'Log a set in three seconds, a meal from a photo, and see your records climb.',
+  authWelcomeBody: 'Log your workouts and meals in a few taps, and watch your lifts go up.',
   authGetStarted: 'Get started',
   authHaveAccount: 'I already have an account',
   authContinueGoogle: 'Continue with Google',
@@ -51,7 +51,8 @@ export const authEn = {
   authResent: 'Another email is on its way. The earlier code and link no longer work.',
   authErrInvalidEmail: 'Enter an email address like name@example.com.',
   authErrPasswordShort: 'Use at least 12 characters.',
-  authErrBadLogin: 'That email and password do not match. Check them and try again.',
+  authErrBadLogin:
+    'That email and password do not match, or the account was closed. Check them and try again.',
   authErrNotVerified: 'Verify your email first. Open the link we sent you, or ask for another.',
   authErrRateLimited: 'Too many tries. Wait a few minutes and try again.',
   authErrWeakPassword: 'That password is too easy to guess. Try a longer phrase.',
@@ -60,6 +61,8 @@ export const authEn = {
   authErrUnder18: 'You must be 18 or over to use FitLog.',
   authErrProviderExists:
     'That email already has a FitLog account. Log in with your email and password instead.',
+  authErrClosed:
+    'This account was closed or switched off, so you can’t sign in to it. If that’s a mistake, contact support.',
   authErrProviderFailed: 'We could not sign you in with that account. Try again.',
   authErrGoogleNoAccount:
     'No Google account was found on this phone. Add one in the phone settings, then try again.',
@@ -104,6 +107,11 @@ export const authEn = {
   authExpReturningBody: 'Trained before and know the basics',
   authExpExperienced: 'Experienced',
   authExpExperiencedBody: 'Training steadily for years',
+  authNeedsExperience: 'Choose how much you have trained to go on.',
+  authNeedsDays: 'Choose how many days you train to go on.',
+  authNeedsEquipment: 'Choose what you can train with to go on.',
+  authNeedsGoal: 'Choose a goal to go on.',
+  authNeedsHeight: 'Check your height, or skip this step.',
   authDaysTitle: 'Your training week',
   authDaysSub: 'We suggest a plan that fits your days and what you can use.',
   authDaysCount: '{count} days a week · your weekly goal',
@@ -160,10 +168,10 @@ export const authEn = {
     'We could not save your targets. They are still on this screen, so try again.',
   authTargetsNeedOne: 'Type at least one number, or choose no food targets for now.',
   authPlanTitle: 'Start with a plan',
-  authPlanBody: 'Your plan is yours to edit any time. Build one now, or look around first.',
+  authPlanBody: 'A plan tells you what to train each day. You can change it any time.',
   authPlanBuild: 'Build my own plan',
   authPlanLater: 'I will choose later',
-  authPlanStarters: 'Ready-made starter programmes are not available right now.',
+  authPlanStarters: 'Ready-made plans are not available right now.',
   authPlanFinding: 'Finding a plan for you',
   authPlanSuggested: 'Suggested for you',
   authPlanWhy: 'Fits in the {days} a week you can train, with what you have.',
@@ -172,9 +180,9 @@ export const authEn = {
   authDoneTitle: 'You are set, {name}',
   authDoneBody: 'Your account is ready. Log your first workout whenever you are.',
   authDonePlanned:
-    'Your plan starts today. Today shows each workout on its day, and you can move them in Train.',
+    'Your plan is ready. Today shows each workout on its day, and you can move them in Train.',
   authDonePlanKept:
-    'Your plan is saved in Train. Open it there and choose Schedule to see its workouts on Today.',
+    'Your plan is saved. Open Today and add its workouts to your calendar when you are online.',
   authDoneAction: 'Open Today',
   authUnavailableTitle: 'This account is not available',
   authUnavailableBody:
@@ -199,8 +207,7 @@ export const authHi = {
   authLanguageChip: 'English · हिन्दी',
   authLanguageToggle: 'भाषा बदलें',
   authWelcomeHeadline: 'ट्रेन करें। खाएँ। ट्रैक करें। बढ़ें।',
-  authWelcomeBody:
-    'तीन सेकंड में सेट दर्ज करें, फ़ोटो से भोजन दर्ज करें और अपने रिकॉर्ड बढ़ते देखें।',
+  authWelcomeBody: 'अपने वर्कआउट और भोजन कुछ ही टैप में दर्ज करें और अपनी ताकत बढ़ते देखें।',
   authGetStarted: 'शुरू करें',
   authHaveAccount: 'मेरे पास पहले से खाता है',
   authContinueGoogle: 'Google से जारी रखें',
@@ -248,7 +255,8 @@ export const authHi = {
   authResent: 'एक और ईमेल भेजा जा रहा है। पहले वाला कोड और लिंक अब काम नहीं करेंगे।',
   authErrInvalidEmail: 'name@example.com जैसा ईमेल पता लिखें।',
   authErrPasswordShort: 'कम से कम 12 अक्षर रखें।',
-  authErrBadLogin: 'ईमेल और पासवर्ड मेल नहीं खाते। जाँचें और फिर कोशिश करें।',
+  authErrBadLogin:
+    'ईमेल और पासवर्ड मेल नहीं खाते, या खाता बंद कर दिया गया है। जाँचें और फिर कोशिश करें।',
   authErrNotVerified: 'पहले अपना ईमेल सत्यापित करें। भेजा गया लिंक खोलें, या नया माँगें।',
   authErrRateLimited: 'बहुत ज़्यादा कोशिशें हुईं। कुछ मिनट रुककर फिर कोशिश करें।',
   authErrWeakPassword: 'यह पासवर्ड बहुत आसान है। कोई लंबा वाक्यांश आज़माएँ।',
@@ -257,6 +265,8 @@ export const authHi = {
   authErrUnder18: 'FitLog इस्तेमाल करने के लिए आपकी उम्र 18 या उससे ज़्यादा होनी चाहिए।',
   authErrProviderExists:
     'उस ईमेल पर पहले से FitLog खाता है। उसके बजाय अपने ईमेल और पासवर्ड से लॉग इन करें।',
+  authErrClosed:
+    'यह खाता बंद कर दिया गया है, इसलिए आप इसमें साइन इन नहीं कर सकते। अगर यह गलती है, तो सपोर्ट से संपर्क करें।',
   authErrProviderFailed: 'हम उस खाते से साइन इन नहीं कर पाए। फिर कोशिश करें।',
   authErrGoogleNoAccount:
     'इस फ़ोन पर कोई Google खाता नहीं मिला। फ़ोन की सेटिंग में एक जोड़ें, फिर दोबारा कोशिश करें।',
@@ -302,6 +312,11 @@ export const authHi = {
   authExpReturningBody: 'पहले ट्रेनिंग की है और बुनियादी बातें जानते हैं',
   authExpExperienced: 'अनुभवी',
   authExpExperiencedBody: 'सालों से नियमित ट्रेनिंग कर रहे हैं',
+  authNeedsExperience: 'आगे बढ़ने के लिए चुनें कि आपने कितनी ट्रेनिंग की है।',
+  authNeedsDays: 'आगे बढ़ने के लिए ट्रेनिंग के दिन चुनें।',
+  authNeedsEquipment: 'आगे बढ़ने के लिए चुनें कि आपके पास क्या है।',
+  authNeedsGoal: 'आगे बढ़ने के लिए एक लक्ष्य चुनें।',
+  authNeedsHeight: 'अपनी लंबाई जाँचें, या यह चरण छोड़ दें।',
   authDaysTitle: 'आपका ट्रेनिंग हफ़्ता',
   authDaysSub: 'हम आपके दिनों और आपके सामान के हिसाब से प्लान सुझाते हैं।',
   authDaysCount: 'हफ़्ते में {count} दिन · आपका साप्ताहिक लक्ष्य',
@@ -359,10 +374,10 @@ export const authHi = {
     'हम आपके लक्ष्य सेव नहीं कर पाए। वे इसी स्क्रीन पर हैं, इसलिए फिर कोशिश करें।',
   authTargetsNeedOne: 'कम से कम एक संख्या लिखें, या अभी खाने के लक्ष्य नहीं चुनें।',
   authPlanTitle: 'एक प्लान से शुरू करें',
-  authPlanBody: 'आपका प्लान कभी भी बदलने के लिए आपका है। अभी बनाएँ, या पहले आसपास देखें।',
+  authPlanBody: 'प्लान बताता है कि हर दिन क्या करना है। आप इसे कभी भी बदल सकते हैं।',
   authPlanBuild: 'अपना प्लान बनाएँ',
   authPlanLater: 'मैं बाद में चुनूँगा/चुनूँगी',
-  authPlanStarters: 'तैयार स्टार्टर प्रोग्राम अभी उपलब्ध नहीं हैं।',
+  authPlanStarters: 'तैयार प्लान अभी उपलब्ध नहीं हैं।',
   authPlanFinding: 'आपके लिए प्लान ढूँढा जा रहा है',
   authPlanSuggested: 'आपके लिए सुझाव',
   authPlanWhy: 'आप हफ़्ते में {days} ट्रेनिंग कर सकते हैं, यह उसमें और आपके सामान में फ़िट है।',
@@ -371,9 +386,8 @@ export const authHi = {
   authDoneTitle: 'आप तैयार हैं, {name}',
   authDoneBody: 'आपका खाता तैयार है। जब चाहें अपनी पहली वर्कआउट दर्ज करें।',
   authDonePlanned:
-    'आपका प्लान आज से शुरू है। हर वर्कआउट अपने दिन पर आज में दिखेगा, और आप उसे ट्रेनिंग में बदल सकते हैं।',
-  authDonePlanKept:
-    'आपका प्लान ट्रेनिंग में सेव है। आज में वर्कआउट देखने के लिए उसे वहाँ खोलकर शेड्यूल चुनें।',
+    'आपका प्लान तैयार है। हर वर्कआउट अपने दिन पर आज में दिखेगा, और आप उसे ट्रेनिंग में बदल सकते हैं।',
+  authDonePlanKept: 'आपका प्लान सेव है। ऑनलाइन होने पर आज खोलकर उसके वर्कआउट कैलेंडर में जोड़ें।',
   authDoneAction: 'आज खोलें',
   authUnavailableTitle: 'यह खाता उपलब्ध नहीं है',
   authUnavailableBody:

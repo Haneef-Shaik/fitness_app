@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import type { TodaySummary } from '@fitlog/domain';
 import { t } from '@/lib/i18n';
 import { useTheme } from '@/theme';
@@ -14,9 +14,12 @@ import { useWorkoutAction } from './use-workout-action';
 export function QuickActions({ workout }: { workout: TodaySummary['workout'] | null }) {
   const { theme } = useTheme();
   const router = useRouter();
+  const { width } = useWindowDimensions();
+  // On a wide window the button keeps to the content column's edge, where the hand and the eye already are.
+  const beside = (width - theme.dimensions.contentMaxWidth) / 2;
   const [open, setOpen] = useState(false);
   const { run, error, busy, clearError } = useWorkoutAction(workout);
-  const go = (path: '/food' | '/body-add') => {
+  const go = (path: '/food?add=1' | '/body-add') => {
     setOpen(false);
     router.push(path);
   };
@@ -31,7 +34,7 @@ export function QuickActions({ workout }: { workout: TodaySummary['workout'] | n
         }}
         style={{
           position: 'absolute',
-          right: theme.spacing.xl,
+          right: Math.max(theme.spacing.xl, beside),
           bottom: theme.spacing.xl,
           minWidth: theme.dimensions.buttonHeight,
           minHeight: theme.dimensions.buttonHeight,
@@ -68,7 +71,7 @@ export function QuickActions({ workout }: { workout: TodaySummary['workout'] | n
             label={t('todayAddFood')}
             icon="restaurant"
             variant="secondary"
-            onPress={() => go('/food')}
+            onPress={() => go('/food?add=1')}
           />
           <AppButton
             testID="quick-body"

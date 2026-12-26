@@ -4,11 +4,12 @@ import { Platform } from 'react-native';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { z } from 'zod';
-import { formatDateTime, t } from '@/lib/i18n';
+import { formatDateTime, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Card, Header, Screen } from '@/ui';
-import { useGymAccount, inr } from './hooks';
+import { AppButton, AppText, Banner, Card, Header, Screen, StatePanel } from '@/ui';
 import { useGym } from './GymProvider';
+import { useGymAccount, inr } from './hooks';
+import { AccountPending } from './member/AccountPending';
 
 const snapshotSchema = z.object({
   amountPaise: z.number().int(),
@@ -27,12 +28,19 @@ const escape = (value: string | number) =>
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
   );
 export function ReceiptScreen() {
-  const { memberId, receiptId } = useLocalSearchParams<{ memberId: string; receiptId: string }>();
-  const { account, error, setError } = useGymAccount(memberId);
+  // A payment just recorded knows its receipt by the number the server gave it.
+  const { memberId, receiptId, receiptNumber } = useLocalSearchParams<{
+    memberId: string;
+    receiptId?: string;
+    receiptNumber?: string;
+  }>();
+  const { account, error, setError, failure, reload } = useGymAccount(memberId);
   const { theme } = useTheme();
   const [busy, setBusy] = useState(false);
   const { gym, role } = useGym();
-  const receipt = account?.receipts.find((r) => r.id === receiptId);
+  const receipt = account?.receipts.find((r) =>
+    receiptId ? r.id === receiptId : r.number === receiptNumber,
+  );
   const parsed = receipt ? snapshotSchema.safeParse(receipt.snapshot) : null;
   const snapshot = parsed?.success ? parsed.data : null;
   const issued = receipt ? formatDateTime(receipt.issued_at, gym.timezone) : '';
@@ -72,6 +80,7 @@ export function ReceiptScreen() {
       setBusy(false);
     }
   }
+  if (!account) return <AccountPending title={t('receipt')} failure={failure} reload={reload} />;
   return (
     <Screen>
       <Header title={t('receipt')} back />
@@ -94,18 +103,21 @@ export function ReceiptScreen() {
           <AppText variant="number">{inr(snapshot.amountPaise)}</AppText>
           <AppText>{[method, snapshot.reference].filter(Boolean).join(' · ')}</AppText>
           <AppText variant="caption" tone="muted">
-            {issued} · {gym.timezone}
+            {issued}
           </AppText>
+          <AppText variant="label">{t('deskAfterPayment')}</AppText>
           <AppText>
-            {t('dues')}: {inr(snapshot.balance.due)}
+            {snapshot.balance.due > 0
+              ? tf('deskPayDueLeft', { amount: inr(snapshot.balance.due) })
+              : t('deskOwesNothing')}
           </AppText>
-          <AppText>
-            {t('credit')}: {inr(snapshot.balance.credit)}
-          </AppText>
+          {snapshot.balance.credit > 0 && (
+            <AppText>{tf('deskCreditLine', { amount: inr(snapshot.balance.credit) })}</AppText>
+          )}
         </Card>
       )}
-      {!snapshot && <AppText>{error ? t('loadFailed') : t('loadingData')}</AppText>}
-      {!!error && <AppText tone="error">{error}</AppText>}
+      {!snapshot && <StatePanel kind="error" title={t('deskReceiptMissing')} />}
+      {!!error && <Banner kind="error" message={error} />}
       <AppButton
         label={t('printReceipt')}
         loading={busy}

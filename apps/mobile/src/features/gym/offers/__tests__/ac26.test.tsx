@@ -61,6 +61,8 @@ const sync = jest.fn(async () => {
   };
 });
 
+const onlineWrite = jest.fn(async () => {});
+
 const press = async (name: string, index = 0) => {
   await act(async () => {
     fireEvent.press(screen.getAllByRole('button', { name })[index]!);
@@ -89,14 +91,17 @@ beforeEach(() => {
   fake = createFake();
   saveProgramme.mockClear();
   sync.mockClear();
+  onlineWrite.mockClear();
   memberState.store = {
     getSnapshot: () => ({ drafts: {} }),
     assertSignedIn: async () => {},
     saveProgramme,
     sync,
+    onlineWrite,
   };
   memberState.data = {
     exercises: [],
+    occurrences: [],
     programmes: [
       { id: 'mine', name: 'Push / Pull / Legs', current: true, archived: false, days: [] },
     ],
@@ -121,7 +126,7 @@ const AXES = [
 describe('the accepted copy when the member has no current programme', () => {
   it('says there is none, offers to choose this one, and offers nothing to keep', async () => {
     seed();
-    memberState.data = { exercises: [], programmes: [] };
+    memberState.data = { exercises: [], occurrences: [], programmes: [] };
     await open();
     await press(t('moAccept'));
     expect(screen.getByText(t('moNoCurrent'))).toBeTruthy();
@@ -152,6 +157,8 @@ describe.each(AXES)('AC26 through the screens, %s %s', (scheme, locale) => {
     await press(t('moMakeCurrent'));
     expect(saveProgramme).toHaveBeenCalledTimes(1);
     expect(saveProgramme.mock.calls[0]![0]).toMatchObject({ current: true });
+    // In use means on the calendar too, as everywhere else.
+    expect(onlineWrite).toHaveBeenCalledTimes(1);
     expect(screen.getByText(t('moIsCurrent'))).toBeTruthy();
   });
 

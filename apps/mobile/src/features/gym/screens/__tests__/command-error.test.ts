@@ -19,7 +19,11 @@ describe('commandErrorKey: a failed command is shown as plain words, never the s
     expect(commandErrorKey(coded(code))).toBe(key);
   });
 
-  test('a network failure says nothing was saved', () => {
+  test('an operation the server already holds is said as saved before, not as bad details', () => {
+    expect(commandErrorKey(coded('22023', 'Command ID reused'))).toBe('deskErrSavedBefore');
+  });
+
+  test('a network failure says it may not be saved', () => {
     expect(commandErrorKey(new Error('Network request failed'))).toBe('ownErrOffline');
   });
 

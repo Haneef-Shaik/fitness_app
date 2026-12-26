@@ -32,7 +32,7 @@ export const relinkEn = {
     'Your move is saved on this phone and sent when you are back online. If the day has been taken by then, you will be asked to choose again. Nothing is lost.',
   relinkOnlineNote:
     'It is sent to your account now. If the day was taken in the meantime, you choose again.',
-  relinkPendingTitle: 'Move waiting to sync',
+  relinkPendingTitle: 'Move not saved to your account yet',
   relinkPendingBody: 'This workout will count toward {day}, {date} once it reaches your account.',
   relinkPendingOffline: 'It is kept on this phone and goes when you are back online.',
   relinkConflictTitle: 'That day already has a workout',
@@ -84,7 +84,7 @@ export const relinkHi = {
     'आपका बदलाव इस फ़ोन पर सेव रहता है और नेट आने पर भेजा जाता है। तब तक वह दिन भर चुका हो तो आपसे फिर चुनने को कहा जाएगा। कुछ खोता नहीं।',
   relinkOnlineNote:
     'यह अभी आपके खाते में भेजा जाता है। बीच में वह दिन भर गया हो तो आप फिर चुनते हैं।',
-  relinkPendingTitle: 'बदलाव सिंक का इंतज़ार कर रहा है',
+  relinkPendingTitle: 'बदलाव अभी आपके खाते में सेव नहीं हुआ',
   relinkPendingBody: 'आपके खाते तक पहुँचते ही यह वर्कआउट {day}, {date} में गिना जाएगा।',
   relinkPendingOffline: 'यह इस फ़ोन पर रखा है और नेट आते ही जाएगा।',
   relinkConflictTitle: 'उस दिन पर पहले से वर्कआउट है',

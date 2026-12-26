@@ -84,7 +84,7 @@ export function RecoveryCard({ workout }: { workout: WorkoutSession }) {
         visible={confirm !== null}
         title={t(confirm === 'discard' ? 'discardWorkout' : 'finishWorkout')}
         message={t(confirm === 'discard' ? 'confirmDiscard' : 'confirmFinish')}
-        confirmLabel={t('confirm')}
+        confirmLabel={t(confirm === 'discard' ? 'discardWorkout' : 'finishWorkout')}
         cancelLabel={t('cancel')}
         onCancel={() => setConfirm(null)}
         onConfirm={() => {

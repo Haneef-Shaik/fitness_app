@@ -1,4 +1,4 @@
-import type { Exercise, SessionInstance, WorkoutSession } from '@fitlog/domain';
+import type { Exercise, ExerciseRecords, SessionInstance, WorkoutSession } from '@fitlog/domain';
 
 /** The newest version of each exercise: history keeps older versions, the library shows the current one (PRD 6.1). */
 export function latestVersions(exercises: readonly Exercise[]): Exercise[] {
@@ -8,6 +8,17 @@ export function latestVersions(exercises: readonly Exercise[]): Exercise[] {
     if (!seen || e.version > seen.version) latest.set(e.id, e);
   }
   return [...latest.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** The records of the version on screen, or of the newest version that has any: each version keeps its own (PRD 8.2). */
+export function recordOf(
+  records: readonly ExerciseRecords[],
+  exercise: Exercise,
+): ExerciseRecords | undefined {
+  const own = records
+    .filter((r) => r.exerciseId === exercise.id)
+    .sort((a, b) => b.exerciseVersion - a.exerciseVersion);
+  return own.find((r) => r.exerciseVersion === exercise.version) ?? own[0];
 }
 
 /**
@@ -116,4 +127,33 @@ export function addInstance(
     ...session,
     instances: [...session.instances, { id: newId, exercise, prescription: null, skipped: false }],
   };
+}
+
+/** How many of the member's own exercises the library opens with. */
+export const MAX_RECENT_EXERCISES = 8;
+
+/**
+ * The exercises this member logged last, newest first, each once and as the library shows it now. Only a logged set counts:
+ * an exercise that was planned and skipped was not done. `leaveOut` holds the ids already in the workout being added to.
+ */
+export function recentExercises(
+  sessions: readonly WorkoutSession[],
+  library: readonly Exercise[],
+  leaveOut: ReadonlySet<string> = new Set(),
+  limit = MAX_RECENT_EXERCISES,
+): Exercise[] {
+  const lastDone = new Map<string, number>();
+  for (const session of sessions) {
+    if (session.deletedAt || session.status === 'discarded') continue;
+    const ids = new Map(session.instances.map((i) => [i.id, i.exercise.id]));
+    for (const set of session.sets) {
+      const id = ids.get(set.instanceId);
+      if (set.deletedAt || !id) continue;
+      lastDone.set(id, Math.max(lastDone.get(id) ?? 0, Date.parse(set.performedAt)));
+    }
+  }
+  return library
+    .filter((e) => !e.archived && lastDone.has(e.id) && !leaveOut.has(e.id))
+    .sort((a, b) => lastDone.get(b.id)! - lastDone.get(a.id)!)
+    .slice(0, limit);
 }

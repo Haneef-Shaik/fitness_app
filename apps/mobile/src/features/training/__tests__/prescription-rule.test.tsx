@@ -20,7 +20,8 @@ jest.mock(
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
 
-async function show(rx: Prescription, unit: 'kg' | 'lb' = 'kg') {
+/** Opens the sheet with its rules showing: they stay behind one button until a plan uses one. */
+async function show(rx: Prescription, unit: 'kg' | 'lb' = 'kg', openRules = true) {
   const themes = createPreferenceStore({ getItem: async () => null, setItem: async () => {} });
   await themes.hydrate();
   const onSave = jest.fn<void, [Prescription]>();
@@ -29,6 +30,8 @@ async function show(rx: Prescription, unit: 'kg' | 'lb' = 'kg') {
       <PrescriptionSheet prescription={rx} unit={unit} onSave={onSave} onDismiss={jest.fn()} />
     </ThemeProvider>,
   );
+  const rules = screen.queryByText(t('planAutoProgress'));
+  if (openRules && rules) fireEvent.press(rules);
   return onSave;
 }
 const choose = (name: string) => fireEvent.press(screen.getByRole('radio', { name }));
@@ -45,6 +48,13 @@ it('offers no rule until the member chooses one', async () => {
   ).toBe(true);
   save();
   expect('progression' in onSave.mock.calls[0]![0]).toBe(false);
+});
+
+it('keeps the rules out of the way until they are asked for or one is set', async () => {
+  await show(bar(), 'kg', false);
+  expect(offered(t('progressionRuleNone'))).toBe(false);
+  fireEvent.press(screen.getByText(t('planAutoProgress')));
+  expect(offered(t('progressionRuleNone'))).toBe(true);
 });
 
 it('offers only the rules that fit the exercise', async () => {

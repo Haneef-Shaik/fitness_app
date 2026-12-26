@@ -168,7 +168,7 @@ describe('custom exercise delete', () => {
     mockRpc.mockResolvedValueOnce({ data: null, error: { code: '23503', message: 'used' } });
     await askDelete();
     await confirmDelete();
-    expect(screen.getByText(/used in a programme, a workout or a goal/)).toBeOnTheScreen();
+    expect(screen.getByText(/used in a plan, a workout or a goal/)).toBeOnTheScreen();
     expect(mockBack).not.toHaveBeenCalled();
     await press('Archive instead');
     expect(sent().at(-1)).toMatchObject({ kind: 'exercise.archive', payload: { archived: true } });

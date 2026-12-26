@@ -6,7 +6,7 @@ name: CT choose the light theme
 - runFlow: common/sign-in.yaml
 - tapOn: 'Settings'
 - extendedWaitUntil:
-    visible: 'Edit profile'
+    visible: 'Edit profile.*'
     timeout: 20000
 - scrollUntilVisible:
     element: 'Appearance.*'

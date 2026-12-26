@@ -75,8 +75,8 @@ describe('AnalyticsScreen (H-14)', () => {
     });
     await renderKit(<AnalyticsScreen />);
     expect(screen.getByTestId('average-calories')).toHaveTextContent(/2,200 kcal/);
-    expect(screen.getByText('Over 2 logged days')).toBeOnTheScreen();
-    expect(screen.getByText(/Per calendar day: 629 kcal/)).toBeOnTheScreen();
+    expect(screen.getByText('Days counted: 2')).toBeOnTheScreen();
+    expect(screen.getByText(/spread over every day shown: 629 kcal/)).toBeOnTheScreen();
     expect(screen.getByText('Target 2,300 kcal')).toBeOnTheScreen();
     expect(screen.getByText('2 of 7 days logged')).toBeOnTheScreen();
   });
@@ -94,7 +94,9 @@ describe('AnalyticsScreen (H-14)', () => {
     });
     await renderKit(<AnalyticsScreen />);
     expect(screen.getByTestId('protein-hit')).toHaveTextContent(/1 of 1 days/);
-    expect(screen.getByText('1 logged days left out because a value is unknown')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Logged days not counted because some food has no protein value: 1'),
+    ).toBeOnTheScreen();
   });
 
   it('switches to a month and keeps the saved diary visible offline', async () => {

@@ -92,7 +92,7 @@ export interface ProgressionSet {
 /** G-03: daily maximum e1RM and load for one exercise version and load basis, each day of the range (null = gap). */
 export function progressionSeries(
   sessions: readonly WorkoutSession[],
-  option: StrengthOption,
+  option: Pick<StrengthOption, 'exerciseId' | 'exerciseVersion' | 'loadBasis'>,
   range: Range,
 ) {
   const sets: ProgressionSet[] = [];

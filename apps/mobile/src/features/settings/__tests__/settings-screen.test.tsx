@@ -66,7 +66,7 @@ describe('SettingsScreen (K-01)', () => {
     expect(screen.getByText('Asha Rao')).toBeOnTheScreen();
     expect(screen.getByText('AR', { includeHiddenElements: true })).toBeOnTheScreen();
     expect(screen.getByText('2')).toBeOnTheScreen();
-    expect(screen.getByText('workouts logged')).toBeOnTheScreen();
+    expect(screen.getByText('Workouts logged')).toBeOnTheScreen();
     expect(screen.getByText('3')).toBeOnTheScreen();
     expect(row(/Units and language, Metric · English · Asia\/Kolkata/)).toBeOnTheScreen();
     expect(row(/About, Version 0\.1\.0/)).toBeOnTheScreen();
@@ -89,19 +89,27 @@ describe('SettingsScreen (K-01)', () => {
     expect(screen.getByText(/Mixed units · हिन्दी/)).toBeOnTheScreen();
   });
 
+  it('groups the screens under short headings', async () => {
+    await renderKit(<SettingsScreen />);
+    for (const name of ['Your profile', 'Training and food', 'App', 'Privacy and account', 'Help'])
+      expect(screen.getByRole('header', { name })).toBeOnTheScreen();
+    // Nothing offers a report in a build that cannot send one.
+    expect(screen.queryByText('Report a problem')).toBeNull();
+  });
+
   it.each([
     [/^Edit profile/, '/profile'],
     [/^Account and security/, '/account-security'],
     [/^Units and language/, '/units-language'],
-    [/^Logging/, '/logging-preferences'],
+    [/^Workout settings/, '/logging-preferences'],
     [/^Notifications/, '/notification-settings'],
     [/^FitLog Pro/, '/pro'],
-    [/^Food AI/, '/ai-permission'],
+    [/^AI food suggestions, /, '/ai-permission'],
     [/^Data and privacy/, '/data-privacy'],
     [/^Appearance/, '/appearance'],
-    [/^Sync centre/, '/sync'],
+    [/^Saved changes/, '/sync'],
     [/^Nutrition targets/, '/nutrition-targets'],
-    [/^Workspaces/, '/gyms'],
+    [/^Your gyms/, '/gyms'],
     [/^About/, '/about'],
   ])('%s opens %s', async (name, route) => {
     await renderKit(<SettingsScreen />);
@@ -113,7 +121,7 @@ describe('SettingsScreen (K-01)', () => {
     mockMember = memberFixture({ operations: [{ status: 'pending' }] });
     await renderKit(<SettingsScreen />);
     await act(async () => fireEvent.press(row(/^Sign out$/)));
-    expect(screen.getByText(/Resolve it before signing out/)).toBeOnTheScreen();
+    expect(screen.getByText(/Open Saved changes first, then sign out/)).toBeOnTheScreen();
     expect(mockSignOut).not.toHaveBeenCalled();
   });
 

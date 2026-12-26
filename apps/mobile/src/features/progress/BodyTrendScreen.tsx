@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { localDateAt } from '@fitlog/domain';
@@ -8,26 +8,19 @@ import { CachedContent } from '@/states/CachedContent';
 import { cachedState } from './cached-state';
 import { NotFoundState } from '@/states/NotFoundState';
 import { useTheme } from '@/theme';
-import { AppText, Card, Choice, Field, Header, ListRow, Screen, StatePanel } from '@/ui';
+import { AppText, Card, Header, ListRow, Screen, StatePanel } from '@/ui';
 import {
-  RANGE_KEYS,
-  bodyChange,
   bodySeries,
+  firstAndLast,
   metricEntries,
   metricFromParam,
   metricValue,
-  rangeDates,
-  type RangeKey,
 } from './body-model';
-import { fieldName, fieldOf, fullDate, metricText, signedText } from './body-text';
+import { fieldName, fieldOf, fullDate, metricFigure, metricText } from './body-text';
+import { bodyChangeText } from './change-text';
+import { Figure } from './Figure';
+import { RangePicker, useRange } from './RangePicker';
 import { TrendChart, type ChartPoint } from './TrendChart';
-
-const RANGE_LABEL = {
-  '7': 'range7',
-  '30': 'range30',
-  '90': 'range90',
-  custom: 'rangeCustom',
-} as const;
 
 /** I-03 weight trend and I-04 a measurement: raw days as dots, the seven-day mean as the line, gaps left blank. */
 export function BodyTrendScreen() {
@@ -37,13 +30,11 @@ export function BodyTrendScreen() {
   const router = useRouter();
   const { metric: param } = useLocalSearchParams<{ metric?: string }>();
   const metric = metricFromParam(param);
-  const [range, setRange] = useState<RangeKey>('90');
-  const [custom, setCustom] = useState({ from: '', to: '' });
   const today = localDateAt(new Date(), profile.timezone);
+  const range = useRange(today, '90');
   const units = { weightUnit: profile.weightUnit, lengthUnit: profile.lengthUnit };
-  const dates = rangeDates(range, today, custom);
-  const from = dates?.from ?? null;
-  const to = dates?.to ?? null;
+  const from = range.dates?.from ?? null;
+  const to = range.dates?.to ?? null;
   const series = useMemo(
     () => (metric && from && to ? bodySeries(data.body, metric, from, to) : []),
     [data.body, metric, from, to],
@@ -54,10 +45,15 @@ export function BodyTrendScreen() {
         <NotFoundState onGoHome={() => router.replace('/today')} />
       </Screen>
     );
-  const name = fieldName(fieldOf(metric));
+  const field = fieldOf(metric);
+  const lower = fieldName(field, true);
+  const log = () => router.push({ pathname: '/body-add', params: { field } });
+  const logLabel = tf('bodyLogMetric', { metric: lower });
   const entries = metricEntries(data.body, metric);
-  const change = bodyChange(series);
+  const change = firstAndLast(series);
   const latest = entries[0];
+  const latestValue = latest ? metricValue(latest, metric) : null;
+  const figure = latestValue === null ? null : metricFigure(metric, latestValue, units);
   const points: ChartPoint[] = series.map((p) => {
     const date = fullDate(p.date);
     const valueText = metricText(metric, p.value, units);
@@ -83,87 +79,46 @@ export function BodyTrendScreen() {
   });
   return (
     <Screen>
-      <Header title={name} back action={t('addBody')} onAction={() => router.push('/body-add')} />
+      <Header title={fieldName(field)} back action={logLabel} onAction={log} />
       <CachedContent {...cachedState(member)}>
         {!entries.length ? (
           <StatePanel
             kind="empty"
-            title={tf('bodyTrendEmpty', { metric: fieldName(fieldOf(metric), true) })}
+            title={tf('bodyTrendEmpty', { metric: lower })}
             body={t('bodyTrendEmptyBody')}
-            action={{ label: t('addBody'), onPress: () => router.push('/body-add') }}
+            action={{ label: logLabel, onPress: log }}
           />
         ) : (
           <View style={{ gap: theme.spacing.lg }}>
-            <View
-              accessibilityRole="radiogroup"
-              style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}
-            >
-              {RANGE_KEYS.map((key) => (
-                <Choice
-                  key={key}
-                  label={t(RANGE_LABEL[key])}
-                  selected={range === key}
-                  onPress={() => setRange(key)}
+            <Card tone="high">
+              {figure?.unit ? (
+                <Figure
+                  value={figure.value}
+                  unit={figure.unit}
+                  variant="numberLarge"
+                  testID="body-latest"
                 />
-              ))}
-            </View>
-            {range === 'custom' && (
-              <>
-                <Field
-                  label={t('rangeFrom')}
-                  value={custom.from}
-                  onChangeText={(from) => setCustom((c) => ({ ...c, from }))}
-                />
-                <Field
-                  label={t('rangeTo')}
-                  value={custom.to}
-                  onChangeText={(to) => setCustom((c) => ({ ...c, to }))}
-                />
-                {!dates && <AppText tone="muted">{t('rangeInvalid')}</AppText>}
-              </>
-            )}
-            <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-              <Card style={{ flex: 1 }}>
-                <AppText variant="caption" tone="muted">
-                  {t('bodyStart')}
+              ) : (
+                <AppText variant="numberLarge" testID="body-latest">
+                  {metricText(metric, figure?.value ?? null, units)}
                 </AppText>
-                <AppText variant="title">
-                  {change ? metricText(metric, change.start.value, units) : '—'}
+              )}
+              {latest && (
+                <AppText tone="muted">
+                  {tf('todayBodyOn', { date: formatDate(latest.localDate) })}
                 </AppText>
-                {change && (
-                  <AppText variant="caption" tone="muted">
-                    {formatDate(change.start.date, 'dayMonth')}
-                  </AppText>
-                )}
-              </Card>
-              <Card style={{ flex: 1 }}>
-                <AppText variant="caption" tone="muted">
-                  {t('bodyLatest')}
-                </AppText>
-                <AppText variant="title" testID="body-latest">
-                  {metricText(metric, latest ? metricValue(latest, metric) : null, units)}
-                </AppText>
-                {latest && (
-                  <AppText variant="caption" tone="muted">
-                    {formatDate(latest.localDate, 'dayMonth')}
-                  </AppText>
-                )}
-              </Card>
-              <Card style={{ flex: 1 }}>
-                <AppText variant="caption" tone="muted">
-                  {t('bodyChange')}
-                </AppText>
-                <AppText variant="title" tone="accent" testID="body-change">
-                  {change ? signedText(metric, change.change, units) : '—'}
-                </AppText>
-                {!change && (
-                  <AppText variant="caption" tone="muted">
-                    {t('bodyChangeNone')}
-                  </AppText>
-                )}
-              </Card>
-            </View>
-            {dates && (
+              )}
+              <AppText variant="titleMedium" testID="body-change">
+                {change
+                  ? tf('bodyChangeFrom', {
+                      change: bodyChangeText(metric, change, units),
+                      value: metricText(metric, change.first.value, units),
+                    })
+                  : t('bodyChangeNone')}
+              </AppText>
+            </Card>
+            <RangePicker range={range} />
+            {range.dates && (
               <Card>
                 <TrendChart points={points} />
               </Card>

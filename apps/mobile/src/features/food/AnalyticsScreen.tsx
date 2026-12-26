@@ -20,7 +20,10 @@ function dayLabel(bar: DayBar): string {
     : tf('foodChartDay', { day, value });
 }
 
-/** One day's bar. A day nobody logged is an empty outlined slot (a gap), never a zero-height bar. */
+/**
+ * One day's bar. A day nobody logged is a dash above the baseline, the app's sign for unknown. An outlined slot is no good:
+ * a month's narrow columns turn it into a row of what look like zeros.
+ */
 function Bar({ bar, max }: { bar: DayBar; max: number }) {
   const { theme } = useTheme();
   const height = bar.kcal === null ? 0 : Math.max(4, Math.round((bar.kcal / max) * BAR_AREA));
@@ -43,10 +46,9 @@ function Bar({ bar, max }: { bar: DayBar; max: number }) {
           <View
             style={{
               width: '60%',
-              height: theme.spacing.sm,
-              borderRadius: theme.radius.full,
-              borderWidth: theme.dimensions.border,
-              borderColor: theme.colors.outline,
+              height: theme.dimensions.border * 2,
+              marginBottom: theme.spacing.sm,
+              backgroundColor: theme.colors.outline,
             }}
           />
         ) : (
@@ -68,7 +70,7 @@ function Bar({ bar, max }: { bar: DayBar; max: number }) {
   );
 }
 
-/** H-14 Nutrition analytics for a week or a month, from the one diary summary the domain shares with the server. */
+/** H-14 Food trends for a week or a month, from the one diary summary the domain shares with the server. */
 export function AnalyticsScreen() {
   const member = useMember();
   const { data, profile, syncing } = member;
@@ -129,11 +131,13 @@ export function AnalyticsScreen() {
               <AppText variant="caption" tone="muted">
                 {tf('foodAvgOver', { count: model.kcal.averageDenominator })}
               </AppText>
-              <AppText variant="caption" tone="muted">
-                {tf('foodAvgCalendar', {
-                  value: formatMeasure(model.kcal.calendarDayAverage, 'kcal'),
-                })}
-              </AppText>
+              {model.loggedDays < model.calendarDays && (
+                <AppText variant="caption" tone="muted">
+                  {tf('foodAvgCalendar', {
+                    value: formatMeasure(model.kcal.calendarDayAverage, 'kcal'),
+                  })}
+                </AppText>
+              )}
               {model.targetKcal !== null && (
                 <AppText variant="caption" tone="muted">
                   {tf('foodTargetLine', { value: formatMeasure(model.targetKcal, 'kcal') })}
@@ -155,6 +159,11 @@ export function AnalyticsScreen() {
                   total: formatNumber(model.calendarDays),
                 })}
               </AppText>
+              {model.days.some((bar) => bar.state === 'incomplete') && (
+                <AppText variant="caption" tone="muted">
+                  {t('foodChartPaler')}
+                </AppText>
+              )}
             </Card>
           </>
         )}

@@ -118,6 +118,8 @@ export function HistoryScreen() {
         visible={sheet}
         filter={filter}
         options={filterOptions(done)}
+        oldest={done.at(-1)?.localDate ?? ''}
+        newest={done[0]?.localDate ?? ''}
         onApply={(next) => {
           setFilter(next);
           setSheet(false);

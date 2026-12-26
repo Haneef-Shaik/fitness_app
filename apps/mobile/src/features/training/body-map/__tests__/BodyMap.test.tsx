@@ -111,7 +111,7 @@ describe('BodyMap', () => {
       'मांसपेशी नक्शा। मुख्य मांसपेशियाँ: Chest। साथ में काम करने वाली: Triceps।',
     );
     expect(volumeText([{ muscle: 'Chest', workingSets: 2 }], [])).toBe(
-      'वर्किंग सेट का मांसपेशी नक्शा। Chest: 2 वर्किंग सेट।',
+      'आपके किए सेट का मांसपेशी नक्शा। Chest: 2 सेट।',
     );
   });
 
@@ -125,7 +125,7 @@ describe('BodyMap', () => {
         ],
         [],
       ),
-    ).toBe('Muscle map of working sets. Chest: 3 working sets. Back: 1 working set.');
+    ).toBe('Muscle map of the sets you did. Chest: 3 sets. Back: 1 set.');
   });
 });
 

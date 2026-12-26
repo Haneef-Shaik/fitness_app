@@ -52,7 +52,7 @@ describe('ProfileScreen (K-01 edit)', () => {
     mockEq.mockResolvedValueOnce({ error: null });
     await renderKit(<ProfileScreen />);
     fireEvent.changeText(screen.getByLabelText('Your name'), '  Asha R  ');
-    fireEvent.changeText(screen.getByLabelText('Weekly goal'), '4');
+    fireEvent.press(screen.getByRole('radio', { name: '4' }));
     await save();
     expect(mockUpdate.mock.calls[0]![0]).toMatchObject({ display_name: 'Asha R', weekly_goal: 4 });
     expect(mockEq).toHaveBeenCalledWith('id', mockMember.profile.id);
@@ -62,19 +62,33 @@ describe('ProfileScreen (K-01 edit)', () => {
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
+  it('offers one to seven workouts a week, with the saved one chosen', async () => {
+    mockMember = memberFixture({ profile: { weeklyGoal: 3 } });
+    await renderKit(<ProfileScreen />);
+    expect(screen.getAllByRole('radio').map((r) => r.props.accessibilityLabel)).toEqual([
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      '7',
+    ]);
+    expect(screen.getByRole('radio', { name: '3' })).toBeChecked();
+    fireEvent.press(screen.getByRole('radio', { name: '5' }));
+    expect(screen.getByRole('radio', { name: '5' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: '3' })).not.toBeChecked();
+  });
+
   it.each([
-    ['an empty name', '   ', '3'],
-    ['a name over 100 characters', 'x'.repeat(101), '3'],
-    ['a goal of 0 days', 'Asha', '0'],
-    ['a goal of 8 days', 'Asha', '8'],
-    ['a fractional goal', 'Asha', '2.5'],
-  ])('refuses %s before anything is sent', async (_case, name, goal) => {
+    ['an empty name', '   '],
+    ['a name over 100 characters', 'x'.repeat(101)],
+  ])('refuses %s before anything is sent', async (_case, name) => {
     await renderKit(<ProfileScreen />);
     fireEvent.changeText(screen.getByLabelText('Your name'), name);
-    fireEvent.changeText(screen.getByLabelText('Weekly goal'), goal);
     await save();
     expect(mockUpdate).not.toHaveBeenCalled();
-    expect(screen.getByText('Enter a name and a weekly target between 1 and 7.')).toBeOnTheScreen();
+    expect(screen.getByText('Enter a name of up to 100 characters.')).toBeOnTheScreen();
     expectNoSupportReference();
   });
 

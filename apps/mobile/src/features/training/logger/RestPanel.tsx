@@ -4,7 +4,7 @@ import { Pop } from '@/motion';
 import { useTheme } from '@/theme';
 import { AppText, ButtonGroup, Chip, ShapeBadge, WavyProgress } from '@/ui';
 import type { LiveRecord } from './live-record';
-import { clockText } from './logger-model';
+import { clockText, estimatedMaxText, type WeightUnit } from './logger-model';
 import { useTick } from './use-tick';
 
 export interface LoggedSummary {
@@ -18,7 +18,7 @@ export interface LoggedSummary {
 }
 
 /** The tonal "Set 3 logged" banner (E-04). It appears only after the durable write. */
-export function LoggedBanner({ logged }: { logged: LoggedSummary }) {
+export function LoggedBanner({ logged, unit }: { logged: LoggedSummary; unit: WeightUnit }) {
   const { theme } = useTheme();
   const quiet =
     logged.record && !logged.record.celebrate
@@ -44,30 +44,35 @@ export function LoggedBanner({ logged }: { logged: LoggedSummary }) {
         <AppText variant="bodyMedium" style={{ color: theme.colors.onSecondaryContainer }}>
           {logged.value}
         </AppText>
+        {logged.e1rmKg !== null && (
+          <AppText variant="bodySmall" style={{ color: theme.colors.onSecondaryContainer }}>
+            {tf('loggerE1rm', { value: estimatedMaxText(logged.e1rmKg, unit) })}
+          </AppText>
+        )}
         {quiet && <Chip label={quiet} tone="neutral" icon="star" />}
       </View>
-      {logged.e1rmKg !== null && (
-        <AppText variant="labelLarge" style={{ color: theme.colors.onSecondaryContainer }}>
-          {tf('loggerE1rm', { value: formatNumber(logged.e1rmKg, { maximumFractionDigits: 1 }) })}
-        </AppText>
-      )}
     </Pop>
   );
+}
+
+/** What follows the rest: the next set in figures, or the next exercise by name. */
+export interface RestNext {
+  kind: 'set' | 'exercise';
+  label: string;
+  value: string | null;
 }
 
 /** E-04: the rest timer, from the durable deadline, with −15 s / +15 s; End rest is the footer action. */
 export function RestPanel({
   deadlineMs,
   total: totalSeconds,
-  nextSet,
-  nextValue,
+  next,
   onAdjust,
 }: {
   /** When the rest ends (wall clock, ms); the panel counts down to it on its own clock. */
   deadlineMs: number;
   total: number;
-  nextSet: number;
-  nextValue: string | null;
+  next: RestNext;
   onAdjust: (seconds: number) => void;
 }) {
   const { theme } = useTheme();
@@ -111,9 +116,13 @@ export function RestPanel({
         }}
       >
         <AppText variant="bodyMedium" tone="muted">
-          {tf('loggerNextSet', { n: formatNumber(nextSet) })}
+          {next.label}
         </AppText>
-        {nextValue && <AppText variant="numberMedium">{nextValue}</AppText>}
+        {next.value && (
+          <AppText variant={next.kind === 'set' ? 'numberMedium' : 'titleLarge'}>
+            {next.value}
+          </AppText>
+        )}
       </View>
     </View>
   );

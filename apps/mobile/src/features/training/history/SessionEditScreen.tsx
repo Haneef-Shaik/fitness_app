@@ -5,19 +5,21 @@ import { sessionSummary, type WorkoutSession } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import {
   formatDate,
+  formatLifted,
   formatMeasure,
   formatTime,
   t,
   tf,
   formatCount,
   formatNumber,
-  formatWeight,
 } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Banner, Card, Chip, Dialog, ShapeBadge } from '@/ui';
+import { estimatedMaxText } from '../logger/logger-model';
 import { Ink } from '../parts/Ink';
 import { NotAvailable, TrainFrame } from '../parts/TrainFrame';
 import { ActionFailure, useAction } from '../parts/use-action';
+import { DeleteWorkoutDialog } from '../session/WorkoutDialogs';
 import { SetEditRow } from './SessionEditRows';
 import { saveDraft } from './session-edit-apply';
 import { useLeaveGuard } from './use-leave-guard';
@@ -60,31 +62,36 @@ function Saved({
             {t('sessionEditSavedTitle')}
           </Ink>
         </View>
-        <Ink on="accent">
-          {line(
-            'sessionEditVolumeLine',
-            formatMeasure(outcome.volume.before, 'kgReps'),
-            formatMeasure(outcome.volume.after, 'kgReps'),
-          )}
-        </Ink>
-        <Ink on="accent">
-          {line(
-            'sessionEditSetsLine',
-            formatNumber(outcome.workingSets.before),
-            formatNumber(outcome.workingSets.after),
-          )}
-        </Ink>
-        {outcome.records.map((r) => (
-          <Ink key={r.name} on="accent">
-            {r.moved
-              ? tf('sessionEditRecordMoved', {
-                  name: r.name,
-                  before: formatWeight(r.before, unit),
-                  after: formatWeight(r.after, unit),
-                })
-              : tf('sessionEditRecordSame', { name: r.name, value: formatWeight(r.after, unit) })}
+        {(outcome.volume.before !== null || outcome.volume.after !== null) && (
+          <Ink on="accent">
+            {line(
+              'sessionEditVolumeLine',
+              formatLifted(outcome.volume.before, unit),
+              formatLifted(outcome.volume.after, unit),
+            )}
           </Ink>
-        ))}
+        )}
+        {outcome.workingSets.before !== outcome.workingSets.after && (
+          <Ink on="accent">
+            {line(
+              'sessionEditSetsLine',
+              formatNumber(outcome.workingSets.before),
+              formatNumber(outcome.workingSets.after),
+            )}
+          </Ink>
+        )}
+        {outcome.records.map((r) => {
+          const before = estimatedMaxText(r.before, unit);
+          const after = estimatedMaxText(r.after, unit);
+          return (
+            <Ink key={r.name} on="accent">
+              {/* A change too small to show is no change to read about. */}
+              {before !== after
+                ? tf('sessionEditRecordMoved', { name: r.name, before, after })
+                : tf('sessionEditRecordSame', { name: r.name, value: after })}
+            </Ink>
+          );
+        })}
       </Card>
       <AppText tone="muted">{t('sessionEditSavedBody')}</AppText>
       <AppText variant="caption" tone="muted" testID="session-edit-kept">
@@ -212,18 +219,14 @@ export function SessionEditScreen() {
         onPress={save}
       />
       <AppButton
-        label={t('trainSessionDelete')}
+        label={t('deleteWorkout')}
         icon="delete"
         variant="outline"
         disabled={busy}
         onPress={() => setConfirm(true)}
       />
-      <Dialog
+      <DeleteWorkoutDialog
         visible={confirm}
-        title={t('trainSessionDelete')}
-        message={t('trainSessionDeleteBody')}
-        confirmLabel={t('confirm')}
-        cancelLabel={t('cancel')}
         onCancel={() => setConfirm(false)}
         onConfirm={() => {
           setConfirm(false);

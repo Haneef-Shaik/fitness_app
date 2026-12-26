@@ -439,6 +439,11 @@ describe('supersets in the store', () => {
         { id: b, exercise, prescription: prescription(120), skipped: false },
       ],
     }));
+    // Warm-ups are on top of the plan: with two of them, both exercises still get their two sets.
+    for (let n = 0; n < 2; n += 1) {
+      await store.logSet(sessionId, setInput(a, { type: 'warmup' }), 90, w.uuid());
+      w.clock.now += 2000;
+    }
     await store.logSet(sessionId, setInput(a), 90, w.uuid());
     expect(store.getSnapshot().data.sessions[0]?.restDeadline).toBeNull();
     expect(store.nextInstance(sessionId, a)).toBe(b);

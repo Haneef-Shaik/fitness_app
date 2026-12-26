@@ -1,60 +1,58 @@
-import { useRouter } from 'expo-router';
-import { formatMoney, t } from '@/lib/i18n';
-import { AppButton, AppText, Card, Header, Screen } from '@/ui';
+import { Pressable } from 'react-native';
+import { t } from '@/lib/i18n';
+import { AppButton, AppText, Card, Header, ListRow, Screen, StatePanel } from '@/ui';
 import { DashboardGate } from './DashboardGate';
 import { useDashboard, type Dashboard } from './dashboard';
 import { useGym } from './GymProvider';
-import { paymentMethodLabel } from './payment-method';
-
-const whole = { wholeUnits: true } as const;
+import { inr } from './hooks';
+import { PaymentRows } from './PaymentRows';
+import { useGymOpen } from './use-gym-open';
 
 function MoneyReport({ money }: { money: NonNullable<Dashboard['money']> }) {
-  const { gym } = useGym();
-  const router = useRouter();
+  const open = useGymOpen();
   return (
     <>
-      <Card>
-        <AppText variant="label">{t('dues')}</AppText>
-        <AppText variant="number">{formatMoney(money.totalDue, whole)}</AppText>
-        <AppText tone="muted">
-          {t('collections')}: {formatMoney(money.collections, whole)}
-        </AppText>
-      </Card>
-      {money.recentPayments.map((p) => (
-        <Card key={p.id}>
-          <AppText variant="title">{p.name}</AppText>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${t('dues')}, ${inr(money.totalDue)}`}
+        onPress={() => open.screen('dues')}
+        style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
+      >
+        <Card tone="tonal" radius="hero">
+          <AppText variant="label">{t('dues')}</AppText>
+          <AppText variant="number">{inr(money.totalDue)}</AppText>
           <AppText>
-            {formatMoney(p.amount_paise, whole)} · {paymentMethodLabel(p.method)}
+            {t('ownCollectedAllTime')}: {inr(money.collections)}
           </AppText>
-          <AppButton
-            label={t('receipts')}
-            variant="secondary"
-            onPress={() =>
-              router.push({
-                pathname: '/gym/[gymId]/member',
-                params: { gymId: gym.id, memberId: p.member_id },
-              })
-            }
-          />
         </Card>
-      ))}
+      </Pressable>
+      <AppText variant="title">{t('deskRecentPayments')}</AppText>
+      {money.recentPayments.length === 0 ? (
+        <StatePanel kind="empty" title={t('deskNoPayments')} />
+      ) : (
+        <PaymentRows payments={money.recentPayments} />
+      )}
     </>
   );
 }
 
 /**
- * Money. Owner and manager read the dues and collections report; front desk records received payments and
- * sees receipts (PRD 9) but is shown no totals, so the report is absent for it, not greyed out.
+ * Money. Taking a payment comes first, for every role that may. Owner and manager read the dues and collections report under
+ * it; front desk records received payments and sees receipts (PRD 9) but is shown no totals, so the report is absent for it, not
+ * greyed out.
  */
 export function GymMoneyScreen() {
-  const { gym, can } = useGym();
-  const router = useRouter();
+  const { can } = useGym();
+  const open = useGymOpen();
   const canReport = can('report.view');
   // Front desk is shown no report, so it does not ask for one.
   const state = useDashboard(canReport, true);
   return (
     <Screen>
       <Header title={t('money')} />
+      {can('payment.record') && (
+        <AppButton label={t('recordPayment')} onPress={() => open.screen('payment')} />
+      )}
       {canReport ? (
         <DashboardGate state={state}>
           {(data) => (data.money ? <MoneyReport money={data.money} /> : null)}
@@ -62,40 +60,9 @@ export function GymMoneyScreen() {
       ) : (
         <AppText tone="muted">{t('frontDeskMoneyNote')}</AppText>
       )}
-      {canReport && (
-        <>
-          <AppButton
-            label={t('ownMoreDues')}
-            variant="secondary"
-            onPress={() =>
-              router.push({ pathname: '/gym/[gymId]/dues', params: { gymId: gym.id } })
-            }
-          />
-          <AppButton
-            label={t('ownMoreReports')}
-            variant="secondary"
-            onPress={() =>
-              router.push({ pathname: '/gym/[gymId]/reports', params: { gymId: gym.id } })
-            }
-          />
-        </>
-      )}
+      {canReport && <ListRow title={t('ownMoreReports')} onPress={() => open.screen('reports')} />}
       {can('payment.record') && (
-        <AppButton
-          label={t('ownMoreReconcile')}
-          variant="outline"
-          onPress={() =>
-            router.push({ pathname: '/gym/[gymId]/reconcile', params: { gymId: gym.id } })
-          }
-        />
-      )}
-      {can('payment.record') && (
-        <AppButton
-          label={t('recordPayment')}
-          onPress={() =>
-            router.push({ pathname: '/gym/[gymId]/members', params: { gymId: gym.id } })
-          }
-        />
+        <ListRow title={t('ownMoreReconcile')} onPress={() => open.screen('reconcile')} />
       )}
     </Screen>
   );

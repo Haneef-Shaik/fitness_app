@@ -1,5 +1,5 @@
 # AC17 on the release build: in the old session (40 days ago), remove the strongest set (5 x 100, set 2) and save. The records recompute
-# (the best e1RM falls from 116.67 kg to the 101.33 kg of the AC03 session), and the session keeps its date and times ("Kept: ...").
+# (the best e1RM falls from 116.67 kg to the 101.33 kg of the AC03 session), and the session keeps its date and times ("Same as before: ...").
 # The runner then checks the server: the set is deleted (not erased), the other set and the other sessions are untouched, and the
 # session's start and end did not move.
 appId: ${APP_ID}
@@ -13,7 +13,7 @@ name: AC17 Remove the strongest set of a past workout
 - runFlow:
     file: common/open-train.yaml
     env:
-      WAITFOR: 'History'
+      WAITFOR: 'Follow a plan, or just start.*|Start a workout|Start another workout|Exercise library|Build your own plan'
 - scrollUntilVisible:
     element: 'Workout history'
     timeout: 60000
@@ -23,13 +23,14 @@ name: AC17 Remove the strongest set of a past workout
     visible: 'Chest day.*${OLD_DATE}.*'
     timeout: 30000
 - tapOn: 'Chest day.*${OLD_DATE}.*'
-- extendedWaitUntil:
-    visible: 'Edit workout'
+- scrollUntilVisible:
+    element: 'Edit workout'
     timeout: 20000
+    visibilityPercentage: 50
 - takeScreenshot: ms-t-old-session
 - tapOn: 'Edit workout'
 - extendedWaitUntil:
-    visible: 'Records, totals and planned credit recompute when you save'
+    visible: 'Your totals and bests update when you save'
     timeout: 20000
 - scrollUntilVisible:
     element: 'Remove set 2'
@@ -46,11 +47,17 @@ name: AC17 Remove the strongest set of a past workout
 - extendedWaitUntil:
     visible: 'Saved'
     timeout: 30000
-- assertVisible: 'Barbell bench press best e1RM 116.67 kg to 101.33 kg'
-- assertVisible: 'Kept: .*'
+- assertVisible: 'Barbell bench press: best estimated max 116.7 kg to 101.3 kg'
+- assertVisible: 'Same as before: .*'
 - takeScreenshot: ms-t-saved
-# The edit is saved on the phone first and goes to the account afterwards: wait until the "waiting to sync" chip is gone, so the
-# runner's server check (run29: it read the server before the edit arrived) sees the edit.
+# The edit is saved on the phone first and goes to the account afterwards: go back to the workout's page and wait until its
+# "Saved on this device" chip is gone, so the runner's server check (run29: it read the server before the edit arrived) sees the edit.
+- tapOn: 'Done'
+- scrollUntilVisible:
+    element: 'Total weight lifted: .*'
+    direction: UP
+    timeout: 20000
 - extendedWaitUntil:
-    notVisible: 'Saved on this device · waiting to sync.*'
+    notVisible:
+      id: 'sync-pending'
     timeout: 90000

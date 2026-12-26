@@ -1,5 +1,13 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Keyboard, ScrollView, StyleSheet, TextInput, type KeyboardEvent } from 'react-native';
+import {
+  Keyboard,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  type KeyboardEvent,
+} from 'react-native';
 import { ThemeProvider } from '@/theme';
 import { createPreferenceStore } from '@/theme/preference-store';
 import { Field } from '../Field';
@@ -63,12 +71,12 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-async function mount() {
+async function mount(foot?: React.ReactNode) {
   const store = createPreferenceStore({ getItem: async () => null, setItem: async () => {} });
   await store.hydrate();
   render(
     <ThemeProvider store={store}>
-      <Screen>
+      <Screen foot={foot}>
         <Field label="Email" testID="email" />
         <Field label="Password" testID="password" />
       </Screen>
@@ -110,6 +118,41 @@ describe('the Screen with the soft keyboard open', () => {
     show(300);
     expect(bottomPadding()).toBeGreaterThanOrEqual(resting + 300 - 48);
     expect(bottomPadding()).toBeGreaterThan(resting);
+  });
+
+  it('lifts what stays under the page above the keyboard, and gives the room once', async () => {
+    await mount(<Text>Not saved</Text>);
+    const lift = () =>
+      Number(StyleSheet.flatten(screen.getByTestId('screen-foot').props.style).marginBottom ?? 0);
+    expect(lift()).toBe(0);
+    show(300);
+    expect(lift()).toBe(300);
+    expect(bottomPadding()).toBe(restingPadding);
+    hide();
+    expect(lift()).toBe(0);
+  });
+
+  it('counts what stays under the page when it looks for a hidden input', async () => {
+    await mount(<Text>Not saved</Text>);
+    fireEvent(screen.getByTestId('screen-foot'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 411, height: 120 } },
+    });
+    // The keyboard and the foot leave 914 - 300 - 120 = 494; the input ends at 456 and keeps 96 under it: 58 too low.
+    focusPasswordAt(400);
+    show(300);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    });
+    expect(scrolls).toEqual([{ y: 58, animated: true }]);
+  });
+
+  // A floating Android keyboard can be reported as shorter than the system bar, which comes out below zero.
+  it('never pulls the foot down for a keyboard reported with a height below zero', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    await mount(<Text>Not saved</Text>);
+    show(-48);
+    const style = StyleSheet.flatten(screen.getByTestId('screen-foot').props.style);
+    expect(style.marginBottom).toBe(0);
   });
 
   it('gives the room back when the keyboard closes', async () => {
@@ -160,6 +203,28 @@ describe('the Screen with a system bar under the content', () => {
     await mount();
     show(300);
     expect(bottomPadding() - restingPadding).toBe(252);
+  });
+
+  // React Native on Android already reports the keyboard without the system bar (ReactRootView: ime bottom - bars bottom).
+  it('on Android gives the reported height whole, so nothing at the foot is clipped by the bar', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    mockInsets.bottom = 48;
+    await mount();
+    show(300);
+    expect(bottomPadding() - restingPadding).toBe(300);
+  });
+
+  it('on Android counts the bar under the keyboard when it looks for a hidden input', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    mockInsets.bottom = 48;
+    await mount();
+    // The keyboard and the bar leave 914 - 300 - 48 = 566; the input ends at 530 and keeps 96 under it: 60 too low.
+    focusPasswordAt(474, 56);
+    show(300);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    });
+    expect(scrolls).toEqual([{ y: 60, animated: true }]);
   });
 
   it('adds no room for a keyboard that is no taller than the system bar', async () => {

@@ -231,7 +231,7 @@ function Form({
       <Header title={t(existing ? 'foodEditTitle' : 'foodNewTitle')} back />
       {existing && (
         <AppText variant="caption" tone="muted">
-          {tf('foodVersionLine', { version: existing.version })}
+          {t('foodEditNote')}
         </AppText>
       )}
       {offline && <Banner kind="offline" message={t('foodOfflineAdd')} />}

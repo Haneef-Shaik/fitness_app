@@ -118,6 +118,23 @@ const press = (name: string | RegExp) =>
   act(async () => fireEvent.press(screen.getByRole('button', { name })));
 
 describe('DeleteAccountScreen (K-07b)', () => {
+  it.each([
+    [{ reauthenticationRequired: true }, 'Delete account · confirm it’s you first'],
+    [
+      { soleOwnerGyms: [{ gymId: uuid(5), name: 'Northwind' }], reauthenticationRequired: true },
+      'Delete account · transfer your gym first',
+    ],
+  ])(
+    'the button names what is still missing, not a word already typed (%#)',
+    async (over, label) => {
+      mockPreview.mockResolvedValue(preview(over));
+      await renderKit(<DeleteAccountScreen />);
+      await flush();
+      typeWord('DELETE');
+      expect(screen.getByRole('button', { name: label })).toBeDisabled();
+    },
+  );
+
   it('shows the consequences from the preview, including this phone’s unsynced changes', async () => {
     mockMember = memberFixture({
       operations: [{ status: 'pending' }, { status: 'failed' }, { status: 'synced' }],
@@ -128,12 +145,14 @@ describe('DeleteAccountScreen (K-07b)', () => {
     expect(screen.getByText(/erased within 30 days/)).toBeOnTheScreen();
     expect(screen.getByText(/Backups that still hold it expire within 90 days/)).toBeOnTheScreen();
     expect(
-      screen.getByText('Changes not yet synced from this phone: 2. They will be lost.'),
+      screen.getByText(
+        'Changes on this phone not saved to your account yet: 2. They will be lost.',
+      ),
     ).toBeOnTheScreen();
     expect(screen.getByText('Photos to erase: 4.')).toBeOnTheScreen();
-    expect(screen.getByText('An export in progress will be cancelled.')).toBeOnTheScreen();
+    expect(screen.getByText('A copy being prepared will be cancelled.')).toBeOnTheScreen();
     expect(screen.getByText('Gym staff roles you will lose: 1.')).toBeOnTheScreen();
-    expect(screen.getByText(/Your gym keeps its own operational records/)).toBeOnTheScreen();
+    expect(screen.getByText(/Your gym keeps its own records/)).toBeOnTheScreen();
     expect(screen.getByText(/A store subscription is cancelled separately/)).toBeOnTheScreen();
   });
 
@@ -330,7 +349,7 @@ describe('DeleteAccountScreen (K-07b)', () => {
     mockPreview.mockResolvedValueOnce(preview());
     await renderKit(<DeleteAccountScreen />);
     await flush();
-    fireEvent.press(screen.getByRole('button', { name: 'Export data first' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Get a copy first' }));
     expect(mockPush).toHaveBeenCalledWith('/account-exports');
   });
 

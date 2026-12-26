@@ -3,7 +3,7 @@ import type { GestureResponderEvent } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import type { SessionInstance, WorkoutSession } from '@fitlog/domain';
 import type { MemberStore } from '@/data/member-store';
-import { draftToInput, type SetDraft } from './set-draft';
+import { draftToInput, type DraftProblem, type SetDraft } from './set-draft';
 import type { WeightUnit } from './logger-model';
 import { lagProbe } from './js-lag-probe';
 import { TAP_BENCHMARK, nowMs, tapLine } from './tap-timing';
@@ -29,7 +29,7 @@ function stallsOf(touchMs: number, handlerMs: number, durableMs: number) {
     : {};
 }
 
-export type CommitProblem = 'loggerSetIncomplete' | 'loggerSetNotSaved';
+export type CommitProblem = DraftProblem | 'loggerSetNotSaved';
 
 /**
  * The Log set path (PRD 7.2, 20.2). The ref refuses a second tap while one is being written; the
@@ -62,7 +62,9 @@ export function useSetCommit({
     const gap = Date.now() - committedAt.current;
     return gap >= 0 && gap < DOUBLE_TAP_WINDOW_MS;
   };
-  const [problem, setProblem] = useState<CommitProblem | null>(null);
+  // Kept with the exercise it is about, so another exercise never shows it.
+  const [failed, setFailed] = useState<{ instanceId: string; problem: CommitProblem } | null>(null);
+  const problem = failed && failed.instanceId === instance?.id ? failed.problem : null;
 
   async function commit(event?: GestureResponderEvent) {
     const touchMs = event?.nativeEvent?.timestamp;
@@ -70,11 +72,11 @@ export function useSetCommit({
     if (committing.current || !instance || justCommitted()) return;
     const parsed = draftToInput(readDraft(), instance, unit);
     if (!parsed.ok) {
-      setProblem('loggerSetIncomplete');
+      setFailed({ instanceId: instance.id, problem: parsed.problem });
       return;
     }
     committing.current = true;
-    setProblem(null);
+    setFailed(null);
     const id = mutation.current;
     let durableMs = 0;
     let resumedMs = 0;
@@ -95,7 +97,7 @@ export function useSetCommit({
       );
       resumedMs = TAP_BENCHMARK ? nowMs() : 0;
     } catch {
-      setProblem('loggerSetNotSaved');
+      setFailed({ instanceId: instance.id, problem: 'loggerSetNotSaved' });
       return;
     } finally {
       committing.current = false;
@@ -135,6 +137,6 @@ export function useSetCommit({
     problem,
     justCommitted,
     markFooterChange,
-    clearProblem: () => setProblem(null),
+    clearProblem: () => setFailed(null),
   };
 }

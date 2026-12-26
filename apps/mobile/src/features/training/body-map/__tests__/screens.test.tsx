@@ -96,15 +96,15 @@ describe('G-05 body map', () => {
     });
     mockParams = { view: 'balance' };
     await renderKit(<AnalyticsViewScreen />);
-    expect(imageLabel()).toBe(
-      'Muscle map of working sets. Biceps: 2 working sets. Chest: 6 working sets.',
-    );
+    expect(imageLabel()).toBe('Muscle map of the sets you did. Biceps: 2 sets. Chest: 6 sets.');
     expect(screen.getByTestId('body-map-front:chest-lit-3')).toBeTruthy();
     expect(screen.getByTestId('body-map-front:biceps-lit-1')).toBeTruthy();
     // Secondary muscles are not counted in a period (PRD 8.2), so they stay unlit.
     expect(screen.queryByTestId(/body-map-back:triceps-lit/)).toBeNull();
     expect(
-      screen.getByText('Shaded by working sets for each main muscle in this period.'),
+      screen.getByText(
+        'The stronger the colour, the more sets that muscle did in this period. Warm-ups aren’t counted.',
+      ),
     ).toBeTruthy();
     expect(screen.getByText('Most sets')).toBeTruthy();
     expect(screen.getByText('Fewest')).toBeTruthy();
@@ -123,7 +123,7 @@ describe('G-05 body map', () => {
     await renderKit(<AnalyticsViewScreen />);
     expect(screen.queryByRole('image')).toBeNull();
     expect(screen.getByText('Not drawn on the diagram: Grip.')).toBeTruthy();
-    expect(screen.queryByText(/Shaded by working sets/)).toBeNull();
+    expect(screen.queryByText(/The stronger the colour/)).toBeNull();
   });
 
   it('leaves out work outside the range', async () => {

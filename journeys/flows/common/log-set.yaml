@@ -5,9 +5,9 @@ appId: ${APP_ID}
 ---
 - runFlow:
     when:
-      visible: 'End rest · next set'
+      visible: 'End rest.*'
     commands:
-      - tapOn: 'End rest · next set'
+      - tapOn: 'End rest.*'
 - scrollUntilVisible:
     element: 'Weight \(kg\)'
     direction: UP
@@ -56,7 +56,7 @@ appId: ${APP_ID}
     element: 'Log set'
 - tapOn: 'Log set'
 - extendedWaitUntil:
-    visible: 'Keep going|End rest · next set'
+    visible: 'Keep going|End rest.*'
     timeout: 10000
 - runFlow:
     when:

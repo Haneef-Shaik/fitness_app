@@ -2,6 +2,7 @@ import {
   E1RM_FORMULA,
   performedSetSchema,
   validateSetForExercise,
+  type Exercise,
   type PerformedSet,
   type SessionInstance,
 } from '@fitlog/domain';
@@ -22,6 +23,8 @@ export interface SetDraft {
   rir: string;
   notes: string;
   type: PerformedSet['type'];
+  /** The exact kilograms behind a suggested load. While the field still reads as that load, these are what is logged. */
+  suggestedKg?: number | null;
 }
 
 export type SetInput = Omit<
@@ -46,6 +49,7 @@ const text = (value: number | null) => (value === null ? '' : plain(value));
 export function draftFrom(prefill: Prefill, unit: WeightUnit): SetDraft {
   return {
     load: prefill.loadKg === null ? '' : plain(weightFromKg(prefill.loadKg, unit)),
+    suggestedKg: prefill.loadKg,
     reps: text(prefill.reps),
     duration: text(prefill.durationSeconds),
     distance: text(prefill.distanceMetres),
@@ -78,18 +82,66 @@ export function stepDraft(
 
 const PLACEHOLDER_ID = '00000000-0000-4000-8000-000000000000';
 
+/** Why a draft cannot be logged, as the copy that names the field to fill or fix. */
+export type DraftProblem = (typeof NEEDED)[keyof typeof NEEDED] | (typeof CHECK)[CheckedField];
+
+type CheckedField =
+  | 'loadKg'
+  | 'reps'
+  | 'durationSeconds'
+  | 'distanceMetres'
+  | 'rpe'
+  | 'rir'
+  | 'notes';
+
+const NEEDED = {
+  loadKg: 'loggerNeedWeight',
+  reps: 'loggerNeedReps',
+  durationSeconds: 'loggerNeedTime',
+  distanceMetres: 'loggerNeedDistance',
+} as const;
+
+const CHECK = {
+  loadKg: 'loggerCheckWeight',
+  reps: 'loggerCheckReps',
+  durationSeconds: 'loggerCheckTime',
+  distanceMetres: 'loggerCheckDistance',
+  rpe: 'loggerCheckEffort',
+  rir: 'loggerCheckLeft',
+  notes: 'loggerCheckNotes',
+} as const satisfies Record<CheckedField, string>;
+
+/** What the domain requires of each exercise type (`validateSetForExercise`), in the order the pad shows it. */
+const REQUIRED: Record<Exercise['type'], readonly (keyof typeof NEEDED)[]> = {
+  resistance: ['loadKg', 'reps'],
+  bodyweight: ['reps'],
+  timed: ['durationSeconds'],
+  distance: ['durationSeconds', 'distanceMetres'],
+};
+
+/**
+ * The load in kilograms. The field rounds to two decimals in the member's unit, so 12 kg reads 26.46 lb, and 26.46 lb is a hair
+ * over 12 kg: logged as typed, repeating a weight would be a false record.
+ */
+function loadKgOf(draft: SetDraft, unit: WeightUnit): number | null {
+  const typed = parse(draft.load);
+  if (typed === null || Number.isNaN(typed)) return typed;
+  const suggested = draft.suggestedKg ?? null;
+  if (suggested !== null && plain(typed) === plain(weightFromKg(suggested, unit))) return suggested;
+  return unit === 'lb' ? typed * KG_PER_LB : typed;
+}
+
 export function draftToInput(
   draft: SetDraft,
   instance: SessionInstance,
   unit: WeightUnit,
-): { ok: true; input: SetInput } | { ok: false } {
+): { ok: true; input: SetInput } | { ok: false; problem: DraftProblem } {
   const { type } = instance.exercise;
   const lifts = type === 'resistance' || type === 'bodyweight';
   const timed = type === 'timed' || type === 'distance';
-  const load = lifts ? parse(draft.load) : null;
   const input: SetInput = {
     instanceId: instance.id,
-    loadKg: load === null || Number.isNaN(load) ? load : unit === 'lb' ? load * KG_PER_LB : load,
+    loadKg: lifts ? loadKgOf(draft, unit) : null,
     reps: lifts ? parse(draft.reps) : null,
     durationSeconds: timed ? parse(draft.duration) : null,
     distanceMetres: type === 'distance' ? parse(draft.distance) : null,
@@ -98,6 +150,8 @@ export function draftToInput(
     type: draft.type,
     notes: draft.notes,
   };
+  const missing = REQUIRED[type].find((field) => input[field] === null);
+  if (missing) return { ok: false, problem: NEEDED[missing] };
   const candidate = performedSetSchema.safeParse({
     ...input,
     id: PLACEHOLDER_ID,
@@ -106,13 +160,20 @@ export function draftToInput(
     revision: 1,
     deletedAt: null,
   });
-  if (!candidate.success) return { ok: false };
+  if (!candidate.success) return { ok: false, problem: problemOf(candidate.error.issues) };
   try {
     validateSetForExercise(candidate.data, instance.exercise);
   } catch {
-    return { ok: false };
+    return { ok: false, problem: NEEDED[REQUIRED[type][0]!] };
   }
   return { ok: true, input };
+}
+
+/** The first refused field the member can see; the other fields of the set are never typed. */
+function problemOf(issues: readonly { path: readonly PropertyKey[] }[]): DraftProblem {
+  const refused = new Set(issues.map((issue) => String(issue.path[0])));
+  const field = (Object.keys(CHECK) as CheckedField[]).find((key) => refused.has(key));
+  return CHECK[field ?? 'reps'];
 }
 
 /** The draft as a set, for previews (the next set on the rest screen, the record pace), or null when it is not valid. */

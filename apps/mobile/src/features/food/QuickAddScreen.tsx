@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
-import { instantForDiaryDate, localDateAt } from '@fitlog/domain';
+import { View } from 'react-native';
+import { instantForDiaryDate } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { useDraft } from '@/data/useDraft';
 import { sendOperation } from '@/data/api';
-import { t, tf } from '@/lib/i18n';
+import { formatDate, t, tf } from '@/lib/i18n';
 import { AppButton, AppText, Banner, Field, Header, Screen } from '@/ui';
+import { alreadyLoggedText } from './already-logged';
+import { showDiaryNotice } from './diary-notice';
 import { categoryLabel } from './food-categories';
 import {
   FieldError,
@@ -15,19 +17,22 @@ import {
   quickMealDraft,
   submitFoodOperation,
 } from './food-commands';
-import { EnergyWarning, NutrientFields } from './NutrientFields';
+import { EnergyWarning, GRAM_KEYS, NutrientFields } from './NutrientFields';
+import { useMealDestination } from './useMealDestination';
+
+const CALORIES = ['kcal'] as const;
 
 /**
- * H-13 Quick add: a label and calories and/or macros, tagged an estimate; a blank macro stays unknown. The form is a
+ * H-13 Quick add: calories first, then a name and the macros for whoever knows them; a blank one stays unknown. The form is a
  * draft kept on this device (it survives a relaunch, offline or not) and never reaches a total; Save needs a connection.
  */
 export function QuickAddScreen() {
   const { profile, store, offline } = useMember();
-  const router = useRouter();
-  const { category = 'breakfast', date = localDateAt(new Date(), profile.timezone) } =
-    useLocalSearchParams<{ category?: string; date?: string }>();
-  // The ids live in the draft, so a retry after a lost reply sends the same meal and operation: the server replays it.
-  const draft = useDraft(`meal:${date}:${category}`, {
+  const { category, date, isToday, finish } = useMealDestination();
+  // The ids live in the draft, so a retry after a lost reply sends the same meal and operation: the server replays it. There
+  // is one draft a day, whichever meal it was typed for: the meal follows the clock, and what was typed must not vanish.
+  const draft = useDraft(`meal:${date}`, {
+    category: category as string,
     id: Crypto.randomUUID(),
     operation: Crypto.randomUUID(),
     at: new Date().toISOString(),
@@ -46,6 +51,10 @@ export function QuickAddScreen() {
   async function save() {
     setBusy(true);
     setError('');
+    // Another meal is another request: a resend must not be answered with the one that went before.
+    const operation =
+      draft.value.category === category ? draft.value.operation : Crypto.randomUUID();
+    draft.setValue((d) => ({ ...d, category, operation }));
     try {
       const meal = quickMealDraft(
         {
@@ -63,12 +72,16 @@ export function QuickAddScreen() {
       await submitFoodOperation(
         store,
         sendOperation,
-        mealLogOperation(profile.id, draft.value.operation, meal),
+        mealLogOperation(profile.id, operation, meal),
       );
       await draft.clear();
-      router.back();
+      showDiaryNotice({ kind: 'added', ownerId: profile.id, id: meal.id, category, date });
+      finish();
     } catch (e) {
-      setError(failureText(e));
+      const already = await alreadyLoggedText(e, store, draft.value.id);
+      if (already)
+        draft.setValue((d) => ({ ...d, id: Crypto.randomUUID(), operation: Crypto.randomUUID() }));
+      setError(already ?? failureText(e));
     } finally {
       setBusy(false);
     }
@@ -77,24 +90,34 @@ export function QuickAddScreen() {
   return (
     <Screen>
       <Header title={t('foodQuickTitle')} back />
-      <AppText tone="muted">{tf('foodAddTo', { category: categoryLabel(category) })}</AppText>
+      {!isToday && <AppText tone="muted">{formatDate(date, 'weekdayDayMonth')}</AppText>}
       {offline && <Banner kind="offline" message={t('foodOfflineAdd')} />}
-      <NutrientFields values={draft.value} onChange={change} />
+      <NutrientFields values={draft.value} onChange={change} keys={CALORIES} />
       <Field
         label={t('foodLabelOptional')}
         value={draft.value.label}
         onChangeText={(value) => change('label', value)}
       />
-      <AppText variant="caption" tone="muted">
-        {t('quickAddHint')}
-      </AppText>
+      <View>
+        <AppText variant="titleSmall" accessibilityRole="header">
+          {t('foodQuickMacros')}
+        </AppText>
+        <AppText variant="caption" tone="muted">
+          {t('quickAddHint')}
+        </AppText>
+      </View>
+      <NutrientFields values={draft.value} onChange={change} keys={GRAM_KEYS} />
       <EnergyWarning values={draft.value} message={t('foodEnergyMismatch')} />
       {!!(error || draft.storageError) && (
         <AppText tone="error" accessibilityRole="alert">
           {error || t('saveFailedDraft')}
         </AppText>
       )}
-      <AppButton label={t('save')} loading={busy} onPress={() => void save()} />
+      <AppButton
+        label={tf('foodAddTo', { category: categoryLabel(category) })}
+        loading={busy}
+        onPress={() => void save()}
+      />
     </Screen>
   );
 }

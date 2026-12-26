@@ -81,9 +81,9 @@ function job(over: Partial<AccountJob> = {}): AccountJob {
 describe('DataPrivacyScreen (K-07)', () => {
   it('explains the export and the gym connection and opens exports and deletion', async () => {
     await renderKit(<DataPrivacyScreen />);
-    expect(screen.getByText('Export your data')).toBeOnTheScreen();
+    expect(screen.getByText('Get a copy of your data')).toBeOnTheScreen();
     expect(screen.getByText(/It never sees your workouts, food or body data/)).toBeOnTheScreen();
-    fireEvent.press(screen.getByRole('button', { name: 'Request or download an export' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Get a copy' }));
     expect(mockPush).toHaveBeenCalledWith('/account-exports');
     fireEvent.press(screen.getByRole('button', { name: 'Delete account' }));
     expect(mockPush).toHaveBeenCalledWith('/account-delete');
@@ -95,8 +95,8 @@ describe('ExportsScreen', () => {
     mockList.mockResolvedValueOnce([]);
     await renderKit(<ExportsScreen />);
     await flush();
-    expect(screen.getByText('No exports yet')).toBeOnTheScreen();
-    expect(screen.getAllByRole('button', { name: 'Request export' }).length).toBeGreaterThan(0);
+    expect(screen.getByText('No copies yet')).toBeOnTheScreen();
+    expect(screen.getAllByRole('button', { name: 'Ask for a copy' }).length).toBeGreaterThan(0);
   });
 
   it('shows each job state in words; only a ready, unexpired export opens', async () => {
@@ -120,7 +120,7 @@ describe('ExportsScreen', () => {
     await renderKit(<ExportsScreen />);
     await flush();
     expect(screen.getByText('Preparing')).toBeOnTheScreen();
-    expect(screen.getByText('Couldn’t prepare this export')).toBeOnTheScreen();
+    expect(screen.getByText('Couldn’t prepare this copy')).toBeOnTheScreen();
     expect(screen.getByText('Cancelled')).toBeOnTheScreen();
     expect(screen.getByText('Expired')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /^Expired/ })).toBeNull();
@@ -139,14 +139,14 @@ describe('ExportsScreen', () => {
     await flush();
     const request = () =>
       act(async () =>
-        fireEvent.press(screen.getAllByRole('button', { name: 'Request export' })[0]!),
+        fireEvent.press(screen.getAllByRole('button', { name: 'Ask for a copy' })[0]!),
       );
     await request();
     expect(screen.getByText(/That didn’t work/)).toBeOnTheScreen();
     expectSupportReference();
     await request();
     expect(mockRequest.mock.calls.map(([id]) => id)).toEqual(['op-1', 'op-1']);
-    expect(screen.getByText(/Export requested\. It will be ready by/)).toBeOnTheScreen();
+    expect(screen.getByText(/We’re preparing your copy\. It will be ready by/)).toBeOnTheScreen();
     expect(screen.getByText('Preparing')).toBeOnTheScreen();
     mockRequest.mockResolvedValueOnce(job({ jobId: uuid(9) }));
     await request();
@@ -193,7 +193,7 @@ describe('ExportDetailScreen', () => {
     expect(mockBundle).toHaveBeenCalledWith(uuid(20), bundle.files, '2026-12-12');
     expect(
       screen.getByText(
-        'Your export fitlog-export-2026-12-12.zip was handed to the share sheet. This phone keeps no copy.',
+        'fitlog-export-2026-12-12.zip was passed to the app you chose. This phone keeps no other copy.',
       ),
     ).toBeOnTheScreen();
   });
@@ -203,9 +203,9 @@ describe('ExportDetailScreen', () => {
     mockGet.mockResolvedValueOnce({ ...bundle, status: 'expired' });
     await renderKit(<ExportDetailScreen />);
     await flush();
-    expect(screen.getByText('This export has expired')).toBeOnTheScreen();
+    expect(screen.getByText('This copy has expired')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Save a copy' })).toBeNull();
-    fireEvent.press(screen.getByRole('button', { name: 'Request a new export' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Ask for a new copy' }));
     expect(mockReplace).toHaveBeenCalledWith('/account-exports');
   });
 
@@ -214,9 +214,9 @@ describe('ExportDetailScreen', () => {
     mockGet.mockRejectedValueOnce(new SettingsFailure('expired'));
     await renderKit(<ExportDetailScreen />);
     await flush();
-    expect(screen.getByText('This export has expired')).toBeOnTheScreen();
+    expect(screen.getByText('This copy has expired')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Save a copy' })).toBeNull();
-    fireEvent.press(screen.getByRole('button', { name: 'Request a new export' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Ask for a new copy' }));
     expect(mockReplace).toHaveBeenCalledWith('/account-exports');
   });
 
@@ -242,7 +242,7 @@ describe('ExportDetailScreen', () => {
     await renderKit(<ExportDetailScreen />);
     await flush();
     await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Save a copy' })));
-    expect(screen.getByText('This export has expired')).toBeOnTheScreen();
+    expect(screen.getByText('This copy has expired')).toBeOnTheScreen();
   });
 
   it('another failure keeps the screen and offers to try again', async () => {
@@ -252,7 +252,7 @@ describe('ExportDetailScreen', () => {
     await renderKit(<ExportDetailScreen />);
     await flush();
     await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Save a copy' })));
-    expect(screen.getByText('Couldn’t save your export. Try again.')).toBeOnTheScreen();
+    expect(screen.getByText('Couldn’t save your copy. Try again.')).toBeOnTheScreen();
     expectSupportReference(/disk full/);
     expect(screen.getByRole('button', { name: 'Save a copy' })).toBeOnTheScreen();
   });

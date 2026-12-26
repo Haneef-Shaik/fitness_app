@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import * as Crypto from 'expo-crypto';
 import { localDateAt } from '@fitlog/domain';
 import {
   challengeCommand,
@@ -128,9 +129,14 @@ export function StaffChallengesScreen() {
   const { gym } = useGym();
   const [version, setVersion] = useState(0);
   const [adding, setAdding] = useState(false);
+  const [nextId, setNextId] = useState(() => Crypto.randomUUID());
   const { state, reload } = useLoad(() => loadChallenges(gym.id), [gym.id, version]);
   const today = localDateAt(new Date(), gym.timezone);
   const changed = () => setVersion((n) => n + 1);
+  const added = () => {
+    setNextId(Crypto.randomUUID());
+    changed();
+  };
   return (
     <Screen>
       <Header title={t('chlStaffTitle')} back />
@@ -144,9 +150,11 @@ export function StaffChallengesScreen() {
         <NewChallengeForm
           gymId={gym.id}
           timezone={gym.timezone}
+          challengeId={nextId}
+          onSavedBefore={added}
           onCreated={() => {
             setAdding(false);
-            changed();
+            added();
           }}
         />
       )}

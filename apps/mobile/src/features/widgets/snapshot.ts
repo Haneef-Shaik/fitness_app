@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { MemberData } from '@/data/types';
 import { isDate } from '@/features/food/food-diary';
 import { cardInput } from '@/features/today/today-model';
+import { plannedForToday } from '@/features/training/schedule/plan-schedule';
 
 // What the home-screen widget is drawn from (AP-8). The widget is drawn with the app closed, so it cannot open the
 // member's encrypted store: the app keeps this small summary of the committed records, and nothing else, in the
@@ -107,7 +108,7 @@ export function buildSnapshot(input: SnapshotInput): WidgetSnapshot {
     date,
     weeklyGoal: input.weeklyGoal,
     sessions: data.sessions,
-    occurrences: data.occurrences,
+    occurrences: plannedForToday(data.programmes, data.occurrences),
     meals: data.meals,
     targets: data.targets,
     body: [],

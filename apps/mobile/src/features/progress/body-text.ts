@@ -52,10 +52,4 @@ export function metricText(metric: BodyMetric, value: number | null, units: Unit
     : formatMeasure(figure.value, figure.unit);
 }
 
-/** A change with its sign: −2 kg, +0.5 cm. */
-export function signedText(metric: BodyMetric, change: number, units: Units): string {
-  const sign = change < 0 ? '−' : change > 0 ? '+' : '';
-  return `${sign}${metricText(metric, Math.abs(change), units)}`;
-}
-
 export const fullDate = (date: string) => formatDate(date, 'full');

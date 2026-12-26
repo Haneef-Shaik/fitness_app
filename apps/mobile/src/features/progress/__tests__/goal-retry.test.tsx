@@ -66,7 +66,11 @@ describe('J-03 retries keep the operation id (PRD 19.3)', () => {
     mockSaveGoal.mockRejectedValueOnce(lost());
     await open();
     await act(async () => fireEvent.press(screen.getByText('Pause goal')));
-    expect(screen.getByText('No connection. Your draft is kept on this phone.')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'No connection, so nothing was saved yet. What you typed is kept on this phone.',
+      ),
+    ).toBeOnTheScreen();
     await act(async () => fireEvent.press(screen.getByText('Pause goal')));
     expect(mockSaveGoal).toHaveBeenCalledTimes(2);
     expect(idOf(mockSaveGoal.mock.calls[1])).toBe(idOf(mockSaveGoal.mock.calls[0]));
@@ -139,10 +143,10 @@ describe('J-03 retries keep the operation id (PRD 19.3)', () => {
       target: 100,
     });
     await open(g, { sessions: [session('2026-11-12', [[5, 90]])] });
-    fireEvent.changeText(screen.getByLabelText('Reference value (kg)'), '85');
-    await act(async () => fireEvent.press(screen.getByText('Use this baseline')));
+    fireEvent.changeText(screen.getByLabelText('Or type your starting number (kg)'), '85');
+    await act(async () => fireEvent.press(screen.getByText('Start from here')));
     act(() => jest.advanceTimersByTime(90_000));
-    await act(async () => fireEvent.press(screen.getByText('Use this baseline')));
+    await act(async () => fireEvent.press(screen.getByText('Start from here')));
     const [first, second] = mockSaveGoal.mock.calls;
     expect(idOf(second)).toBe(idOf(first));
     expect((second![0] as { baselineCutoff: string }).baselineCutoff).toBe(

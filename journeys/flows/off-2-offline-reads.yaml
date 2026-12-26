@@ -17,9 +17,9 @@ name: AP-6 Offline reads after a cold start
     timeout: 30000
 - assertVisible: 'You are offline'
 - takeScreenshot: off-diary
-- tapOn: 'Analytics'
+- tapOn: 'Trends'
 - extendedWaitUntil:
-    visible: 'Nutrition'
+    visible: 'Food trends'
     timeout: 30000
 - assertVisible: '.*Last updated .*'
 - assertVisible: 'Average calories'
@@ -31,6 +31,7 @@ name: AP-6 Offline reads after a cold start
 - assertVisible: '1,920'
 - takeScreenshot: off-analytics
 - back
+- tapOn: 'Train'
 - scrollUntilVisible:
     element: 'Workout history'
     timeout: 60000

@@ -1,6 +1,7 @@
 /** K-08 food AI permission (what the shipped food AI does, allow and withdraw) and K-10 about. */
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { FoodAiError } from '@/data/food-ai';
+import { ReportContext } from '@/features/report/report-context';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { SettingsFailure } from '../account-api';
 import { AboutScreen } from '../AboutScreen';
@@ -90,7 +91,7 @@ describe('AiPermissionScreen (K-08)', () => {
     expect(screen.getByText('Nothing counts until you confirm')).toBeOnTheScreen();
     expect(screen.getByText(/sent to an AI service/)).toBeOnTheScreen();
     expect(screen.getByText(/Photos are deleted within 30 days/)).toBeOnTheScreen();
-    expect(screen.getByText(/Manual food entry never needs AI permission/)).toBeOnTheScreen();
+    expect(screen.getByText(/Nothing the AI suggests is added until you say so/)).toBeOnTheScreen();
     expect(screen.queryByText(/isn’t available in this version|Not in this version/)).toBeNull();
   });
 
@@ -170,12 +171,12 @@ describe('AiPermissionScreen (K-08)', () => {
   it('a permission given earlier can be withdrawn even when the account no longer has food AI', async () => {
     await open(false, true, 'accepted');
     expect(screen.getByRole('button', { name: WITHDRAW })).toBeOnTheScreen();
-    expect(screen.getByText('AI food suggestions are part of Pro')).toBeOnTheScreen();
+    expect(screen.getByText('This is part of FitLog Pro')).toBeOnTheScreen();
   });
 
   it('an account without food AI is told so and is not asked for permission', async () => {
     await open(false, false);
-    expect(screen.getByText('AI food suggestions are part of Pro')).toBeOnTheScreen();
+    expect(screen.getByText('This is part of FitLog Pro')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: ALLOW })).toBeNull();
     expect(screen.queryByRole('button', { name: WITHDRAW })).toBeNull();
   });
@@ -208,19 +209,37 @@ describe('AboutScreen (K-10)', () => {
     expect(screen.getByText('FitLog')).toBeOnTheScreen();
     expect(screen.getByText('Version 0.1.0')).toBeOnTheScreen();
     expect(screen.getAllByText('You accepted version development-2026-10-17')).toHaveLength(2);
-    expect(screen.getAllByText('Current version development-2026-10-17')).toHaveLength(2);
+    expect(screen.getAllByText('Latest version development-2026-10-17')).toHaveLength(2);
     fireEvent.press(screen.getByRole('button', { name: /^Open-source licences/ }));
     expect(mockPush).toHaveBeenCalledWith('/licences');
   });
 
-  it('invents no support contact: it says one is added before launch', async () => {
+  it('points to the problem report where the build has one', async () => {
+    mockNotices.mockResolvedValueOnce({
+      current: { terms: 'a', privacy: 'b' },
+      accepted: { terms: 'a', privacy: 'b' },
+    });
+    const report = jest.fn();
+    await renderKit(
+      <ReportContext.Provider value={report}>
+        <AboutScreen />
+      </ReportContext.Provider>,
+    );
+    await flush();
+    fireEvent.press(screen.getByRole('button', { name: 'Report a problem' }));
+    expect(report).toHaveBeenCalledWith();
+  });
+
+  it('invents no support contact where nothing can be sent', async () => {
     mockNotices.mockResolvedValueOnce({
       current: { terms: 'a', privacy: 'b' },
       accepted: { terms: 'a', privacy: 'b' },
     });
     await renderKit(<AboutScreen />);
     await flush();
-    expect(screen.getByText('Support contact details are added before launch.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('This version of the app has no way to contact us yet.'),
+    ).toBeOnTheScreen();
     expect(screen.queryByText(/@|whatsapp|\+91/i)).toBeNull();
   });
 

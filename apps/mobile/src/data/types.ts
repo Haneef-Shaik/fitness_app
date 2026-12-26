@@ -4,13 +4,13 @@ import type {
   Exercise,
   Food,
   Goal,
-  MealItem,
   NutritionTarget,
   Occurrence,
   Operation,
   Programme,
   WorkoutSession,
 } from '@fitlog/domain';
+import type { LoggedMeal } from './logged-portion';
 
 export interface Profile {
   id: string;
@@ -26,7 +26,7 @@ export interface MemberData {
   programmes: Programme[];
   sessions: WorkoutSession[];
   foods: Food[];
-  meals: MealItem[];
+  meals: LoggedMeal[];
   targets: NutritionTarget[];
   body: BodyEntry[];
   goals: Goal[];

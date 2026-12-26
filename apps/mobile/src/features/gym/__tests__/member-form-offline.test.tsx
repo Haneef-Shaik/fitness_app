@@ -49,10 +49,19 @@ jest.mock('@/data/MemberProvider', () => ({
 }));
 jest.mock('@/data/gym-api', () => ({ gymCommand: jest.fn() }));
 jest.mock('../GymProvider', () => ({
-  useGym: () => ({ gym: { id: 'gym-1', timezone: 'Asia/Kolkata' }, role: 'owner' }),
+  useGym: () => ({
+    gym: { id: 'gym-1', timezone: 'Asia/Kolkata' },
+    role: 'owner',
+    can: () => true,
+  }),
 }));
 jest.mock('../hooks', () => ({
-  useGymAccount: () => ({ account: { member: SERVER }, error: '' }),
+  useGymAccount: () => ({
+    account: { member: SERVER },
+    error: '',
+    failure: null,
+    reload: jest.fn(),
+  }),
 }));
 
 const KEY = 'gym:gym-1:member:member-1';

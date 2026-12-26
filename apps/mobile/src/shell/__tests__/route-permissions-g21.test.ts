@@ -2,7 +2,7 @@ import { readdirSync, statSync } from 'fs';
 import { join, relative } from 'path';
 import { resolveDeepLink, type AccessContext, type Source } from '../deep-link';
 import { ROUTES } from '../routes';
-import { moreEntries } from '@/features/gym/more-entries';
+import { moreGroups } from '@/features/gym/more-entries';
 
 /** G21.app: programmes and offers are for the owner and managers (PRD 16.2); a linked member opens their own offer. */
 const GYM = '11111111-1111-4111-8111-111111111111';
@@ -62,10 +62,16 @@ describe('the programme routes', () => {
 
   it('More offers Programmes to the owner and manager only', () => {
     for (const role of ['owner', 'manager'] as const)
-      expect(moreEntries(role).map((e) => e.pathname)).toContain('/gym/[gymId]/programmes');
-    expect(moreEntries('front_desk').map((e) => e.pathname)).not.toContain(
-      '/gym/[gymId]/programmes',
-    );
+      expect(
+        moreGroups(role)
+          .flatMap((group) => group.entries)
+          .map((e) => e.pathname),
+      ).toContain('/gym/[gymId]/programmes');
+    expect(
+      moreGroups('front_desk')
+        .flatMap((group) => group.entries)
+        .map((e) => e.pathname),
+    ).not.toContain('/gym/[gymId]/programmes');
   });
 });
 

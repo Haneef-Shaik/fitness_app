@@ -2,12 +2,9 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { t } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Chip, Field, Sheet } from '@/ui';
+import { AppButton, AppText, Chip, DateField, Sheet } from '@/ui';
 import { emptyFilter, type FilterOptions, type HistoryFilter } from './history-model';
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const validDate = (v: string) =>
-  v === '' || (DATE.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)));
 const toggle = (list: readonly string[], id: string) =>
   list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
 
@@ -16,23 +13,23 @@ export function FilterSheet({
   visible,
   filter,
   options,
+  oldest,
+  newest,
   onApply,
   onDismiss,
 }: {
   visible: boolean;
   filter: HistoryFilter;
   options: FilterOptions;
+  /** The dates of the member's first and last finished workout: outside them there is nothing to find. */
+  oldest: string;
+  newest: string;
   onApply: (next: HistoryFilter) => void;
   onDismiss: () => void;
 }) {
   const { theme } = useTheme();
   const [draft, setDraft] = useState(filter);
-  const [bad, setBad] = useState(false);
-  const apply = () => {
-    if (!validDate(draft.from ?? '') || !validDate(draft.to ?? '')) return setBad(true);
-    setBad(false);
-    onApply({ ...draft, from: draft.from || null, to: draft.to || null });
-  };
+  const day = { openYear: Number(newest.slice(0, 4)), placeholder: t('trainFilterAnyDate') };
   const group = (
     label: string,
     items: { id: string; name: string }[],
@@ -62,20 +59,30 @@ export function FilterSheet({
       onDismiss={onDismiss}
     >
       <View style={{ gap: theme.spacing.lg }}>
-        <Field
+        <DateField
+          {...day}
           label={t('trainFilterFrom')}
           value={draft.from ?? ''}
-          onChangeText={(from) => setDraft({ ...draft, from })}
-          {...(bad && !validDate(draft.from ?? '') ? { error: t('trainFilterBadDate') } : {})}
-          autoCapitalize="none"
+          min={oldest}
+          max={draft.to ?? newest}
+          onChange={(from) => setDraft({ ...draft, from })}
         />
-        <Field
+        <DateField
+          {...day}
           label={t('trainFilterTo')}
           value={draft.to ?? ''}
-          onChangeText={(to) => setDraft({ ...draft, to })}
-          {...(bad && !validDate(draft.to ?? '') ? { error: t('trainFilterBadDate') } : {})}
-          autoCapitalize="none"
+          min={draft.from ?? oldest}
+          max={newest}
+          onChange={(to) => setDraft({ ...draft, to })}
         />
+        {(draft.from !== null || draft.to !== null) && (
+          <Chip
+            label={t('trainFilterClearDates')}
+            icon="close"
+            tone="neutral"
+            onPress={() => setDraft({ ...draft, from: null, to: null })}
+          />
+        )}
         {group(t('trainFilterDays'), options.days, 'dayIds')}
         {group(t('trainFilterExercises'), options.exercises, 'exerciseIds')}
         {options.muscles.length > 0 && (
@@ -100,13 +107,12 @@ export function FilterSheet({
             />
           </View>
         )}
-        <AppButton label={t('trainFilterApply')} onPress={apply} />
+        <AppButton label={t('trainFilterApply')} onPress={() => onApply(draft)} />
         <AppButton
           label={t('trainFilterClear')}
           variant="secondary"
           onPress={() => {
             setDraft(emptyFilter);
-            setBad(false);
             onApply(emptyFilter);
           }}
         />

@@ -69,10 +69,11 @@ const KEEPS: Record<string, string> = {
   'features/food/PortionSheet.tsx': 'typed portion',
   'features/food/QuickAddScreen.tsx': 'typed meal',
   'features/food/TargetsScreen.tsx': 'typed targets',
-  'features/gym/FreezeScreen.tsx': 'typed freeze request',
-  'features/gym/GymMembersScreen.tsx': 'typed member changes only (PRD 20.1.1)',
+  'features/gym/freeze/PauseForm.tsx': 'typed freeze request',
+  'features/gym/member/MemberEditScreen.tsx': 'typed member changes only (PRD 20.1.1)',
   'features/gym/GymNewScreen.tsx': 'typed new gym',
-  'features/gym/GymPlansScreen.tsx': 'typed plan and membership choice',
+  'features/gym/plans/PlanForm.tsx': 'typed plan',
+  'features/gym/screens/MembershipFormScreen.tsx': 'typed membership choice and renewal note',
   'features/gym/screens/PaymentScreen.tsx': 'typed payment',
   'features/gym/challenges/share-card.ts': 'the share picture in the cache folder',
   'features/gym/import/native-picker.ts': 'reads the picked file',
@@ -80,8 +81,8 @@ const KEEPS: Record<string, string> = {
   // G15.app.
   'features/pro/use-pro.ts':
     'only that a store purchase still needs confirming (one word), never a token, a status or an entitlement',
-  'features/progress/BodyEntryScreen.tsx': 'typed body entry',
-  'features/progress/NewGoalScreen.tsx': 'typed goal',
+  'features/progress/use-body-entry.ts': 'typed body entry',
+  'features/progress/use-new-goal.ts': 'typed goal',
   'features/progress/native-photo-picker.ts': 'the picked photo, deleted after use',
   'features/progress/native-upright.ts': 'the rotated photo, deleted after use',
   'features/progress/use-device-preference.ts': 'view preferences',
@@ -142,7 +143,7 @@ it('keeps no gym draft beyond the ones decided', () => {
     'gym-create',
     'gym:${gym.id}:freeze:${memberId}',
     "gym:${gym.id}:member:${member?.id ?? 'new'}",
-    'gym:${gym.id}:membership:${memberId}',
+    'gym:${gym.id}:membership:${mode}:${memberId}',
     'gym:${gym.id}:payment:${memberId}',
     'gym:${gym.id}:plan',
   ]);
@@ -163,5 +164,5 @@ it('keeps no AI meal draft beyond the ones decided', () => {
   const keys = FILES.filter((f) => f.name.startsWith('features/food/ai/')).flatMap((f) =>
     [...f.text.matchAll(/\buseDraft(?:<[^()]*>)?\(\s*([`'])(.*?)\1/g)].map((m) => m[2]!),
   );
-  expect(keys.sort()).toEqual(['ai-describe:${date}:${category}', 'ai-review:${analysis.id}']);
+  expect(keys.sort()).toEqual(['ai-describe:${date}', 'ai-review:${analysis.id}']);
 });

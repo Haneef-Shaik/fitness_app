@@ -17,20 +17,25 @@ import { AppText, Icon, StatePanel } from '@/ui';
 import type { IconName } from '@/ui/icon-glyphs';
 import { failureKind, type FailureKind } from './account-api';
 
-/** A small label above a screen title, as on K-03, K-07 and K-07b. */
-export function Eyebrow({ children }: PropsWithChildren) {
-  return (
-    <AppText variant="label" tone="muted">
-      {children}
-    </AppText>
-  );
-}
-
 /** A rounded group of rows (K-01, K-02, K-04, K-06): rows sit on one container with a gap between. */
-export function SettingsGroup({ children, testID }: PropsWithChildren<{ testID?: string }>) {
+export function SettingsGroup({
+  title,
+  children,
+  testID,
+}: PropsWithChildren<{ title?: string; testID?: string }>) {
   const { theme } = useTheme();
   return (
     <View testID={testID} style={{ gap: theme.spacing.xs }}>
+      {!!title && (
+        <AppText
+          variant="titleMedium"
+          tone="muted"
+          accessibilityRole="header"
+          style={{ paddingBottom: theme.spacing.xs }}
+        >
+          {title}
+        </AppText>
+      )}
       {children}
     </View>
   );
@@ -84,6 +89,7 @@ export function SwitchRow({
       accessibilityRole="switch"
       accessibilityLabel={[title, supporting].filter(Boolean).join(', ')}
       accessibilityState={{ checked: value, disabled }}
+      aria-checked={value}
       disabled={disabled}
       onPress={() => onChange(!value)}
       style={{
@@ -173,6 +179,15 @@ export function StatusLine({
     </View>
   );
 }
+
+/** The note at the end of a page that saves each change at once. */
+export function SavedAsYouGo() {
+  return <AppText tone="muted">{t('setLoggingAtOnce')}</AppText>;
+}
+
+/** What the last save did, for the foot of a `Screen`: in view beside the choice that changed. Null while there is nothing to say. */
+export const savedFoot = ({ text, tone, reference }: ActionStatus) =>
+  text ? <StatusLine text={text} tone={tone} reference={reference} /> : null;
 
 /** The copy for a failed save: offline keeps the input and says so; a refusal says to check the values. */
 export function saveFailureText(kind: FailureKind): string {

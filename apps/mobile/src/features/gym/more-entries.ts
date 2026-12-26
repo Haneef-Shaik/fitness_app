@@ -10,9 +10,6 @@ export type MorePath =
   | '/gym/[gymId]/coverage'
   | '/gym/[gymId]/export'
   | '/gym/[gymId]/import'
-  | '/gym/[gymId]/reports'
-  | '/gym/[gymId]/dues'
-  | '/gym/[gymId]/reconcile'
   | '/gym/[gymId]/join-requests'
   | '/gym/[gymId]/programmes';
 
@@ -25,73 +22,86 @@ export interface MoreEntry {
     | 'coverage'
     | 'export'
     | 'import'
-    | 'reports'
-    | 'dues'
-    | 'reconcile'
     | 'joinRequests'
     | 'programmes';
   readonly labelKey: CopyKey;
   readonly pathname: MorePath;
   readonly action: StaffAction;
 }
+export interface MoreGroup {
+  readonly id: 'members' | 'grow' | 'gym';
+  readonly titleKey: CopyKey;
+  readonly entries: readonly MoreEntry[];
+}
 
-const ENTRIES: readonly MoreEntry[] = [
-  { id: 'plans', labelKey: 'plans', pathname: '/gym/[gymId]/plans', action: 'plan.manage' },
+/** Dues, reports and payments to check are in Money, where they are looked for; each screen is listed in one place. */
+const GROUPS: readonly MoreGroup[] = [
   {
-    id: 'programmes',
-    labelKey: 'gpEntry',
-    pathname: '/gym/[gymId]/programmes',
-    action: 'programme.offer',
-  },
-  { id: 'staff', labelKey: 'ownMoreStaff', pathname: '/gym/[gymId]/staff', action: 'staff.manage' },
-  {
-    id: 'coverage',
-    labelKey: 'ownMoreCoverage',
-    pathname: '/gym/[gymId]/coverage',
-    action: 'gym.settings',
-  },
-  {
-    id: 'export',
-    labelKey: 'ownMoreExport',
-    pathname: '/gym/[gymId]/export',
-    action: 'export.all',
-  },
-  {
-    id: 'import',
-    labelKey: 'ownMoreImport',
-    pathname: '/gym/[gymId]/import',
-    action: 'member.import',
+    id: 'members',
+    titleKey: 'deskMoreMembers',
+    entries: [
+      {
+        id: 'joinRequests',
+        labelKey: 'joinReqTitle',
+        pathname: '/gym/[gymId]/join-requests',
+        action: 'membership.approve',
+      },
+      {
+        id: 'import',
+        labelKey: 'ownMoreImport',
+        pathname: '/gym/[gymId]/import',
+        action: 'member.import',
+      },
+    ],
   },
   {
-    id: 'reports',
-    labelKey: 'ownMoreReports',
-    pathname: '/gym/[gymId]/reports',
-    action: 'report.view',
+    id: 'grow',
+    titleKey: 'deskMoreGrow',
+    entries: [
+      {
+        id: 'programmes',
+        labelKey: 'gpEntry',
+        pathname: '/gym/[gymId]/programmes',
+        action: 'programme.offer',
+      },
+      {
+        id: 'challenges',
+        labelKey: 'chlStaffTitle',
+        pathname: '/gym/[gymId]/challenges',
+        action: 'challenge.setup',
+      },
+      {
+        id: 'referrals',
+        labelKey: 'chlReferrals',
+        pathname: '/gym/[gymId]/referrals',
+        action: 'member.edit',
+      },
+    ],
   },
-  { id: 'dues', labelKey: 'ownMoreDues', pathname: '/gym/[gymId]/dues', action: 'report.view' },
   {
-    id: 'joinRequests',
-    labelKey: 'joinReqTitle',
-    pathname: '/gym/[gymId]/join-requests',
-    action: 'membership.approve',
-  },
-  {
-    id: 'reconcile',
-    labelKey: 'ownMoreReconcile',
-    pathname: '/gym/[gymId]/reconcile',
-    action: 'payment.record',
-  },
-  {
-    id: 'challenges',
-    labelKey: 'chlStaffTitle',
-    pathname: '/gym/[gymId]/challenges',
-    action: 'challenge.setup',
-  },
-  {
-    id: 'referrals',
-    labelKey: 'chlReferrals',
-    pathname: '/gym/[gymId]/referrals',
-    action: 'member.edit',
+    id: 'gym',
+    titleKey: 'deskMoreGym',
+    entries: [
+      { id: 'plans', labelKey: 'plans', pathname: '/gym/[gymId]/plans', action: 'plan.manage' },
+      {
+        id: 'staff',
+        labelKey: 'ownMoreStaff',
+        pathname: '/gym/[gymId]/staff',
+        action: 'staff.manage',
+      },
+      {
+        id: 'coverage',
+        labelKey: 'ownMoreCoverage',
+        pathname: '/gym/[gymId]/coverage',
+        action: 'gym.settings',
+      },
+      {
+        id: 'export',
+        labelKey: 'ownMoreExport',
+        pathname: '/gym/[gymId]/export',
+        action: 'export.all',
+      },
+    ],
   },
 ];
 
@@ -99,6 +109,9 @@ const ENTRIES: readonly MoreEntry[] = [
  * The entries More offers a staff role: each one only if the permission matrix (`canDo`, the same table the route
  * gate reads) gives the role the action behind it, so a screen the role may not open has no entry here at all.
  */
-export function moreEntries(role: StaffRole): readonly MoreEntry[] {
-  return ENTRIES.filter((entry) => canDo(role, entry.action));
+export function moreGroups(role: StaffRole): readonly MoreGroup[] {
+  return GROUPS.map((group) => ({
+    ...group,
+    entries: group.entries.filter((entry) => canDo(role, entry.action)),
+  })).filter((group) => group.entries.length > 0);
 }

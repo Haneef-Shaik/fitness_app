@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Platform, Pressable, TextInput, View } from 'react-native';
 import type { PerformedSet, SessionInstance, WorkoutSession } from '@fitlog/domain';
 import {
   formatDate,
@@ -14,30 +14,28 @@ import { useTheme } from '@/theme';
 import { AppText, Chip, Choice, Field, ShapeBadge } from '@/ui';
 import { selectionColor } from '@/ui/selection';
 import { useTextStyle } from '@/ui/text-style';
-import { fitFigure } from './figure-fit';
-import { liveSetsOf, setValueText, type WeightUnit } from './logger-model';
+import { figureWidth, fitFigure } from './figure-fit';
+import {
+  estimatedMaxText,
+  exerciseDone,
+  liveSetsOf,
+  setsTowardPlan,
+  setValueText,
+  type WeightUnit,
+} from './logger-model';
 import { stepDraft, type SetDraft, type StepField } from './set-draft';
 
 const SET_TYPES = ['working', 'warmup', 'drop', 'failure'] as const;
 
-/** The exercise hero: badge, name, equipment and muscles (E-03). */
+/** The exercise hero: badge and name (E-03). Its equipment and muscles are under the pad, where they push nothing down. */
 export function ExerciseHero({ instance }: { instance: SessionInstance }) {
   const { theme } = useTheme();
-  const { exercise } = instance;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
       <ShapeBadge icon="fitness_center" tone="accent" shape="cookie12" />
-      <View style={{ flex: 1 }}>
-        <AppText variant="headlineMedium" accessibilityRole="header">
-          {exercise.name}
-        </AppText>
-        <AppText tone="muted" variant="bodyMedium">
-          {tf('loggerPair', {
-            first: exercise.equipment,
-            second: exercise.primaryMuscles.join(', '),
-          })}
-        </AppText>
-      </View>
+      <AppText variant="headlineSmall" accessibilityRole="header" style={{ flex: 1 }}>
+        {instance.exercise.name}
+      </AppText>
     </View>
   );
 }
@@ -58,8 +56,10 @@ export function SetChips({
 }) {
   const { theme } = useTheme();
   const logged = liveSetsOf(workout, instance.id);
-  const planned = Math.max(instance.prescription?.sets ?? 0, logged.length + 1);
-  const upcoming = Array.from({ length: planned - logged.length }, (_, i) => logged.length + i + 1);
+  // While resting after the last planned set, no further set is announced: the next exercise comes then.
+  const extra = !current && exerciseDone(workout, instance) ? 0 : 1;
+  const left = (instance.prescription?.sets ?? 0) - setsTowardPlan(workout, instance.id);
+  const upcoming = Array.from({ length: Math.max(left, extra) }, (_, i) => logged.length + i + 1);
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
       {logged.map((s, i) => {
@@ -126,7 +126,7 @@ function RoundStep({
         borderRadius: theme.radius.full,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: pressed ? theme.colors.surfaceHighest : theme.colors.surfaceHigh,
+        backgroundColor: pressed ? theme.colors.outline : theme.colors.surfaceHighest,
       })}
     >
       <AppText variant="titleLarge" accessible={false}>
@@ -164,6 +164,7 @@ function Dial({
   const [width, setWidth] = useState(0);
   // What the figure may use: the tile less its padding and, for a weight, the unit beside it.
   const room = width - 2 * theme.spacing.md - (unit ? theme.spacing.xl : 0);
+  const fitted = fitFigure(figure, text, room);
   const typed = useRef(value);
   useEffect(() => {
     if (value !== typed.current) {
@@ -215,7 +216,8 @@ function Dial({
           selectTextOnFocus
           selectionColor={selectionColor(theme.colors)}
           style={[
-            fitFigure(figure, text, room),
+            fitted,
+            Platform.OS === 'web' ? { width: figureWidth(fitted, text || formatNumber(0)) } : null,
             {
               color: theme.colors.onSurface,
               textAlign: 'center',
@@ -252,12 +254,14 @@ export interface SetPadProps {
   onEdit: (update: (draft: SetDraft) => SetDraft) => void;
   unit: WeightUnit;
   prior: { sets: readonly PerformedSet[]; localDate: string } | null;
+  /** A set of the exercise is logged in this workout. */
+  started: boolean;
   /** e1RM of the set being entered when it would beat the member's best; null otherwise. */
   recordPace: number | null;
 }
 
 /** E-03: the set being entered, big enough to hit one-handed. */
-export function SetPad({ instance, draft, onEdit, unit, prior, recordPace }: SetPadProps) {
+export function SetPad({ instance, draft, onEdit, unit, prior, started, recordPace }: SetPadProps) {
   const { theme } = useTheme();
   const [details, setDetails] = useState(false);
   const { type } = instance.exercise;
@@ -267,19 +271,14 @@ export function SetPad({ instance, draft, onEdit, unit, prior, recordPace }: Set
   const set = (field: keyof SetDraft) => (value: string) =>
     onEdit((current) => ({ ...current, [field]: value }));
   const first = prior?.sets[0];
+  // On an assisted machine the number is what takes weight off, not what is lifted.
+  const assisted = instance.exercise.loadBasis === 'assistance';
   return (
-    <View
-      style={{
-        gap: theme.spacing.md,
-        padding: theme.spacing.md,
-        borderRadius: theme.radius.card,
-        backgroundColor: theme.colors.surfaceContainer,
-      }}
-    >
+    <View style={{ gap: theme.spacing.md }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.md }}>
         {lifts && (
           <Dial
-            label={t('loggerWeight')}
+            label={t(assisted ? 'loggerAssistance' : 'loggerWeight')}
             unit={unit}
             value={draft.load}
             onChange={set('load')}
@@ -332,18 +331,24 @@ export function SetPad({ instance, draft, onEdit, unit, prior, recordPace }: Set
                 value: setValueText(first, instance.exercise, unit),
                 date: formatDate(prior.localDate, 'dayMonth'),
               })
-            : t('noPrevious')}
+            : !started && t('noPrevious')}
         </AppText>
         {recordPace !== null && (
           <Chip
             tone="tonal"
             icon="trophy"
             label={tf('loggerRecordPace', {
-              value: formatNumber(recordPace, { maximumFractionDigits: 1 }),
+              value: estimatedMaxText(recordPace, unit),
             })}
           />
         )}
       </View>
+      <AppText variant="bodySmall" tone="muted">
+        {tf('loggerPair', {
+          first: instance.exercise.equipment,
+          second: instance.exercise.primaryMuscles.join(', '),
+        })}
+      </AppText>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: details }}

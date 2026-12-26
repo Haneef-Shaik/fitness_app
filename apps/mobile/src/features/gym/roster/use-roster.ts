@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadRegister } from '@/data/gym-register-api';
 import { useMember } from '@/data/MemberProvider';
 import type { StaffRole } from '@/shell/workspace';
-import type { RosterFreshness } from './roster-policy';
+import { rosterAge, type RosterFreshness } from './roster-policy';
 import {
   loadRoster,
   purgeRoster,
@@ -24,9 +24,9 @@ export interface RosterView extends Omit<RosterRead, 'freshness'> {
 /**
  * The downloaded roster of one gym for the signed-in staff member: read it, remove it when its limits pass (72
  * hours), refresh it quietly when one was downloaded before, and download or remove it on request. The roster is
- * only ever downloaded because staff asked for it (PRD 20.1.1: explicit).
+ * only ever downloaded because staff asked for it (PRD 20.1.1: explicit). One younger than `maxAgeMs` is left as it is.
  */
-export function useRoster(gymId: string, role: StaffRole): RosterView {
+export function useRoster(gymId: string, role: StaffRole, maxAgeMs = 0): RosterView {
   const { store, profile } = useMember();
   const who = { userId: profile.id, gymId };
   // The clock the freshness is read against; it moves on when something changed, never during a render.
@@ -55,8 +55,10 @@ export function useRoster(gymId: string, role: StaffRole): RosterView {
   useEffect(() => {
     alive.current = true;
     void (async () => {
-      const read = await sweepRoster(store, { userId, gymId }, Date.now());
-      if (read.roster) await download();
+      const now = Date.now();
+      const { roster } = await sweepRoster(store, { userId, gymId }, now);
+      const age = roster ? rosterAge(roster, now) : 0;
+      if (roster && (age < 0 || age >= maxAgeMs)) await download();
       else refresh();
     })();
     return () => {

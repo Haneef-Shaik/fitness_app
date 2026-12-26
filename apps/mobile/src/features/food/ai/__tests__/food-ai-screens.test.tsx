@@ -60,6 +60,11 @@ jest.mock('@/data/food-ai', () => ({
   ...jest.requireActual('@/data/food-ai'),
   nativeFoodAi: () => mockClient,
 }));
+let mockSold = false;
+jest.mock('@/features/pro/store-adapter', () => ({
+  ...jest.requireActual('@/features/pro/store-adapter'),
+  billingStore: () => (mockSold ? {} : null),
+}));
 jest.mock('@/lib/supabase', () => ({ requireBackend: jest.fn() }));
 let mockPermission: { granted: boolean; canAskAgain: boolean } | null = null;
 jest.mock('expo-camera', () => ({
@@ -134,6 +139,7 @@ beforeEach(() => {
   mockPush.mockReset();
   mockDispose.mockReset();
   mockPermission = null;
+  mockSold = false;
   mockMember = memberFixture();
   mockParams = { category: 'lunch', date: '2026-12-05' };
   mockClient.status.mockResolvedValue(STATUS);
@@ -154,10 +160,23 @@ const type = (label: string, value: string) =>
   fireEvent.changeText(screen.getByLabelText(label), value);
 
 describe('Describe (H-06)', () => {
-  it('without a plan shows the locked state and the manual way, and sends nothing', async () => {
+  it('while no store sells Pro, says so plainly and puts the free way first', async () => {
     mockClient.status.mockResolvedValue({ ...STATUS, entitled: false });
     await show(<FoodAiDescribeScreen />);
-    expect(screen.getByText('AI food suggestions are part of Pro')).toBeOnTheScreen();
+    expect(screen.getByText('FitLog Pro isn’t on sale yet')).toBeOnTheScreen();
+    expect(
+      screen
+        .getAllByRole('button', { name: /Add it yourself|See FitLog Pro/ })
+        .map((button) => button.props.accessibilityLabel),
+    ).toEqual(['Add it yourself', 'See FitLog Pro']);
+  });
+
+  it('without a plan shows the locked state and the manual way, and sends nothing', async () => {
+    mockSold = true;
+    mockClient.status.mockResolvedValue({ ...STATUS, entitled: false });
+    await show(<FoodAiDescribeScreen />);
+    expect(screen.getByTestId('food-ai-locked')).toBeOnTheScreen();
+    expect(screen.queryByText('FitLog Pro isn’t on sale yet')).toBeNull();
     expect(screen.queryByLabelText('What did you eat?')).toBeNull();
     await press('Add it yourself');
     expect(mockReplace).toHaveBeenCalledWith({

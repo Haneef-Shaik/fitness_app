@@ -643,24 +643,33 @@ async function suite(context) {
       await sql(
         `update private.jobs set run_after=now()-interval '2 hours' where id='${queued.id}'`,
       );
-      const before = await signals();
-      await sql(
-        `insert into private.ops_alerts(kind,job_id,error_code) values('export_failed','${queued.id}','PL9')`,
-      );
-      const found = await signals();
-      assert.ok(found['messages.queued_oldest_seconds'] >= 3_600);
-      assert.ok(found['push.queued_oldest_seconds'] >= 3_600);
-      assert.ok(found['messages.cost_paise_24h'] >= 200_000);
-      assert.ok(found['jobs.oldest_due_seconds'] >= 7_200);
-      assert.equal(found['lifecycle.alerts_24h'], before['lifecycle.alerts_24h'] + 1);
-      await fires('message-queue-age', 'push-queue-age', 'message-cost', 'lifecycle-alerts');
-      await off(['messaging', 'gym'], async () => {
-        const held = await signals();
-        assert.equal(held['messages.queued_oldest_seconds'], null);
-        assert.equal(held['push.queued_oldest_seconds'], null);
-        assert.ok((held['jobs.oldest_due_seconds'] ?? 0) < 7_200, 'the gym job is held, not late');
-      });
-      await sql(`delete from private.ops_alerts where error_code='PL9'`);
+      try {
+        // One snapshot for both counts: the account tick commits its own alerts on every minute, also between two calls.
+        const counts = await sql(`begin isolation level repeatable read;
+          select 'before:'||(private.ops_signals()->>'lifecycle.alerts_24h');
+          insert into private.ops_alerts(kind,job_id,error_code) values('export_failed','${queued.id}','PL9');
+          select 'after:'||(private.ops_signals()->>'lifecycle.alerts_24h');
+          commit;`);
+        const [, alertsBefore, alertsAfter] = /before:(\d+)[^]*after:(\d+)/.exec(counts);
+        assert.equal(Number(alertsAfter), Number(alertsBefore) + 1, 'one more alert is counted');
+        const found = await signals();
+        assert.ok(found['messages.queued_oldest_seconds'] >= 3_600);
+        assert.ok(found['push.queued_oldest_seconds'] >= 3_600);
+        assert.ok(found['messages.cost_paise_24h'] >= 200_000);
+        assert.ok(found['jobs.oldest_due_seconds'] >= 7_200);
+        await fires('message-queue-age', 'push-queue-age', 'message-cost', 'lifecycle-alerts');
+        await off(['messaging', 'gym'], async () => {
+          const held = await signals();
+          assert.equal(held['messages.queued_oldest_seconds'], null);
+          assert.equal(held['push.queued_oldest_seconds'], null);
+          assert.ok(
+            (held['jobs.oldest_due_seconds'] ?? 0) < 7_200,
+            'the gym job is held, not late',
+          );
+        });
+      } finally {
+        await sql(`delete from private.ops_alerts where error_code='PL9'`);
+      }
     },
   );
 

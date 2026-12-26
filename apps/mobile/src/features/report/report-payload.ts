@@ -1,8 +1,8 @@
 import { redact } from '@/lib/monitoring';
 import type { ReportSubject } from './report-context';
+import { reportComment, type ReportAnswers } from './report-details';
 
-/** The server cuts at the same lengths (scripts/feedback/apps-script/Code.gs). */
-export const MAX_COMMENT = 2000;
+/** The receiver cuts at the same length (scripts/feedback/apps-script/Code.gs). */
 const MAX_FAILURE = 1500;
 const MAX_STACK_LINES = 8;
 
@@ -22,6 +22,8 @@ export interface ReportDraft extends ReportSubject {
   /** Made once per report and kept across retries, so a report that arrived twice is stored once. */
   readonly id: string;
   readonly screen: string;
+  /** The screens open before it, as patterns, the latest last. */
+  readonly trail: readonly string[];
   /** A JPEG in base64, or null when there is none or the member removed it. */
   readonly screenshot: string | null;
 }
@@ -45,11 +47,15 @@ export function describeFailure(error: unknown, componentStack?: string | null):
   return redact([what, ...where].join('\n'), MAX_FAILURE);
 }
 
-export function reportPayload(draft: ReportDraft, comment: string, device: ReportDevice) {
+export function reportPayload(
+  { trail, ...draft }: ReportDraft,
+  answers: ReportAnswers,
+  device: ReportDevice,
+) {
   return {
     v: 1,
     ...draft,
-    comment: comment.trim().slice(0, MAX_COMMENT),
+    comment: reportComment(answers, trail),
     device,
   } as const;
 }

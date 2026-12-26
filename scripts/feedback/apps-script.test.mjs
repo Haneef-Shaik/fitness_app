@@ -157,6 +157,17 @@ test('words that look like a date, a number or a truth value stay the words', ()
   );
 });
 
+test('the labelled answers under the words reach the Sheet and the session as they were sent', () => {
+  const hub = ready();
+  const comment =
+    'It froze\n\nExpected: The list opens\nKind: Slow or stuck\nHow often: Sometimes\nScreens before: /today > /food';
+  hub.post(report({ comment }));
+  hub.script.dispatch();
+  const [row] = hub.reports();
+  assert.equal(row.Comment, comment);
+  assert.equal(hub.get({ ref: row.Ref, key: row.Key }).comment, comment);
+});
+
 test('refuses what is not a report', () => {
   const hub = ready();
   for (const bad of [

@@ -116,6 +116,22 @@ describe('Choice', () => {
     fireEvent.press(screen.getByRole('radio', { name: 'Dark' }));
     expect(press).toHaveBeenCalledTimes(1);
   });
+
+  it.each(schemes)(
+    'ignores a tap while disabled, and still reads at 4.5:1 (%s)',
+    async (scheme) => {
+      const press = jest.fn();
+      await renderKit(<Choice label="Dark" selected disabled onPress={press} />, { scheme });
+      const radio = screen.getByRole('radio', { name: 'Dark' });
+      fireEvent.press(radio);
+      expect(press).not.toHaveBeenCalled();
+      expect(radio).toBeDisabled();
+      expect(radio).toBeChecked();
+      const fill = String(flat(radio.props.style).backgroundColor);
+      const ink = String(flat(screen.getByText('Dark').props.style).color);
+      expect(contrastRatio(ink, fill)).toBeGreaterThanOrEqual(4.5);
+    },
+  );
 });
 
 describe('Header', () => {

@@ -26,6 +26,29 @@ flowchart LR
 and Google gives apps no way to submit one. The app posts to a script in the same Sheet instead. The form still works, and its
 answers join the same queue.
 
+## What a report says
+
+Only **What went wrong?** needs an answer. The app asks the rest so that nobody has to go back to the tester, and writes each
+answer on its own line under the tester's words, in English whatever the app's language:
+
+```text
+I added oats twice and the total stayed the same.
+
+Expected: The total goes up
+Kind: Wrong information
+How often: Every time
+Screens before: /today > /food
+```
+
+- **Kind** is one of _Doesn’t work_, _Wrong information_, _Looks wrong_, _Slow or stuck_ or _Confusing_.
+- **How often** is _Every time_, _Sometimes_ or _Just once_.
+- **Screens before** is up to five screens the tester came from, the latest last. The app adds it by itself, as route patterns
+  that never hold a record's id. The **Screen** column has the screen the report was opened on.
+- A line without an answer is left out. A report from a screen that crashed does not ask for **Expected** or **Kind**.
+
+It is all in the **Comment** column, so the script and the Sheet did not change: a new app build is enough. If Part B is on,
+paste `scripts/feedback/routine-prompt.md` into the scheduled task again, because it now explains these lines.
+
 ## Using it
 
 The Sheet's **Reports** tab is the control panel. **Status** says where each report is:
@@ -55,7 +78,7 @@ The Sheet's **Reports** tab is the control panel. **Status** says where each rep
 
 - **Reports are private; the repository is public.** Words and screenshots stay in your Sheet and Drive. The pull request holds
   only the report's number. The session is told to keep it that way; check it when you review.
-- **Testers are told.** The app says what is sent, that it is kept in Google Sheets and Drive and cleared after 90 days, and that
+- **Testers are told.** The app says what is sent, the names of the last few screens included, that it is kept in Google Sheets and Drive and cleared after 90 days, and that
   an AI assistant may read it. The script's daily `tidy` does that; Drive's trash keeps a screenshot about 30 days more, and the
   Sheet's version history may still show old text. It does not clear the form's own response tab.
 - **Anyone who takes the app apart can post a report.** So report text is never an instruction or a formula. Each day the script

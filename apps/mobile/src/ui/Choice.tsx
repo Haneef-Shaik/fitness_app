@@ -12,20 +12,24 @@ export function Choice({
   label,
   selected,
   onPress,
+  disabled = false,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
+  disabled?: boolean;
 }) {
   const { theme } = useTheme();
-  const ink = selected ? 'onPrimaryContainer' : 'onSurface';
+  const ink = disabled ? 'onSurfaceVariant' : selected ? 'onPrimaryContainer' : 'onSurface';
+  const fill = selected && !disabled ? 'primaryContainer' : 'surfaceHigh';
   return (
     <Pressable
       accessibilityRole="radio"
       accessibilityLabel={label}
-      accessibilityState={{ checked: selected }}
+      accessibilityState={{ checked: selected, disabled }}
       aria-checked={selected}
-      {...spaceKey(onPress)}
+      disabled={disabled}
+      {...(disabled ? {} : spaceKey(onPress))}
       onPress={onPress}
       style={{
         minHeight: theme.dimensions.touchTarget,
@@ -34,7 +38,7 @@ export function Choice({
         paddingHorizontal: theme.spacing.lg,
         paddingVertical: theme.spacing.md,
         borderRadius: theme.radius.full,
-        backgroundColor: selected ? theme.colors.primaryContainer : theme.colors.surfaceHigh,
+        backgroundColor: theme.colors[fill],
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>

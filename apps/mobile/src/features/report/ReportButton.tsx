@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '@/lib/i18n';
+import { useLocale } from '@/lib/i18n/use-locale';
 import { useTheme } from '@/theme';
 import { Icon } from '@/ui';
 
@@ -23,6 +24,7 @@ export function ReportButton({
   restShare = REST_SHARE,
   testID = 'report-button',
 }: ReportButtonProps) {
+  useLocale();
   const {
     theme: { colors, dimensions, radius, spacing },
   } = useTheme();

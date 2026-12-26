@@ -1,5 +1,5 @@
+import { MAX_COMMENT, NO_ANSWERS } from '../report-details';
 import {
-  MAX_COMMENT,
   describeFailure,
   reportPayload,
   screenPattern,
@@ -50,8 +50,8 @@ describe('describeFailure', () => {
 describe('reportPayload', () => {
   it('trims and caps the words and keeps the draft’s id', () => {
     const payload = reportPayload(
-      { id: 'r-1', screen: '/today', screenshot: null, reference: 'FL-00000001' },
-      `  ${'x'.repeat(MAX_COMMENT + 50)}  `,
+      { id: 'r-1', screen: '/today', trail: [], screenshot: null, reference: 'FL-00000001' },
+      { ...NO_ANSWERS, words: `  ${'x'.repeat(MAX_COMMENT + 50)}  ` },
       device,
     );
     expect(payload).toMatchObject({
@@ -62,5 +62,15 @@ describe('reportPayload', () => {
       device,
     });
     expect(payload.comment).toHaveLength(MAX_COMMENT);
+  });
+
+  it('sends the earlier screens inside the comment, the only place the receiver keeps them', () => {
+    const payload = reportPayload(
+      { id: 'r-1', screen: '/food', trail: ['/today'], screenshot: null },
+      { ...NO_ANSWERS, words: 'Stuck' },
+      device,
+    );
+    expect(payload.comment).toBe('Stuck\n\nScreens before: /today');
+    expect(payload).not.toHaveProperty('trail');
   });
 });

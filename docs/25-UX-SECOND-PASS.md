@@ -130,17 +130,21 @@ Walking the finished journeys and two code reviews turned up more, also fixed:
 
 ## 6. Tested, 26 December 2026
 
-**Checks.** `pnpm check` passes on `d844bdda`: 459 app test suites, 8,049 tests, and every other suite in the repository.
+**Checks.** `pnpm check` passes on `5cc653a4`, the last code change: 459 app test suites, 8,053 tests, and every other suite in the repository.
 
-**On the phone** (OnePlus CPH2381, Android 14, against a disposable backend). Fifteen of sixteen automated journeys passed. They ran on
+**On the phone** (OnePlus CPH2381, Android 14, against a disposable backend). Sixteen of seventeen automated journeys passed. They ran on
 several builds as fixes landed, so the build is given for each:
 
-| Build      | Journeys                                                                                                                                           |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bde7bde1` | Reading offline (OFF), double taps and lost answers (AC14), switching accounts (SW), two devices (CK), Reduce Motion (RM), light contrast (CT)     |
-| `e865313c` | Moving a workout to another day (AC38), a switched-off account (D17), training totals (MST), the gym confirming a join request (G18O)              |
-| `a71fb02d` | Main screens at 200% text (LT), weight and goals (MSG), and the gym desk by hand: plan, member, membership, payment, visit                         |
-| `d844bdda` | Chest day (AC01), edited exercise and food (SN), notifications refused (PERM), food diary (MSF), and a failed save with the keyboard open, by hand |
+| Build      | Journeys                                                                                                                                       |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bde7bde1` | Reading offline (OFF), double taps and lost answers (AC14), switching accounts (SW), two devices (CK), Reduce Motion (RM), light contrast (CT) |
+| `e865313c` | Moving a workout to another day (AC38), a switched-off account (D17), training totals (MST), the gym confirming a join request (G18O)          |
+| `a71fb02d` | Main screens at 200% text (LT), weight and goals (MSG), and the gym desk by hand: plan, member, membership, payment, visit                     |
+| `d844bdda` | Edited exercise and food (SN), food diary (MSF), and a failed save with the keyboard open, by hand                                             |
+| `5cc653a4` | Chest day (AC01), notifications refused (PERM), every sign-in and sign-up field with the keyboard open (KB)                                    |
+
+**Closed accounts.** A real Auth server answers `user_banned` to a wrong password and to a wrong code. The app and the web deletion page
+turn both into the words any other address gets. The server's own answer still differs for anyone who calls it directly.
 
 **Not confirmed on the phone**
 
@@ -149,3 +153,5 @@ several builds as fixes landed, so the build is given for each:
 - Account erasure (WK): export and asking for deletion pass, but the last step needs file storage, which the journey backend leaves out.
 - Turning the phone with a half-filled form: the phone does not let the test connection rotate it. It was checked in the browser.
 - iOS: nothing was run on an iPhone or a simulator.
+- Google sign-in to a closed account: covered by tests only.
+- With the keyboard open in the workout logger, Log set stays under it until the keyboard is closed. This is older than this work.

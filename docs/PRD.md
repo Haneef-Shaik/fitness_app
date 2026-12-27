@@ -656,8 +656,9 @@ does not claim the October goal was reached. e1RM and maximum-load goals can giv
 
 ### 11.3 Today dashboard
 
-Default card order: active/scheduled workout, nutrition, latest body trend, active goals, gym card
-(only with linked gym), weekly consistency. User can hide/reorder all except active-session recovery.
+Default card order: active/scheduled workout with its exercises, this week, nutrition, latest body
+trend, active goals, gym card (only with linked gym). With a plan, this week is a checklist of its days:
+done, today, missed, coming up or rest; a day is ticked only by the workout started for it (6.3). User can hide/reorder all except active-session recovery.
 Cards link to source screens and expose date/unit/staleness; dashboard totals use the same formulas
 as domain screens. Default date is user's Today, refreshed at local midnight/foreground.
 

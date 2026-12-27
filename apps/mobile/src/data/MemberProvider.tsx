@@ -24,6 +24,7 @@ import { OnboardingGate } from '@/features/auth/OnboardingGate';
 import { AdmissionContext, holdSessionDeps } from './admission';
 import { openCache } from './cache';
 import type { MemberStore } from './member-store';
+import { settledData } from './settled-data';
 import { currentUserId, loadMemberData, sendOperation } from './api';
 import { loadProfileEarly } from './profile-prefetch';
 import { openMemberStore } from './member-session';
@@ -262,5 +263,5 @@ export function useMember() {
   const store = useContext(MemberContext);
   if (!store) throw new Error('Member workspace is unavailable');
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
-  return { store, profile: store.profile, ...snapshot };
+  return { store, profile: store.profile, ...snapshot, data: settledData(snapshot.data) };
 }

@@ -15,7 +15,7 @@ import { PlanCalendarNotice } from '../schedule/PlanCalendarNotice';
 import { useAdoptPlan } from '../schedule/use-adopt-plan';
 import { useStartDay } from '../start/use-start-day';
 import { activeDays, isSchedulable, weekdayText } from './programme-model';
-import { prescriptionLine } from './prescription-line';
+import { plannedItems, RoutineList } from './RoutineList';
 
 /**
  * C-03 plan detail: whether it is the plan in use and on the calendar, its days with Start (the next one is the loud one),
@@ -153,8 +153,6 @@ function DayCard({
   /** The date this day comes up next, on the one day that does. */
   nextDate: string | null;
 }) {
-  const router = useRouter();
-  const { theme } = useTheme();
   const { startDay, busy, failure } = useStartDay();
   const retired = isArchivedDay(day);
   const when = retired ? '' : weekdayText(day.weekdays);
@@ -176,24 +174,7 @@ function DayCard({
         </View>
         {!programme.archived && <DayManage programme={programme} day={day} />}
       </View>
-      <View>
-        {day.exercises.map((e) => (
-          <Pressable
-            key={e.id}
-            accessibilityRole="button"
-            accessibilityHint={t('planExerciseHint')}
-            onPress={() =>
-              router.push({ pathname: '/exercise-detail', params: { id: e.exercise.id } })
-            }
-            style={{ minHeight: theme.dimensions.touchTarget, justifyContent: 'center' }}
-          >
-            <AppText variant="titleSmall">{e.exercise.name}</AppText>
-            <AppText variant="bodyMedium" tone="muted">
-              {prescriptionLine(e)}
-            </AppText>
-          </Pressable>
-        ))}
-      </View>
+      <RoutineList items={plannedItems(day.exercises)} />
       {!programme.archived && !retired && (
         <AppButton
           label={tf('trainProgStartDay', { name: day.name })}

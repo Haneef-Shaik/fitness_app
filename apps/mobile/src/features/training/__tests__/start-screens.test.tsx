@@ -306,6 +306,18 @@ describe('C-01 Train hub', () => {
       params: { id: 'started-session' },
     });
   });
+  it('lists what is in the next workout, exercise by exercise', async () => {
+    mockMember = trainMember({ data: { programmes: [FULL], occurrences: [tue] } });
+    const { unmount } = await renderKit(<TrainScreen />);
+    expect(screen.getByText('Today’s routine')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Bench press, 3 × 8 to 12 reps · rest 90 s')).toBeOnTheScreen();
+    await unmount();
+    mockMember = trainMember({
+      data: { programmes: [FULL], occurrences: [occurrence('2026-12-08')] },
+    });
+    await renderKit(<TrainScreen />);
+    expect(screen.getByText('What’s in Push day')).toBeOnTheScreen();
+  });
   it('left open past midnight, never completes yesterday’s workout without asking', async () => {
     await renderKit(<TrainScreen />);
     const start = screen.getByText('Start Push day');

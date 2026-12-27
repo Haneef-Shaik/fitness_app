@@ -12,8 +12,8 @@ import {
 import { body, goal, session, TODAY } from '../../progress/__tests__/member-fixtures';
 
 describe('Today layout', () => {
-  it('follows the PRD order by default: workout, nutrition, body, goals, week', () => {
-    expect(DEFAULT_LAYOUT.order).toEqual(['workout', 'nutrition', 'body', 'goals', 'week']);
+  it('follows the PRD order by default: workout, week, nutrition, body, goals', () => {
+    expect(DEFAULT_LAYOUT.order).toEqual(['workout', 'week', 'nutrition', 'body', 'goals']);
     expect(visibleCards(DEFAULT_LAYOUT, { resume: false })).toEqual(DEFAULT_LAYOUT.order);
   });
 
@@ -32,9 +32,9 @@ describe('Today layout', () => {
     const hidden = toggleCard(DEFAULT_LAYOUT, 'body');
     expect(visibleCards(hidden, { resume: false })).toEqual([
       'workout',
+      'week',
       'nutrition',
       'goals',
-      'week',
     ]);
     expect(toggleCard(hidden, 'body')).toEqual(DEFAULT_LAYOUT);
     expect(DEFAULT_LAYOUT.hidden).toEqual([]);
@@ -47,15 +47,15 @@ describe('Today layout', () => {
   });
 
   it('moves a card up or down and stops at the ends', () => {
-    expect(moveCard(DEFAULT_LAYOUT, 'week', -1).order).toEqual([
+    expect(moveCard(DEFAULT_LAYOUT, 'goals', -1).order).toEqual([
       'workout',
-      'nutrition',
-      'body',
       'week',
+      'nutrition',
       'goals',
+      'body',
     ]);
     expect(moveCard(DEFAULT_LAYOUT, 'workout', -1)).toEqual(DEFAULT_LAYOUT);
-    expect(moveCard(DEFAULT_LAYOUT, 'week', 1)).toEqual(DEFAULT_LAYOUT);
+    expect(moveCard(DEFAULT_LAYOUT, 'goals', 1)).toEqual(DEFAULT_LAYOUT);
   });
 });
 

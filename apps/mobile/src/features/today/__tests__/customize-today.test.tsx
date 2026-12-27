@@ -61,12 +61,12 @@ describe('CustomizeTodayScreen (B-02)', () => {
       fireEvent(screen.getByLabelText('Show Body weight'), 'valueChange', false),
     );
     expect(saved()).toEqual({
-      order: ['workout', 'nutrition', 'body', 'goals', 'week'],
+      order: ['workout', 'week', 'nutrition', 'body', 'goals'],
       hidden: ['body'],
     });
-    await act(async () => fireEvent.press(screen.getByLabelText('Move This week up')));
+    await act(async () => fireEvent.press(screen.getByLabelText('Move Goals up')));
     expect(saved()).toEqual({
-      order: ['workout', 'nutrition', 'body', 'week', 'goals'],
+      order: ['workout', 'week', 'nutrition', 'goals', 'body'],
       hidden: ['body'],
     });
     expect(screen.getByLabelText('Show Body weight')).not.toBeChecked();
@@ -79,7 +79,7 @@ describe('CustomizeTodayScreen (B-02)', () => {
     expect(screen.getByLabelText('Show Goals')).not.toBeChecked();
     await act(async () => fireEvent.press(screen.getByText('Reset')));
     expect(saved()).toEqual({
-      order: ['workout', 'nutrition', 'body', 'goals', 'week'],
+      order: ['workout', 'week', 'nutrition', 'body', 'goals'],
       hidden: [],
     });
     expect(screen.getByLabelText('Show Goals')).toBeChecked();

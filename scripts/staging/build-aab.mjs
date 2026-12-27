@@ -18,6 +18,11 @@ const PACKAGER_LINE = '// extraPackagerArgs = []';
 const VERSION_LINE = /versionCode 1\n/;
 const RELEASE_SIGNING =
   /(\brelease \{\n(?:[ \t]*\/\/.*\n)*)[ \t]*signingConfig signingConfigs\.debug\n/;
+// R8 (plugins/with-code-shrinking.js): the property the template reads and the line that uses it.
+const SHRINK_LINES = [
+  "findProperty('android.enableMinifyInReleaseBuilds')",
+  'minifyEnabled enableMinifyInReleaseBuilds\n',
+];
 const MAX_VERSION_CODE = 2100000000;
 const ABIS = 'arm64-v8a,armeabi-v7a,x86_64';
 const GOOGLE = 'EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID';
@@ -49,6 +54,10 @@ export function patchBundleGradle(text, versionCode) {
   if (!VERSION_LINE.test(text)) throw new Error('The generated build.gradle has no versionCode 1');
   if (!RELEASE_SIGNING.test(text))
     throw new Error('The generated build.gradle has no release signing line where expected');
+  if (!SHRINK_LINES.every((line) => text.includes(line)))
+    throw new Error(
+      'The generated build.gradle no longer takes the R8 setting; it would not be shrunk',
+    );
   return text
     .replace(APP_ID_LINE, `applicationId '${PLAY_APP_ID}'\n`)
     .replace(VERSION_LINE, `versionCode ${versionCode}\n`)

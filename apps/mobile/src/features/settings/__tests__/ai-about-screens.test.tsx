@@ -4,6 +4,7 @@ import { FoodAiError } from '@/data/food-ai';
 import { ReportContext } from '@/features/report/report-context';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { SettingsFailure } from '../account-api';
+import { PRIVACY_POLICY_URL } from '@/lib/legal-links';
 import { AboutScreen } from '../AboutScreen';
 import { AiPermissionScreen } from '../AiPermissionScreen';
 import { memberFixture, uuid } from './settings-fixtures';
@@ -29,6 +30,10 @@ const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: jest.fn(), push: mockPush, canGoBack: () => true }),
   useFocusEffect: jest.fn(),
+}));
+const mockBrowser = jest.fn();
+jest.mock('expo-web-browser', () => ({
+  openBrowserAsync: (...args: unknown[]) => mockBrowser(...args),
 }));
 const mockConsent = jest.fn();
 const mockNotices = jest.fn();
@@ -251,5 +256,14 @@ describe('AboutScreen (K-10)', () => {
     expect(screen.getByText(/Support reference/)).toBeOnTheScreen();
     fireEvent.press(screen.getByRole('button', { name: /^Open-source licences/ }));
     expect(mockPush).toHaveBeenCalledWith('/licences');
+  });
+
+  it('opens the privacy policy, also when the notice versions cannot be read', async () => {
+    mockBrowser.mockResolvedValue({ type: 'opened' });
+    mockNotices.mockRejectedValueOnce(new SettingsFailure('offline'));
+    await renderKit(<AboutScreen />);
+    await flush();
+    fireEvent.press(screen.getByRole('link', { name: 'Read the privacy policy' }));
+    expect(mockBrowser).toHaveBeenCalledWith(PRIVACY_POLICY_URL);
   });
 });

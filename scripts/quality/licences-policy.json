@@ -543,11 +543,13 @@
         "store/phone-screenshot-2.png",
         "store/phone-screenshot-3.png",
         "store/phone-screenshot-4.png",
+        "store/phone-screenshot-5.png",
+        "store/phone-screenshot-6.png",
         "store/play-icon-512.png"
       ],
       "licence": "UNVERIFIED",
       "status": "unverified",
-      "source": "Composed by apps/mobile/scripts/brand/store_art.py from the brand mark, the app's own captures and Google Sans Flex (OFL-1.1). The Play icon and the feature graphic draw the badge outline read from assets/momentum/imgCookie12.svg; three of the four phone screenshots show Momentum shapes inside the app captures.",
+      "source": "Composed by apps/mobile/scripts/brand/store_art.py from the brand mark, the app's own captures and Google Sans Flex (OFL-1.1). The Play icon and the feature graphic draw the badge outline read from assets/momentum/imgCookie12.svg; most of the phone screenshots show Momentum shapes inside the app captures.",
       "flag": "Carries Momentum shapes, whose origin and licence are not established (see the Momentum Figma exports)."
     },
     {

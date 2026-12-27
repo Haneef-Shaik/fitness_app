@@ -48,6 +48,8 @@ const config: ExpoConfig = {
     'expo-sharing',
     // AP-10: weight sync with Health Connect and Apple Health (plugins/with-health-sync.js).
     './plugins/with-health-sync',
+    // R8 on every Android release build (plugins/with-code-shrinking.js).
+    './plugins/with-code-shrinking',
     // Google sign-in opens Supabase's Google page in an in-app browser tab (features/auth/google-oauth.ts).
     'expo-web-browser',
     // The camera reads codes and nothing else: the gym's poster QR code (G19.app) and food packet barcodes (AP-7). No

@@ -13,9 +13,13 @@ export async function registerStandIn({ port: listenOn = 0 } = {}) {
   const failures = [];
   const refusing = new Set();
 
+  // S3 refuses a locked write that does not name its checksum algorithm (or send Content-MD5).
+  const checked = (headers, body) =>
+    headers['x-amz-sdk-checksum-algorithm'] === 'SHA256' &&
+    headers['x-amz-checksum-sha256'] === createHash('sha256').update(body).digest('base64');
+
   const put = (name, headers, body) => {
-    if (headers['x-amz-checksum-sha256'] !== createHash('sha256').update(body).digest('base64'))
-      return 400;
+    if (!checked(headers, body)) return 400;
     if (objects.has(name)) return headers['if-none-match'] === '*' ? 412 : 403;
     const until = Date.parse(headers['x-amz-object-lock-retain-until-date'] ?? '');
     if (headers['x-amz-object-lock-mode'] !== COMPLIANCE || Number.isNaN(until)) return 400;
@@ -23,8 +27,7 @@ export async function registerStandIn({ port: listenOn = 0 } = {}) {
     return 200;
   };
   const extend = (name, headers, body) => {
-    if (headers['x-amz-checksum-sha256'] !== createHash('sha256').update(body).digest('base64'))
-      return 400;
+    if (!checked(headers, body)) return 400;
     const held = objects.get(name);
     if (!held) return 404;
     const until = Date.parse(/<RetainUntilDate>([^<]+)</.exec(body)?.[1] ?? '');
@@ -52,7 +55,7 @@ export async function registerStandIn({ port: listenOn = 0 } = {}) {
       else if (request.method === 'PUT')
         status = (url.searchParams.has('retention') ? extend : put)(name, request.headers, body);
       response.writeHead(status);
-      response.end();
+      response.end(status === 403 ? '<Error><Code>AccessDenied</Code></Error>' : '');
     });
   });
   await new Promise((resolve) => server.listen(listenOn, '0.0.0.0', resolve));

@@ -1,5 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import { formatDate, monthName, setCurrentLocale, t, tf } from '@/lib/i18n';
+import { PRIVACY_POLICY_URL } from '@/lib/legal-links';
 import { EligibilityScreen } from '../EligibilityScreen';
 import { OWNER, renderThemed, settle } from './support';
 
@@ -14,6 +15,10 @@ const mockDrafts = {
   clear: jest.fn(),
 };
 const mockSignOut = jest.fn();
+const mockBrowser = jest.fn();
+jest.mock('expo-web-browser', () => ({
+  openBrowserAsync: (...args: unknown[]) => mockBrowser(...args),
+}));
 const mockNotKept = jest.fn();
 jest.mock('../password-notice', () => ({
   passwordNotKept: (...args: unknown[]) => mockNotKept(...args),
@@ -99,6 +104,14 @@ describe('A-14 age and notices (PRD 5.2)', () => {
     expect(
       screen.getByText(tf('authNoticeVersions', { terms: 'terms-v2', privacy: 'privacy-v3' })),
     ).toBeTruthy();
+  });
+
+  it('lets the privacy policy be read before it is accepted, without ticking the box', async () => {
+    mockBrowser.mockResolvedValue({ type: 'opened' });
+    await open();
+    fireEvent.press(screen.getByRole('link', { name: t('legalReadPrivacy') }));
+    expect(mockBrowser).toHaveBeenCalledWith(PRIVACY_POLICY_URL);
+    expect(accepted()).toBe(false);
   });
 
   it('shows a version that ends in a date as that date', async () => {

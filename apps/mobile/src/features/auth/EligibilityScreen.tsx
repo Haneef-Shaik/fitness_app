@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { activationSchema, localDateAt } from '@fitlog/domain';
 import type { EligibilityDraft } from '@/data/onboarding';
+import { PrivacyPolicyLink } from '@/features/legal/PrivacyPolicyLink';
 import { formatDate, getCurrentLocale, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, DateField, Field, StatePanel } from '@/ui';
@@ -303,6 +304,7 @@ export function EligibilityScreen({
           }}
         />
       )}
+      {notices && <PrivacyPolicyLink />}
     </AuthFrame>
   );
 }

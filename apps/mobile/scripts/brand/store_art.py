@@ -1,9 +1,10 @@
-"""Store art for FitLog (DS-6): the Play hi-res icon, the Play feature graphic, framed phone screenshots and the
-owner's contact sheet.
+"""Store art for FitLog (DS-6): the Play hi-res icon, the Play feature graphic, phone screenshots and the owner's
+contact sheet.
 
-The phone screenshots are the real Android captures already in docs/evidence (Momentum build, seed data). Each is
-cropped below the status bar (so no device-specific status icons ship) and placed in a drawn phone frame. Captions are
-placeholder store copy for the owner to approve on the contact sheet; they are not app strings.
+The phone screenshots are real Android captures of the release build with the demo account
+(docs/evidence/store-listing/captures). Each is cropped below the status bar (so no device-specific status icons ship)
+and shown as a plain rounded panel: Google Play asks for no device frames, and for the caption to take at most a fifth
+of the picture. Captions are store copy (docs/release/STORE-LISTING.md); they are not app strings.
 """
 
 import math
@@ -21,13 +22,17 @@ ON_SURFACE_VARIANT = art.DARK["onSurfaceVariant"]
 
 STATUS_BAR_PX = 110  # of a 1080 x 2400 capture: the clock and device-specific status icons
 
-# (source capture, headline) for the four Play phone screenshots, in store order.
+CAPTURES = "docs/evidence/store-listing/captures"
+# (source capture, headline) for the Play phone screenshots, in store order.
 SCREENSHOTS = (
-    ("docs/evidence/SC-1/captures/dark/E-03-logger.png", "Log every set."),
-    ("docs/evidence/SC-1/captures/dark/E-11-record.png", "Every record,\ncelebrated."),
-    ("docs/evidence/DS-1/release-today-dark.png", "Know your\nnext session."),
-    ("docs/evidence/SC-3/captures/dark/G-01-analytics.png", "See your\nprogress."),
+    (f"{CAPTURES}/rest.png", "Log every set."),
+    (f"{CAPTURES}/record.png", "See new bests."),
+    (f"{CAPTURES}/lift.png", "Follow each lift."),
+    (f"{CAPTURES}/food.png", "Track your food."),
+    (f"{CAPTURES}/train.png", "Train to a plan."),
+    (f"{CAPTURES}/progress.png", "Check your week."),
 )
+HEADLINE_BAND = 300  # px of the 1920 above the capture: under Google's fifth for the caption
 TAGLINE = "Log every rep. Earn every record."
 
 
@@ -57,48 +62,31 @@ def rings_canvas(size, centre, base, ring, count=7, step=140, first=300):
     return img.resize(size, Image.LANCZOS)
 
 
-def phone(capture, width, visible_height):
-    """A phone frame around `capture`, `width` wide; `visible_height` rows are shown (the rest runs off-canvas)."""
+def panel(capture, width, visible_height):
+    """The capture as a rounded panel, `width` wide, no device frame; `visible_height` rows are shown."""
     shot = Image.open(REPO / capture).convert("RGB")
     shot = shot.crop((0, STATUS_BAR_PX, shot.width, shot.height))
-    bezel = round(width * 0.028)
-    inner_w = width - 2 * bezel
-    shot = shot.resize((inner_w, round(shot.height * inner_w / shot.width)), Image.LANCZOS)
-    total_h = shot.height + 2 * bezel
-    scale = 3
-    big = Image.new("RGBA", (width * scale, total_h * scale), (0, 0, 0, 0))
-    d = ImageDraw.Draw(big)
-    d.rounded_rectangle([0, 0, width * scale - 1, total_h * scale - 1], width * 0.115 * scale, fill=(5, 6, 4, 255))
-    d.rounded_rectangle(
-        [0, 0, width * scale - 1, total_h * scale - 1],
-        width * 0.115 * scale,
-        outline=rgb(art.DARK["outlineVariant"]),
-        width=scale * 3,
-    )
-    body = big.resize((width, total_h), Image.LANCZOS)
-    screen = shot.convert("RGBA")
-    screen.putalpha(rounded_mask(shot.size, round(width * 0.085)))
-    body.alpha_composite(screen, (bezel, bezel))
-    return body.crop((0, 0, width, min(visible_height, total_h)))
+    shot = shot.resize((width, round(shot.height * width / shot.width)), Image.LANCZOS).convert("RGBA")
+    shot.putalpha(rounded_mask(shot.size, round(width * 0.05)))
+    return shot.crop((0, 0, width, min(visible_height, shot.height)))
 
 
 def screenshot_frame(index):
-    """A 1080 x 1920 Play phone screenshot: headline, then the framed capture running off the bottom."""
+    """A 1080 x 1920 Play phone screenshot: headline, then the capture running off the bottom."""
     capture, headline = SCREENSHOTS[index]
     on_lime = index % 2 == 0
     base = LIME if on_lime else GROUND
     img = rings_canvas((1080, 1920), (540, 1250), base, GROUND if on_lime else LIME, first=420, step=130)
-    ink = GROUND if on_lime else ON_SURFACE
     d = ImageDraw.Draw(img)
-    d.multiline_text((72, 96), headline, font=font(900, 118), fill=rgb(ink), spacing=2)
-    frame = phone(capture, 880, 1920 - 440)
-    img.alpha_composite(frame, ((1080 - 880) // 2, 440))
+    d.text((540, HEADLINE_BAND / 2 + 8), headline, font=font(900, 108), fill=rgb(GROUND if on_lime else ON_SURFACE), anchor="mm")
+    width = 960
+    img.alpha_composite(panel(capture, width, 1920 - HEADLINE_BAND), ((1080 - width) // 2, HEADLINE_BAND))
     return img.convert("RGB")
 
 
 def feature_graphic():
-    """1024 x 500, no alpha: wordmark and tagline on the ringed ground, the record screen in a tilted phone."""
-    img = rings_canvas((1024, 500), (665, 250), GROUND, LIME, first=170, step=95)
+    """1024 x 500, no alpha: wordmark and tagline, and the badge on its rings."""
+    img = rings_canvas((1024, 500), (784, 250), GROUND, LIME, count=2, first=212, step=46)
     d = ImageDraw.Draw(img)
     wm = font(900, 124)
     d.text((56, 130), "Fit", font=wm, fill=rgb(ON_SURFACE))
@@ -106,11 +94,8 @@ def feature_graphic():
     d.text((56 + fit_w, 130), "Log", font=wm, fill=rgb(LIME))
     d.text((60, 300), TAGLINE, font=font(500, 28), fill=rgb(ON_SURFACE_VARIANT))
     badge = Scene(1024)
-    draw_mark(badge, 690, 240, 140, LIME, GROUND)
+    draw_mark(badge, 784, 250, 176, LIME, GROUND)
     img.alpha_composite(badge.finish())
-    frame = phone(SCREENSHOTS[1][0], 250, 520)
-    tilted = frame.rotate(-9, resample=Image.BICUBIC, expand=True)
-    img.alpha_composite(tilted, (1024 - tilted.width + 30, 120))
     return img.convert("RGB")
 
 
@@ -178,7 +163,7 @@ def themed_icon(size):
 
 def contact_sheet(outputs):
     """One image for the owner to judge the whole set. `outputs` maps names to the generated PIL images."""
-    W, H, M = 2400, 3180, 72
+    W, H, M = 2400, 2860, 72
     sheet = Image.new("RGB", (W, H), rgb(GROUND)[:3])
     d = ImageDraw.Draw(sheet)
     head, label, small = font(900, 64), font(700, 30), font(500, 24)
@@ -257,11 +242,11 @@ def contact_sheet(outputs):
     caption(x + 40, y + 570, "Play feature graphic, 1024 x 500")
 
     y = 2060
-    title(y, "Play phone screenshots (1080 x 1920, from the real captures in docs/evidence)")
+    title(y, "Play phone screenshots (1080 x 1920, from the release build with the demo account)")
     x = M
-    for i in range(4):
-        shot = outputs[f"screenshot_{i + 1}"].resize((540, 960), Image.LANCZOS)
-        sheet.paste(shot.convert("RGBA"), (x, y + 56), rounded_mask((540, 960), 28))
-        x += 580
+    for i in range(len(SCREENSHOTS)):
+        shot = outputs[f"screenshot_{i + 1}"].resize((360, 640), Image.LANCZOS)
+        sheet.paste(shot.convert("RGBA"), (x, y + 56), rounded_mask((360, 640), 20))
+        x += 380
     d.text((M, H - 60), "Placeholder store copy (headlines, tagline) is for approval too. The product name is FitLog (D10); counsel's India register search is still pending (OW-9).", font=small, fill=rgb(ON_SURFACE_VARIANT))
     return sheet

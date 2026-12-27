@@ -3,6 +3,7 @@ import { AccessibilityInfo } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { t, tf } from '@/lib/i18n';
+import { PRIVACY_POLICY_URL } from '@/lib/legal-links';
 import { memberFixture, OWNER } from '@/features/settings/__tests__/settings-fixtures';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { ConnectedAppsScreen } from '../ConnectedAppsScreen';
@@ -37,6 +38,10 @@ jest.mock('@/data/api', () => ({
 }));
 let mockMember: ReturnType<typeof member>;
 jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
+const mockBrowser = jest.fn(async () => ({ type: 'opened' }));
+jest.mock('expo-web-browser', () => ({
+  openBrowserAsync: (...args: unknown[]) => mockBrowser(...(args as [])),
+}));
 jest.mock('../platform', () => ({ healthStore: null, healthProbe: null }));
 
 const member = (over: { offline?: boolean; body?: ReturnType<typeof typed>[] } = {}) => {
@@ -280,4 +285,10 @@ describe('ConnectedAppsScreen (K-09)', () => {
     expect(screen.queryByRole('button', { name: t('healthProbeWrite') })).toBeNull();
     expect(screen.queryByRole('button', { name: t('healthProbeShow') })).toBeNull();
   });
+});
+
+it('links to the privacy policy before any weight is shared (Health Connect rules)', async () => {
+  await open(fakeHealthStore());
+  fireEvent.press(screen.getByRole('link', { name: 'Read the privacy policy' }));
+  expect(mockBrowser).toHaveBeenCalledWith(PRIVACY_POLICY_URL);
 });

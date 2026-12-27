@@ -87,6 +87,7 @@ describe('DataPrivacyScreen (K-07)', () => {
     expect(mockPush).toHaveBeenCalledWith('/account-exports');
     fireEvent.press(screen.getByRole('button', { name: 'Delete account' }));
     expect(mockPush).toHaveBeenCalledWith('/account-delete');
+    expect(screen.getByRole('link', { name: 'Read the privacy policy' })).toBeOnTheScreen();
   });
 });
 

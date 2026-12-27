@@ -89,7 +89,8 @@ Alerts: `job-failures`, `job-queue-age`, `ai-stuck`.
 
 1. `select kind, status, last_error_code, count(*) from private.jobs where updated_at > now() - interval '1 day' group by 1,2,3 order by 4 desc;`
 2. A job due but not taken: the worker or its scheduler is down. Check the function is deployed and the two Vault secrets
-   `ai_worker_url` and `ai_worker_key` exist. For AI, check the `ai-food-tick` cron job is running.
+   `ai_worker_url` and `ai_worker_key` exist (`node scripts/staging/deletion-setup.mjs status --env-file .env.ops`; run `wake`
+   again after the service-role key is rotated). For AI, check the `ai-food-tick` cron job is running.
 3. A lost lease returns to the queue by itself. A `needs_attention` gym job means its requester lost the role: an owner
    requests it again.
 
@@ -147,7 +148,7 @@ the member was shown.
 3. Erasure progress: `public.account_erasure_status_v1` for that account. Each step is recorded and safe to repeat:
    run the account worker again; do not delete rows by hand.
 4. The tombstone step failing means the register is unreachable. Nothing is purged until it confirms, on purpose. The
-   real register is not provisioned yet.
+   real register is not provisioned yet: [DELETION-REGISTER.md](DELETION-REGISTER.md) has the steps.
 5. A deadline that will be missed: tell the member, record why, and treat a legal deadline as an incident.
 
 ## Backup restore

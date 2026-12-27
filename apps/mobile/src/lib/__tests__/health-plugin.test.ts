@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import config from '../../../app.config';
+import { PRIVACY_POLICY_URL } from '../legal-links';
 
 /**
  * AP-10: the native settings weight sync needs. Health Connect permissions are the two weight ones and nothing else, the
@@ -12,7 +13,19 @@ const plugin = require('../../../plugins/with-health-sync') as {
   MIN_SDK: number;
   healthKitOptions: Record<string, unknown>;
   withMinSdk: (properties: readonly Record<string, string>[]) => readonly Record<string, string>[];
+  withPrivacyActivity: (manifest: Manifest) => Manifest;
+  privacyActivitySource: (packageName: string, url: string) => string;
 };
+interface Filter {
+  action?: { $: Record<string, string> }[];
+}
+interface Component {
+  $: Record<string, string>;
+  'intent-filter'?: Filter[];
+}
+interface Manifest {
+  manifest: { application: { activity?: Component[]; 'activity-alias'?: Component[] }[] };
+}
 
 describe('the health sync config plugin', () => {
   it('is listed once in the app config', () => {
@@ -61,6 +74,70 @@ describe('the health sync config plugin', () => {
     expect(plugin.healthKitOptions.background).toBe(false);
     expect(String(plugin.healthKitOptions.NSHealthShareUsageDescription)).toMatch(/weight/i);
     expect(String(plugin.healthKitOptions.NSHealthUpdateUsageDescription)).toMatch(/weight/i);
+  });
+});
+
+/** Health Connect shows a "privacy policy" link in its own dialog and in the phone's settings; it opens the app by these. */
+describe('the privacy policy Health Connect links to', () => {
+  const RATIONALE = 'androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE';
+  const action = (name: string) => ({ action: [{ $: { 'android:name': name } }] });
+  /** The manifest as the Health Connect library's own plugin leaves it. */
+  const libraryManifest = (): Manifest => ({
+    manifest: {
+      application: [
+        {
+          activity: [
+            {
+              $: { 'android:name': '.MainActivity' },
+              'intent-filter': [action('android.intent.action.MAIN'), action(RATIONALE)],
+            },
+          ],
+          'activity-alias': [
+            {
+              $: {
+                'android:name': 'ViewPermissionUsageActivity',
+                'android:targetActivity': '.MainActivity',
+              },
+              'intent-filter': [action('android.intent.action.VIEW_PERMISSION_USAGE')],
+            },
+          ],
+        },
+      ],
+    },
+  });
+  const actions = (component?: Component) =>
+    (component?.['intent-filter'] ?? []).flatMap((filter) =>
+      (filter.action ?? []).map((entry) => entry.$['android:name']),
+    );
+
+  it('goes to the policy, on every Android version, and not to the first screen of the app', () => {
+    const app = plugin.withPrivacyActivity(libraryManifest()).manifest.application[0]!;
+    const find = (name: string) => app.activity?.find((one) => one.$['android:name'] === name);
+    expect(actions(find('.MainActivity'))).toEqual(['android.intent.action.MAIN']);
+    expect(actions(find('.PrivacyPolicyActivity'))).toEqual([RATIONALE]);
+    expect(find('.PrivacyPolicyActivity')?.$['android:exported']).toBe('true');
+    expect(app['activity-alias']?.[0]?.$['android:targetActivity']).toBe('.PrivacyPolicyActivity');
+  });
+
+  it('changes nothing the second time, and never the manifest it was given', () => {
+    const given = libraryManifest();
+    const once = plugin.withPrivacyActivity(given);
+    expect(given).toEqual(libraryManifest());
+    expect(plugin.withPrivacyActivity(once)).toEqual(once);
+  });
+
+  it('stops the build when the library no longer declares the intent it used to', () => {
+    const changed = libraryManifest();
+    changed.manifest.application[0]!['activity-alias'] = [];
+    expect(() => plugin.withPrivacyActivity(changed)).toThrow(/ViewPermissionUsageActivity/);
+  });
+
+  it('opens the same address as the link inside the app', () => {
+    const source = plugin.privacyActivitySource('com.fitlog.app', PRIVACY_POLICY_URL);
+    expect(source).toContain('package com.fitlog.app');
+    expect(source).toContain(`"${PRIVACY_POLICY_URL}"`);
+    expect(PRIVACY_POLICY_URL).toMatch(/^https:\/\/[^\s"$\\]+\/$/);
+    expect(() => plugin.privacyActivitySource('com.fitlog.app', 'https://x.test/"$')).toThrow();
   });
 });
 

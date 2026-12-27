@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { useMember } from '@/data/MemberProvider';
+import { PrivacyPolicyLink } from '@/features/legal/PrivacyPolicyLink';
 import { SettingsGroup, StatusLine, SwitchRow } from '@/features/settings/parts';
 import { formatDateTime, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
@@ -157,6 +158,7 @@ function HealthSyncSettings({ health, probe }: { health: HealthStore; probe: Hea
   return (
     <View style={{ gap: theme.spacing.lg }}>
       <AppText>{tf('healthIntro', { app })}</AppText>
+      <PrivacyPolicyLink />
       {revokedRead && <Banner kind="warning" message={tf('healthRevokedRead', { app })} />}
       {revokedWrite && <Banner kind="warning" message={tf('healthRevokedWrite', { app })} />}
       {(revokedRead || revokedWrite) && (

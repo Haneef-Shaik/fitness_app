@@ -287,7 +287,7 @@ describe('DS-6 store art', () => {
     expect(limeShare(png)).toBeGreaterThan(0.05);
   });
 
-  it.each([1, 2, 3, 4])(
+  it.each([1, 2, 3, 4, 5, 6])(
     'has phone screenshot %i inside Play limits (long side at most twice the short one)',
     (n) => {
       const png = readPng(`store/phone-screenshot-${n}.png`);

@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMember } from '@/data/MemberProvider';
+import { PrivacyPolicyLink } from '@/features/legal/PrivacyPolicyLink';
 import { useReportProblem } from '@/features/report/report-context';
 import { t, tf } from '@/lib/i18n';
 import { ErrorState } from '@/states/ErrorState';
@@ -32,6 +33,7 @@ export function AboutScreen() {
           {(notices) => <Notices current={notices.current} accepted={notices.accepted} />}
         </RemoteView>
       )}
+      <PrivacyPolicyLink />
       <ListRow
         title={t('setLicences')}
         supporting={t('setLicencesSub')}

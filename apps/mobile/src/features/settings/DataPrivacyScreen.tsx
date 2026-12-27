@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { PrivacyPolicyLink } from '@/features/legal/PrivacyPolicyLink';
 import { t } from '@/lib/i18n';
 import { AppButton, AppText, Card, Header, Screen } from '@/ui';
 
@@ -21,6 +22,7 @@ export function DataPrivacyScreen() {
         <AppText variant="titleMedium">{t('setGymCardTitle')}</AppText>
         <AppText tone="muted">{t('setGymCardBody')}</AppText>
       </Card>
+      <PrivacyPolicyLink />
       <AppButton
         label={t('setDeleteAccount')}
         variant="danger"

@@ -656,17 +656,22 @@ does not claim the October goal was reached. e1RM and maximum-load goals can giv
 
 ### 11.3 Today dashboard
 
-Default card order: active/scheduled workout with its exercises, this week, nutrition, latest body
-trend, active goals, gym card (only with linked gym). With a plan, this week is a checklist of its days:
-done, today, missed, coming up or rest; a day is ticked only by the workout started for it (6.3). User can hide/reorder all except active-session recovery.
+Default card order: this week with its workout, nutrition, latest body trend, active goals, gym card (only
+with linked gym). The week is one row of seven days: a tick for done, a ring for a workout to do, a plain
+number for a free day; a planned day is ticked only by the workout started for it (6.3). One card below shows
+the picked day, today unless another is pressed: a missed workout can be started from it, one still to come is
+only shown. When a plan has nothing this week and starts next week, the row shows next week. There is one
+weekly count: the plan's workouts, or the member's goal without a plan. User can hide/reorder all except
+active-session recovery.
 Cards link to source screens and expose date/unit/staleness; dashboard totals use the same formulas
 as domain screens. Default date is user's Today, refreshed at local midnight/foreground.
 
-Workout card: Resume active; otherwise Start today's scheduled workout; otherwise what was done today;
+Workout card: led by what it trains in plain words, read from its exercises ("Legs and core"), with the plan's
+own name for the day beside it, then its exercises; a finished workout is named by what was logged. Resume active; otherwise Start today's scheduled workout; otherwise what was done today;
 otherwise, with a current programme, a rest day naming the next workout and its date; otherwise choose a
 plan, start without one or repeat the last. Nutrition: calories and protein consumed/target/remaining
 plus Add food; reaching a protein target reads as reached, not as over. Body: latest and seven-day average with Log. Goals: next relevant
-measurement action. Gym: selected linked gym, membership/dues, check-in and programme offers. Multiple
+measurement action. Nutrition, body and goals with nothing in them are one row each, with one action. Gym: selected linked gym, membership/dues, check-in and programme offers. Multiple
 gyms have a selector; no blended gym balance or ranking. A widget failure must not hide other cards.
 Earned praise refers to stored achievements; no random points, shame copy or fabricated improvement.
 

@@ -1,5 +1,5 @@
 /** The week checklist: each day of this week with what was planned and what became of it. */
-import { planWeek, weekTally } from '../schedule/plan-week';
+import { planWeek, weekDays, weekTally } from '../schedule/plan-week';
 import { occurrence, programme, session } from './train-fixtures';
 
 // Saturday 5 December 2026: its week runs Monday 30 November to Sunday 6 December.
@@ -34,7 +34,7 @@ describe('planWeek', () => {
       ['05', 'due'],
       ['06', 'upcoming'],
     ]);
-    expect(rows[0]).toMatchObject({ name: 'Push day', sessionId: done.id });
+    expect(rows[0]).toMatchObject({ title: 'Chest and arms', sessionId: done.id });
     expect(weekTally(rows)).toEqual({ done: 1, planned: 4 });
   });
 
@@ -48,8 +48,8 @@ describe('planWeek', () => {
     const extra = session('2026-12-02', [[8, 60]], { name: 'Leg day' });
     const rows = week([occurrence('2026-12-02')], [extra]);
     expect(rows.filter((r) => r.date === '2026-12-02')).toMatchObject([
-      { state: 'missed', name: 'Push day' },
-      { state: 'extra', name: 'Leg day', sessionId: extra.id },
+      { state: 'missed', title: 'Push day' },
+      { state: 'extra', title: 'Chest and arms', sessionId: extra.id },
     ]);
     expect(weekTally(rows)).toEqual({ done: 0, planned: 1 });
   });
@@ -113,9 +113,21 @@ describe('planWeek', () => {
     expect(rows.filter((r) => r.state === 'extra')).toEqual([]);
   });
 
-  it('is empty in a week the plan has nothing in, so no one is told they rested before it began', () => {
-    expect(week([occurrence('2026-12-07')])).toEqual([]);
-    expect(week([occurrence('2026-12-04', { status: 'cancelled' })])).toEqual([]);
+  it('plans nothing in a week the plan has nothing in, so no one is told they missed it', () => {
+    for (const rows of [
+      week([occurrence('2026-12-07')]),
+      week([occurrence('2026-12-04', { status: 'cancelled' })]),
+    ]) {
+      expect(rows).toHaveLength(7);
+      expect(rows.every((r) => r.state === 'free')).toBe(true);
+      expect(weekTally(rows)).toEqual({ done: 0, planned: 0 });
+    }
+  });
+
+  it('without a plan, has the workouts that were done', () => {
+    const own = session('2026-12-02', [[8, 60]]);
+    const rows = planWeek(null, [occurrence('2026-12-03')], [own], TODAY);
+    expect(states(rows).filter(([, s]) => s !== 'free')).toEqual([['02', 'extra']]);
   });
 
   it('names a day that has left the plan by the workout done for it, and else leaves it out of the plan’s names', () => {
@@ -128,7 +140,18 @@ describe('planWeek', () => {
       ],
       [done],
     );
-    expect(rows[1]!.name).toBe('Old legs');
-    expect(rows[2]!.name).toBe('');
+    expect(rows[1]!.title).toBe('Chest and arms');
+    expect(rows[2]!.title).toBe('');
+  });
+});
+
+describe('weekDays', () => {
+  it('gives one mark a day, and work still to do comes before work done', () => {
+    const extra = session('2026-12-02', [[8, 60]]);
+    const days = weekDays(week([occurrence('2026-12-02'), occurrence(TODAY)], [extra]));
+    expect(days).toHaveLength(7);
+    expect(days[2]).toMatchObject({ date: '2026-12-02', state: 'missed' });
+    expect(days[2]!.rows).toHaveLength(2);
+    expect(days[5]).toMatchObject({ date: TODAY, state: 'due' });
   });
 });

@@ -9,15 +9,15 @@ import { CachedContent } from '@/states/CachedContent';
 import { plannedForToday } from '@/features/training/schedule/plan-schedule';
 import { cachedState } from '@/features/progress/cached-state';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Card, ListRow, Screen } from '@/ui';
+import { AppText, Card, ListRow, Screen } from '@/ui';
 import { goalStateLine } from '@/features/progress/goal-text';
 import { Figure } from '@/features/progress/Figure';
 import { IconButton } from '@/features/progress/IconButton';
 import { CardBoundary } from './CardBoundary';
+import { GlanceRow } from './GlanceRow';
 import { NutritionCard } from './NutritionCard';
 import { QuickActions } from './QuickActions';
-import { WeekCard } from './WeekCard';
-import { WorkoutCard } from './WorkoutCard';
+import { PlanCard } from './PlanCard';
 import { cardInput, visibleCards, type TodayCard } from './today-model';
 import { useLocalToday } from './use-local-today';
 import { useTodayLayout } from './use-today-layout';
@@ -28,72 +28,66 @@ function BodyCard({ summary, member }: { summary: TodaySummary; member: Member }
   const router = useRouter();
   const { latest, sevenDay } = summary.body;
   const unit = member.profile.weightUnit;
+  const average =
+    sevenDay && sevenDay.count > 1
+      ? tf('todayBodyAverage', {
+          value: formatWeight(sevenDay.value, unit),
+          days: formatCount('dayCount', sevenDay.count),
+        })
+      : null;
   return (
-    <Card tone="tonal">
-      <Pressable accessibilityRole="link" onPress={() => router.push('/body/weight')}>
-        <AppText variant="title">{t('bodyWeight')}</AppText>
-        {latest ? (
-          <>
-            <Figure
-              value={weightFromKg(latest.value, unit)}
-              unit={unit}
-              testID="today-body-latest"
-            />
-            <AppText>{tf('todayBodyOn', { date: formatDate(latest.localDate) })}</AppText>
-            {sevenDay && sevenDay.count > 1 && (
-              <AppText>
-                {tf('todayBodyAverage', {
-                  value: formatWeight(sevenDay.value, unit),
-                  days: formatCount('dayCount', sevenDay.count),
-                })}
-              </AppText>
-            )}
-          </>
-        ) : (
-          <AppText>{t('todayBodyEmpty')}</AppText>
-        )}
-      </Pressable>
-      <AppButton
-        label={t('todayLogWeight')}
-        variant="outline"
-        icon="add"
-        onPress={() => router.push('/body-add')}
-      />
-    </Card>
+    <GlanceRow
+      title={t('bodyWeight')}
+      line={
+        latest ? tf('todayBodyOn', { date: formatDate(latest.localDate) }) : t('todayBodyEmpty')
+      }
+      onOpen={() => router.push('/body/weight')}
+      addLabel={t('todayLogWeight')}
+      onAdd={() => router.push('/body-add')}
+    >
+      {latest && (
+        <Figure
+          value={weightFromKg(latest.value, unit)}
+          unit={unit}
+          variant="numberMedium"
+          testID="today-body-latest"
+        />
+      )}
+      {average && <AppText variant="bodyMedium">{average}</AppText>}
+    </GlanceRow>
   );
 }
 
 function GoalsCard({ summary, member }: { summary: TodaySummary; member: Member }) {
   const router = useRouter();
+  if (summary.goals.length === 0)
+    return (
+      <GlanceRow
+        title={t('goals')}
+        line={t('todayGoalsEmpty')}
+        onOpen={() => router.push('/goals')}
+        addLabel={t('todaySetGoal')}
+        onAdd={() => router.push('/goal-new')}
+      />
+    );
   return (
     <Card>
       <Pressable accessibilityRole="link" onPress={() => router.push('/goals')}>
-        <AppText variant="title">{t('goals')}</AppText>
+        <AppText variant="titleMedium">{t('goals')}</AppText>
       </Pressable>
-      {summary.goals.length ? (
-        summary.goals.map((g) => (
-          <ListRow
-            key={g.id}
-            title={g.name}
-            supporting={goalStateLine(
-              g,
-              g.progress,
-              member.profile.timezone,
-              member.profile.weightUnit,
-            )}
-            onPress={() => router.push({ pathname: '/goal/[id]', params: { id: g.id } })}
-          />
-        ))
-      ) : (
-        <>
-          <AppText tone="muted">{t('todayGoalsEmpty')}</AppText>
-          <AppButton
-            label={t('todaySetGoal')}
-            variant="outline"
-            onPress={() => router.push('/goal-new')}
-          />
-        </>
-      )}
+      {summary.goals.map((g) => (
+        <ListRow
+          key={g.id}
+          title={g.name}
+          supporting={goalStateLine(
+            g,
+            g.progress,
+            member.profile.timezone,
+            member.profile.weightUnit,
+          )}
+          onPress={() => router.push({ pathname: '/goal/[id]', params: { id: g.id } })}
+        />
+      ))}
     </Card>
   );
 }
@@ -102,11 +96,10 @@ const CARDS: Record<
   TodayCard,
   (props: { summary: TodaySummary; member: Member; date: string }) => React.ReactElement
 > = {
-  workout: WorkoutCard,
+  workout: PlanCard,
   nutrition: NutritionCard,
   body: BodyCard,
   goals: GoalsCard,
-  week: WeekCard,
 };
 
 /** One card: its own summary from its own sources, inside its own boundary (PRD 11.3). */
@@ -198,17 +191,28 @@ export function TodayScreen() {
           </View>
         </CachedContent>
         <View
-          style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'flex-end',
+            alignItems: 'center',
+            gap: theme.spacing.lg,
+          }}
         >
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push('/sync')}
-            style={{ minHeight: theme.dimensions.touchTarget, justifyContent: 'center' }}
-          >
-            <AppText tone="muted" variant="caption">
-              {t(pending ? 'pendingSync' : 'synced')}
-            </AppText>
-          </Pressable>
+          {pending && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/sync')}
+              style={{
+                flexShrink: 1,
+                minHeight: theme.dimensions.touchTarget,
+                justifyContent: 'center',
+              }}
+            >
+              <AppText tone="muted" variant="caption">
+                {t('pendingSync')}
+              </AppText>
+            </Pressable>
+          )}
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push('/today-customize')}

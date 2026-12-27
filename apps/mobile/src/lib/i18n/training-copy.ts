@@ -98,7 +98,6 @@ export const trainingEn = {
   trainCompareSecond: 'second time',
   // Hub, start and recovery (C-01, E-01, E-10)
   trainHubNextUp: 'Next workout',
-  trainHubStartDay: 'Start {name}',
   trainHubLibrary: 'Exercise library',
   trainHubRecent: 'Recent workouts',
   trainHubEmptyBody: 'Follow a plan, or just start and log as you go.',
@@ -347,7 +346,6 @@ export const trainingHi: Record<keyof typeof trainingEn, string> = {
   trainCompareSame: 'पहले जैसा ही',
   trainCompareSecond: 'दूसरी बार',
   trainHubNextUp: 'अगला',
-  trainHubStartDay: '{name} शुरू करें',
   trainHubLibrary: 'व्यायाम सूची',
   trainHubRecent: 'हाल के वर्कआउट',
   trainHubEmptyBody: 'प्लान चुनें, या सीधे शुरू करके साथ-साथ दर्ज करें।',

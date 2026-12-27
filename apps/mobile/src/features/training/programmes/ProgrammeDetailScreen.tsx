@@ -15,6 +15,7 @@ import { PlanCalendarNotice } from '../schedule/PlanCalendarNotice';
 import { useAdoptPlan } from '../schedule/use-adopt-plan';
 import { useStartDay } from '../start/use-start-day';
 import { activeDays, isSchedulable, weekdayText } from './programme-model';
+import { focusText } from './focus';
 import { plannedItems, RoutineList } from './RoutineList';
 
 /**
@@ -157,6 +158,7 @@ function DayCard({
   const retired = isArchivedDay(day);
   const when = retired ? '' : weekdayText(day.weekdays);
   const count = formatCount('exerciseCount', day.exercises.length);
+  const focus = focusText(day.exercises);
   return (
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -164,6 +166,7 @@ function DayCard({
           <AppText variant="titleLarge" accessibilityRole="header">
             {day.name}
           </AppText>
+          {focus !== null && <AppText>{focus}</AppText>}
           <AppText tone={nextDate ? 'accent' : 'muted'}>
             {nextDate
               ? tf('planNextOn', { date: formatDate(nextDate, 'weekdayDayMonth') })
@@ -174,7 +177,7 @@ function DayCard({
         </View>
         {!programme.archived && <DayManage programme={programme} day={day} />}
       </View>
-      <RoutineList items={plannedItems(day.exercises)} />
+      <RoutineList items={plannedItems(day.exercises, { rest: true })} />
       {!programme.archived && !retired && (
         <AppButton
           label={tf('trainProgStartDay', { name: day.name })}

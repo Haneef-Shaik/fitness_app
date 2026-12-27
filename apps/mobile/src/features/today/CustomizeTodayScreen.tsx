@@ -12,7 +12,6 @@ const NAMES: Record<TodayCard, { title: CopyKey; detail: CopyKey }> = {
   nutrition: { title: 'cardNutrition', detail: 'cardNutritionDetail' },
   body: { title: 'cardBody', detail: 'cardBodyDetail' },
   goals: { title: 'cardGoals', detail: 'cardGoalsDetail' },
-  week: { title: 'cardWeek', detail: 'cardWeekDetail' },
 };
 
 /** A web-only prop the native types do not know. */

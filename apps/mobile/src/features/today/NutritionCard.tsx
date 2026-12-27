@@ -4,6 +4,7 @@ import type { TodaySummary } from '@fitlog/domain';
 import { formatMeasure, formatNumber, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, ProgressRing } from '@/ui';
+import { GlanceRow } from './GlanceRow';
 
 type Fact = TodaySummary['nutrition']['nutrients']['protein'];
 
@@ -15,24 +16,26 @@ export function NutritionCard({ summary }: { summary: TodaySummary }) {
   const { kcal: calories, protein } = nutrients;
   const shown = logged && (calories.known !== null || protein.known !== null);
   const noTargets = calories.target === null && protein.target === null;
+  const add = () => router.push('/food?add=1');
+  if (!shown)
+    return (
+      <GlanceRow
+        title={t('todayFood')}
+        line={t('todayNutritionEmpty')}
+        onOpen={() => router.push('/food')}
+        addLabel={t('todayAddFood')}
+        onAdd={add}
+      />
+    );
   return (
     <Card>
-      <AppText variant="title">{t('todayFood')}</AppText>
-      {shown ? (
-        <View style={{ flexDirection: 'row', gap: theme.spacing.lg }}>
-          <Nutrient fact={calories} label={t('calories')} unit="kcal" testID="today-calories" />
-          <Nutrient fact={protein} label={t('protein')} unit="g" testID="today-protein" more />
-        </View>
-      ) : (
-        <AppText tone="muted">{t('todayNutritionEmpty')}</AppText>
-      )}
-      <AppButton
-        label={t('todayAddFood')}
-        variant="secondary"
-        icon="add"
-        onPress={() => router.push('/food?add=1')}
-      />
-      {shown && noTargets && (
+      <AppText variant="titleMedium">{t('todayFood')}</AppText>
+      <View style={{ flexDirection: 'row', gap: theme.spacing.lg }}>
+        <Nutrient fact={calories} label={t('calories')} unit="kcal" testID="today-calories" />
+        <Nutrient fact={protein} label={t('protein')} unit="g" testID="today-protein" more />
+      </View>
+      <AppButton label={t('todayAddFood')} variant="secondary" icon="add" onPress={add} />
+      {noTargets && (
         <AppButton
           label={t('todaySetTargets')}
           variant="outline"

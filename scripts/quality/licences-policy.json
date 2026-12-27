@@ -673,6 +673,14 @@
       "source": "FitLog's own code; the outlines it draws are listed above."
     },
     {
+      "name": "Workout card body figure component",
+      "path": "apps/mobile/src/features/training/body-map/FocusFigure.tsx",
+      "licence": "LicenseRef-FitLog-Original",
+      "status": "checked",
+      "art": true,
+      "source": "FitLog's own code; the outlines it draws are listed above."
+    },
+    {
       "name": "Android widget progress ring",
       "path": "apps/mobile/src/features/widgets/android/ring.ts",
       "licence": "LicenseRef-FitLog-Original",

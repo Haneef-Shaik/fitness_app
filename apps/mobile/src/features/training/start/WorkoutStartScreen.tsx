@@ -9,7 +9,7 @@ import { AppButton, AppText, Choice, ListRow } from '@/ui';
 import { NotAvailable, TrainFrame } from '../parts/TrainFrame';
 import { ActionFailure, useAction } from '../parts/use-action';
 import { activeDays } from '../programmes/programme-model';
-import { prescriptionLine } from '../programmes/prescription-line';
+import { plainLine } from '../programmes/plain-line';
 import { StarterList } from '../programmes/StarterList';
 import { RecoveryCard } from './RecoveryCard';
 import { activeWorkout, defaultChoice, startOffers, type Offered } from './start-model';
@@ -93,7 +93,7 @@ function ConfirmStart({ picked, occurrenceId }: { picked: Picked; occurrenceId: 
         </AppText>
         {day.exercises.map((e) => (
           <AppText key={e.id} tone="muted">
-            {tf('loggerPair', { first: e.exercise.name, second: prescriptionLine(e) })}
+            {tf('loggerPair', { first: e.exercise.name, second: plainLine(e) })}
           </AppText>
         ))}
       </View>

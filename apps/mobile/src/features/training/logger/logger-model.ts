@@ -183,6 +183,10 @@ export const liveSetsOf = (workout: WorkoutSession, instanceId: string) =>
 export const setsTowardPlan = (workout: WorkoutSession, instanceId: string) =>
   liveSetsOf(workout, instanceId).filter((s) => s.type !== 'warmup').length;
 
+/** The exercises a workout really trained: those with a set logged beyond its warm-ups. */
+export const trainedIn = (workout: WorkoutSession): SessionInstance[] =>
+  workout.instances.filter((i) => setsTowardPlan(workout, i.id) > 0);
+
 /**
  * Sets done against sets planned: each instance counts its plan or, beyond it, what was logged, with its warm-ups on top. A
  * skipped exercise (also one swapped out) plans nothing more, but what was performed on it stays counted.

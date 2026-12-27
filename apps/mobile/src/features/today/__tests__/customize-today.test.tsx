@@ -48,7 +48,7 @@ describe('CustomizeTodayScreen (B-02)', () => {
   it('lists every card in order with a switch, shown by default', async () => {
     await renderKit(<CustomizeTodayScreen />);
     await act(async () => {});
-    for (const title of ['Workout', 'Food', 'Body weight', 'Goals', 'This week'])
+    for (const title of ['Workout', 'Food', 'Body weight', 'Goals'])
       expect(screen.getByLabelText(`Show ${title}`)).toBeOnTheScreen();
     expect(screen.getByLabelText('Show Body weight')).toBeChecked();
     expect(screen.getByText('A workout in progress always shows')).toBeOnTheScreen();
@@ -61,25 +61,25 @@ describe('CustomizeTodayScreen (B-02)', () => {
       fireEvent(screen.getByLabelText('Show Body weight'), 'valueChange', false),
     );
     expect(saved()).toEqual({
-      order: ['workout', 'week', 'nutrition', 'body', 'goals'],
+      order: ['workout', 'nutrition', 'body', 'goals'],
       hidden: ['body'],
     });
     await act(async () => fireEvent.press(screen.getByLabelText('Move Goals up')));
     expect(saved()).toEqual({
-      order: ['workout', 'week', 'nutrition', 'goals', 'body'],
+      order: ['workout', 'nutrition', 'goals', 'body'],
       hidden: ['body'],
     });
     expect(screen.getByLabelText('Show Body weight')).not.toBeChecked();
   });
 
   it('resets to the default order with every card shown', async () => {
-    mockStorage.set(key(), JSON.stringify({ order: ['week', 'body'], hidden: ['goals'] }));
+    mockStorage.set(key(), JSON.stringify({ order: ['goals', 'body'], hidden: ['goals'] }));
     await renderKit(<CustomizeTodayScreen />);
     await act(async () => {});
     expect(screen.getByLabelText('Show Goals')).not.toBeChecked();
     await act(async () => fireEvent.press(screen.getByText('Reset')));
     expect(saved()).toEqual({
-      order: ['workout', 'week', 'nutrition', 'body', 'goals'],
+      order: ['workout', 'nutrition', 'body', 'goals'],
       hidden: [],
     });
     expect(screen.getByLabelText('Show Goals')).toBeChecked();

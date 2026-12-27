@@ -2,6 +2,8 @@ import { View } from 'react-native';
 import { formatCount, t } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Sheet } from '@/ui';
+import { withName } from '../parts/DayWorkoutCard';
+import { dayTitle } from './focus';
 import { weekdayText } from './programme-model';
 import type { Starter } from './starters';
 
@@ -42,10 +44,13 @@ export function StarterSheet({
           {starter.days.map((day) => (
             <View key={day.id} style={{ gap: theme.spacing.xs }}>
               <AppText variant="titleMedium" accessibilityRole="header">
-                {day.name}
+                {dayTitle(day.name, day.exercises).title}
               </AppText>
               <AppText variant="label" tone="muted">
-                {weekdayText(day.weekdays) || formatCount('exerciseCount', day.exercises.length)}
+                {withName(
+                  weekdayText(day.weekdays) || formatCount('exerciseCount', day.exercises.length),
+                  dayTitle(day.name, day.exercises).name,
+                )}
               </AppText>
               <AppText tone="muted">{day.exercises.map((e) => e.exercise.name).join(', ')}</AppText>
             </View>

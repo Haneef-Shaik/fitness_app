@@ -296,9 +296,9 @@ describe('C-01 Train hub', () => {
 
   it('leads with today’s workout and starts exactly that one', async () => {
     await renderKit(<TrainScreen />);
-    expect(screen.getByText('Today’s workout')).toBeOnTheScreen();
+    expect(screen.getByText('Push day')).toBeOnTheScreen();
     await act(async () => {
-      fireEvent.press(screen.getByText('Start Push day'));
+      fireEvent.press(screen.getByText('Start workout'));
     });
     expect(mockMember.store.startWorkout).toHaveBeenCalledWith('Push day', DAY, P, tue);
     expect(mockPush).toHaveBeenCalledWith({
@@ -309,18 +309,21 @@ describe('C-01 Train hub', () => {
   it('lists what is in the next workout, exercise by exercise', async () => {
     mockMember = trainMember({ data: { programmes: [FULL], occurrences: [tue] } });
     const { unmount } = await renderKit(<TrainScreen />);
-    expect(screen.getByText('Today’s routine')).toBeOnTheScreen();
-    expect(screen.getByLabelText('Bench press, 3 × 8 to 12 reps · rest 90 s')).toBeOnTheScreen();
+    expect(screen.getByText('Today · Push day')).toBeOnTheScreen();
+    expect(screen.getByText('Chest and arms')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Bench press, 3 sets of 8 to 12 reps')).toBeOnTheScreen();
     await unmount();
     mockMember = trainMember({
       data: { programmes: [FULL], occurrences: [occurrence('2026-12-08')] },
     });
     await renderKit(<TrainScreen />);
-    expect(screen.getByText('What’s in Push day')).toBeOnTheScreen();
+    expect(screen.getByText('Next workout · Push day')).toBeOnTheScreen();
+    expect(screen.getByText('Tuesday, 8 December')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Bench press, 3 sets of 8 to 12 reps')).toBeOnTheScreen();
   });
   it('left open past midnight, never completes yesterday’s workout without asking', async () => {
     await renderKit(<TrainScreen />);
-    const start = screen.getByText('Start Push day');
+    const start = screen.getByText('Start workout');
     // The next day in the member's zone, before the screen has had a chance to redraw.
     jest.setSystemTime(new Date('2026-12-05T18:45:00Z'));
     await act(async () => {
@@ -338,7 +341,7 @@ describe('C-01 Train hub', () => {
     await renderKit(<TrainScreen />);
     expect(screen.getByText('Next workout')).toBeOnTheScreen();
     expect(screen.getByText(/Thursday, 10 December/)).toBeOnTheScreen();
-    expect(screen.queryByText('Start Push day')).toBeNull();
+    expect(screen.queryByText('Start workout')).toBeNull();
   });
   it('offers to put a plan in use on the calendar when none of its days are there', async () => {
     mockMember = trainMember({ data: { programmes: [FULL] } });

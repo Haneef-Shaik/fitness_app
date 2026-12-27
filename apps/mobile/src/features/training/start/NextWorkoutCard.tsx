@@ -1,41 +1,34 @@
-import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { formatCount, formatDate, t, tf } from '@/lib/i18n';
-import { AppButton, Card } from '@/ui';
-import { Ink } from '../parts/Ink';
+import { formatDate, t } from '@/lib/i18n';
+import { AppButton } from '@/ui';
+import { DayWorkoutCard } from '../parts/DayWorkoutCard';
 import { ActionFailure } from '../parts/use-action';
+import { plannedItems } from '../programmes/RoutineList';
 import type { NextPlanned } from '../schedule/plan-schedule';
 import { useStartDay } from './use-start-day';
 
 /**
- * The next workout of the plan in use; what is in it follows on a card of its own. Today's is the loud one and starts from here, as it does from Today;
- * a later one says when it is, so a rest day never looks like a broken plan.
+ * The next workout of the plan in use, with what is in it. Today's is the loud one and starts from here, as it does from Today; a
+ * later one says when it is, so a rest day never looks like a broken plan.
  */
 export function NextWorkoutCard({ next, today }: { next: NextPlanned; today: string }) {
   const router = useRouter();
   const { startPlanned, busy, failure } = useStartDay();
   const { day, occurrence, programme } = next;
   const due = occurrence.date === today;
-  const on = due ? 'accent' : 'tonal';
   return (
-    <Card tone={on} radius="hero" testID="next-workout">
-      <Ink on={on} variant="label">
-        {t(due ? 'trainHubToday' : 'trainHubNextUp')}
-      </Ink>
-      <View>
-        <Ink on={on} variant="headline">
-          {day.name}
-        </Ink>
-        <Ink on={on}>
-          {tf('loggerPair', {
-            first: formatDate(occurrence.date, 'weekdayDayMonth'),
-            second: formatCount('exerciseCount', day.exercises.length),
-          })}
-        </Ink>
-      </View>
+    <DayWorkoutCard
+      testID="next-workout"
+      on={due ? 'accent' : 'tonal'}
+      when={t(due ? 'today' : 'trainHubNextUp')}
+      name={day.name}
+      line={due ? undefined : formatDate(occurrence.date, 'weekdayDayMonth')}
+      exercises={day.exercises}
+      items={plannedItems(day.exercises)}
+    >
       {due ? (
         <AppButton
-          label={tf('trainHubStartDay', { name: day.name })}
+          label={t('startWorkout')}
           icon="play_arrow"
           size="logger"
           loading={busy}
@@ -49,6 +42,6 @@ export function NextWorkoutCard({ next, today }: { next: NextPlanned; today: str
         />
       )}
       <ActionFailure failure={failure} />
-    </Card>
+    </DayWorkoutCard>
   );
 }

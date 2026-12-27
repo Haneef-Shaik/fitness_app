@@ -3,9 +3,9 @@ import { Pressable, View } from 'react-native';
 import type { Prescription, WorkoutSession } from '@fitlog/domain';
 import { formatCount, formatNumber, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppText, Card, Icon } from '@/ui';
-import { setsTowardPlan } from '../logger/logger-model';
-import { prescriptionLine } from './prescription-line';
+import { AppText, Icon } from '@/ui';
+import { exerciseDone, setsTowardPlan, trainedIn } from '../logger/logger-model';
+import { plainLine } from './plain-line';
 
 export interface RoutineItem {
   readonly key: string;
@@ -17,12 +17,15 @@ export interface RoutineItem {
 }
 
 /** What a plan day asks for, exercise by exercise. */
-export const plannedItems = (exercises: readonly Prescription[]): RoutineItem[] =>
+export const plannedItems = (
+  exercises: readonly Prescription[],
+  options: { rest?: boolean } = {},
+): RoutineItem[] =>
   exercises.map((e) => ({
     key: e.id,
     exerciseId: e.exercise.id,
     name: e.exercise.name,
-    line: prescriptionLine(e),
+    line: plainLine(e, options),
     done: false,
   }));
 
@@ -41,24 +44,21 @@ export const progressItems = (workout: WorkoutSession): RoutineItem[] =>
           planned === null
             ? formatCount('setCount', sets)
             : tf('loggerProgressValue', { done: formatNumber(sets), total: formatNumber(planned) }),
-        done: planned !== null && sets >= planned,
+        done: exerciseDone(workout, i),
       };
     });
 
-/** The exercises of a workout in order, under a title; nothing at all when there are none. */
-export function RoutineCard({ title, items }: { title: string; items: readonly RoutineItem[] }) {
-  if (items.length === 0) return null;
-  return (
-    <Card testID="routine">
-      <AppText variant="titleMedium" accessibilityRole="header">
-        {title}
-      </AppText>
-      <RoutineList items={items} />
-    </Card>
-  );
-}
+/** What a finished workout held: every exercise that was done, with the sets it got. */
+export const doneItems = (workout: WorkoutSession): RoutineItem[] =>
+  trainedIn(workout).map((i) => ({
+    key: i.id,
+    exerciseId: i.exercise.id,
+    name: i.exercise.name,
+    line: formatCount('setCount', setsTowardPlan(workout, i.id)),
+    done: true,
+  }));
 
-/** Numbered exercises with their sets and rest, ticked as they are done. Each opens how it is done and the member's history. */
+/** Numbered exercises with what each asks for, ticked as they are done. Each opens how it is done and the member's history. */
 export function RoutineList({ items }: { items: readonly RoutineItem[] }) {
   const router = useRouter();
   const { theme } = useTheme();
@@ -84,7 +84,7 @@ export function RoutineList({ items }: { items: readonly RoutineItem[] }) {
         >
           <Marker index={index} done={item.done} />
           <View style={{ flex: 1 }}>
-            <AppText variant="titleSmall">{item.name}</AppText>
+            <AppText variant="titleMedium">{item.name}</AppText>
             <AppText variant="bodyMedium" tone="muted">
               {item.line}
             </AppText>

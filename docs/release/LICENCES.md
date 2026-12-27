@@ -100,6 +100,7 @@ Each file is pinned by its hash, so a change needs its sources reviewed again. A
 | Momentum icons and badge shapes, inlined | apps/mobile/src/ui/momentum-assets.ts | UNVERIFIED | unverified | The shipped form of the Momentum Figma exports in assets/momentum. |
 | Google "G" sign-in mark | apps/mobile/src/theme/themes/google-brand.ts | LicenseRef-Google-Branding | declared | Google's published mark, per the Sign in with Google branding guidelines named in the file. |
 | Body map drawing component | apps/mobile/src/features/training/body-map/BodyMap.tsx | LicenseRef-FitLog-Original | checked | FitLog's own code; the outlines it draws are listed above. |
+| Workout card body figure component | apps/mobile/src/features/training/body-map/FocusFigure.tsx | LicenseRef-FitLog-Original | checked | FitLog's own code; the outlines it draws are listed above. |
 | Android widget progress ring | apps/mobile/src/features/widgets/android/ring.ts | LicenseRef-FitLog-Original | checked | FitLog's own code, drawn from numbers. |
 
 ## Native libraries

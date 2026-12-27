@@ -126,7 +126,7 @@ describe('TodayScreen (B-01)', () => {
     expect(screen.getByText('Nothing logged yet today')).toBeOnTheScreen();
     expect(screen.getByText('Not logged yet')).toBeOnTheScreen();
     expect(screen.getByText('No goals yet')).toBeOnTheScreen();
-    expect(screen.getByText('This week · 0 of 4')).toBeOnTheScreen();
+    expect(screen.getByText('This week · 0 of 4 done')).toBeOnTheScreen();
     expect(screen.queryByText(/%/)).toBeNull();
     expect(screen.queryByText(/\b0 kg\b|\b0 g\b/)).toBeNull();
   });
@@ -135,8 +135,8 @@ describe('TodayScreen (B-01)', () => {
     const done = session(TODAY, [[100, 5]], { name: 'Leg day', status: 'completed' });
     mockMember = memberFixture({ data: { sessions: [done] } });
     await renderKit(<TodayScreen />);
-    expect(screen.getByText('Done for today')).toBeOnTheScreen();
-    expect(screen.getByText('Leg day')).toBeOnTheScreen();
+    expect(screen.getByText('Done for today · Leg day')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Bench press, 1 set, done')).toBeOnTheScreen();
     expect(screen.queryByText('Nothing planned today')).toBeNull();
     fireEvent.press(screen.getByText('See what you did'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/session/[id]', params: { id: done.id } });
@@ -216,8 +216,7 @@ describe('TodayScreen (B-01)', () => {
     expect(screen.getByTestId('today-protein')).toHaveTextContent('96 of 140 g');
     expect(screen.getByText('44 g to go')).toBeOnTheScreen();
     expect(screen.getByText('40% of the way · 78 kg on 5 Dec 2026')).toBeOnTheScreen();
-    expect(screen.getByText('This week · 2 of 4')).toBeOnTheScreen();
-    expect(screen.getByText('2 more to reach your weekly goal')).toBeOnTheScreen();
+    expect(screen.getByText('This week · 2 of 4 done')).toBeOnTheScreen();
   });
 
   it('says no average of a single day', async () => {
@@ -257,7 +256,7 @@ describe('TodayScreen (B-01)', () => {
     });
     const view = await renderLive(<TodayScreen />);
     expect(screen.getByText('Resume workout')).toBeOnTheScreen();
-    expect(screen.getByText('Legs')).toBeOnTheScreen();
+    expect(screen.getByText('Workout in progress · Legs')).toBeOnTheScreen();
     const due = occurrence(TODAY);
     mockMember = memberFixture({ data: { programmes: [programme()], occurrences: [due] } });
     view.rerender(<TodayScreen />);
@@ -343,7 +342,7 @@ describe('TodayScreen (B-01)', () => {
     mockStorage.set(
       `fitlog.today.layout.v1.${mockMember.profile.id}`,
       JSON.stringify({
-        order: ['workout', 'nutrition', 'body', 'goals', 'week'],
+        order: ['workout', 'nutrition', 'body', 'goals'],
         hidden: ['body'],
       }),
     );
@@ -365,7 +364,7 @@ describe('TodayScreen (B-01)', () => {
   });
 });
 
-describe('The routine and the week (what is planned, and what is done)', () => {
+describe('The week and today’s workout (what is planned, and what is done)', () => {
   const rx = (n: number, name: string, over: Partial<Prescription> = {}): Prescription => ({
     id: `40000000-0000-4000-8000-00000000000${n}`,
     exercise: exercise({ id: `20000000-0000-4000-8000-00000000000${n}`, name }),
@@ -383,17 +382,20 @@ describe('The routine and the week (what is planned, and what is done)', () => {
   const plan = programme({
     days: [{ ...base, exercises: [rx(1, 'Bench press'), rx(2, 'Overhead press', { sets: 2 })] }],
   });
-  const row = (date: string) => screen.getByTestId(`week-${date}`);
+  const dayButton = (date: string) => screen.getByTestId(`week-${date}`);
+  const pick = (date: string) => act(async () => fireEvent.press(dayButton(date)));
+  const card = () => within(screen.getByTestId('picked-day'));
 
-  it('lists today’s exercises with their sets, and each opens how it is done', async () => {
+  it('says in plain words what today is for, lists it, and each exercise opens how it is done', async () => {
     mockMember = memberFixture({ data: { programmes: [plan], occurrences: [occurrence(TODAY)] } });
     await renderKit(<TodayScreen />);
+    const hero = within(screen.getByTestId('today-hero'));
+    expect(hero.getByText('Today · Push day')).toBeOnTheScreen();
+    expect(hero.getByText('Chest and arms')).toBeOnTheScreen();
+    expect(hero.getByText('2 exercises')).toBeOnTheScreen();
     const routine = within(screen.getByTestId('routine'));
-    expect(routine.getByText('Today’s routine')).toBeOnTheScreen();
     expect(routine.getByText('Bench press')).toBeOnTheScreen();
-    expect(routine.getByText('3 × 8 to 12 reps · rest 90 s')).toBeOnTheScreen();
-    expect(routine.getByText('Overhead press')).toBeOnTheScreen();
-    expect(screen.getByText('2 exercises · 5 sets')).toBeOnTheScreen();
+    expect(routine.getByText('3 sets of 8 to 12 reps')).toBeOnTheScreen();
     fireEvent.press(routine.getByText('Overhead press'));
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/exercise-detail',
@@ -401,13 +403,20 @@ describe('The routine and the week (what is planned, and what is done)', () => {
     });
   });
 
-  it('on a rest day, shows what is in the next workout', async () => {
+  it('uses no shorthand: no ×, no seconds of rest, no "working sets"', async () => {
+    mockMember = memberFixture({ data: { programmes: [plan], occurrences: [occurrence(TODAY)] } });
+    await renderKit(<TodayScreen />);
+    expect(screen.queryByText(/×|rest \d|working|routine/i)).toBeNull();
+  });
+
+  it('on a rest day, shows what is in the next workout under its own heading', async () => {
     mockMember = memberFixture({
       data: { programmes: [plan], occurrences: [occurrence('2026-12-07')] },
     });
     await renderKit(<TodayScreen />);
+    expect(screen.getByText('Next: Chest and arms, Monday, 7 December')).toBeOnTheScreen();
     const routine = within(screen.getByTestId('routine'));
-    expect(routine.getByText('What’s in Push day')).toBeOnTheScreen();
+    expect(routine.getByText('Coming up')).toBeOnTheScreen();
     expect(routine.getByText('Bench press')).toBeOnTheScreen();
   });
 
@@ -428,6 +437,7 @@ describe('The routine and the week (what is planned, and what is done)', () => {
       data: { programmes: [plan], sessions: [{ ...live, instances, sets }] },
     });
     await renderKit(<TodayScreen />);
+    expect(screen.getByText('1 of 2 exercises done')).toBeOnTheScreen();
     const routine = within(screen.getByTestId('routine'));
     expect(routine.getByLabelText('Bench press, 3 of 3 sets, done')).toBeOnTheScreen();
     // The warm-up comes on top of the plan.
@@ -435,7 +445,7 @@ describe('The routine and the week (what is planned, and what is done)', () => {
     expect(routine.queryByText('Dip')).toBeNull();
   });
 
-  it('shows no routine for a plan day with nothing in it', async () => {
+  it('shows no list for a plan day with nothing in it', async () => {
     mockMember = memberFixture({
       data: { programmes: [programme()], occurrences: [occurrence(TODAY)] },
     });
@@ -443,70 +453,224 @@ describe('The routine and the week (what is planned, and what is done)', () => {
     expect(screen.queryByTestId('routine')).toBeNull();
   });
 
-  it('checks the days of the week off against the plan, and each opens where it leads', async () => {
+  describe('the days of the week', () => {
     const done = session('2026-11-30', [[8, 60]]);
     const missed = occurrence('2026-12-02');
     const due = occurrence(TODAY);
+    beforeEach(() => {
+      mockMember = memberFixture({
+        data: {
+          programmes: [plan],
+          occurrences: [
+            occurrence('2026-11-30', { status: 'completed', sessionId: done.id }),
+            missed,
+            due,
+            occurrence('2026-12-06'),
+          ],
+          sessions: [done],
+        },
+      });
+    });
+
+    it('checks each day off against the plan, with one count and today picked', async () => {
+      await renderKit(<TodayScreen />);
+      expect(screen.getByText('This week · 1 of 4 done')).toBeOnTheScreen();
+      const said = (date: string) => dayButton(date).props.accessibilityLabel;
+      expect(said('2026-11-30')).toBe('Monday, 30 November, Chest and arms, done');
+      expect(said('2026-12-01')).toBe('Tuesday, 1 December, Nothing was planned');
+      expect(said('2026-12-02')).toBe(
+        'Wednesday, 2 December, Chest and arms, You missed this one. You can still do it.',
+      );
+      expect(said(TODAY)).toBe('Saturday, 5 December, Chest and arms, workout to do');
+      expect(dayButton(TODAY)).toBeSelected();
+      expect(screen.queryByText(/weekly goal/i)).toBeNull();
+    });
+
+    it('shows a finished day with what was done', async () => {
+      await renderKit(<TodayScreen />);
+      await pick('2026-11-30');
+      expect(dayButton('2026-11-30')).toBeSelected();
+      expect(dayButton(TODAY)).not.toBeSelected();
+      expect(card().getByText('Monday, 30 November · Push day')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Bench press, 1 set, done')).toBeOnTheScreen();
+      fireEvent.press(card().getByText('See what you did'));
+      expect(mockPush).toHaveBeenLastCalledWith({
+        pathname: '/session/[id]',
+        params: { id: done.id },
+      });
+    });
+
+    it('starts a missed workout for the day that was picked, in one press', async () => {
+      await renderKit(<TodayScreen />);
+      await pick('2026-12-02');
+      expect(card().getByText('You missed this one. You can still do it.')).toBeOnTheScreen();
+      await act(async () => fireEvent.press(card().getByText('Do it now')));
+      expect(mockMember.store.startWorkout).toHaveBeenCalledWith(
+        'Push day',
+        expect.objectContaining({ name: 'Push day' }),
+        expect.objectContaining({ id: plan.id }),
+        missed,
+      );
+      expect(mockPush).toHaveBeenLastCalledWith({
+        pathname: '/workout/[id]',
+        params: { id: 'started-session' },
+      });
+    });
+
+    it('only shows a workout still to come, and says an empty day behind had nothing planned', async () => {
+      await renderKit(<TodayScreen />);
+      await pick('2026-12-06');
+      expect(card().getByText('Chest and arms')).toBeOnTheScreen();
+      expect(screen.getByText('Bench press')).toBeOnTheScreen();
+      expect(card().queryByRole('button')).toBeNull();
+      await pick('2026-12-01');
+      expect(card().getByText('Nothing was planned')).toBeOnTheScreen();
+    });
+
+    it('goes back to today by its button, by today itself, and at midnight', async () => {
+      await renderKit(<TodayScreen />);
+      for (const back of [
+        () => fireEvent.press(screen.getByText('Back to today')),
+        () => fireEvent.press(dayButton(TODAY)),
+      ]) {
+        await pick('2026-12-02');
+        expect(screen.queryByTestId('today-hero')).toBeNull();
+        await act(async () => back());
+        expect(screen.getByTestId('today-hero')).toBeOnTheScreen();
+        expect(screen.queryByText('Back to today')).toBeNull();
+      }
+      await pick('2026-12-02');
+      await act(async () => {
+        jest.setSystemTime(new Date('2026-12-05T18:31:00Z'));
+        jest.advanceTimersByTime(13 * 60 * 60 * 1000);
+      });
+      expect(dayButton('2026-12-06')).toBeSelected();
+      expect(screen.getByTestId('today-hero')).toBeOnTheScreen();
+    });
+
+    it('carries on with a missed day’s workout that is already running', async () => {
+      const live = session(TODAY, [], {
+        status: 'in_progress',
+        endedAt: null,
+        occurrenceId: missed.id,
+      });
+      mockMember = memberFixture({
+        data: {
+          programmes: [plan],
+          occurrences: [{ ...missed, sessionId: live.id }],
+          sessions: [live],
+        },
+      });
+      await renderKit(<TodayScreen />);
+      expect(dayButton('2026-12-02').props.accessibilityLabel).toContain('in progress');
+      await pick('2026-12-02');
+      fireEvent.press(card().getByText('Resume workout'));
+      expect(mockPush).toHaveBeenLastCalledWith({
+        pathname: '/workout/[id]',
+        params: { id: live.id },
+      });
+    });
+  });
+
+  describe('a day the phone cannot start', () => {
+    const planned = occurrence('2026-12-02');
+    const show = (data: NonNullable<Parameters<typeof memberFixture>[0]>['data']) => {
+      mockMember = memberFixture({ data: { programmes: [plan], ...data } });
+    };
+
+    it.each([
+      ['completed', 'completed'],
+      ['under way', 'pending'],
+    ] as const)(
+      'does not call a day missed when its workout is %s on another phone',
+      async (_, status) => {
+        show({ occurrences: [{ ...planned, status, sessionId: 'elsewhere' }] });
+        await renderKit(<TodayScreen />);
+        await pick('2026-12-02');
+        expect(card().getByText('This workout is not on this phone yet')).toBeOnTheScreen();
+        expect(screen.queryByText('Do it now')).toBeNull();
+        expect(screen.queryByText(/You missed this one/)).toBeNull();
+      },
+    );
+
+    it('waits for a thrown-away workout to be sent before its day can be started again', async () => {
+      const thrown = session(TODAY, [], { status: 'discarded', occurrenceId: planned.id });
+      show({ occurrences: [{ ...planned, sessionId: thrown.id }], sessions: [thrown] });
+      await renderKit(<TodayScreen />);
+      await pick('2026-12-02');
+      expect(
+        card().getByText('You can start this one again once your phone has been online'),
+      ).toBeOnTheScreen();
+      expect(screen.queryByText('Do it now')).toBeNull();
+    });
+
+    it('offers nothing for a missed day that has left the plan', async () => {
+      show({ occurrences: [{ ...planned, dayId: 'gone' }] });
+      await renderKit(<TodayScreen />);
+      expect(dayButton('2026-12-02').props.accessibilityLabel).toBe(
+        'Wednesday, 2 December, Removed day',
+      );
+      await pick('2026-12-02');
+      expect(card().getByText('Removed day')).toBeOnTheScreen();
+      expect(screen.queryByText(/You can still do it/)).toBeNull();
+    });
+
+    it('says on which day a planned workout was done late', async () => {
+      const late = session('2026-12-04', [[8, 60]]);
+      show({
+        occurrences: [{ ...planned, status: 'completed', sessionId: late.id }],
+        sessions: [late],
+      });
+      await renderKit(<TodayScreen />);
+      await pick('2026-12-02');
+      expect(card().getByText('Done on Friday, 4 December')).toBeOnTheScreen();
+    });
+
+    it('calls an empty day rest only when there is a plan', async () => {
+      await renderKit(<TodayScreen />);
+      expect(dayButton('2026-12-06').props.accessibilityLabel).toBe(
+        'Sunday, 6 December, Nothing planned',
+      );
+      await pick('2026-12-06');
+      expect(card().getByText('Nothing planned')).toBeOnTheScreen();
+    });
+  });
+
+  it('names a finished workout by what was logged, not by all that was planned', async () => {
+    const [first] = plan.days[0]!.exercises;
+    const legs = exercise({ name: 'Squat', primaryMuscles: ['Quadriceps'] });
+    const instances = [
+      { id: 'i-1', exercise: first!.exercise, prescription: first!, skipped: false },
+      { id: 'i-2', exercise: legs, prescription: null, skipped: false },
+    ];
+    const half = {
+      ...session(TODAY, [], { name: 'Push day' }),
+      instances,
+      sets: [loggedSet('i-2', 8, 60)],
+    };
     mockMember = memberFixture({
       data: {
         programmes: [plan],
-        occurrences: [
-          occurrence('2026-11-30', { status: 'completed', sessionId: done.id }),
-          missed,
-          due,
-          occurrence('2026-12-06'),
-        ],
-        sessions: [done],
+        occurrences: [occurrence(TODAY, { status: 'completed', sessionId: half.id })],
+        sessions: [half],
       },
     });
     await renderKit(<TodayScreen />);
-    expect(screen.getByText('1 of 4 planned workouts done')).toBeOnTheScreen();
-    expect(row('2026-11-30')).toHaveProp(
-      'accessibilityLabel',
-      'Monday, 30 November, Push day, Done',
-    );
-    expect(row('2026-12-01')).toHaveProp(
-      'accessibilityLabel',
-      'Tuesday, 1 December, Nothing planned',
-    );
-    expect(row('2026-12-02')).toHaveProp(
-      'accessibilityLabel',
-      'Wednesday, 2 December, Push day, Missed. You can still do it',
-    );
-    fireEvent.press(row('2026-11-30'));
-    expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: '/session/[id]',
-      params: { id: done.id },
-    });
-    fireEvent.press(row('2026-12-02'));
-    expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: '/workout-start',
-      params: { occurrenceId: missed.id },
-    });
-    fireEvent.press(row(TODAY));
-    expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: '/workout-start',
-      params: { occurrenceId: due.id },
-    });
-    fireEvent.press(row('2026-12-06'));
-    expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: '/programme/[id]',
-      params: { id: plan.id },
-    });
-    // The strip of dots gives way to the checklist: it would call a planned day "no workout".
-    expect(screen.queryByLabelText(/no workout/)).toBeNull();
+    expect(within(screen.getByTestId('today-hero')).getByText('Legs')).toBeOnTheScreen();
+    expect(dayButton(TODAY).props.accessibilityLabel).toBe('Saturday, 5 December, Legs, done');
   });
 
-  it('puts the week right after the workout, and says an empty day ahead is rest', async () => {
+  it('says so once every planned workout of the week is done', async () => {
+    const all = session('2026-12-01', [[8, 60]]);
     mockMember = memberFixture({
-      data: { programmes: [plan], occurrences: [occurrence('2026-12-06')] },
+      data: {
+        programmes: [plan],
+        occurrences: [occurrence('2026-12-01', { status: 'completed', sessionId: all.id })],
+        sessions: [all],
+      },
     });
     await renderKit(<TodayScreen />);
-    expect(row(TODAY)).toHaveProp('accessibilityLabel', 'Saturday, 5 December, Rest day');
-    const order = screen
-      .getAllByText(/^(Your week|Food today|Goals)$/)
-      .map((n) => n.props.children);
-    expect(order).toEqual(['Your week', 'Food today', 'Goals']);
+    expect(screen.getByText('Every workout done this week')).toBeOnTheScreen();
   });
 
   it('shows next week when the plan only starts then', async () => {
@@ -514,20 +678,48 @@ describe('The routine and the week (what is planned, and what is done)', () => {
       data: { programmes: [plan], occurrences: [occurrence('2026-12-07')] },
     });
     await renderKit(<TodayScreen />);
-    expect(screen.getByText('This week · 0 of 4')).toBeOnTheScreen();
-    expect(screen.getByText('Next week')).toBeOnTheScreen();
-    expect(screen.getByText('1 workout')).toBeOnTheScreen();
-    expect(row('2026-12-07')).toHaveProp(
-      'accessibilityLabel',
-      'Monday, 7 December, Push day, 2 exercises',
-    );
-    expect(row('2026-12-08')).toHaveProp('accessibilityLabel', 'Tuesday, 8 December, Rest day');
+    expect(screen.getByText('Next week · 1 workout')).toBeOnTheScreen();
+    expect(screen.queryByTestId(`week-${TODAY}`)).toBeNull();
+    await pick('2026-12-07');
+    expect(card().getByText('Monday, 7 December · Push day')).toBeOnTheScreen();
+    expect(screen.queryByText('Do it now')).toBeNull();
   });
 
-  it('keeps the seven dots for a member with no plan', async () => {
+  it('puts the week and the workout first, then one quiet row for each thing not begun', async () => {
     await renderKit(<TodayScreen />);
-    expect(screen.getByLabelText('Monday, 30 November 2026: no workout')).toBeOnTheScreen();
-    expect(screen.queryByText('Your week')).toBeNull();
+    const order = screen
+      .getAllByText(/^(This week.*|Choose a plan|Food today|Body weight|Goals)$/)
+      .map((n) => n.props.children);
+    expect(order).toEqual([
+      'This week · 0 of 4 done',
+      'Choose a plan',
+      'Food today',
+      'Body weight',
+      'Goals',
+    ]);
+    for (const [label, path] of [
+      ['Add food', '/food?add=1'],
+      ['Log weight', '/body-add'],
+      ['Set a goal', '/goal-new'],
+    ] as const) {
+      fireEvent.press(screen.getByLabelText(label));
+      expect(mockPush).toHaveBeenLastCalledWith(path);
+    }
+  });
+
+  it('without a plan, ticks the days trained and says when the weekly goal is reached', async () => {
+    const days = ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03'];
+    mockMember = memberFixture({ data: { sessions: days.map((d) => session(d, [[8, 60]])) } });
+    await renderKit(<TodayScreen />);
+    expect(screen.getByText('Weekly goal reached')).toBeOnTheScreen();
+    expect(dayButton('2026-12-01').props.accessibilityLabel).toBe(
+      'Tuesday, 1 December, Chest and arms, done',
+    );
+  });
+
+  it('says it is still uploading only while something is', async () => {
+    await renderKit(<TodayScreen />);
+    expect(screen.queryByText('Up to date')).toBeNull();
   });
 });
 

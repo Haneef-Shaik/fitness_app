@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
-import type { TodaySummary, WorkoutSession } from '@fitlog/domain';
+import type { PlanDay, TodaySummary, WorkoutSession } from '@fitlog/domain';
 import type { useMember } from '@/data/MemberProvider';
 import { formatCount, formatDate, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
@@ -9,6 +9,11 @@ import { MomentumAsset } from '@/ui/MomentumAsset';
 import { ActionFailure } from '@/features/training/parts/use-action';
 import { Ink } from '@/features/training/parts/Ink';
 import { completedSessions } from '@/features/training/history/history-model';
+import {
+  plannedItems,
+  progressItems,
+  RoutineCard,
+} from '@/features/training/programmes/RoutineList';
 import { followedPlan, nextPlanned } from '@/features/training/schedule/plan-schedule';
 import { PlanCalendarNotice } from '@/features/training/schedule/PlanCalendarNotice';
 import { useStartDay } from '@/features/training/start/use-start-day';
@@ -47,20 +52,25 @@ function StartOrResume({ summary, member }: CardProps) {
           ?.days.find((d) => d.id === w.dayId)
       : undefined;
   return (
-    <Hero
-      label={t(w.action === 'resume' ? 'activeWorkout' : 'todayPlanLabel')}
-      title={resuming?.name ?? day?.name ?? t('scratchWorkout')}
-      {...(day ? { line: formatCount('exerciseCount', day.exercises.length) } : {})}
+    <WithRoutine
+      title={t(resuming ? 'routineSoFar' : 'routineToday')}
+      items={resuming ? progressItems(resuming) : plannedItems(day?.exercises ?? [])}
     >
-      <AppButton
-        label={t(w.action === 'resume' ? 'resumeWorkout' : 'startWorkout')}
-        variant="secondary"
-        icon="play_arrow"
-        loading={busy}
-        onPress={() => void run()}
-      />
-      {!!error && <AppText tone="error">{error}</AppText>}
-    </Hero>
+      <Hero
+        label={t(w.action === 'resume' ? 'activeWorkout' : 'todayPlanLabel')}
+        title={resuming?.name ?? day?.name ?? t('scratchWorkout')}
+        {...(day ? { line: sizeOf(day) } : {})}
+      >
+        <AppButton
+          label={t(w.action === 'resume' ? 'resumeWorkout' : 'startWorkout')}
+          variant="secondary"
+          icon="play_arrow"
+          loading={busy}
+          onPress={() => void run()}
+        />
+        {!!error && <AppText tone="error">{error}</AppText>}
+      </Hero>
+    </WithRoutine>
   );
 }
 
@@ -92,12 +102,14 @@ function DoneToday({ done, summary, member }: CardProps & { done: WorkoutSession
 /** A plan is in use and nothing is due: a rest day, or a plan whose workouts are not on the calendar yet. */
 function RestDay({ summary, member }: CardProps) {
   const router = useRouter();
-  const { theme } = useTheme();
   const { programmes, occurrences } = member.data;
   const plan = followedPlan(programmes, occurrences, summary.date)!;
   const next = nextPlanned(programmes, occurrences, summary.date);
   return (
-    <View style={{ gap: theme.spacing.md }}>
+    <WithRoutine
+      title={next ? tf('routineIn', { name: next.day.name }) : ''}
+      items={next ? plannedItems(next.day.exercises) : []}
+    >
       {!next && <PlanCalendarNotice programme={plan} />}
       <Card tone="tonal" radius="hero" testID="today-rest">
         <Ink on="tonal" variant="label">
@@ -117,7 +129,7 @@ function RestDay({ summary, member }: CardProps) {
           onPress={() => router.push('/workout-start')}
         />
       </Card>
-    </View>
+    </WithRoutine>
   );
 }
 
@@ -158,6 +170,27 @@ function NoPlan({ member }: { member: Member }) {
   );
 }
 
+/** "5 exercises · 16 sets"; an empty day says only that it has no exercises. */
+function sizeOf(day: PlanDay): string {
+  const first = formatCount('exerciseCount', day.exercises.length);
+  const sets = day.exercises.reduce((n, e) => n + e.sets, 0);
+  return sets > 0 ? tf('loggerPair', { first, second: formatCount('setCount', sets) }) : first;
+}
+
+/** The loud card first, with its button in reach, then what is in that workout. */
+function WithRoutine({
+  children,
+  ...routine
+}: React.PropsWithChildren<React.ComponentProps<typeof RoutineCard>>) {
+  const { theme } = useTheme();
+  return (
+    <View style={{ gap: theme.spacing.md }}>
+      {children}
+      <RoutineCard {...routine} />
+    </View>
+  );
+}
+
 const weekday = (date: string) => formatDate(date, 'weekdayDayMonth');
 
 /** The loud card of the screen: what it is about, its name, and what to do. */
@@ -169,7 +202,11 @@ function Hero({
 }: React.PropsWithChildren<{ label: string; title: string; line?: string }>) {
   const { theme } = useTheme();
   return (
-    <Card tone="accent" style={{ padding: theme.spacing.xl, borderRadius: theme.radius.hero }}>
+    <Card
+      testID="today-hero"
+      tone="accent"
+      style={{ padding: theme.spacing.xl, borderRadius: theme.radius.hero }}
+    >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
         <View style={{ flex: 1, gap: theme.spacing.sm }}>
           <Ink on="accent" variant="label">

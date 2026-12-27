@@ -8,7 +8,7 @@ import type { NextPlanned } from '../schedule/plan-schedule';
 import { useStartDay } from './use-start-day';
 
 /**
- * The next workout of the plan in use, with what is in it. Today's is the loud one and starts from here, as it does from Today;
+ * The next workout of the plan in use; what is in it follows on a card of its own. Today's is the loud one and starts from here, as it does from Today;
  * a later one says when it is, so a rest day never looks like a broken plan.
  */
 export function NextWorkoutCard({ next, today }: { next: NextPlanned; today: string }) {
@@ -33,9 +33,6 @@ export function NextWorkoutCard({ next, today }: { next: NextPlanned; today: str
           })}
         </Ink>
       </View>
-      <Ink on={on} variant="bodySmall">
-        {day.exercises.map((e) => e.exercise.name).join(', ')}
-      </Ink>
       {due ? (
         <AppButton
           label={tf('trainHubStartDay', { name: day.name })}

@@ -1,10 +1,10 @@
 import type { TodayInput } from '@fitlog/domain';
 
-// Today's layout (PRD 11.3, B-02). The default order is the PRD's: active or scheduled workout, nutrition, latest body
-// trend, active goals, weekly consistency. The gym card is MVP-G and is not part of this layout yet. The member can hide
+// Today's layout (PRD 11.3, B-02). The default order is the PRD's: active or scheduled workout, this week's days, nutrition,
+// latest body trend, active goals. The gym card is MVP-G and is not part of this layout yet. The member can hide
 // and reorder every card; active-session recovery is never hidden.
 
-export const TODAY_CARDS = ['workout', 'nutrition', 'body', 'goals', 'week'] as const;
+export const TODAY_CARDS = ['workout', 'week', 'nutrition', 'body', 'goals'] as const;
 export type TodayCard = (typeof TODAY_CARDS)[number];
 export interface TodayLayout {
   readonly order: readonly TodayCard[];

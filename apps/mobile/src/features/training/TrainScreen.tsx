@@ -11,6 +11,7 @@ import { SessionRow } from './history/SessionRow';
 import { TrainFrame, syncOf } from './parts/TrainFrame';
 import { ActionFailure } from './parts/use-action';
 import { activeDays } from './programmes/programme-model';
+import { plannedItems, RoutineCard } from './programmes/RoutineList';
 import { StarterList } from './programmes/StarterList';
 import { followedPlan, nextPlanned } from './schedule/plan-schedule';
 import { PlanCalendarNotice } from './schedule/PlanCalendarNotice';
@@ -40,7 +41,19 @@ export function TrainScreen() {
       {active ? (
         <RecoveryCard workout={active} />
       ) : (
-        next && <NextWorkoutCard next={next} today={today} />
+        next && (
+          <>
+            <NextWorkoutCard next={next} today={today} />
+            <RoutineCard
+              title={
+                next.occurrence.date === today
+                  ? t('routineToday')
+                  : tf('routineIn', { name: next.day.name })
+              }
+              items={plannedItems(next.day.exercises)}
+            />
+          </>
+        )
       )}
       {plan ? (
         <>

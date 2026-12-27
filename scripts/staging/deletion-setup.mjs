@@ -11,6 +11,7 @@ import { createTestUser } from './test-user.mjs';
 // Account deletion and data export on STAGING (PL-5 box 3, QA-12 H4). worker-v1 does both, and needs two settings that a
 // deploy does not make: the Vault secrets the database wakes it with, and the write-once register outside Supabase.
 //   node scripts/staging/deletion-setup.mjs status       --env-file <.env.ops>   what is set, and requests waiting (reads only)
+//        [--request <id>] also shows how far one deletion request is
 //   node scripts/staging/deletion-setup.mjs wake         --env-file <.env.ops>   sets the two Vault secrets; run again after the
 //                                                                                service-role key is rotated
 //   node scripts/staging/deletion-setup.mjs register     --env-file <.env.ops>   checks the store, then sets its Edge secrets
@@ -36,6 +37,8 @@ const CHECK_CREDENTIALS = join(homedir(), '.fitlog', 'staging-deletion-check.env
 /** The database wakes the worker once a minute, so an export is ready within two or three. */
 const EXPORT_POLLS = 30;
 const POLL_MS = 10_000;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const PRODUCTION = 'SUPABASE_PRODUCTION_PROJECT_REF';
 const stdout = (text) => process.stdout.write(text);
 
 const managementApi =
@@ -49,10 +52,10 @@ const managementApi =
 const post = (body) => ({ method: 'POST', body: JSON.stringify(body) });
 
 /** One query. A failure names its status only: a database message can quote the statement, which may hold a secret. */
-async function query(api, ref, sql, { readOnly = true } = {}) {
+async function query(api, ref, sql, { readOnly = true, parameters = [] } = {}) {
   const response = await api(
     `/v1/projects/${ref}/database/query`,
-    post({ query: sql, read_only: readOnly }),
+    post({ query: sql, parameters, read_only: readOnly }),
   );
   if (!response.ok) throw new Error(`the staging query failed with status ${response.status}`);
   return response.json();
@@ -74,18 +77,17 @@ async function serviceToken(api, ref) {
 export async function setWake({ env, api, write = stdout }) {
   const ref = await assertStagingTarget({ env, api });
   const key = await serviceToken(api, ref);
-  // A SELECT, not a DO block: pg_stat_statements replaces the constants of a SELECT and keeps a DO block word for word.
+  // The values are bound, never part of the statement: Postgres logs the text of a statement that fails.
   const rows = await query(
     api,
     ref,
-    `with wanted(name, value) as (values
-       ('ai_worker_url', 'https://${ref}.supabase.co/functions/v1/worker-v1'), ('ai_worker_key', '${key}'))
+    `with wanted(name, value) as (values ('ai_worker_url', $1::text), ('ai_worker_key', $2::text))
      select w.name, case when s.id is null then vault.create_secret(w.value, w.name)::text
        else vault.update_secret(s.id, w.value)::text end is not null as done
      from wanted w left join vault.secrets s on s.name = w.name`,
-    { readOnly: false },
+    { readOnly: false, parameters: [`https://${ref}.supabase.co/functions/v1/worker-v1`, key] },
   );
-  if (!WAKE_NAMES.every((name) => rows.some((row) => row.name === name)))
+  if (!WAKE_NAMES.every((name) => rows.some((row) => row.name === name && row.done === true)))
     throw new Error('the database did not confirm both worker secrets');
   write(`staging worker wake: ${WAKE_NAMES.join(' and ')} are set\n`);
 }
@@ -99,6 +101,8 @@ const awsSigner = async ({ accessKeyId, secretAccessKey, region }) => {
 /** Checks the store with the worker's own credential, and only then gives both to the worker. */
 export async function setRegister({ env, api, signer = awsSigner, write = stdout }) {
   const ref = await assertStagingTarget({ env, api });
+  // The worker also accepts a local http address, for tests. A hosted project never may.
+  const secure = /^https:\/\//i.test(env.TOMBSTONE_S3_URL ?? '');
   // The worker's own reading of the settings: it must accept them, or every append would be refused as misconfigured.
   const refusal = await accountRegister(
     (name) => env[name],
@@ -109,7 +113,7 @@ export async function setRegister({ env, api, signer = awsSigner, write = stdout
       () => null,
       (error) => error.code,
     );
-  if (refusal)
+  if (refusal || !secure)
     throw new Error(
       'the worker would refuse these settings: TOMBSTONE_S3_URL must be a plain https bucket address, with a region and a key',
     );
@@ -132,7 +136,8 @@ export async function setRegister({ env, api, signer = awsSigner, write = stdout
 }
 
 /** What is set, and what is waiting. Names and counts only. */
-export async function readiness({ env, api }) {
+export async function readiness({ env, api, request }) {
+  if (request !== undefined && !UUID.test(request)) throw new Error('that is not a request id');
   const ref = await assertStagingTarget({ env, api });
   const response = await api(`/v1/projects/${ref}/secrets`);
   if (!response.ok) throw new Error(`reading the secret names failed: status ${response.status}`);
@@ -144,10 +149,16 @@ export async function readiness({ env, api }) {
     `select count(*) filter (where completed_at is null)::int waiting, count(completed_at)::int completed,
        min(due_at) filter (where completed_at is null) due from private.account_erasures`,
   );
+  const [asked] = request
+    ? await query(api, ref, 'select private.account_deletion_status($1::uuid) as request', {
+        parameters: [request],
+      })
+    : [];
   return {
     wake: WAKE_NAMES.every((name) => vault.some((secret) => secret.name === name)),
     register: STORE_NAMES.every((name) => edge.includes(name)),
     ...requests,
+    ...asked,
   };
 }
 
@@ -203,36 +214,55 @@ export async function eraseCheck({ state, member, write = stdout }) {
     p_confirmed: true,
   });
   write(
-    `staging deletion check: request ${requestId}, due ${dueBy}; look at \`status\` in 2.5 hours\n`,
+    `staging deletion check: request ${requestId}, due ${dueBy}; look at \`status --request ${requestId}\` in 2.5 hours\n`,
   );
 }
 
+const option = (args, flag) => (args.includes(flag) ? args[args.indexOf(flag) + 1] : undefined);
+
+/** The named settings, and the production ref when the file has one, so that project is refused by its ref too. */
+function readSettings(file, names) {
+  const settings = readNamed(file, names);
+  try {
+    return { ...settings, ...readNamed(file, [PRODUCTION]) };
+  } catch {
+    return settings;
+  }
+}
+
+/** A message without any value of the env file: a header or a URL that fails is quoted in its error. */
+const scrub = (env, text) =>
+  Object.values(env)
+    .filter((value) => value.length >= 6)
+    .reduce((clean, value) => clean.split(value).join('***'), String(text));
+
 export async function main(
   [command, ...rest],
-  { out = stdout, err = (text) => process.stderr.write(text) } = {},
+  { out = stdout, err = (text) => process.stderr.write(text), connect = managementApi } = {},
 ) {
-  const file = rest[rest.indexOf('--env-file') + 1];
-  if (!COMMANDS.includes(command) || !rest.includes('--env-file') || !file) {
+  const file = option(rest, '--env-file');
+  if (!COMMANDS.includes(command) || !file) {
     err(`usage: deletion-setup.mjs ${COMMANDS.join(' | ')} --env-file <.env.ops>\n`);
     return 2;
   }
+  let env = {};
   try {
-    const env = readNamed(file, command === 'register' ? [...NAMES, ...STORE_NAMES] : NAMES);
-    const api = managementApi(env.SUPABASE_ACCESS_TOKEN);
+    env = readSettings(file, command === 'register' ? [...NAMES, ...STORE_NAMES] : NAMES);
+    const api = connect(env.SUPABASE_ACCESS_TOKEN);
     const ports = { env, api, write: out };
     if (command === 'wake') await setWake(ports);
     else if (command === 'register') await setRegister(ports);
     else if (command === 'export-check')
       await exportCheck({ member: await checkMember(ports), write: out });
     else {
-      const state = await readiness(ports);
+      const state = await readiness({ ...ports, request: option(rest, '--request') });
       if (command === 'erase-check')
         await eraseCheck({ state, member: () => checkMember(ports), write: out });
       else out(`${JSON.stringify(state, null, 2)}\n`);
     }
     return 0;
   } catch (error) {
-    err(`${error.message}\n`);
+    err(`${scrub(env, error.message)}\n`);
     return 1;
   }
 }

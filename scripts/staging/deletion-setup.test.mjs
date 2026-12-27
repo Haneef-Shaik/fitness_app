@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { registerStandIn } from '../backend/register-standin.mjs';
 import { probeRegister } from './register-probe.mjs';
@@ -59,15 +62,18 @@ const collect = () => {
 };
 
 test('setWake stores the worker address and the service-role token, and prints neither', async () => {
-  const done = [{ name: 'ai_worker_url' }, { name: 'ai_worker_key' }];
+  const done = [
+    { name: 'ai_worker_url', done: true },
+    { name: 'ai_worker_key', done: true },
+  ];
   const { api, calls } = project({ answers: { 'vault.create_secret': done } });
   const out = collect();
   await setWake({ env: ENV, api, write: out.write });
-  const { query, read_only: readOnly } = calls.at(-1).body;
-  assert.ok(query.includes(`https://${REF}.supabase.co/functions/v1/worker-v1`));
-  assert.ok(query.includes(SERVICE) && query.includes('vault.update_secret'));
-  // A DO block would be kept word for word in pg_stat_statements; the constants of a SELECT are not.
-  assert.doesNotMatch(query, /\bdo\b\s*\$/i);
+  const { query, parameters, read_only: readOnly } = calls.at(-1).body;
+  assert.deepEqual(parameters, [`https://${REF}.supabase.co/functions/v1/worker-v1`, SERVICE]);
+  assert.ok(query.includes('vault.update_secret'));
+  // Bound, not written into the statement: Postgres logs the text of a statement that fails.
+  assert.ok(!query.includes(SERVICE));
   assert.equal(readOnly, false);
   assert.ok(!out.text().includes(SERVICE));
 });
@@ -84,7 +90,14 @@ test('setWake refuses another project, a key the worker would refuse, and an ans
     await assert.rejects(setWake({ env: ENV, api, write() {} }), /service_role token/);
     assert.ok(calls.every(({ path }) => !path.endsWith('/database/query')));
   }
-  const half = project({ answers: { 'vault.create_secret': [{ name: 'ai_worker_url' }] } });
+  const half = project({
+    answers: {
+      'vault.create_secret': [
+        { name: 'ai_worker_url', done: true },
+        { name: 'ai_worker_key', done: false },
+      ],
+    },
+  });
   await assert.rejects(setWake({ env: ENV, api: half.api, write() {} }), /did not confirm/);
 });
 
@@ -100,8 +113,10 @@ test('probeRegister passes a store that keeps the rules, and leaves one short-li
   const result = await probeRegister({ url: store.url, send: (url, init) => fetch(url, init) });
   assert.deepEqual(result.failed, []);
   assert.equal(result.passed.length, 7);
-  const [entry] = store.entries();
-  assert.ok(entry);
+  // Under its own prefix, so a restore never reads a test entry as a deleted account.
+  assert.ok(
+    store.requests.some(({ path }) => /^\/register\/probe\/[0-9a-f-]{36}\.json$/.test(path)),
+  );
 });
 
 test('probeRegister names each rule that a store breaks', async () => {
@@ -135,6 +150,31 @@ test('a refusal counts only when it is one: a store error does not prove a rule'
   assert.match(failed.join(), /delete.*503/);
 });
 
+test('a 403 for a bad signature proves nothing, and neither does no answer', async () => {
+  const unsigned = async (url, init) =>
+    init.method === 'GET'
+      ? { status: 403, text: async () => '<Error><Code>SignatureDoesNotMatch</Code></Error>' }
+      : fetch(url, init);
+  const { failed } = await probeRegister({ url: store.url, send: unsigned });
+  assert.equal(failed.length, 2);
+  assert.match(failed.join(), /SignatureDoesNotMatch/);
+  const silent = async (url, init) =>
+    init.method === 'DELETE' ? Promise.reject(new Error('timeout')) : fetch(url, init);
+  assert.match(
+    (await probeRegister({ url: store.url, send: silent })).failed.join(),
+    /delete.*no answer/,
+  );
+});
+
+test('a store that ignores the write-once header fails', async () => {
+  const ignores = async (url, init) => {
+    const response = await fetch(url, init);
+    return response.status === 412 ? { status: 200 } : response;
+  };
+  const { failed } = await probeRegister({ url: store.url, send: ignores });
+  assert.match(failed.join(), /repeat.*not 412/);
+});
+
 test('a store that refuses the first entry stops the probe there, with its status', async () => {
   const { failed, passed } = await probeRegister({
     url: store.url,
@@ -146,8 +186,9 @@ test('a store that refuses the first entry stops the probe there, with its statu
 });
 
 test('setRegister sets the Edge secrets only after the store passes', async () => {
-  const env = { ...ENV, ...STORE, TOMBSTONE_S3_URL: store.url };
-  const signer = async () => (url, init) => fetch(url, init);
+  const bucket = 'https://register.store.example';
+  const env = { ...ENV, ...STORE, TOMBSTONE_S3_URL: bucket };
+  const signer = async () => (url, init) => fetch(url.replace(bucket, store.url), init);
   const good = project();
   const out = collect();
   await setRegister({ env, api: good.api, signer, write: out.write });
@@ -172,7 +213,12 @@ test('setRegister sets the Edge secrets only after the store passes', async () =
 });
 
 test('setRegister refuses an address that is not a plain https bucket', async () => {
-  for (const url of ['http://store.example/b', 'https://u:p@store.example/b', 'nonsense']) {
+  for (const url of [
+    store.url,
+    'http://store.example/b',
+    'https://u:p@store.example/b',
+    'nonsense',
+  ]) {
     const { api, calls } = project();
     const env = { ...ENV, ...STORE, TOMBSTONE_S3_URL: url };
     await assert.rejects(setRegister({ env, api, write() {} }), /TOMBSTONE_S3_URL/);
@@ -222,7 +268,7 @@ test('eraseCheck asks for no deletion until both settings are in place', async (
   const asked = [];
   const member = async (name, body) => {
     asked.push([name, body]);
-    return { requestId: 'r', dueAt: '2027-01-26T00:00:00Z' };
+    return { requestId: 'r', dueBy: '2027-01-26T00:00:00Z' };
   };
   for (const state of [
     { wake: false, register: true },
@@ -233,11 +279,13 @@ test('eraseCheck asks for no deletion until both settings are in place', async (
       /not ready/,
     );
   assert.deepEqual(asked, []);
+  const out = collect();
   await eraseCheck({
     state: { wake: true, register: true },
     member: async () => member,
-    write() {},
+    write: out.write,
   });
+  assert.match(out.text(), /request r, due 2027-01-26/);
   assert.equal(asked[0][0], 'account_deletion_request_v1');
   assert.equal(asked[0][1].p_confirmed, true);
 });
@@ -246,4 +294,62 @@ test('the command line refuses an unknown command before it reads anything', asy
   const err = collect();
   assert.equal(await main(['remove'], { err: err.write }), 2);
   assert.match(err.text(), /status \| wake \| register \| export-check \| erase-check/);
+});
+
+/** Runs `main` with a private env file and a fake project. */
+async function run(command, { values = ENV, api, extra = [] }) {
+  const dir = mkdtempSync(join(tmpdir(), 'fitlog-deletion-'));
+  const file = join(dir, 'ops.env');
+  writeFileSync(
+    file,
+    Object.entries(values)
+      .map(([name, value]) => `${name}=${value}\n`)
+      .join(''),
+  );
+  const [out, err] = [collect(), collect()];
+  try {
+    const code = await main([command, '--env-file', file, ...extra], {
+      out: out.write,
+      err: err.write,
+      connect: () => api,
+    });
+    return { code, out: out.text(), err: err.text() };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test('the production project is refused by its ref, whatever it is called', async () => {
+  const { api, calls } = project();
+  const values = { ...ENV, SUPABASE_PRODUCTION_PROJECT_REF: REF };
+  const { code, err } = await run('wake', { values, api });
+  assert.equal(code, 1);
+  assert.match(err, /production project/);
+  assert.deepEqual(calls, []);
+});
+
+test('an error never shows a value from the env file', async () => {
+  const api = async () => {
+    throw new Error(`"Bearer ${ENV.SUPABASE_ACCESS_TOKEN}" is an invalid header value`);
+  };
+  const { code, err } = await run('status', { api });
+  assert.equal(code, 1);
+  assert.ok(!err.includes(ENV.SUPABASE_ACCESS_TOKEN) && err.includes('***'));
+});
+
+test('status follows one request by its id, and refuses anything that is not one', async () => {
+  const id = '22222222-2222-4222-8222-222222222222';
+  const { api, calls } = project({
+    answers: {
+      'vault.secrets': [],
+      account_deletion_status: [{ request: { requestId: id, status: 'completed' } }],
+      account_erasures: [{ waiting: 0, completed: 1 }],
+    },
+  });
+  const { code, out } = await run('status', { api, extra: ['--request', id] });
+  assert.equal(code, 0);
+  assert.match(out, /"status": "completed"/);
+  assert.deepEqual(calls.at(-1).body.parameters, [id]);
+  const refused = await run('status', { api, extra: ['--request', "x'; drop"] });
+  assert.match(refused.err, /not a request id/);
 });

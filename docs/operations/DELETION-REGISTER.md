@@ -39,21 +39,34 @@ Backblaze B2 does not document the write-once header.
      "Version": "2012-10-17",
      "Statement": [
        {
-         "Sid": "AddAnEntryOnce",
+         "Sid": "AddALockedEntryOnce",
          "Effect": "Allow",
          "Action": "s3:PutObject",
-         "Resource": "arn:aws:s3:::YOUR-BUCKET/*",
-         "Condition": { "Null": { "s3:if-none-match": "false" } }
+         "Resource": "arn:aws:s3:::YOUR-BUCKET/*.json",
+         "Condition": {
+           "Null": { "s3:if-none-match": "false" },
+           "StringEquals": { "s3:object-lock-mode": "COMPLIANCE" },
+           "NumericLessThanEquals": { "s3:object-lock-remaining-retention-days": "130" }
+         }
        },
        {
          "Sid": "LockItAndLengthenTheLock",
          "Effect": "Allow",
          "Action": "s3:PutObjectRetention",
-         "Resource": "arn:aws:s3:::YOUR-BUCKET/*"
+         "Resource": "arn:aws:s3:::YOUR-BUCKET/*.json",
+         "Condition": {
+           "StringEquals": { "s3:object-lock-mode": "COMPLIANCE" },
+           "NumericLessThanEquals": { "s3:object-lock-remaining-retention-days": "130" }
+         }
        }
      ]
    }
    ```
+
+   The policy follows the AWS documentation but has not been tried on a real bucket yet; `register` below is that test.
+
+   The limits matter: a locked object cannot be deleted by anyone, you included, until its date passes. 130 days is the worker's 120
+   and a margin. Also set a small AWS Budgets alert, since this key can add files.
 
 5. **Create an access key** for that user and put these four lines in `.env.ops`. Never commit them or paste them in a chat.
 
@@ -66,8 +79,9 @@ Backblaze B2 does not document the write-once header.
 
 ## Then run
 
-1. Check the store and switch it on. This tries everything the key must not be able to do (overwrite, shorten a lock, read, list,
-   delete), and sets nothing on staging unless all of it is refused. Each run leaves one test entry, locked for a day.
+1. Check the store and switch it on. This tries the five things the key must not be able to do to an entry (shorten its lock, overwrite,
+   read, list, delete), and sets nothing on staging unless all are refused. Each run leaves one test entry under `probe/`, locked for
+   a day.
 
    ```bash
    node scripts/staging/deletion-setup.mjs register --env-file .env.ops
@@ -79,8 +93,12 @@ Backblaze B2 does not document the write-once header.
    node scripts/staging/deletion-setup.mjs erase-check --env-file .env.ops
    ```
 
-3. Two and a half hours later, `status` must show `waiting: 0` and `completed: 1`. The wait is by design: an upload address given
-   out just before the request can stay valid for about two hours.
+3. Two and a half hours later, ask for the request id it printed. It must say `completed`. The wait is by design: an upload address
+   given out just before the request can stay valid for about two hours.
+
+   ```bash
+   node scripts/staging/deletion-setup.mjs status --env-file .env.ops --request <request id>
+   ```
 
 Only then is account deletion working, and the deletion page and the Data safety form true.
 
@@ -88,15 +106,20 @@ Only then is account deletion working, and the deletion page and the Data safety
 
 - **After the service-role key is rotated**, run `deletion-setup.mjs wake` again. Until then no export or deletion runs.
 - **Longer backups:** the lock is 120 days, which covers backups kept for up to 90. Before keeping backups
-  longer, set the Edge secret `TOMBSTONE_RETENTION_DAYS` higher in the Supabase dashboard; `register` does not set it.
+  longer, set the Edge secret `TOMBSTONE_RETENTION_DAYS` higher in the Supabase dashboard; `register` does not set it. Raise the 130 in the policy with it.
 - **Restoring a backup** needs a second key that can list and read the bucket. Create it only for the restore
   ([RUNBOOK.md](RUNBOOK.md#backup-restore)).
+- **Old entries are not removed by themselves.** When a lock ends, S3 only allows the deletion. How long to keep the account ids is an
+  open legal question (003, R-4 and DEC-04), so no clean-up is set. A clean-up rule needs care: S3 lifecycle rules can hide a locked
+  entry behind a delete marker, and a restore that lists only current files would then miss it.
+- **In a restore,** import only the files at the top level of the bucket, never those under `probe/`.
 - **Production** needs its own bucket and its own key.
 
 ## Sources
 
 [Object Lock](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html),
 [create a bucket with it](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock-configure.html),
+[retention limits](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock-managing.html),
 [write-once policy](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes-enforce.html),
 [PutObject headers](https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutObject.html),
 [AWS free plan](https://aws.amazon.com/free/),

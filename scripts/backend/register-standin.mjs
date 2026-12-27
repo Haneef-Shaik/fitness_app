@@ -17,6 +17,8 @@ export async function registerStandIn({ port: listenOn = 0 } = {}) {
     if (headers['x-amz-checksum-sha256'] !== createHash('sha256').update(body).digest('base64'))
       return 400;
     if (objects.has(name)) return headers['if-none-match'] === '*' ? 412 : 403;
+    // S3 refuses a locked write that does not name its checksum algorithm (or send Content-MD5).
+    if (headers['x-amz-sdk-checksum-algorithm'] !== 'SHA256') return 400;
     const until = Date.parse(headers['x-amz-object-lock-retain-until-date'] ?? '');
     if (headers['x-amz-object-lock-mode'] !== COMPLIANCE || Number.isNaN(until)) return 400;
     objects.set(name, { body, until });

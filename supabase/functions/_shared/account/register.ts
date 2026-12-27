@@ -48,7 +48,12 @@ export function s3Register({
 }): Register {
   const base = url.replace(/\/+$/, '');
   const put = async (target: string, body: string, headers: Record<string, string>) => {
-    const signed = { ...headers, 'x-amz-checksum-sha256': await checksum(body) };
+    // S3 refuses a locked write that does not name its checksum algorithm (PutObject, Content-MD5).
+    const signed = {
+      ...headers,
+      'x-amz-sdk-checksum-algorithm': 'SHA256',
+      'x-amz-checksum-sha256': await checksum(body),
+    };
     try {
       const signal = AbortSignal.timeout(timeoutMs);
       return (await send(target, { method: 'PUT', headers: signed, body, signal })).status;

@@ -148,32 +148,41 @@ Never write the password in this repository; it is public. Instructions for the 
 
 ## Steps left, in order
 
-1. Choose the public support email and publish the two pages:
+1. Merge the deletion change, so staging runs the worker that a real store accepts.
+2. Set up the deletion register and finish one hosted deletion ([DELETION-REGISTER.md](../operations/DELETION-REGISTER.md)).
+3. Choose the host for the public pages, before the next bundle: the app has the policy address built in, so moving the page later
+   needs another bundle. A host that can send headers serves all of them, `web/account-deletion/` included. If it is not GitHub
+   Pages, change `apps/mobile/src/lib/legal-links.json` and the address in the Data safety draft.
+4. Choose the public support email, link the hosted deletion page from the deletion instructions, and publish the pages:
 
    ```bash
    node scripts/release/store-pages.mjs --contact <email> --date <YYYY-MM-DD> --out <empty folder>
    ```
 
-   The pages must be reachable at the two addresses above. If another host is used, change
-   `apps/mobile/src/lib/legal-links.json` before the next bundle, and the Data safety draft.
-
-2. In the Console: privacy policy, sign-in details, contact email, content rating, then target audience (18 and over), and last the
-   Data safety draft, once account deletion finishes on the hosted service (see the blockers below).
-3. Upload a bundle built from this change (version code 10 or higher). Older bundles have no privacy policy link in the app.
-4. In Publishing overview, send the changes for review. Do this only when the first blocker below is cleared.
-5. Start a closed test. A personal developer account needs 12 testers opted in for 14 days in a row before it can ask for
+5. In the Console: privacy policy, sign-in details, contact email, content rating, target audience (18 and over), then submit the
+   Data safety draft.
+6. Upload a bundle built from this change (version code 10 or higher). Older bundles have no privacy policy link in the app.
+7. In Publishing overview, send the changes for review.
+8. Start a closed test. A personal developer account needs 12 testers opted in for 14 days in a row before it can ask for
    production access.
 
 ## What blocks a truthful release
 
-- **Account deletion does not finish on the hosted service.** A request is accepted and queued, but no deletion register is
-  configured there, so the account is never erased. The deletion page and the Data safety answer are only true once that works
-  (QA-12 H4). The pages promise no time limit, but the app’s own delete screen does.
-- **Three facts to confirm** before publishing the pages:
-  - Backups on the hosted plan expire within 90 days. The pages and the app say so.
-  - Whether Supabase’s sign-in audit log is stored in the database. Account erasure does not clear it.
-  - How to erase one hidden record when somebody writes in. The pages offer it, no delete guard covers personal rows, but there is
-    no tool or tested procedure for it yet.
+- **Account deletion does not finish on the hosted service.** A request is accepted and queued, but the external deletion register
+  is missing, so the account is never erased. [DELETION-REGISTER.md](../operations/DELETION-REGISTER.md) has the steps; the store
+  needs the owner's own AWS account. The deletion page and the Data safety answer are only true once a hosted deletion finishes. The
+  pages promise no time limit, but the app’s own delete screen does. (Exports had the same fault and work since 27 December.)
+- **Deletion without the app is not hosted.** `web/account-deletion/` is built and tested: the member signs in there and starts the
+  deletion. It takes a password, so its host must send the headers in its `_headers` file (they forbid framing). GitHub Pages cannot;
+  Cloudflare Pages and Netlify can. Members who only use Google need an emailed code there, so they also wait for the email sender.
+  Until it is hosted, a deletion asked for by email cannot be carried out: the server starts one only from the member's own recent
+  sign-in. Host it, and link it from the deletion page, before the deletion page or the privacy policy is published: both offer
+  deletion by email.
+- **Before publishing the pages:** decide how to erase one hidden record when somebody writes in. The pages offer it and no delete
+  guard covers personal rows, but there is no tool or tested procedure for it.
+- **Checked on staging on 27 December:** Supabase's API lists no backups and point-in-time recovery is off (the 90 days on the pages is
+  an upper limit; the Pro plan keeps 7 days). The database stores no sign-in audit rows. How long Supabase keeps its own platform logs
+  was not checked. Check all three for production.
 - **Emailed codes reach only the project's own team** until an email sender is configured. Outside testers must use Google sign-in.
 - **Production** also needs its own service, the legal review in OW-6, terms of service in the app, and the badge licence.
 

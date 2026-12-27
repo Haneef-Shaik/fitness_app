@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import { bundleBuildEnv, patchBundleGradle, reportLine, signArgs } from './build-aab.mjs';
 
 // The Play testing bundle: its own Play package name (permanent once uploaded), pointed at staging, never debug-signed.
-const GRADLE = `android {
+const GRADLE = `def enableMinifyInReleaseBuilds = (findProperty('android.enableMinifyInReleaseBuilds') ?: false).toBoolean()
+android {
     defaultConfig {
         applicationId 'com.fitlog.app'
         versionCode 1
@@ -21,7 +22,7 @@ const GRADLE = `android {
             // Caution! In production, you need to generate your own keystore file.
             // see https://reactnative.dev/docs/signed-apk-android.
             signingConfig signingConfigs.debug
-            minifyEnabled false
+            minifyEnabled enableMinifyInReleaseBuilds
         }
     }
 }
@@ -57,6 +58,13 @@ test('refuses when the release signing line is not where expected', () => {
     '            minifyEnabled',
   );
   assert.throws(() => patchBundleGradle(moved, 1), /release signing/);
+});
+
+test('refuses a project whose release build would no longer be shrunk', () => {
+  const renamed = GRADLE.replace('android.enableMinifyInReleaseBuilds', 'android.somethingElse');
+  assert.throws(() => patchBundleGradle(renamed, 1), /R8/);
+  const fixed = GRADLE.replace('minifyEnabled enableMinifyInReleaseBuilds', 'minifyEnabled false');
+  assert.throws(() => patchBundleGradle(fixed, 1), /R8/);
 });
 
 test('signing keeps the password off the command line and needs all three values', () => {

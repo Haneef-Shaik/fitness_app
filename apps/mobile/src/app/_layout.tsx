@@ -19,6 +19,7 @@ import { HealthUpkeep } from '@/features/health/HealthUpkeep';
 import { ReminderUpkeep } from '@/features/settings/ReminderUpkeep';
 import { WidgetAccountWatch } from '@/features/widgets/WidgetAccountWatch';
 import { WidgetUpkeep } from '@/features/widgets/WidgetUpkeep';
+import { UpdateNotice } from '@/features/update/UpdateNotice';
 import { WorkspaceReady } from '@/shell/WorkspaceReady';
 import type * as TypeSpecimenModule from '@/ui/TypeSpecimen';
 import type * as KitGalleryModule from '@/ui/KitGallery';
@@ -160,6 +161,8 @@ function AppLayout() {
                       rootScreenOptions(route.name, theme.colors.surface)
                     }
                   />
+                  {/* Says when Google Play has a newer release, over the first main screen (docs/release/UPDATE-NOTICE.md). */}
+                  <UpdateNotice />
                 </WorkspaceReady>
               </ShellProvider>
             </MemberProvider>

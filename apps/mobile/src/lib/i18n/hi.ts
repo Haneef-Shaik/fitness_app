@@ -31,6 +31,7 @@ import { substitutionHi } from './substitution-copy';
 import { importHi } from './import-copy';
 import { widgetHi } from './widget-copy';
 import { reportHi } from './report-copy';
+import { updateHi } from './update-copy';
 
 export const hi = {
   ...appHi,
@@ -60,6 +61,7 @@ export const hi = {
   ...importHi,
   ...widgetHi,
   ...reportHi,
+  ...updateHi,
   ...relinkHi,
   ...bodyMapHi,
   ...barcodeHi,

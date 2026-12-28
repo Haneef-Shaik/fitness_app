@@ -11,6 +11,11 @@ const plugin = require('../../../plugins/with-code-shrinking') as {
 };
 const KEY = 'android.enableMinifyInReleaseBuilds';
 const on = { type: 'property', key: KEY, value: 'true' };
+const memory = {
+  type: 'property',
+  key: 'org.gradle.jvmargs',
+  value: '-Xmx4096m -XX:MaxMetaspaceSize=1024m',
+};
 
 describe('the code shrinking config plugin', () => {
   it('is listed once in the app config', () => {
@@ -21,9 +26,15 @@ describe('the code shrinking config plugin', () => {
   it('turns R8 on once, whatever the template says, and keeps every other line', () => {
     const other = { type: 'property', key: 'other', value: 'x' };
     const comment = { type: 'comment', value: ' kept' };
-    expect(plugin.withShrinking([other, comment])).toEqual([other, comment, on]);
-    expect(plugin.withShrinking([{ ...on, value: 'false' }, other])).toEqual([other, on]);
-    expect(plugin.withShrinking([on])).toEqual([on]);
+    expect(plugin.withShrinking([other, comment])).toEqual([other, comment, on, memory]);
+    expect(plugin.withShrinking([{ ...on, value: 'false' }, other])).toEqual([other, on, memory]);
+    expect(plugin.withShrinking([on])).toEqual([on, memory]);
+  });
+
+  it('gives Gradle the memory R8 needs, in place of the limits the template sets', () => {
+    const template = { ...memory, value: '-Xmx2048m -XX:MaxMetaspaceSize=512m' };
+    expect(plugin.withShrinking([template])).toEqual([on, memory]);
+    expect(plugin.withShrinking([on, memory])).toEqual([on, memory]);
   });
 
   it('changes the gradle.properties that prebuild writes', async () => {
@@ -33,6 +44,6 @@ describe('the code shrinking config plugin', () => {
       modResults: [{ ...on, value: 'false' }],
       modRequest: {},
     });
-    expect(made.modResults).toEqual([on]);
+    expect(made.modResults).toEqual([on, memory]);
   });
 });

@@ -32,6 +32,12 @@ A debug build is not shrunk, so it proves nothing here. After adding or upgradin
 (`journeys/README.md`) on a phone, then try by hand what they do not reach: a real barcode scan, the home-screen widget, weight
 sync with Health Connect, a receipt PDF, a problem report with its screenshot, and linking Google (the dev APK only).
 
+## When the build runs out of memory
+
+R8 runs inside Gradle. The same plugin gives Gradle 4 GB of heap and 1 GB of metaspace, because the React Native template's 2 GB
+and 512 MB were too little for the hosted build. If a build stops with `OutOfMemoryError`, raise those two numbers there. The
+hosted machine has 16 GB, and the journeys' emulator takes 4 GB of it.
+
 ## Reading a crash
 
 Each build has its own mapping file, and `expo prebuild` deletes the last one.

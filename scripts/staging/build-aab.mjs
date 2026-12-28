@@ -42,6 +42,9 @@ const SIGN_NAMES = [
 ];
 const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const MOBILE = join(REPO_ROOT, 'apps/mobile');
+/** Read by app.config.ts. The file is git-ignored; the owner downloads it from Firebase. */
+const GOOGLE_SERVICES = 'GOOGLE_SERVICES_FILE';
+const PUSH_FILE = join(MOBILE, 'google-services.json');
 
 /** The generated app/build.gradle with the version code set and the release build left unsigned. */
 export function patchBundleGradle(text, versionCode) {
@@ -67,20 +70,22 @@ export function patchBundleGradle(text, versionCode) {
 
 /**
  * The staging build environment plus the public Google marker, without which the app hides the Google button, and the report
- * address and build name when there are any.
+ * address, the build name and the Firebase file (pushFile) when there are any.
  */
-export function bundleBuildEnv(base, values, buildId = '') {
+export function bundleBuildEnv(base, values, buildId = '', push = null) {
   if (!values[GOOGLE]) throw new Error(`the tester build needs ${GOOGLE}`);
   const report = values[REPORT_URL];
   if (report && !REPORT_ADDRESS.test(report))
     throw new Error(
       `${REPORT_URL} must be an Apps Script web app address (https://script.google.com/macros/s/.../exec)`,
     );
+  const { [GOOGLE_SERVICES]: _inherited, ...clean } = stagingBuildEnv(base, values);
   return {
-    ...stagingBuildEnv(base, values),
+    ...clean,
     [GOOGLE]: values[GOOGLE],
     ...(report ? { [REPORT_URL]: report } : {}),
     ...(buildId ? { EXPO_PUBLIC_BUILD_ID: buildId } : {}),
+    ...(push ? { EXPO_PUBLIC_PUSH_ENABLED: '1', [GOOGLE_SERVICES]: push } : {}),
   };
 }
 
@@ -89,6 +94,35 @@ export const reportLine = (values) =>
   values[REPORT_URL]
     ? 'report button: ON'
     : `report button: OFF, because ${REPORT_URL} is not set (docs/operations/BUG-LOOP.md)`;
+
+/**
+ * The Firebase file that lets a phone receive push messages, or null when the owner has not added one. A file made for another
+ * app would build and then never receive anything, so it stops the build.
+ */
+export function pushFile(path = PUSH_FILE, read = (file) => readFileSync(file, 'utf8')) {
+  let text;
+  try {
+    text = read(path);
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  }
+  let clients;
+  try {
+    clients = JSON.parse(text).client ?? [];
+  } catch {
+    throw new Error(`${path} is not a google-services.json file from Firebase`);
+  }
+  const names = clients.map((entry) => entry.client_info?.android_client_info?.package_name);
+  if (!names.includes(PLAY_APP_ID))
+    throw new Error(`${path} must come from a Firebase Android app named ${PLAY_APP_ID}`);
+  return path;
+}
+
+export const pushLine = (path) =>
+  path
+    ? 'push messages: ON'
+    : 'push messages: OFF, because apps/mobile/google-services.json is missing (docs/operations/PUSH-MESSAGES.md)';
 
 /** jarsigner's arguments. The password stays in the environment, never on the command line. */
 export function signArgs(values, input, output) {
@@ -137,7 +171,9 @@ export function build({ out, values, versionCode, env = process.env }) {
   const git = (...args) =>
     spawnSync('git', args, { cwd: REPO_ROOT, encoding: 'utf8' }).stdout.trim();
   const commit = git('rev-parse', 'HEAD');
-  const buildEnvironment = bundleBuildEnv(env, values, `${versionCode}-${commit.slice(0, 8)}`);
+  const push = pushFile();
+  const buildId = `${versionCode}-${commit.slice(0, 8)}`;
+  const buildEnvironment = bundleBuildEnv(env, values, buildId, push);
   const dirty = git('status', '--porcelain', '--', 'apps/mobile', 'packages') !== '';
   const packageJson = join(MOBILE, 'package.json');
   const original = readFileSync(packageJson);
@@ -160,7 +196,7 @@ export function build({ out, values, versionCode, env = process.env }) {
   copyFileSync(join(MOBILE, 'android/app/build/outputs/bundle/release/app-release.aab'), aab);
   const meta = { aab, bytes: statSync(aab).size, sha256: sha256(aab), commit, dirty, versionCode };
   writeFileSync(`${aab}.json`, `${JSON.stringify(meta, null, 2)}\n`);
-  return meta;
+  return { ...meta, push };
 }
 
 const option = (argv, name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined);
@@ -181,7 +217,7 @@ export function main(argv) {
     values,
     versionCode: Number(option(argv, '--version-code')),
   });
-  const built = `built ${meta.aab} (${meta.bytes} bytes) from ${meta.commit}\n${reportLine(values)}`;
+  const built = `built ${meta.aab} (${meta.bytes} bytes) from ${meta.commit}\n${reportLine(values)}\n${pushLine(meta.push)}`;
   return signEnv ? `${built}\nsigned ${sign(meta.aab, signEnv)}` : built;
 }
 

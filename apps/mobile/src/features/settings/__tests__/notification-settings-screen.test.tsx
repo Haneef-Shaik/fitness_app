@@ -43,6 +43,8 @@ const mockApply = jest.fn();
 jest.mock('../reminder-sync', () => ({
   applyReminders: (...args: unknown[]) => mockApply(...args),
 }));
+const mockSyncPush = jest.fn();
+jest.mock('../push-device', () => ({ syncPushDevice: () => mockSyncPush() }));
 const mockGateway = {
   check: jest.fn(),
   request: jest.fn(),
@@ -58,6 +60,7 @@ beforeEach(() => {
   mockLoad.mockReset();
   mockSave.mockReset().mockImplementation(async (update: object) => update);
   mockApply.mockReset().mockResolvedValue('scheduled');
+  mockSyncPush.mockReset().mockResolvedValue('registered');
   mockGateway.check.mockReset().mockResolvedValue('granted');
   mockGateway.request.mockReset();
   mockGateway.openSettings.mockClear();
@@ -215,7 +218,8 @@ describe('NotificationSettingsScreen (K-06)', () => {
     expect(screen.queryByText('Turn on workout reminders?')).toBeNull();
   });
 
-  it('a grant after saving schedules the saved reminders straight away', async () => {
+  it('a grant after saving schedules the saved reminders straight away, even if this phone cannot register for messages', async () => {
+    mockSyncPush.mockRejectedValueOnce(new Error('offline'));
     const saved = {
       notifications: { workoutReminders: true, restTimer: true, gymUpdates: false },
       reminderDays: [1, 3],
@@ -231,6 +235,7 @@ describe('NotificationSettingsScreen (K-06)', () => {
     await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Continue' })));
     await flush();
     expect(mockApply).toHaveBeenCalledWith(saved, 'Asia/Kolkata');
+    expect(mockSyncPush).toHaveBeenCalledTimes(1);
   });
 
   it('with notifications denied, choices still save, nothing re-prompts, and Open Settings is offered', async () => {

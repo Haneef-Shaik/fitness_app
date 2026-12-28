@@ -472,7 +472,8 @@ keep what their authors saw. This addendum supersedes them.
   - A dispatch record is unique per logical key and reserves spend atomically against gym and platform
     caps. The default real-send cap is zero.
   - Status webhooks are verified, deduplicated and monotonic: Delivered is never downgraded.
-  - Push uses generic lock-screen copy plus a safe destination ID (PRD §22.1).
+  - Push uses generic lock-screen copy plus a safe destination ID, except a message the operator writes to one member (PRD §22.1,
+    amended 27 Dec 2026).
   - Local and CI use a capturing test provider. Real sends wait for G23.
 - **Implemented.** None.
 - **Missing.** All of it (G18.api, G20.api, PL-6, MB-7; providers R-3, OW-5, OW-11, DEC-05).

@@ -1504,6 +1504,8 @@ and short-lived private URLs. Signed asset URL default five minutes, upload URL 
 to owned object/size/type; issuance rechecks access. No permanent public progress/food/receipt URLs.
 Use authorized proxy or revocable access where immediate revocation is required; staff never receive
 URLs for personal health assets. Future passport links are independently revocable. Lock-screen notifications carry generic copy + safe destination ID.
+Amended 27 Dec 2026 (owner request): a message the operator writes to one member is the one exception. Its push carries its own
+title and text, so it must hold nothing private; Android marks it private, and the sending command warns the operator.
 
 Enforce user ownership and tenant/operational-permission policies on every endpoint, worker and download.
 Route inventory isolation tests include filters, guessed IDs, exports, assets and jobs. Staff role

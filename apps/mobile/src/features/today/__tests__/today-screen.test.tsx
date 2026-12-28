@@ -45,6 +45,10 @@ const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: jest.fn(), push: mockPush, canGoBack: () => true, replace: jest.fn() }),
 }));
+jest.mock('../PushOffer', () => {
+  const { View: MockView } = jest.requireActual('react-native');
+  return { PushOffer: () => <MockView testID="push-offer" /> };
+});
 let mockMember: MemberFixture = memberFixture();
 jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
 
@@ -372,6 +376,20 @@ describe('TodayScreen (B-01)', () => {
     await act(async () => {});
     expect(screen.queryByText('Not logged yet')).toBeNull();
     expect(screen.getByText('No goals yet')).toBeOnTheScreen();
+  });
+
+  it('offers messages once, also to a member who hid every card', async () => {
+    const order = ['workout', 'nutrition', 'body', 'goals'];
+    for (const hidden of [[], order]) {
+      mockStorage.set(
+        `fitlog.today.layout.v1.${mockMember.profile.id}`,
+        JSON.stringify({ order, hidden }),
+      );
+      const view = await renderKit(<TodayScreen />);
+      await act(async () => {});
+      expect(screen.getAllByTestId('push-offer')).toHaveLength(1);
+      await view.unmount();
+    }
   });
 
   it('moves to the new day at local midnight', async () => {

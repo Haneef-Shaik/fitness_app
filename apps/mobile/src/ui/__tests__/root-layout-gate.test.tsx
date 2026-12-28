@@ -50,6 +50,8 @@ jest.mock('@/features/widgets/WidgetAccountWatch', () => ({
 // PL-6's push upkeep is mounted beside it; a stub shows it is there.
 const mockPushUpkeep = jest.fn(() => null);
 jest.mock('@/features/settings/PushUpkeep', () => ({ PushUpkeep: () => mockPushUpkeep() }));
+const mockPushTaps = jest.fn(() => null);
+jest.mock('@/features/settings/PushTaps', () => ({ PushTaps: () => mockPushTaps() }));
 // AP-10's weight sync upkeep, the same way.
 const mockHealthUpkeep = jest.fn(() => null);
 jest.mock('@/features/health/HealthUpkeep', () => ({ HealthUpkeep: () => mockHealthUpkeep() }));
@@ -92,6 +94,7 @@ describe('root layout specimen gate', () => {
     expect(await screen.findByTestId('app-stack')).toBeOnTheScreen();
     expect(screen.queryByTestId('specimen-font-scale')).toBeNull();
     expect(mockPushUpkeep).toHaveBeenCalled();
+    expect(mockPushTaps).toHaveBeenCalled();
     expect(mockRosterSweeper).toHaveBeenCalled();
     expect(mockWidgetUpkeep).toHaveBeenCalled();
     expect(mockWidgetWatch).toHaveBeenCalled();

@@ -29,6 +29,7 @@ import { importEn } from './import-copy';
 import { widgetEn } from './widget-copy';
 import { reportEn } from './report-copy';
 import { updateEn } from './update-copy';
+import { pushEn } from './push-copy';
 import { sessionEditEn } from './session-edit-copy';
 import { substitutionEn } from './substitution-copy';
 export const en = {
@@ -65,6 +66,7 @@ export const en = {
   ...widgetEn,
   ...reportEn,
   ...updateEn,
+  ...pushEn,
   appearance: 'Appearance',
   appearanceIntro: 'Find your focus. Choose how FitLog looks on your device.',
   colorScheme: 'Colour theme',

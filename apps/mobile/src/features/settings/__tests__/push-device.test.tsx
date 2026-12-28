@@ -4,6 +4,7 @@ import { AppState, Platform, type AppStateStatus } from 'react-native';
 import type { AppNotification } from '@fitlog/domain';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { type InboxClient } from '@/data/notifications';
+import { t } from '@/lib/i18n';
 import { NotificationsScreen } from '@/features/today/NotificationsScreen';
 import { memberFixture, type MemberFixture } from '../../progress/__tests__/member-fixtures';
 import { signOutAndForget } from '@/features/auth/session-actions';
@@ -47,6 +48,9 @@ jest.mock('expo-notifications', () => ({
   requestPermissionsAsync: () => mockRequest(),
   getExpoPushTokenAsync: (options: unknown) => mockExpoToken.apply(null, [options] as never),
   unregisterForNotificationsAsync: () => mockDeviceUnregister(),
+  setNotificationChannelAsync: jest.fn(async () => ({})),
+  AndroidImportance: { HIGH: 6 },
+  AndroidNotificationVisibility: { PRIVATE: 2 },
 }));
 
 const TOKEN = 'ExponentPushToken[device-000001]';
@@ -57,6 +61,7 @@ function fake(status: 'granted' | 'denied' | 'undetermined', over: Partial<PushD
     register: jest.fn(async () => {}),
     unregister: jest.fn(async () => {}),
     deviceUnregister: jest.fn(async () => {}),
+    channel: jest.fn(async (_id: string, _channel: unknown) => ({})),
   };
   const deps: PushDeps = {
     enabled: true,
@@ -66,6 +71,7 @@ function fake(status: 'granted' | 'denied' | 'undetermined', over: Partial<PushD
       getPermissionsAsync: calls.permissions,
       getExpoPushTokenAsync: calls.token,
       unregisterForNotificationsAsync: calls.deviceUnregister,
+      setNotificationChannelAsync: calls.channel,
     },
     port: { register: calls.register, unregister: calls.unregister },
     ...over,
@@ -82,6 +88,23 @@ describe('syncPushDevice', () => {
     expect(calls.token).toHaveBeenCalledWith({ projectId: 'project-1' });
     expect(calls.register).toHaveBeenCalledWith(TOKEN, 'android');
     expect(calls.unregister).not.toHaveBeenCalled();
+  });
+
+  it('makes the channel the server names before it registers: without it a push would use a fallback that is not private', async () => {
+    const { deps, calls } = fake('granted');
+    await syncPushDevice(deps);
+    expect(calls.channel).toHaveBeenCalledWith(
+      'fitlog-messages',
+      // Private: a phone set to hide sensitive content shows no words of it on the lock screen.
+      expect.objectContaining({ name: t('pushChannel'), lockscreenVisibility: 2 }),
+    );
+    expect(calls.channel.mock.invocationCallOrder[0]!).toBeLessThan(
+      calls.register.mock.invocationCallOrder[0]!,
+    );
+    const iphone = fake('granted', { platform: 'ios' });
+    await syncPushDevice(iphone.deps);
+    expect(iphone.calls.channel).not.toHaveBeenCalled();
+    expect(iphone.calls.register).toHaveBeenCalledWith(TOKEN, 'ios');
   });
 
   it.each(['denied', 'undetermined'] as const)(

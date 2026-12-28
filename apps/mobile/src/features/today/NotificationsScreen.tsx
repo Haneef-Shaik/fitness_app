@@ -8,7 +8,7 @@ import { formatDateTime, t, tf, type CopyKey } from '@/lib/i18n';
 import { CachedContent } from '@/states/CachedContent';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, Header, Screen, StatePanel } from '@/ui';
-import { noticeCopy, noticeRoute } from './notification-text';
+import { INBOX, noticeRoute, noticeText } from './notification-text';
 
 type Loaded = { inbox: NotificationInbox; at: Date };
 type State =
@@ -76,7 +76,7 @@ export function NotificationsScreen({ inbox: given }: { inbox?: InboxClient }) {
   async function open(notice: AppNotification) {
     if (!notice.read && !(await mark(notice, true))) return;
     const route = noticeRoute(notice.destination);
-    if (route) router.push(route);
+    if (route && route !== INBOX) router.push(route);
   }
   async function markAll() {
     setProblem(null);
@@ -181,7 +181,7 @@ function Notice({
   onToggle: () => void;
 }) {
   const { theme } = useTheme();
-  const copy = noticeCopy[notice.kind];
+  const copy = noticeText(notice);
   return (
     <Card tone={notice.read ? 'surface' : 'high'}>
       <Pressable accessibilityRole="button" onPress={onOpen} style={{ gap: theme.spacing.xs }}>
@@ -191,10 +191,10 @@ function Notice({
           </AppText>
         )}
         <AppText variant="titleMedium" testID={`notice-title-${notice.id}`}>
-          {t(copy.title)}
+          {copy.title}
         </AppText>
         <AppText variant="bodyMedium" tone="muted">
-          {t(copy.body)}
+          {copy.body}
         </AppText>
         <AppText variant="caption" tone="muted">
           {formatDateTime(notice.createdAt, timeZone)}

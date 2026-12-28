@@ -24,6 +24,10 @@ guard now admits it. This file describes the workflow and the guard; the run lin
   then the artifact `journeys-<UTC date>-run<run id>` is kept 90 days; `ci/step-summary.mjs` writes the dated
   results table to the run page, so the run link shows them without a download.
 
+**Changed 28 December 2026:** the replay and the APK build now run in their own step before the emulator boots
+(`scripts/journeys/ci/prepare.mjs`), and the emulator step passes `--apk` and `--stack-dir` instead of `--build`. Built
+beside the emulator, the APK starved it, and a frozen home screen covered the app.
+
 ## How the guard admits it
 
 `scripts/ci/workflow-guard.mjs` keeps refusing every workflow file except the three required ones and this one

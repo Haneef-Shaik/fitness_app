@@ -65,7 +65,10 @@ jobs:
         id: date
         shell: bash
         run: echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
-      - name: Build the release APK and run the journeys (one command)
+      # Before the emulator starts: built beside it, the APK starved it and its home screen froze over the app.
+      - name: Start the replay and build the release APK
+        run: node scripts/journeys/ci/prepare.mjs --out artifacts/journeys-apk --stack-dir artifacts/journeys-stack --abi x86_64
+      - name: Run the journeys on the emulator
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
@@ -75,7 +78,7 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: pnpm journeys --serial emulator-5554 --build --abi x86_64 --results artifacts/journeys
+          script: pnpm journeys --serial emulator-5554 --apk artifacts/journeys-apk/fitlog-journeys-x86_64.apk --stack-dir artifacts/journeys-stack --results artifacts/journeys
       - name: Results in the run summary
         if: always()
         shell: bash

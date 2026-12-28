@@ -4,6 +4,7 @@ import { t } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppText } from './AppText';
 import { Icon } from './Icon';
+import { LARGE_TEXT } from './large-text';
 
 /** Back, as its own component so a header without it never needs the router (the gallery build). */
 function BackButton({ onBack }: { onBack?: (() => void) | undefined }) {
@@ -28,9 +29,6 @@ function BackButton({ onBack }: { onBack?: (() => void) | undefined }) {
     </Pressable>
   );
 }
-
-/** From this system text size up, a header puts its action under the title. */
-const LARGE_TEXT = 1.5;
 
 export function Header({
   title,

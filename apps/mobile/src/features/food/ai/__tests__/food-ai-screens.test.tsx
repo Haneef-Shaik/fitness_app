@@ -472,7 +472,18 @@ describe('History (H-18)', () => {
   it('says when there is nothing yet', async () => {
     mockClient.list.mockResolvedValue([]);
     await show(<FoodAiHistoryScreen />);
-    expect(screen.getByText('No analyses yet')).toBeOnTheScreen();
+    expect(screen.getByText('No AI suggestions yet')).toBeOnTheScreen();
+  });
+
+  it('says in one message that there is nothing yet and that suggestions are off', async () => {
+    mockClient.list.mockResolvedValue([]);
+    mockClient.status.mockResolvedValue({ ...STATUS, consented: false });
+    await show(<FoodAiHistoryScreen />);
+    expect(
+      screen.getAllByText('AI suggestions are off. Meals already added stay in your diary.'),
+    ).toHaveLength(1);
+    expect(screen.queryByText('Meals you describe or photograph show up here.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Turn off AI suggestions' })).toBeNull();
   });
 });
 

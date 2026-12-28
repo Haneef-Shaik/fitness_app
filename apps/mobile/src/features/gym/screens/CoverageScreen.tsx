@@ -54,15 +54,16 @@ export function CoverageScreen() {
     <Screen>
       <Header title={t('ownCoverageTitle')} back />
       <AppText tone="muted">{t('ownCoverageIntro')}</AppText>
-      <Choice
-        label={t('ownCoveragePartial')}
-        selected={mode === 'partial'}
-        onPress={() => setMode('partial')}
-      />
+      <AppText variant="label">{t('ownCoverageQuestion')}</AppText>
       <Choice
         label={t('ownCoverageComplete')}
         selected={mode === 'complete'}
         onPress={() => setMode('complete')}
+      />
+      <Choice
+        label={t('ownCoveragePartial')}
+        selected={mode === 'partial'}
+        onPress={() => setMode('partial')}
       />
       <AppText variant="label">{t('ownCoverageDays')}</AppText>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>

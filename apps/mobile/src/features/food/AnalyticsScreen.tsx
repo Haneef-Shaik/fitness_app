@@ -3,7 +3,15 @@ import { View } from 'react-native';
 import { localDateAt, summariseDiary } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { cachedState } from '@/features/progress/cached-state';
-import { formatDate, formatMeasure, formatNumber, t, tf, weekdayName } from '@/lib/i18n';
+import {
+  formatCount,
+  formatDate,
+  formatMeasure,
+  formatNumber,
+  t,
+  tf,
+  weekdayName,
+} from '@/lib/i18n';
 import { CachedContent } from '@/states/CachedContent';
 import { useTheme } from '@/theme';
 import { AppText, Card, Chip, Header, Screen, StatePanel } from '@/ui';
@@ -129,11 +137,14 @@ export function AnalyticsScreen() {
               </AppText>
               <AppText variant="title">{formatMeasure(model.kcal.average, 'kcal')}</AppText>
               <AppText variant="caption" tone="muted">
-                {tf('foodAvgOver', { count: model.kcal.averageDenominator })}
+                {tf('foodAvgOver', {
+                  days: formatCount('dayCount', model.kcal.averageDenominator),
+                })}
               </AppText>
               {model.loggedDays < model.calendarDays && (
                 <AppText variant="caption" tone="muted">
                   {tf('foodAvgCalendar', {
+                    days: formatCount('dayCount', model.calendarDays),
                     value: formatMeasure(model.kcal.calendarDayAverage, 'kcal'),
                   })}
                 </AppText>

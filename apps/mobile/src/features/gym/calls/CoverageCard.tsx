@@ -1,6 +1,10 @@
+import { View } from 'react-native';
 import type { RetentionCalls } from '@fitlog/domain';
 import { formatDate, t, tf, type CopyKey } from '@/lib/i18n';
-import { AppButton, AppText, Banner, Card } from '@/ui';
+import { useTheme } from '@/theme';
+import { AppText, Banner, Card } from '@/ui';
+import { LARGE_TEXT } from '@/ui/large-text';
+import { SideButton, SideButtons } from '../SideButtons';
 
 type Day = RetentionCalls['coverage']['days'][number];
 
@@ -26,6 +30,7 @@ export function CoverageCard({
   readonly problem: CopyKey | null;
   readonly onMark: (date: string, state: 'complete' | 'partial') => void;
 }) {
+  const { theme, fontScale } = useTheme();
   return (
     <Card tone="high" testID="call-coverage">
       <AppText variant="titleMedium" accessibilityRole="header">
@@ -39,23 +44,38 @@ export function CoverageCard({
         const date = formatDate(day.date, 'dayMonth');
         return (
           <Card key={day.date} radius="list">
-            <AppText variant="label">{tf(stateKey(day.state), { date })}</AppText>
-            {day.state !== 'complete' && (
-              <AppButton
-                label={tf('gymCallsMarkComplete', { date })}
-                variant="secondary"
-                disabled={busy}
-                onPress={() => onMark(day.date, 'complete')}
-              />
-            )}
-            {day.state !== 'partial' && (
-              <AppButton
-                label={tf('gymCallsMarkPartial', { date })}
-                variant="outline"
-                disabled={busy}
-                onPress={() => onMark(day.date, 'partial')}
-              />
-            )}
+            <View
+              style={{
+                flexDirection: day.state === null || fontScale >= LARGE_TEXT ? 'column' : 'row',
+                gap: theme.spacing.sm,
+              }}
+            >
+              {/* A day with one thing left to say has its words and its button on one line. */}
+              <View
+                style={{ flexGrow: 1, flexShrink: 1, flexBasis: 'auto', justifyContent: 'center' }}
+              >
+                <AppText variant="label">{tf(stateKey(day.state), { date })}</AppText>
+              </View>
+              <SideButtons>
+                {day.state !== 'complete' && (
+                  <SideButton
+                    label={t('gymCallsMarkCompleteShort')}
+                    name={tf('gymCallsMarkComplete', { date })}
+                    disabled={busy}
+                    onPress={() => onMark(day.date, 'complete')}
+                  />
+                )}
+                {day.state !== 'partial' && (
+                  <SideButton
+                    label={t('gymCallsMarkPartialShort')}
+                    name={tf('gymCallsMarkPartial', { date })}
+                    kind="outline"
+                    disabled={busy}
+                    onPress={() => onMark(day.date, 'partial')}
+                  />
+                )}
+              </SideButtons>
+            </View>
           </Card>
         );
       })}

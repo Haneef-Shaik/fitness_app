@@ -42,19 +42,28 @@ export interface DayFigures {
 }
 
 export type RemainingLine =
+  | { kind: 'reached' }
   | { kind: 'left'; amount: number }
   | { kind: 'over'; amount: number }
   | { kind: 'overAtLeast'; amount: number };
 
+/** A total as the summaries show it, in whole grams and calories; unknown stays unknown. Portions keep their decimals. */
+export const wholeFigure = (value: number | null): number | null =>
+  value === null ? null : Math.round(value);
+
 /**
- * What is left or over for one nutrient. Over target is allowed and stated. With an unknown component the known subtotal
- * is only a lower bound, so under target says nothing and over target says "at least".
+ * What is left or over for one nutrient, taken between the whole figures on screen so that they add up. Over target is
+ * allowed and stated. With an unknown component the known subtotal is only a lower bound, so under target says nothing
+ * and over target says "at least".
  */
 export function remainingLine(nutrient: DayNutrient): RemainingLine | null {
-  if (nutrient.remaining === null) return null;
-  if (nutrient.remaining < 0)
-    return { kind: nutrient.incomplete ? 'overAtLeast' : 'over', amount: -nutrient.remaining };
-  return nutrient.incomplete ? null : { kind: 'left', amount: nutrient.remaining };
+  const known = wholeFigure(nutrient.known);
+  const target = wholeFigure(nutrient.target);
+  if (known === null || target === null) return null;
+  const left = target - known;
+  if (left < 0) return { kind: nutrient.incomplete ? 'overAtLeast' : 'over', amount: -left };
+  if (nutrient.incomplete) return null;
+  return left === 0 ? { kind: 'reached' } : { kind: 'left', amount: left };
 }
 
 export function dayFigures(summary: DaySummary): DayFigures {
@@ -64,8 +73,8 @@ export function dayFigures(summary: DaySummary): DayFigures {
       const n = summary.nutrients[key];
       return {
         key,
-        known: n.known,
-        target: n.target,
+        known: wholeFigure(n.known),
+        target: wholeFigure(n.target),
         incomplete: n.incomplete,
         coverage:
           n.coverage === null || n.unknownCount === 0

@@ -19,7 +19,8 @@ name: AC19 AC42 Body trend and goals
     element: 'Logged on ${LATEST_DATE}'
     timeout: 60000
     visibilityPercentage: 50
-- assertVisible: '7-day average 79.2 kg, from 3 days'
+# The change since the latest weight of the first day; the 7-day average is on Today, above.
+- assertVisible: 'Down 2\.6 kg since [^,]*'
 - takeScreenshot: ms-g-progress-body
 - scrollUntilVisible:
     element: 'See your trend'

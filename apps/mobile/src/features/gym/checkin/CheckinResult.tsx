@@ -30,8 +30,8 @@ function sentNote(entry: CheckinEntry): CopyKey {
 
 /**
  * N-03: the result of a check-in. It is drawn from the record on the phone: first "saved on this phone" (the record is durable,
- * the network has not been asked or has not answered), then what the gym answered, or Needs attention with a reason in the app's
- * own words. A self check-in is "Self check-in" or "Unverified", never plain "verified" (PRD 15.1).
+ * the network has not been asked or has not answered), then what the gym answered, or that it was not accepted, with a reason in the
+ * app's own words. A phone check-in is never called "verified" (PRD 15.1).
  */
 export function CheckinResult(props: {
   readonly entry: CheckinEntry;

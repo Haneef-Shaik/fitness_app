@@ -44,7 +44,7 @@ name: AC15 Edit a food after use; the diary keeps what was logged
           timeout: 8000
 - tapOn: 'Edit food'
 - extendedWaitUntil:
-    visible: 'Nutrition values are for'
+    visible: 'How much are the numbers for.*'
     timeout: 20000
 - takeScreenshot: sn-food-editor
 - scrollUntilVisible:

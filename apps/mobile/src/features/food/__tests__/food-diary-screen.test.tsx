@@ -80,8 +80,10 @@ describe('FoodScreen (H-01), AC18', () => {
     });
     await renderKit(<FoodScreen />);
     // There is no subtotal to speak of when nothing states the value.
-    expect(screen.queryByText('Known subtotal · some values unknown')).toBeNull();
-    expect(screen.getByText(/^— of 2,300 kcal$/)).toBeOnTheScreen();
+    expect(screen.queryByText('At least this much: some foods have no figure')).toBeNull();
+    const calories = within(screen.getByTestId('figure-kcal'));
+    expect(calories.getByText('—')).toBeOnTheScreen();
+    expect(calories.getByText('Target 2,300 kcal')).toBeOnTheScreen();
     expect(screen.getAllByText('Known for 0 of 1 logged').length).toBeGreaterThan(0);
   });
 
@@ -96,7 +98,7 @@ describe('FoodScreen (H-01), AC18', () => {
     });
     const first = await renderKit(<FoodScreen />);
     expect(screen.getByText('Known for 1 of 2 logged')).toBeOnTheScreen();
-    expect(screen.getByText('Known subtotal · some values unknown')).toBeOnTheScreen();
+    expect(screen.getByText('At least this much: some foods have no figure')).toBeOnTheScreen();
     first.unmount();
     mockMember = memberFixture();
     await renderKit(<FoodScreen />);
@@ -128,14 +130,43 @@ describe('FoodScreen (H-01), AC18', () => {
     });
     await renderKit(<FoodScreen />);
     const calories = within(screen.getByTestId('figure-kcal'));
-    expect(calories.getByText('1,650 of 2,300 kcal')).toBeOnTheScreen();
+    expect(calories.getByLabelText('Calories: 1650 / 2300 kcal')).toBeOnTheScreen();
     expect(calories.getByText('650 kcal left')).toBeOnTheScreen();
-    expect(calories.getByLabelText(/^Calories/)).toBeOnTheScreen();
+    expect(calories.getByText('Target 2,300 kcal')).toBeOnTheScreen();
+    // The figure is said once: in the ring.
+    expect(calories.getAllByText(/1,650/)).toHaveLength(1);
     expect(
       within(screen.getByTestId('figure-protein')).getByText('120 of 140 g'),
     ).toBeOnTheScreen();
     expect(screen.getByTestId('figure-carbs')).toBeOnTheScreen();
     expect(screen.getByTestId('figure-fat')).toBeOnTheScreen();
+  });
+
+  it('shows grams as whole numbers that add up to the target', async () => {
+    mockMember = memberFixture({
+      data: {
+        meals: [meal({ nutrients: { kcal: 1292.6, protein: 89.4, carbs: 165.3, fat: 29.5 } })],
+        targets: [target({ fat: 70 })],
+      },
+    });
+    await renderKit(<FoodScreen />);
+    const fat = within(screen.getByTestId('figure-fat'));
+    expect(fat.getByText('30 of 70 g')).toBeOnTheScreen();
+    expect(fat.getByText('40 g left')).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('figure-kcal')).getByText('1,007 kcal left'),
+    ).toBeOnTheScreen();
+  });
+
+  it('says a target met to the gram is reached, not that nothing is left', async () => {
+    mockMember = memberFixture({
+      data: { meals: [meal({ nutrients: { protein: 139.8 } })], targets: [target()] },
+    });
+    await renderKit(<FoodScreen />);
+    expect(
+      within(screen.getByTestId('figure-protein')).getByText('Target reached'),
+    ).toBeOnTheScreen();
+    expect(text()).not.toMatch(/\b0 g/);
   });
 
   it('with no targets the ring still says the calories', async () => {
@@ -144,8 +175,9 @@ describe('FoodScreen (H-01), AC18', () => {
     });
     await renderKit(<FoodScreen />);
     const calories = within(screen.getByTestId('figure-kcal'));
-    expect(calories.getByText('1,650 kcal')).toBeOnTheScreen();
-    expect(calories.queryByText(/ of | left/)).toBeNull();
+    expect(calories.getByText('1,650')).toBeOnTheScreen();
+    expect(calories.getByLabelText('Calories: 1650 kcal')).toBeOnTheScreen();
+    expect(calories.queryByText(/Target|left/)).toBeNull();
   });
 
   it('allows a day over target and says by how much', async () => {

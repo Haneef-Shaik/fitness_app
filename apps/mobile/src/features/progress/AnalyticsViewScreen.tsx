@@ -63,9 +63,15 @@ export function AnalyticsViewScreen() {
         ) : view === 'records' ? (
           <RecordsView unit={profile.weightUnit} sessions={data.sessions} />
         ) : !dates ? null : view === 'volume' ? (
-          <VolumeView unit={profile.weightUnit} sessions={data.sessions} range={dates} />
+          <VolumeView
+            today={today}
+            unit={profile.weightUnit}
+            sessions={data.sessions}
+            range={dates}
+          />
         ) : view === 'progression' ? (
           <ProgressionView
+            today={today}
             unit={profile.weightUnit}
             sessions={data.sessions}
             range={dates}

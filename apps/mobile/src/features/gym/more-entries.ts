@@ -25,6 +25,8 @@ export interface MoreEntry {
     | 'joinRequests'
     | 'programmes';
   readonly labelKey: CopyKey;
+  /** Only where the name alone does not say what is inside. */
+  readonly hintKey?: CopyKey;
   readonly pathname: MorePath;
   readonly action: StaffAction;
 }
@@ -49,6 +51,7 @@ const GROUPS: readonly MoreGroup[] = [
       {
         id: 'import',
         labelKey: 'ownMoreImport',
+        hintKey: 'ownMoreImportHint',
         pathname: '/gym/[gymId]/import',
         action: 'member.import',
       },
@@ -73,6 +76,7 @@ const GROUPS: readonly MoreGroup[] = [
       {
         id: 'referrals',
         labelKey: 'chlReferrals',
+        hintKey: 'ownMoreReferralsHint',
         pathname: '/gym/[gymId]/referrals',
         action: 'member.edit',
       },
@@ -92,12 +96,14 @@ const GROUPS: readonly MoreGroup[] = [
       {
         id: 'coverage',
         labelKey: 'ownMoreCoverage',
+        hintKey: 'ownMoreCoverageHint',
         pathname: '/gym/[gymId]/coverage',
         action: 'gym.settings',
       },
       {
         id: 'export',
         labelKey: 'ownMoreExport',
+        hintKey: 'ownMoreExportHint',
         pathname: '/gym/[gymId]/export',
         action: 'export.all',
       },

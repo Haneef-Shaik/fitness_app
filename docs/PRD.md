@@ -393,7 +393,9 @@ the last exercise/round; intra-round rest optional. Sets remain ordinary rows, n
 
 ### 8.1 Retrieval and correction
 
-History shows completed sessions newest-first with local date/source/duration/summary. Filter by
+History shows completed sessions newest-first with local date/source/duration/summary, by week with the
+week's count. A session is named by what it trained, from its logged sets, with the plan day's own name
+beside the date. Filter by
 inclusive dates, programme/day, exercise and muscle; OR within a filter, AND across filters. Muscle
 uses snapshotted primary mappings, with Include secondary optional. Calendar and empty states required.
 
@@ -402,7 +404,9 @@ lineage or containing requested exercise/muscle. Exclude current draft/discarded
 for identical start times. Last chest session must be retrievable without its date. No match says so.
 Comparison aligns exercise ID/version and repeated-instance order, shows unmatched rows, per-set
 reps/load deltas and volume change. Percentage with zero denominator is unavailable; load bases must
-match. Show performed work and original prescription separately.
+match. Comparison leads with the total and how it differs from last time. Show performed work and original
+prescription separately. Repeat names its source workout and date once, since every set comes from it, and
+each set keeps its number, value and change.
 
 Past edit mode preserves original timestamps/duration by default; changing time is an explicit
 action. Edits/deletes invalidate summaries/records/adherence and keep versions/audit. Deleting best
@@ -484,7 +488,8 @@ before Save. Default effective date Today; changing targets never changes histor
 target replacement is explicit with comparison preview.
 
 Specified estimate: Mifflin–St Jeor `10×kg +6.25×cm −5×age +s`, where member explicitly selects equation
-constant +5 or −161 or uses manual entry. Do not infer it from identity. Activity factors 1.2/1.375/
+constant +5 or −161 or uses manual entry. The choice is worded "For men" and "For women", with neither chosen
+in advance. Do not infer it from identity. Activity factors 1.2/1.375/
 1.55/1.725/1.9 with explanations. TDEE = result × factor; editable default goal adjustment maintenance
 0%, loss −10%, gain +10%. Missing inputs → manual entry. Suggested editable macro allocation is
 25% protein/25% fat/50% carbs by calories, converted using 4/9/4 kcal/g; fibre has no automatic target.
@@ -1787,7 +1792,7 @@ AC14 onward make the contract executable. P2 acceptance is attached to its own r
 | ID / release | Given and action | Required observable result |
 |---|---|---|
 | AC01 / M | Adult creates Chest day, adds two exercises, starts and logs prescribed sets, finishes and reloads | Every actual set persists; pending sets are not invented; session appears on start-local date even across midnight |
-| AC02 / M | Two completed chest sessions and a new draft; open previous occurrence without knowing date | Latest earlier completed chest work found, current draft excluded; repeat plan shows per-set source/date and valid deltas |
+| AC02 / M | Two completed chest sessions and a new draft; open previous occurrence without knowing date | Latest earlier completed chest work found, current draft excluded; repeat plan shows its source workout and date, and each set's number, value and valid delta |
 | AC03 / M | Three 80×8 bench working sets and 40×10 warm-up, complete session | Volume 1,920 kg·reps; e1RM 101.333…; frequency one; correct versioned records/adherence; same calculation after reload |
 | AC04 / M | Log manual meal, request eligible text/photo analysis, correct quantity and confirm selected rows | Manual item updates totals; proposals do not; corrected confirmed values count exactly once; raw output stays unchanged |
 | AC05 / M | Log body/goal/food/workout, change preferences and edit/delete source entries, export/delete | Today agrees with source screens; trends/goals recalculate; canonical history stable; export/deletion/recovery deadlines met |

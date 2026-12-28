@@ -43,6 +43,7 @@ beforeEach(() => {
 
 const type = (label: string, value: string) =>
   fireEvent.changeText(screen.getByLabelText(label), value);
+const openMore = () => fireEvent.press(screen.getByRole('button', { name: /^Add more/ }));
 const save = async () => {
   await act(async () => {
     fireEvent.press(screen.getByRole('button', { name: 'Save' }));
@@ -67,6 +68,7 @@ describe('CustomFoodScreen: create', () => {
     type('Name', "Mom's rajma");
     type('Calories', '142');
     type('Protein (g)', '8.7');
+    openMore();
     fireEvent.press(screen.getByRole('button', { name: 'Add a serving' }));
     type('Serving name', '1 katori');
     type('Amount in g', '150');
@@ -121,6 +123,72 @@ describe('CustomFoodScreen: create', () => {
     expect(words().join(' ')).not.toContain('secret');
     expect(screen.getByText(/Some values aren’t valid/)).toBeOnTheScreen();
     expect(mockBack).not.toHaveBeenCalled();
+  });
+});
+
+describe('CustomFoodScreen: what waits behind Add more', () => {
+  const HIDDEN = ['Brand (optional)', 'Where the numbers are from (optional)'];
+  const shown = () => HIDDEN.filter((label) => screen.queryByLabelText(label));
+
+  it('starts with the name, the amount and the numbers only', async () => {
+    await renderKit(<CustomFoodScreen />);
+    expect(shown()).toEqual([]);
+    expect(screen.queryByRole('button', { name: 'Add a serving' })).toBeNull();
+    openMore();
+    expect(shown()).toEqual(HIDDEN);
+    expect(screen.getByRole('button', { name: 'Add a serving' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Add more/ })).toBeNull();
+  });
+
+  it.each([
+    ['a brand', { brand: 'Amul' }],
+    ['a serving', { servings: [{ name: 'cup', quantity: 200, unit: 'g' as const }] }],
+    ['a source', { source: 'My own scales' }],
+    ['a vitamin', { micronutrients: { iron: { amount: 4, unit: 'mg' as const } } }],
+  ])('is open for a food that has %s', async (_what, over) => {
+    const mine = food({ ownerId: OWNER, source: '', servings: [], ...over });
+    mockMember = memberFixture({ data: { foods: [mine] } });
+    mockParams = { id: mine.id };
+    await renderKit(<CustomFoodScreen />);
+    expect(shown()).toEqual(HIDDEN);
+  });
+
+  it('shows the field a kept draft cannot be saved with', async () => {
+    const mine = food({ ownerId: OWNER, source: '', servings: [] });
+    mockMember = memberFixture({
+      data: { foods: [mine] },
+      drafts: { [`food:${mine.id}`]: { servings: [{ name: 'cup', quantity: 'lots' }] } },
+    });
+    mockParams = { id: mine.id };
+    await renderKit(<CustomFoodScreen />);
+    await save();
+    expect(mockSend).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toBeOnTheScreen();
+    expect(screen.getByDisplayValue('lots')).toBeOnTheScreen();
+  });
+
+  it('still warns about vitamins that belong to another amount in a kept draft', async () => {
+    const mine = food({
+      ownerId: OWNER,
+      source: '',
+      servings: [],
+      micronutrients: { iron: { amount: 4, unit: 'mg' } },
+    });
+    mockMember = memberFixture({
+      data: { foods: [mine] },
+      drafts: { [`food:${mine.id}`]: { quantity: '30' } },
+    });
+    mockParams = { id: mine.id };
+    await renderKit(<CustomFoodScreen />);
+    expect(screen.getByText(/were for another amount/)).toBeOnTheScreen();
+  });
+
+  it('stays open when the last thing in it is cleared', async () => {
+    await renderKit(<CustomFoodScreen />);
+    openMore();
+    type('Brand (optional)', 'A');
+    type('Brand (optional)', '');
+    expect(shown()).toEqual(HIDDEN);
   });
 });
 
@@ -184,7 +252,8 @@ describe('CustomFoodScreen: from a barcode (AP-7)', () => {
     mockParams = { barcode: BARCODE, name: 'Masala Mix' };
     await renderKit(<CustomFoodScreen />);
     expect(screen.getByDisplayValue('Masala Mix')).toBeOnTheScreen();
-    expect(screen.getByDisplayValue(`Pack label · barcode ${BARCODE}`)).toBeOnTheScreen();
+    // Filled in by the app, so it does not make the form longer.
+    expect(screen.queryByDisplayValue(/barcode/)).toBeNull();
     type('Calories', '320');
     mockSend.mockResolvedValueOnce({});
     await save();
@@ -197,6 +266,7 @@ describe('CustomFoodScreen: from a barcode (AP-7)', () => {
   it('keeps the tag of an EAN-8 that also reads as a UPC-E', async () => {
     mockParams = { barcode: '01234565' };
     await renderKit(<CustomFoodScreen />);
+    openMore();
     expect(screen.getByDisplayValue('Pack label · barcode 01234565')).toBeOnTheScreen();
   });
 
@@ -240,14 +310,17 @@ describe('CustomFoodScreen: from a barcode (AP-7)', () => {
   it('ignores a barcode parameter that is not a barcode', async () => {
     mockParams = { barcode: '8901262010321 and more', name: 'x'.repeat(300) };
     await renderKit(<CustomFoodScreen />);
+    openMore();
     expect(screen.queryByDisplayValue(/barcode/)).toBeNull();
     expect(screen.getByDisplayValue('x'.repeat(100))).toBeOnTheScreen();
   });
 });
 
 describe('CustomFoodScreen: vitamins and minerals from the label', () => {
-  const open = () =>
+  const open = () => {
+    openMore();
     fireEvent.press(screen.getByRole('button', { name: 'Add vitamins and minerals' }));
+  };
   const sent = () => mockSend.mock.calls[0]![0].payload.food;
 
   it('stores what is typed in the unit of its field, a stated zero too, and omits the blank', async () => {
@@ -293,13 +366,13 @@ describe('CustomFoodScreen: vitamins and minerals from the label', () => {
     mockParams = { id: mine.id };
     await renderKit(<CustomFoodScreen />);
     expect(screen.queryByText(/were for another amount/)).toBeNull();
-    type('Quantity', '30');
+    type('Amount', '30');
     expect(screen.getByText(/were for another amount/)).toBeOnTheScreen();
     expect(screen.queryByDisplayValue('120')).toBeNull();
     // Going back to the stored amount brings them back untouched.
-    type('Quantity', '100');
+    type('Amount', '100');
     expect(screen.getByDisplayValue('120')).toBeOnTheScreen();
-    type('Quantity', '30');
+    type('Amount', '30');
     type('Iron (mg)', '1.2');
     mockSend.mockResolvedValueOnce({});
     await save();

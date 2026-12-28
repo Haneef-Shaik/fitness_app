@@ -44,6 +44,11 @@ export const shortDate = (date) => {
   const [y, m, d] = date.split('-').map(Number);
   return `${d} ${MONTHS[m - 1]} ${y}`;
 };
+/** "16 December": the day as a page writes it in full, after the weekday. */
+export const longDay = (date) =>
+  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(
+    new Date(`${date}T00:00:00Z`),
+  );
 const at = (date, hour) =>
   new Date(Date.parse(`${date}T${String(hour).padStart(2, '0')}:00:00+05:30`));
 
@@ -178,7 +183,12 @@ export async function seedTraining(keys, account, { now = new Date(), send } = {
     old,
     ac03,
     draft,
-    flowEnv: { OLD_DATE: shortDate(oldDate), AC03_DATE: shortDate(ac03Date) },
+    flowEnv: {
+      OLD_DATE: shortDate(oldDate),
+      OLD_DAY: longDay(oldDate),
+      AC03_DATE: shortDate(ac03Date),
+      AC03_DAY: longDay(ac03Date),
+    },
   };
 }
 

@@ -3,12 +3,14 @@ import { effectiveStatus, type Occurrence, type WorkoutSession } from '@fitlog/d
 import { formatDate, t, tf, weekdayName } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Chip } from '@/ui';
+import { withName } from '../parts/DayWorkoutCard';
 
 export interface PlannedRowProps {
   occurrence: Occurrence;
-  dayName: string;
-  /** Named only when more than one plan is on the calendar. */
-  planName: string;
+  /** What it trains, in plain words. */
+  title: string;
+  /** The plan's own name for the day, with the plan's when more than one is on the calendar. */
+  name: string | null;
   session: WorkoutSession | undefined;
   today: string;
   sharesDate: boolean;
@@ -18,13 +20,13 @@ export interface PlannedRowProps {
 }
 
 /**
- * One workout on the calendar in a line: its day, its name and Move. What became of it, and what is unusual about it, follow
- * on a second line only when there is something to say. Today's workout has the loud Start.
+ * One workout on the calendar: what it trains, its day, and at the end of the line the tick or Move. A missed one, and what is
+ * unusual about it, follow on a second line with what can be done. Today's workout has the loud Start.
  */
 export function PlannedRow({
   occurrence: o,
-  dayName,
-  planName,
+  title,
+  name,
   session,
   today,
   sharesDate,
@@ -36,10 +38,32 @@ export function PlannedRow({
   const status = effectiveStatus(o, today);
   const date = formatDate(o.date, 'weekdayDayMonth');
   const isToday = o.date === today;
+  // No year: the calendar reaches a month ahead and a week back.
+  const shown = tf('trainSchedDate', {
+    weekday: weekdayName(o.date, 'short'),
+    date: formatDate(o.date, 'dayMonth'),
+  });
   const done = status === 'completed';
-  const late = onStart !== undefined && !isToday;
+  const missed = status === 'missed';
   const spoken = (action: string) =>
-    tf('trainRowAction', { name: tf('loggerPair', { first: dayName, second: date }), action });
+    tf('trainRowAction', { name: tf('loggerPair', { first: title, second: date }), action });
+  const start = onStart && !isToday && (
+    <Chip
+      label={t('trainSchedStart')}
+      accessibilityLabel={spoken(t('trainSchedStart'))}
+      icon="play_arrow"
+      onPress={onStart}
+    />
+  );
+  const move = onMove && (
+    <Chip
+      label={t('trainSchedMove')}
+      accessibilityLabel={spoken(t('trainSchedMove'))}
+      tone="neutral"
+      disabled={moveDisabled}
+      onPress={onMove}
+    />
+  );
   return (
     <View>
       <View
@@ -51,37 +75,22 @@ export function PlannedRow({
         }}
       >
         <View style={{ flex: 1 }}>
-          <AppText variant="titleSmall">
-            {planName ? tf('trainSchedFor', { programme: planName, day: dayName }) : dayName}
-          </AppText>
+          <AppText variant="titleSmall">{title}</AppText>
           <AppText variant="label" tone={isToday ? 'accent' : 'muted'}>
-            {isToday
-              ? t('today')
-              : tf('trainSchedDate', {
-                  weekday: weekdayName(o.date, 'short'),
-                  date: formatDate(o.date, 'dayMonth'),
-                })}
+            {withName(isToday ? t('today') : shown, name)}
           </AppText>
         </View>
-        {late && (
+        {done ? (
           <Chip
-            label={t('trainSchedStart')}
-            accessibilityLabel={spoken(t('trainSchedStart'))}
-            icon="play_arrow"
-            onPress={onStart}
+            label={t(session && session.localDate > o.date ? 'trainSessionLate' : 'completed')}
+            tone="accent"
+            icon="check"
           />
-        )}
-        {onMove && (
-          <Chip
-            label={t('trainSchedMove')}
-            accessibilityLabel={spoken(t('trainSchedMove'))}
-            tone="neutral"
-            disabled={moveDisabled}
-            onPress={onMove}
-          />
+        ) : (
+          !missed && move
         )}
       </View>
-      {(done || status === 'missed' || sharesDate || o.originalDate) && (
+      {(missed || sharesDate || o.originalDate) && (
         <View
           style={{
             flexDirection: 'row',
@@ -90,14 +99,9 @@ export function PlannedRow({
             paddingBottom: theme.spacing.sm,
           }}
         >
-          {done && (
-            <Chip
-              label={t(session && session.localDate > o.date ? 'trainSessionLate' : 'completed')}
-              tone="accent"
-              icon="check"
-            />
-          )}
-          {status === 'missed' && <Chip label={t('trainSchedMissed')} tone="streak" />}
+          {missed && <Chip label={t('trainSchedMissed')} tone="streak" />}
+          {missed && start}
+          {missed && move}
           {sharesDate && <Chip label={t('scheduleConflict')} tone="neutral" />}
           {o.originalDate && (
             <Chip

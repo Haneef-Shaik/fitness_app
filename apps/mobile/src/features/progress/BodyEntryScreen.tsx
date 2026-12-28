@@ -3,7 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { bodyLatest } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
-import { formatDate, labelWithUnit, t, tf } from '@/lib/i18n';
+import { formatDate, formatDay, labelWithUnit, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import {
   AppButton,
@@ -70,7 +70,7 @@ function NumberField({
         <AppText variant="bodyMedium" tone="muted">
           {tf('bodyLastTime', {
             value: metricText(metric, last.value, entry.units),
-            date: formatDate(last.localDate, 'dayMonth'),
+            date: formatDay(last.localDate, entry.today),
           })}
         </AppText>
       )}

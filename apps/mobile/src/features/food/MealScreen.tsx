@@ -12,7 +12,7 @@ import { AppButton, AppText, Banner, Card, Chip, Header, Screen, StatePanel } fr
 import { CopySheet } from './CopySheet';
 import { categoryLabel, readCategories } from './food-categories';
 import { failureText, mealStateOperation, submitFoodOperation } from './food-commands';
-import { mealTotals } from './food-diary';
+import { mealTotals, wholeFigure } from './food-diary';
 import { itemKind, MealItemSheet } from './MealItemSheet';
 import { AddFoodSheet } from './AddFoodSheet';
 import { DiaryNoticeBar } from './DiaryNoticeBar';
@@ -98,7 +98,9 @@ export function MealScreen() {
                     <AppText variant="caption" tone="muted">
                       {t(label)}
                     </AppText>
-                    <AppText variant="title">{formatMeasure(totals[key].known, unit)}</AppText>
+                    <AppText variant="title">
+                      {formatMeasure(wholeFigure(totals[key].known), unit)}
+                    </AppText>
                   </View>
                 ))}
               </View>

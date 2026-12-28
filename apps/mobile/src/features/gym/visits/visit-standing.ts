@@ -1,29 +1,39 @@
 import type { EligibilityReason } from '@fitlog/domain';
 import type { CopyKey } from '@/lib/i18n';
 
-// G19.app: the words a visit may truthfully carry. A self check-in rests on a phone's own word about where it was and on a poster
-// that is the same text for everyone (PRD 15.1: low assurance by design), so it is never called plain "verified"; a word the app does
-// not know is Needs attention, never a verified state.
+// G19.app: the words a visit may truthfully carry. A phone check-in rests on a phone's own word about where it was and on a poster
+// that is the same text for everyone (PRD 15.1: low assurance by design), so nothing here says "verified"; a word the app does not
+// know is not confirmed.
 
-export type Standing = 'pending' | 'staff' | 'self' | 'unverified' | 'attention';
+export type Standing =
+  | 'pending'
+  | 'staff'
+  | 'self'
+  | 'unverified'
+  | 'timeUnclear'
+  | 'toCheck'
+  | 'timeAccepted'
+  | 'refused'
+  | 'unknown';
 
-export const STANDING_KEYS = [
-  'visitStandingPending',
-  'visitStandingStaff',
-  'visitStandingSelf',
-  'visitStandingUnverified',
-  'visitStandingAttention',
-] as const satisfies readonly CopyKey[];
-
-const KEY_OF: Readonly<Record<Standing, (typeof STANDING_KEYS)[number]>> = {
+const KEY_OF = {
   pending: 'visitStandingPending',
   staff: 'visitStandingStaff',
   self: 'visitStandingSelf',
   unverified: 'visitStandingUnverified',
-  attention: 'visitStandingAttention',
-};
+  timeUnclear: 'visitStandingTimeUnclear',
+  toCheck: 'visitStandingToCheck',
+  timeAccepted: 'visitStandingTimeAccepted',
+  refused: 'visitStandingRefused',
+  unknown: 'visitStandingUnknown',
+} as const satisfies Record<Standing, CopyKey>;
+export const STANDING_KEYS = Object.values(KEY_OF);
 export const standingKey = (standing: Standing) => KEY_OF[standing];
 
+/** What the gym itself recorded is the usual case, so a list says nothing about it and names the others. */
+export const usualStanding = (standing: Standing) => standing === 'staff';
+
+/** The member's card and page are not told whether the gym has looked at the time, so they say only that it was unclear. */
 export function standingOfVerification(verification: string): Standing {
   switch (verification) {
     case 'staff_verified':
@@ -32,9 +42,21 @@ export function standingOfVerification(verification: string): Standing {
       return 'self';
     case 'unverified':
       return 'unverified';
+    case 'needs_review':
+      return 'timeUnclear';
     default:
-      return 'attention';
+      return 'unknown';
   }
+}
+
+/** A review never changes the stored verification, so staff lists read the decision beside it. */
+export function standingOfVisit(visit: {
+  readonly verification: string;
+  readonly review: 'accepted' | 'rejected' | null;
+}): Standing {
+  if (visit.review === 'rejected') return 'refused';
+  if (visit.verification !== 'needs_review') return standingOfVerification(visit.verification);
+  return visit.review === 'accepted' ? 'timeAccepted' : 'toCheck';
 }
 
 /** What a check-in kept on this phone is, until and after the server answers. */
@@ -43,8 +65,8 @@ export function standingOfEntry(entry: {
   readonly result: { readonly verification: string } | null;
 }): Standing {
   if (entry.status === 'pending') return 'pending';
-  if (entry.status === 'needs_attention' || entry.result === null) return 'attention';
-  return standingOfVerification(entry.result.verification);
+  if (entry.status === 'needs_attention') return 'refused';
+  return entry.result === null ? 'unknown' : standingOfVerification(entry.result.verification);
 }
 
 const REASON_KEYS = {

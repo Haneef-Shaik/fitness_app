@@ -86,6 +86,7 @@ export function GymMoreScreen() {
             <ListRow
               key={entry.id}
               title={t(entry.labelKey)}
+              {...(entry.hintKey ? { supporting: t(entry.hintKey) } : {})}
               onPress={() => router.push({ pathname: entry.pathname, params: { gymId: gym.id } })}
             />
           ))}

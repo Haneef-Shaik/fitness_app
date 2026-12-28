@@ -23,6 +23,7 @@ const labelOf = (key: FigureRow['key']): CopyKey => (key === 'kcal' ? 'calories'
 export function remainingText(row: FigureRow): string | null {
   const line = row.remaining;
   if (!line) return null;
+  if (line.kind === 'reached') return t('todayTargetReached');
   const value = formatMeasure(line.amount, unitOf(row.key));
   // More protein than the target is the aim met, not a limit passed.
   const reached = row.key === 'protein';
@@ -70,9 +71,9 @@ export function EmptyDayCard({ figures }: { figures: DayFigures }) {
 }
 
 /**
- * H-01's summary card: calories in the ring, with protein, carbs and fat beside them, each against its target. A value no
- * item states is a dash, never zero (AC18); an incomplete value is a known subtotal and says so, with how many items state
- * it; over target is allowed and stated.
+ * H-01's summary card: calories in the ring, with protein, carbs and fat beside them, each against its target, in whole
+ * figures. A value no item states is a dash, never zero (AC18); an incomplete value is a known subtotal and says so, with
+ * how many items state it; over target is allowed and stated.
  */
 export function DiaryCard({ figures }: { figures: DayFigures }) {
   const { theme } = useTheme();
@@ -103,7 +104,7 @@ export function DiaryCard({ figures }: { figures: DayFigures }) {
   );
 }
 
-/** A figure against its target: "1,650 of 2,300 kcal", or the figure alone when there is no target. */
+/** A macro against its target: "89 of 150 g", or the figure alone when there is no target. */
 const figureText = (row: FigureRow) =>
   row.target === null
     ? formatMeasure(row.known, unitOf(row.key))
@@ -112,27 +113,32 @@ const figureText = (row: FigureRow) =>
         target: formatMeasure(row.target, unitOf(row.key)),
       });
 
-/** What is left or over, and how much of the day the figure stands for when an item does not state the value. */
-const notesOf = (row: FigureRow) =>
+/** How much of the day the figure stands for when an item does not state the value. */
+const coverageOf = (row: FigureRow) =>
   [
-    remainingText(row),
     row.incomplete && row.known !== null ? t('incomplete') : null,
     row.coverage && tf('coverageKnown', { known: row.coverage.known, total: row.coverage.total }),
   ].filter((note): note is string => !!note);
 
-/** The day's calories: the ring, the same figure in words, and what is left. An unknown total has no ring to fill. */
+/** The day's calories, said once in the ring, then what is left and the target. An unknown total has no ring to fill. */
 function Calories({ row }: { row: FigureRow }) {
   const { theme } = useTheme();
   const centred = { textAlign: 'center' as const };
+  const remaining = remainingText(row);
+  const target =
+    row.target === null ? null : tf('foodTargetLine', { value: formatMeasure(row.target, 'kcal') });
   return (
     <View
       testID="figure-kcal"
       style={{ alignItems: 'center', gap: theme.spacing.xs, maxWidth: CALORIES_MAX_WIDTH }}
     >
       {row.known === null ? (
-        <AppText variant="caption" tone="muted">
-          {t('calories')}
-        </AppText>
+        <>
+          <AppText variant="caption" tone="muted">
+            {t('calories')}
+          </AppText>
+          <AppText variant="title">{formatMeasure(null, 'kcal')}</AppText>
+        </>
       ) : (
         <ProgressRing
           value={row.known}
@@ -142,10 +148,12 @@ function Calories({ row }: { row: FigureRow }) {
           incomplete={row.incomplete}
         />
       )}
-      <AppText variant="titleSmall" style={centred}>
-        {figureText(row)}
-      </AppText>
-      {notesOf(row).map((note) => (
+      {remaining && (
+        <AppText variant="titleSmall" style={centred}>
+          {remaining}
+        </AppText>
+      )}
+      {[target, ...coverageOf(row)].filter(Boolean).map((note) => (
         <AppText key={note} variant="caption" tone="muted" style={centred}>
           {note}
         </AppText>
@@ -161,7 +169,7 @@ function FigureLine({ row }: { row: FigureRow }) {
         {t(labelOf(row.key))}
       </AppText>
       <AppText variant="title">{figureText(row)}</AppText>
-      {notesOf(row).map((note) => (
+      {[remainingText(row), ...coverageOf(row)].filter(Boolean).map((note) => (
         <AppText key={note} variant="caption" tone="muted">
           {note}
         </AppText>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ALERT_DISPOSITIONS, type AlertRefusal, type RetentionAlert } from '@fitlog/domain';
-import { formatDate, t, tf, type CopyKey } from '@/lib/i18n';
+import { formatDay, t, tf, type CopyKey } from '@/lib/i18n';
 import { AppButton, AppText, Banner, Choice, Sheet } from '@/ui';
 import type { CallMember } from './calls-api';
 import { noVisitLine } from './CallCards';
@@ -23,6 +23,7 @@ import {
 export function OutcomeSheet({
   alert,
   member,
+  today,
   captureComplete,
   busy,
   problem,
@@ -31,6 +32,8 @@ export function OutcomeSheet({
 }: {
   readonly alert: RetentionAlert;
   readonly member: CallMember | undefined;
+  /** The gym's own day, as the server read the lists. */
+  readonly today: string;
   readonly captureComplete: boolean;
   readonly busy: boolean;
   readonly problem: CopyKey | null;
@@ -70,7 +73,7 @@ export function OutcomeSheet({
       onDismiss={onDismiss}
     >
       <AppText tone="muted">
-        {member ? `${member.name} · ${noVisitLine(alert)}` : noVisitLine(alert)}
+        {member ? `${member.name} · ${noVisitLine(alert, today)}` : noVisitLine(alert, today)}
       </AppText>
       <AppText variant="titleMedium" accessibilityRole="header">
         {t('gymCallsContactQuestion')}
@@ -85,8 +88,8 @@ export function OutcomeSheet({
       ))}
       <AppText variant="titleMedium" accessibilityRole="header">
         {tf('gymCallsEvidenceQuestion', {
-          from: formatDate(alert.periodStart),
-          to: formatDate(alert.periodEnd),
+          from: formatDay(alert.periodStart, today),
+          to: formatDay(alert.periodEnd, today),
         })}
       </AppText>
       {choices.map((key) => (

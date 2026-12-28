@@ -132,7 +132,11 @@ describe('camera permission', () => {
     mockPermission = { granted: false, canAskAgain: true };
     await renderKit(<BarcodeScreen />);
     expect(screen.queryByTestId('camera')).toBeNull();
-    expect(words().join(' ')).toContain('nothing is photographed or recorded');
+    const said = words().join(' ');
+    expect(said).toContain('takes no photo or video');
+    expect(said).toContain('Nothing is logged until you confirm');
+    expect(said).toContain('Only the barcode number goes to Open Food Facts');
+    expect(said).toContain('internet address');
     expect(mockRequest).not.toHaveBeenCalled();
     await press('Allow camera');
     expect(mockRequest).toHaveBeenCalledTimes(1);
@@ -159,7 +163,7 @@ describe('camera permission', () => {
     expect(screen.queryByTestId('camera')).toBeNull();
     const text = words().join(' ');
     expect(text).toContain('Opening the camera');
-    expect(text).toContain('The barcode number is sent to Open Food Facts');
+    expect(text).toContain('Only the barcode number goes to Open Food Facts');
     expect(text).toContain('You’re offline. You can add food when you’re back online.');
   });
 

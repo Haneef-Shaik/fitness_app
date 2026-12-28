@@ -66,6 +66,7 @@ describe('the text selection highlight', () => {
               onEdit={() => {}}
               unit="kg"
               prior={null}
+              today="2026-12-27"
               started={false}
               recordPace={null}
             />

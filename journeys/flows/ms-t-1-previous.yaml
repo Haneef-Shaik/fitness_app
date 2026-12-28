@@ -8,36 +8,38 @@ name: AC02 Previous chest workout and repeat plan
 - runFlow:
     file: common/open-train.yaml
     env:
-      WAITFOR: 'Follow a plan, or just start.*|Start a workout|Start another workout|Exercise library|Build your own plan'
+      WAITFOR: 'Follow a plan, or just start.*|Start a workout|Start another workout|Exercise library.*|Build your own plan'
 - scrollUntilVisible:
-    element: 'Workout history'
+    element: 'Workout history.*'
     timeout: 60000
     visibilityPercentage: 50
-- tapOn: 'Workout history'
+- tapOn: 'Workout history.*'
 - extendedWaitUntil:
-    visible: 'Chest day.*'
+    visible: '.*Chest day.*'
     timeout: 30000
 - takeScreenshot: ms-t-history
 # The draft is not a finished workout: the history lists the two completed ones only.
-- assertVisible: 'Chest day.*${AC03_DATE}.*'
-- assertVisible: 'Chest day.*${OLD_DATE}.*'
-- tapOn: 'Find last time'
+- assertVisible: '.* ${AC03_DATE.slice(0, -5)}( 20[0-9]{2})? · Chest day.*'
+- assertVisible: '.* ${OLD_DATE.slice(0, -5)}( 20[0-9]{2})? · Chest day.*'
+- tapOn: 'Last time I did…'
 - extendedWaitUntil:
-    visible: 'Find the last time you did'
+    visible: 'A muscle'
     timeout: 15000
 - tapOn: 'A muscle'
 - tapOn: 'Chest'
 - extendedWaitUntil:
     visible: 'Last time'
     timeout: 15000
-- assertVisible: '${AC03_DATE}'
-- assertNotVisible: '${OLD_DATE}'
+- assertVisible: '.*Chest day'
+- assertVisible: '.*, ${AC03_DAY}.*'
+- assertNotVisible: '.*, ${OLD_DAY}.*'
 - takeScreenshot: ms-t-previous
 - tapOn: 'Repeat this workout'
 - extendedWaitUntil:
-    visible: 'These are plans, not logged sets.*'
+    visible: 'You log each set as you do it\.'
     timeout: 15000
-- assertVisible: '80 kg × 8.*'
-- assertVisible: 'From ${AC03_DATE}, set .*'
-- assertNotVisible: 'From ${OLD_DATE}.*'
+# The date is said once, over the sets: all of them come from that workout.
+- assertVisible: '.*, ${AC03_DAY}.*'
+- assertVisible: '.*Set 1 · 80 kg × 8.*'
+- assertNotVisible: '.*, ${OLD_DAY}.*'
 - takeScreenshot: ms-t-repeat

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, TextInput, View } from 'react-native';
 import type { PerformedSet, SessionInstance, WorkoutSession } from '@fitlog/domain';
 import {
-  formatDate,
+  formatDay,
   formatNumber,
   labelWithUnit,
   t,
@@ -254,6 +254,8 @@ export interface SetPadProps {
   onEdit: (update: (draft: SetDraft) => SetDraft) => void;
   unit: WeightUnit;
   prior: { sets: readonly PerformedSet[]; localDate: string } | null;
+  /** The day of this workout. */
+  today: string;
   /** A set of the exercise is logged in this workout. */
   started: boolean;
   /** e1RM of the set being entered when it would beat the member's best; null otherwise. */
@@ -261,7 +263,16 @@ export interface SetPadProps {
 }
 
 /** E-03: the set being entered, big enough to hit one-handed. */
-export function SetPad({ instance, draft, onEdit, unit, prior, started, recordPace }: SetPadProps) {
+export function SetPad({
+  instance,
+  draft,
+  onEdit,
+  unit,
+  prior,
+  today,
+  started,
+  recordPace,
+}: SetPadProps) {
   const { theme } = useTheme();
   const [details, setDetails] = useState(false);
   const { type } = instance.exercise;
@@ -329,7 +340,7 @@ export function SetPad({ instance, draft, onEdit, unit, prior, started, recordPa
           {first
             ? tf('loggerLastTimeOn', {
                 value: setValueText(first, instance.exercise, unit),
-                date: formatDate(prior.localDate, 'dayMonth'),
+                date: formatDay(prior.localDate, today),
               })
             : !started && t('noPrevious')}
         </AppText>

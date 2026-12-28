@@ -340,6 +340,16 @@ describe('PortionSheet (H-05)', () => {
     });
   });
 
+  it('puts adding first: the small actions for the food itself come after it', async () => {
+    mockMember = memberFixture({ data: { foods: [food({ name: 'My dal', ownerId: OWNER })] } });
+    await renderKit(<FoodSearchScreen />);
+    fireEvent.press(screen.getByRole('button', { name: /My dal/ }));
+    const names = screen.getAllByRole('button').map((b) => b.props.accessibilityLabel as string);
+    const order = ['Add to Dinner', 'Add to favourites', 'Edit food'].map((n) => names.indexOf(n));
+    expect(order[0]).toBeGreaterThan(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
   it('sets a favourite through a command', async () => {
     await open();
     mockSend.mockResolvedValueOnce({});

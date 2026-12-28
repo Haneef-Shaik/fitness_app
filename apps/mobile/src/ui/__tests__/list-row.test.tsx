@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { ListRow } from '../ListRow';
 import { flat, iconNames, renderKit, schemes } from './kit-harness';
@@ -40,6 +40,20 @@ describe('ListRow display', () => {
     const style = flat(screen.getByTestId('row').props.style);
     expect(style.borderRadius).toBe(20);
     expect(style.height).toBeUndefined();
+  });
+
+  it('puts its figure and trailing words under the text at large text, so a name is never split', async () => {
+    const row = (
+      <ListRow title="Barbell bench press" figure="101.3 kg" trailingText="Cash" testID="row" />
+    );
+    const under = () =>
+      within(screen.getByTestId('list-row-text')).queryAllByText(/101\.3 kg|Cash/).length;
+    await renderKit(row);
+    expect(under()).toBe(0);
+    screen.unmount();
+    await renderKit(row, { fontScale: 2 });
+    expect(under()).toBe(2);
+    expect(screen.getAllByText(/101\.3 kg|Cash/)).toHaveLength(2);
   });
 });
 

@@ -7,10 +7,11 @@ import {
   listExports,
   offboardPreview,
 } from '@/data/gym-register-api';
-import { formatDate, formatMoney, t, tf } from '@/lib/i18n';
+import { formatDate, t, tf } from '@/lib/i18n';
 import type { CopyKey } from '@/lib/i18n';
 import { AppButton, AppText, Banner, Card, Header, Screen, StatePanel } from '@/ui';
 import { useGym } from '../GymProvider';
+import { inr } from '../hooks';
 import { commandErrorKey } from './command-error';
 import { LoadGate, useLoad } from './use-load';
 
@@ -85,7 +86,7 @@ export function ExportScreen() {
               {tf('ownExportImpact', {
                 members: data.members,
                 receipts: data.receipts,
-                due: formatMoney(data.totalDuePaise),
+                due: inr(data.totalDuePaise),
               })}
             </AppText>
           </Card>

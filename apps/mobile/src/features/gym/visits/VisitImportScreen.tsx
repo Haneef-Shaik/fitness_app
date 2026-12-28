@@ -7,6 +7,7 @@ import { previewVisitImport, type ImportPreview } from '@/data/gym-visits-api';
 import { t, tf, type CopyKey } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Banner, Card, Field, Header, Screen } from '@/ui';
+import { Disclosure } from '../Disclosure';
 import { useGym } from '../GymProvider';
 import { nativePicker } from '../import/native-picker';
 import { pickVisitFile } from './pick-visit-file';
@@ -32,10 +33,22 @@ interface Staged {
   readonly operation: string;
 }
 
+/** What a file can hold besides new visits. A line is shown only when there is something to say. */
+const EXCEPTIONS: readonly { readonly key: CopyKey; readonly of: (s: Staged) => number }[] = [
+  { key: 'visitImportSameDay', of: (s) => s.counts.sameDay },
+  { key: 'visitImportDuplicate', of: (s) => s.counts.duplicateEvent },
+  { key: 'visitImportUnknown', of: (s) => s.counts.unknownMember },
+  {
+    key: 'visitImportInvalid',
+    of: (s) => s.counts.invalidRow + s.counts.invalidTime + s.counts.futureTime,
+  },
+  { key: 'visitImportSetAside', of: (s) => s.setAside },
+];
+
 /**
  * O-13: imports a door or fingerprint device's CSV (owner and manager). The file is read on the phone and never kept; the server
  * previews what it would do (new visits, a second visit on a day, events it already has, unknown member numbers) before anything
- * is stored. Imported visits are staff verified. Only counts are shown afterwards, never a row of the file.
+ * is stored. Imported visits count as confirmed by the gym. Only counts are shown afterwards, never a row of the file.
  */
 export function VisitImportScreen() {
   const { gym } = useGym();
@@ -119,6 +132,13 @@ export function VisitImportScreen() {
       <AppText variant="caption" tone="muted">
         {t('visitImportDeviceHint')}
       </AppText>
+      <Disclosure
+        title={t('ownImportColumnsTitle')}
+        needed={problem === 'visitImportProblemMissing'}
+      >
+        <AppText>{t('visitImportColumns')}</AppText>
+        <AppText tone="muted">{t('visitImportColumnsHelp')}</AppText>
+      </Disclosure>
       {problem !== null && <Banner kind="error" message={t(problem)} />}
       {done !== null && <Banner kind="success" message={tf('visitImportDone', done)} />}
       <AppButton
@@ -132,20 +152,10 @@ export function VisitImportScreen() {
           <Card>
             <AppText variant="title">{t('visitImportPreviewTitle')}</AppText>
             <AppText>{tf('visitImportNew', { count: staged.counts.new })}</AppText>
-            <AppText>{tf('visitImportSameDay', { count: staged.counts.sameDay })}</AppText>
-            <AppText>{tf('visitImportDuplicate', { count: staged.counts.duplicateEvent })}</AppText>
-            <AppText>{tf('visitImportUnknown', { count: staged.counts.unknownMember })}</AppText>
-            <AppText>
-              {tf('visitImportInvalid', {
-                count:
-                  staged.counts.invalidRow + staged.counts.invalidTime + staged.counts.futureTime,
-              })}
-            </AppText>
-            {staged.setAside > 0 && (
-              <AppText tone="muted">
-                {tf('visitImportSetAside', { count: staged.setAside })}
-              </AppText>
-            )}
+            {EXCEPTIONS.map(({ key, of }) => {
+              const count = of(staged);
+              return count > 0 && <AppText key={key}>{tf(key, { count })}</AppText>;
+            })}
           </Card>
           {toCreate > 0 && (
             <AppButton

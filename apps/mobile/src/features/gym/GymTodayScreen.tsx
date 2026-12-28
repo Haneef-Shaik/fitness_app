@@ -1,51 +1,20 @@
 import { useRouter } from 'expo-router';
-import { Pressable, View } from 'react-native';
 import { formatDate, formatNumber, t, tf } from '@/lib/i18n';
-import { useTheme } from '@/theme';
-import { AppButton, AppText, Card, Header, ListRow, Screen, ShapeBadge } from '@/ui';
+import { AppButton, AppText, Header, ListRow, Screen, ShapeBadge } from '@/ui';
 import { DashboardGate } from './DashboardGate';
 import { useDashboard, type Dashboard } from './dashboard';
 import { useGym } from './GymProvider';
 import { inr } from './hooks';
 import { PaymentRows } from './PaymentRows';
 import { roleLabelKey } from './roles';
+import { SideButton, SideButtons } from './SideButtons';
+import { StatTile, StatTiles } from './StatTile';
 import { SetupSteps } from './today/SetupSteps';
 import { useGymOpen } from './use-gym-open';
 
 const RECENT = 3;
 
-/** A total that opens the list behind it. */
-function Stat(props: {
-  readonly label: string;
-  readonly value: string;
-  readonly onPress: () => void;
-}) {
-  const { theme } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${props.label}, ${props.value}`}
-      onPress={props.onPress}
-      style={({ pressed }) => ({
-        // As wide as its figure: a long amount takes a row of its own instead of breaking in two.
-        flexGrow: 1,
-        flexBasis: 'auto',
-        maxWidth: '100%',
-        minWidth: theme.dimensions.summaryMinWidth,
-        opacity: pressed ? 0.8 : 1,
-      })}
-    >
-      <Card>
-        <AppText variant="caption" tone="muted">
-          {props.label}
-        </AppText>
-        <AppText variant="headline">{props.value}</AppText>
-      </Card>
-    </Pressable>
-  );
-}
-
-/** The jobs done at the desk all day, one tap from the first screen. */
+/** The jobs done at the desk all day, one tap from the first screen. Marking a visit is the one done most. */
 function DeskActions() {
   const { can } = useGym();
   const open = useGymOpen();
@@ -54,16 +23,12 @@ function DeskActions() {
       {can('visit.mark') && (
         <AppButton label={t('markVisit')} onPress={() => open.screen('mark-visit')} />
       )}
-      {can('payment.record') && (
-        <AppButton
-          label={t('recordPayment')}
-          variant="secondary"
-          onPress={() => open.screen('payment')}
-        />
-      )}
-      {can('member.create') && (
-        <AppButton label={t('addMember')} variant="secondary" onPress={open.newMember} />
-      )}
+      <SideButtons>
+        {can('payment.record') && (
+          <SideButton label={t('recordPayment')} onPress={() => open.screen('payment')} />
+        )}
+        {can('member.create') && <SideButton label={t('addMember')} onPress={open.newMember} />}
+      </SideButtons>
     </>
   );
 }
@@ -71,7 +36,6 @@ function DeskActions() {
 function TodayContent({ data }: { data: Dashboard }) {
   const { plans, can } = useGym();
   const open = useGymOpen();
-  const { theme } = useTheme();
   // Money is a report (PRD 9): shown only to a role that may read it, and only when the server sent it.
   const money = can('report.view') ? data.money : null;
   const settingUp =
@@ -87,32 +51,32 @@ function TodayContent({ data }: { data: Dashboard }) {
       ) : (
         <DeskActions />
       )}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.md }}>
-        <Stat
+      <StatTiles>
+        <StatTile
           label={t('visitsToday')}
           value={formatNumber(data.visitsToday)}
           onPress={() => open.screen('visits')}
         />
-        <Stat
+        <StatTile
           label={t('activeRegister')}
           value={formatNumber(data.activeMembers)}
           onPress={() => open.screen('members')}
         />
         {money && (
           <>
-            <Stat
+            <StatTile
               label={t('dues')}
               value={inr(money.totalDue)}
               onPress={() => open.screen('dues')}
             />
-            <Stat
+            <StatTile
               label={t('ownCollectedAllTime')}
               value={inr(money.collections)}
               onPress={() => open.screen('reports')}
             />
           </>
         )}
-      </View>
+      </StatTiles>
       {!money && <AppText tone="muted">{t('frontDeskTodayNote')}</AppText>}
       {can('retention.follow_up') && (
         <ListRow

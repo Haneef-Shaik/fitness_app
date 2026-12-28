@@ -4,7 +4,7 @@ import type { Programme } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { formatCount, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, ListRow } from '@/ui';
+import { AppButton, AppText, ListRow, ShapeBadge } from '@/ui';
 import { useLocalToday } from '@/features/today/use-local-today';
 import { completedSessions } from './history/history-model';
 import { SessionRow } from './history/SessionRow';
@@ -23,7 +23,8 @@ const RECENT = 3;
 
 /**
  * C-01 Train hub, in the order a member needs it (docs/24, T7): resume what is running, else the next workout of the plan;
- * the plan itself, or the ready-made ones for a member with none; then the library, the calendar and past workouts.
+ * the plan itself, or the ready-made ones for a member with none; then the places to look things up, each with a line on
+ * what it is for, and past workouts.
  */
 export function TrainScreen() {
   const { data, operations, profile } = useMember();
@@ -52,26 +53,47 @@ export function TrainScreen() {
         <ChoosePlan started={active !== null} />
       )}
       <View style={section}>
-        <ListRow title={t('trainHubLibrary')} onPress={() => router.push('/exercises')} />
-        <ListRow title={t('calendar')} onPress={() => router.push('/schedule')} />
-        <ListRow title={t('programmes')} onPress={() => router.push('/programmes')} />
-        <ListRow title={t('workoutHistory')} onPress={() => router.push('/history')} />
+        <ListRow
+          title={t('trainHubLibrary')}
+          supporting={t('trainHubLibraryLine')}
+          leading={<ShapeBadge icon="fitness_center" tone="tonal" />}
+          onPress={() => router.push('/exercises')}
+        />
+        <ListRow
+          title={t('calendar')}
+          supporting={t('trainHubCalendarLine')}
+          leading={<ShapeBadge icon="calendar_month" tone="tonal" />}
+          onPress={() => router.push('/schedule')}
+        />
+        <ListRow
+          title={t('programmes')}
+          supporting={t('trainHubPlansLine')}
+          leading={<ShapeBadge icon="edit" tone="tonal" />}
+          onPress={() => router.push('/programmes')}
+        />
       </View>
-      {recent.length > 0 && (
-        <View style={section}>
+      <View style={section}>
+        {recent.length > 0 && (
           <AppText variant="titleMedium" accessibilityRole="header">
             {t('trainHubRecent')}
           </AppText>
-          {recent.map((s) => (
-            <SessionRow
-              key={s.id}
-              session={s}
-              sync={syncOf(operations, s.id)}
-              onPress={() => router.push({ pathname: '/session/[id]', params: { id: s.id } })}
-            />
-          ))}
-        </View>
-      )}
+        )}
+        {recent.map((s) => (
+          <SessionRow
+            key={s.id}
+            session={s}
+            today={today}
+            sync={syncOf(operations, s.id)}
+            onPress={() => router.push({ pathname: '/session/[id]', params: { id: s.id } })}
+          />
+        ))}
+        <ListRow
+          title={t('workoutHistory')}
+          supporting={t('trainHubHistoryLine')}
+          leading={<ShapeBadge icon="history" tone="tonal" />}
+          onPress={() => router.push('/history')}
+        />
+      </View>
     </TrainFrame>
   );
 }
@@ -84,7 +106,10 @@ function PlanRow({ plan }: { plan: Programme }) {
       title={plan.name}
       supporting={
         perWeek > 0
-          ? tf('planEachWeek', { days: formatCount('dayCount', perWeek) })
+          ? tf('loggerPair', {
+              first: t('planYours'),
+              second: tf('planEachWeek', { days: formatCount('dayCount', perWeek) }),
+            })
           : t('planYours')
       }
       onPress={() => router.push({ pathname: '/programme/[id]', params: { id: plan.id } })}

@@ -4,13 +4,17 @@ import { View } from 'react-native';
 import { GYM_IMPORT_COLUMNS } from '@fitlog/domain';
 import { t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Banner, Card, Choice, Field, Header, Screen } from '@/ui';
+import { AppButton, AppText, Banner, Card, Choice, Header, Screen } from '@/ui';
+import { Disclosure } from '../Disclosure';
 import { useGym } from '../GymProvider';
 import { rowErrorKey } from '../import/row-errors';
 import { nativePicker } from '../import/native-picker';
 import { useImport, type ImportMode, type ImportPreview } from '../import/use-import';
 
 const PAGE = 50;
+/** What the server refuses a row without; the names are the file's contract and are never translated. */
+const NEEDED: readonly string[] = ['name', 'age_status', 'joined_on'];
+const EXTRA = GYM_IMPORT_COLUMNS.filter((column) => !NEEDED.includes(column));
 type Filter = 'all' | 'error' | 'duplicate' | 'ready';
 const FILTERS: readonly {
   id: Filter;
@@ -77,8 +81,6 @@ export function ImportScreen() {
   const router = useRouter();
   const { theme } = useTheme();
   const flow = useImport(gym.id, nativePicker);
-  const [text, setText] = useState('');
-  const [pasting, setPasting] = useState(false);
   const [mode, setMode] = useState<ImportMode>('create');
   const [filter, setFilter] = useState<Filter>('all');
   const [shown, setShown] = useState(PAGE);
@@ -132,9 +134,6 @@ export function ImportScreen() {
       {!preview ? (
         <>
           <AppText tone="muted">{t('ownImportIntro')}</AppText>
-          <AppText variant="caption" tone="muted">
-            {tf('ownImportTemplate', { columns: GYM_IMPORT_COLUMNS.join(', ') })}
-          </AppText>
           <View style={{ gap: theme.spacing.sm }}>
             <Choice
               label={t('ownImportModeCreate')}
@@ -146,49 +145,24 @@ export function ImportScreen() {
               selected={mode === 'create_update'}
               onPress={() => setMode('create_update')}
             />
+            {mode === 'create_update' && (
+              <AppText tone="muted">{t('ownImportModeUpdateHint')}</AppText>
+            )}
           </View>
-          {pasting ? (
-            <>
-              <Field
-                label={t('ownImportPaste')}
-                value={text}
-                onChangeText={setText}
-                multiline
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
-              {problemText && <Banner kind="error" message={problemText} />}
-              <AppButton
-                label={t(flow.busy ? 'ownImportChecking' : 'ownImportCheck')}
-                loading={flow.busy}
-                disabled={text.trim() === ''}
-                onPress={() => {
-                  void flow.check(text, mode);
-                }}
-              />
-              <AppButton
-                label={t('ownImportPickInstead')}
-                variant="outline"
-                onPress={() => setPasting(false)}
-              />
-            </>
-          ) : (
-            <>
-              {problemText && <Banner kind="error" message={problemText} />}
-              <AppButton
-                label={t(flow.busy ? 'ownImportReading' : 'ownImportPick')}
-                loading={flow.busy}
-                onPress={() => {
-                  void flow.checkFile(mode);
-                }}
-              />
-              <AppButton
-                label={t('ownImportPasteInstead')}
-                variant="outline"
-                onPress={() => setPasting(true)}
-              />
-            </>
-          )}
+          {/* A file with no name column opens the answer it needs. */}
+          <Disclosure title={t('ownImportColumnsTitle')} needed={problem?.key === 'ownCsvNoName'}>
+            <AppText>{tf('ownImportColumnsNeeded', { columns: NEEDED.join(', ') })}</AppText>
+            <AppText>{tf('ownImportColumnsExtra', { columns: EXTRA.join(', ') })}</AppText>
+            <AppText tone="muted">{t('ownImportColumnsHelp')}</AppText>
+          </Disclosure>
+          {problemText && <Banner kind="error" message={problemText} />}
+          <AppButton
+            label={t(flow.busy ? 'ownImportReading' : 'ownImportPick')}
+            loading={flow.busy}
+            onPress={() => {
+              void flow.checkFile(mode);
+            }}
+          />
         </>
       ) : (
         <>

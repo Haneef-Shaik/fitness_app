@@ -1,7 +1,7 @@
 /** What a workout trains, in plain words, so a day called "Lower 2" says it is legs (docs/24 §4). */
 import catalogue from '../../../../../../content/exercises/muscles.json';
 import { setCurrentLocale } from '@/lib/i18n/locale';
-import { areaOf, dayTitle, focusText } from '../programmes/focus';
+import { areaOf, areasText, dayTitle, focusText } from '../programmes/focus';
 import { exercise } from './train-fixtures';
 
 const works = (...muscles: string[][]) =>
@@ -27,6 +27,15 @@ describe('focusText', () => {
     expect(focusText(works(['Chest'], ['Lats'], ['Side delts'], ['Biceps']))).toBe('Upper body');
     expect(focusText(works(['Quadriceps'], ['Chest'], ['Lats']))).toBe('Full body');
     expect(focusText(works(['Quadriceps'], ['Lower back']))).toBe('Legs and back');
+    expect(focusText(works(['Quadriceps'], ['Chest'], ['Side delts'], ['Biceps']))).toBe(
+      'Full body',
+    );
+  });
+
+  it('does not call a pull day full body because its deadlift works the legs', () => {
+    expect(
+      focusText(works(['Lats'], ['Hamstrings', 'Lower back'], ['Upper back'], ['Biceps'])),
+    ).toBe('Back, legs and arms');
   });
 
   it('counts an exercise once for an area, however many of its muscles it works', () => {
@@ -45,6 +54,16 @@ describe('focusText', () => {
     setCurrentLocale('hi');
     expect(focusText(works(['Quadriceps'], ['Abs']))).toBe('पैर और पेट');
     setCurrentLocale('en');
+  });
+});
+
+describe('areasText', () => {
+  it('says the parts of the body once each, and keeps a name it does not know', () => {
+    expect(areasText(['Front delts', 'Side delts', 'Quadriceps', 'Glutes'])).toBe(
+      'Shoulders, legs',
+    );
+    expect(areasText(['Something else'])).toBe('Something else');
+    expect(areasText([])).toBe('');
   });
 });
 

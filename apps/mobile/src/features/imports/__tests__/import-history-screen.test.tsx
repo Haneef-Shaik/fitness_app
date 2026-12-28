@@ -117,6 +117,17 @@ const pick = async (name: string) => {
   await press('Choose a file');
 };
 const check = () => press('Check against my history');
+
+it('names the columns of a food file only when asked', async () => {
+  await renderKit(<ImportHistoryScreen />);
+  expect(screen.queryByText(/consumed_at/)).toBeNull();
+  await press('Which columns does a food file need?');
+  expect(
+    screen.getByText(
+      'A food CSV needs the columns consumed_at, timezone, meal_name, food_name, quantity, unit and at least one of kcal, protein_g, carbs_g, fat_g, fibre_g.',
+    ),
+  ).toBeOnTheScreen();
+});
 const commit = () => press(/^Import \d+$/);
 
 describe.each([

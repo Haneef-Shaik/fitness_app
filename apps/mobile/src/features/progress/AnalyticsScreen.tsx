@@ -90,7 +90,7 @@ export function AnalyticsScreen() {
           : tf('chartPoint', { date: tf('analyticsWeekOf', { date }), value: valueText }),
     };
   });
-  const most = mostWeekText(weeks, unit);
+  const most = mostWeekText(weeks, unit, today);
   const open = (view: AnalyticsView) =>
     router.push({
       pathname: '/analytics/[view]',

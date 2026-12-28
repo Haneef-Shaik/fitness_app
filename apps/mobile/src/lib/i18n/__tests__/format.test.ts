@@ -3,6 +3,7 @@ import {
   KG_PER_LB,
   formatCount,
   formatDate,
+  formatDay,
   formatDateTime,
   formatLength,
   formatMeasure,
@@ -115,6 +116,12 @@ describe('calendar dates', () => {
     expect(formatDate('2026-10-27', 'dayMonth', 'en')).toBe('27 Oct');
     expect(formatDate('2026-10-27', 'weekdayDayMonth', 'en')).toBe('Tuesday, 27 October');
     expect(formatDate('2026-10-27', undefined, 'en')).toBe('27 Oct 2026');
+  });
+
+  it('says the year of a day only when it is not the year it is read in', () => {
+    expect(formatDay('2026-10-27', '2026-12-27')).toBe('27 Oct');
+    expect(formatDay('2026-10-27', '2027-01-02')).toBe('27 Oct 2026');
+    expect(formatDay('2026-10-27', '2027-01-02', 'hi')).toMatch(/2026$/);
   });
 
   it('formats the same dates in Hindi', () => {

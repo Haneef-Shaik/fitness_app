@@ -80,6 +80,7 @@ export function RoutineList({ items }: { items: readonly RoutineItem[] }) {
             alignItems: 'center',
             gap: theme.spacing.md,
             minHeight: theme.dimensions.buttonHeight,
+            paddingVertical: theme.spacing.xs,
           }}
         >
           <Marker index={index} done={item.done} />

@@ -1,0 +1,22 @@
+name: Idea
+description: Something FitLog could do, or do better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is hard or missing today?
+      description: Say when it comes up, for example during a workout or at the gym desk.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+    validations:
+      required: true
+  - type: dropdown
+    id: who
+    attributes:
+      label: Who is it for?
+      options: [Members, Gym owners and staff, Developers]

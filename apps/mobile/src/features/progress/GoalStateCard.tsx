@@ -1,7 +1,7 @@
 import { View } from 'react-native';
-import type { Goal, TodayGoalProgress } from '@fitlog/domain';
+import { localDateAt, type Goal, type TodayGoalProgress } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
-import { formatDate, t, tf } from '@/lib/i18n';
+import { formatDay, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card } from '@/ui';
 import { goalStateLine, goalValue, measuredOn, percentText } from './goal-text';
@@ -94,7 +94,7 @@ export function GoalStateCard({
           <Stat
             label={t('goalStatNow')}
             value={value(current.value)}
-            note={on && formatDate(on, 'dayMonth')}
+            note={on && formatDay(on, localDateAt(new Date(), profile.timezone))}
           />
         )}
         {range ? (

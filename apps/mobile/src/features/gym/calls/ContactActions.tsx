@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { t, tf } from '@/lib/i18n';
-import { AppButton, AppText, Banner } from '@/ui';
+import { AppText, Banner } from '@/ui';
+import { SideButton, SideButtons } from '../SideButtons';
 import { contactTargets, openContact, type ContactTarget } from './contact';
 import type { CallMember } from './calls-api';
 
@@ -28,18 +29,20 @@ export function ContactActions({
 
   return (
     <>
-      {targets.map((target) => (
-        <AppButton
-          key={target.channel}
-          variant={target.channel === 'chat' ? 'primary' : 'secondary'}
-          label={tf(target.channel === 'chat' ? 'gymCallsChat' : 'gymCallsCall', {
-            name: member.name,
-          })}
-          onPress={() => {
-            void open(target);
-          }}
-        />
-      ))}
+      <SideButtons>
+        {targets.map((target) => (
+          <SideButton
+            key={target.channel}
+            label={t(target.channel === 'chat' ? 'gymCallsChatShort' : 'gymCallsCallShort')}
+            name={tf(target.channel === 'chat' ? 'gymCallsChat' : 'gymCallsCall', {
+              name: member.name,
+            })}
+            onPress={() => {
+              void open(target);
+            }}
+          />
+        ))}
+      </SideButtons>
       {failed && <Banner kind="error" message={t('gymCallsOpenFailed')} />}
     </>
   );

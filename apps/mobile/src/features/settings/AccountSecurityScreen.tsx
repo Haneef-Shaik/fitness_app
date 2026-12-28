@@ -3,9 +3,9 @@ import { View } from 'react-native';
 import type { MemberSession } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { passwordProblem } from '@/features/auth/auth-rules';
-import { formatDateTime, t, tf, type CopyKey } from '@/lib/i18n';
+import { t, tf, type CopyKey } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Card, Chip, Field, Header, ListRow, Screen } from '@/ui';
+import { AppButton, AppText, Card, Chip, Field, Header, Screen } from '@/ui';
 import { LinkGoogleCard } from './LinkGoogleCard';
 import {
   changePassword,
@@ -18,24 +18,16 @@ import {
   type Identity,
 } from './account-api';
 import { ConfirmByCode } from './ConfirmByCode';
+import { DeviceRow } from './DeviceRow';
 import {
   NO_STATUS,
   RemoteView,
-  RowIcon,
   SettingsGroup,
   StatusLine,
-  TextAction,
   failedStatus,
   useRemote,
   type ActionStatus,
 } from './parts';
-
-/** A device's name from its user agent: the app, a browser, or unknown. The raw agent is never shown. */
-export function deviceName(agent: string | null): string {
-  if (agent && /okhttp|expo|reactnative|dalvik|cfnetwork/i.test(agent)) return t('setDeviceApp');
-  if (agent && /mozilla/i.test(agent)) return t('setDeviceBrowser');
-  return t('setDeviceUnknown');
-}
 
 const PROVIDERS: Readonly<Record<string, CopyKey>> = {
   google: 'setProviderGoogle',
@@ -282,31 +274,15 @@ function AccountBody({
         {t('setSignedInOn')}
       </AppText>
       <SettingsGroup>
-        {sessions.map((session) => {
-          const name = deviceName(session.userAgent);
-          const signedIn = formatDateTime(session.createdAt, timeZone);
-          return (
-            <View
-              key={session.id}
-              testID={`device-${session.id}`}
-              style={{ gap: theme.spacing.xs }}
-            >
-              <ListRow
-                title={session.current ? tf('setThisDevice', { device: name }) : name}
-                supporting={tf('setDeviceSub', { signedIn })}
-                leading={<RowIcon name={session.current ? 'check_circle' : 'lock'} />}
-              />
-              {!session.current && (
-                <TextAction
-                  label={t('setSignOutDevice')}
-                  accessibilityLabel={tf('setSignOutDeviceLabel', { device: name, signedIn })}
-                  busy={busy !== null}
-                  onPress={() => void signOut(session)}
-                />
-              )}
-            </View>
-          );
-        })}
+        {sessions.map((session) => (
+          <DeviceRow
+            key={session.id}
+            session={session}
+            timeZone={timeZone}
+            busy={busy !== null}
+            onSignOut={() => void signOut(session)}
+          />
+        ))}
       </SettingsGroup>
       <StatusLine
         text={deviceStatus.text}

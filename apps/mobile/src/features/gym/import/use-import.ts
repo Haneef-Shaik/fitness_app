@@ -5,7 +5,6 @@ import type { gymImportCommitResultSchema, gymImportPreviewSchema } from '@fitlo
 import { commitImport, previewImport } from '@/data/gym-register-api';
 import type { CopyKey } from '@/lib/i18n';
 import { commandErrorKey } from '../screens/command-error';
-import { rowsFromCsv } from './csv';
 import { pickImportFile, type PickerDeps } from './pick-import-file';
 import { csvProblemKey } from './row-errors';
 import { mergeRowIssues } from './row-issues';
@@ -107,18 +106,7 @@ export function useImport(gymId: string, picker: PickerDeps) {
     }
   }, []);
 
-  /** The paste route: text the owner typed or pasted. */
-  const check = useCallback(
-    (text: string, mode: ImportMode) =>
-      exclusive(async () => {
-        const parsed = rowsFromCsv(text);
-        if (parsed.ok) await submit(parsed, mode);
-        else refuse(parsed);
-      }),
-    [exclusive, refuse, submit],
-  );
-
-  /** The file route: the owner picks a CSV or .xlsx from the phone; it is read here and never leaves the phone. */
+  /** The owner picks a CSV or .xlsx from the phone; it is read here and never leaves the phone. */
   const checkFile = useCallback(
     (mode: ImportMode) =>
       exclusive(async () => {
@@ -177,7 +165,6 @@ export function useImport(gymId: string, picker: PickerDeps) {
     result,
     problem,
     busy,
-    check,
     checkFile,
     toggle,
     selectReady,

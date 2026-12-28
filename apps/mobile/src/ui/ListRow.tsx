@@ -5,6 +5,7 @@ import { usePressScale } from '@/motion';
 import { useTheme } from '@/theme';
 import { AppText } from './AppText';
 import { Icon } from './Icon';
+import { LARGE_TEXT } from './large-text';
 import { SurfaceInk } from './surface-ink';
 
 export interface ListRowProps {
@@ -24,7 +25,8 @@ export interface ListRowProps {
 
 /**
  * A list row on the list corner token: a leading mark, title and supporting text, trailing words. A
- * pressable row is one button named by all its words and is at least 56 dp tall. It grows with text.
+ * pressable row is one button named by all its words and is at least 56 dp tall. It grows with text, and at large text the trailing
+ * words go under the rest.
  */
 export function ListRow({
   title,
@@ -36,7 +38,7 @@ export function ListRow({
   disabled = false,
   testID,
 }: ListRowProps) {
-  const { theme } = useTheme();
+  const { theme, fontScale } = useTheme();
   const { colors, radius, spacing, dimensions } = theme;
   const press = usePressScale();
   const pressable = !!onPress;
@@ -52,10 +54,22 @@ export function ListRow({
     borderRadius: radius.list,
     backgroundColor: colors.surfaceContainer,
   };
+  const trailing = (
+    <>
+      {!!figure && <AppText variant="numberSmall">{figure}</AppText>}
+      {!!trailingText && (
+        <AppText variant="label" tone="muted">
+          {trailingText}
+        </AppText>
+      )}
+    </>
+  );
+  // Beside the text, a figure at large text leaves the name a few letters to a line.
+  const stacked = fontScale >= LARGE_TEXT;
   const body = (
     <SurfaceInk.Provider value={null}>
       {leading}
-      <View style={{ flex: 1, gap: spacing.xs }}>
+      <View testID="list-row-text" style={{ flex: 1, gap: spacing.xs }}>
         <AppText variant="titleMedium" style={{ color: colors[ink] }}>
           {title}
         </AppText>
@@ -64,13 +78,9 @@ export function ListRow({
             {supporting}
           </AppText>
         )}
+        {stacked && trailing}
       </View>
-      {!!figure && <AppText variant="numberSmall">{figure}</AppText>}
-      {!!trailingText && (
-        <AppText variant="label" tone="muted">
-          {trailingText}
-        </AppText>
-      )}
+      {!stacked && trailing}
       {pressable && <Icon name="chevron_right" role="onSurfaceVariant" size={dimensions.icon} />}
     </SurfaceInk.Provider>
   );

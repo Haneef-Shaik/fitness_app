@@ -246,15 +246,15 @@ describe('N-03: what the answer says, and no more', () => {
     await waitFor(() => expect(screen.queryByText(t('checkinSavedTitle'))).toBeNull());
   }
 
-  it('an unverified answer says Unverified and never "verified"', async () => {
+  it('an unverified answer says not confirmed and never "verified"', async () => {
     await scanAndAnswer(answer());
     expect(screen.getByText(tf('checkinSentTitle', { gym: 'Iron Works' }))).toBeOnTheScreen();
     expect(screen.getByText(t('visitStandingUnverified'))).toBeOnTheScreen();
     expect(screen.getByText(t('checkinSentUnverified'))).toBeOnTheScreen();
-    expect(screen.queryByText(/^verified$/i)).toBeNull();
+    expect(screen.queryByText(/verified/i)).toBeNull();
   });
 
-  it('a self-verified answer says Self check-in, not plain verified', async () => {
+  it('a self-verified answer says phone check-in, not verified', async () => {
     await scanAndAnswer(answer({ verification: 'self_verified', eligible: true, reasons: [] }));
     expect(screen.getByText(t('visitStandingSelf'))).toBeOnTheScreen();
     expect(screen.getByText(t('checkinSentCounted'))).toBeOnTheScreen();
@@ -269,7 +269,7 @@ describe('N-03: what the answer says, and no more', () => {
     await scanAndAnswer(
       answer({ verification: 'needs_review', reasons: ['time_review'], counted: false }),
     );
-    expect(screen.getByText(t('visitStandingAttention'))).toBeOnTheScreen();
+    expect(screen.getByText(t('visitStandingTimeUnclear'))).toBeOnTheScreen();
     expect(screen.getByText(t('checkinSentReview'))).toBeOnTheScreen();
   });
 
@@ -279,7 +279,7 @@ describe('N-03: what the answer says, and no more', () => {
     ['link_revoked', 'checkinHintLinkRevoked'],
     ['too_many_checkins', 'checkinHintTooMany'],
     ['future_time', 'checkinHintFutureTime'],
-  ] as const)('%s is Needs attention with its own words, never the server’s', async (hint, key) => {
+  ] as const)('%s is not accepted, with its own words, never the server’s', async (hint, key) => {
     await scanAndAnswer(refusal('PT422', hint));
     expect(screen.getByText(t('checkinAttentionTitle'))).toBeOnTheScreen();
     expect(screen.getByText(t(key))).toBeOnTheScreen();

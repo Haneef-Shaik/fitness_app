@@ -10,6 +10,7 @@ import { plannedForToday } from '@/features/training/schedule/plan-schedule';
 import { cachedState } from '@/features/progress/cached-state';
 import { useTheme } from '@/theme';
 import { AppText, Card, ListRow, Screen } from '@/ui';
+import { LARGE_TEXT } from '@/ui/large-text';
 import { goalStateLine } from '@/features/progress/goal-text';
 import { Figure } from '@/features/progress/Figure';
 import { IconButton } from '@/features/progress/IconButton';
@@ -132,7 +133,8 @@ export function TodayScreen() {
   }, []);
   const member = useMember();
   const { data, profile, operations } = member;
-  const { theme } = useTheme();
+  const { theme, fontScale } = useTheme();
+  const stacked = fontScale >= LARGE_TEXT;
   const router = useRouter();
   const date = useLocalToday(profile.timezone);
   const { layout } = useTodayLayout(profile.id);
@@ -157,35 +159,46 @@ export function TodayScreen() {
     }
   }, [input]);
   const pending = operations.some((o) => o.status !== 'synced');
+  const cards = visibleCards(layout, { resume: workout?.action === 'resume' });
   return (
     <View style={{ flex: 1 }}>
       <Screen>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
-          <View style={{ flex: 1, gap: theme.spacing.xs }}>
+        {/* At large text the buttons go under the name: beside them it was split in the middle of a word. */}
+        <View
+          testID="today-header"
+          style={{
+            flexDirection: stacked ? 'column' : 'row',
+            alignItems: stacked ? 'flex-start' : 'center',
+            gap: theme.spacing.sm,
+          }}
+        >
+          <View style={{ ...(!stacked && { flex: 1 }), gap: theme.spacing.xs }}>
             <AppText variant="caption" tone="muted">
               {formatDate(date, 'weekdayDayMonth')}
             </AppText>
             <AppText variant="headline">{profile.displayName}</AppText>
           </View>
-          <IconButton
-            icon="search"
-            label={t('todaySearch')}
-            onPress={() => router.push('/search')}
-          />
-          <IconButton
-            icon="notifications"
-            label={t('todayNotifications')}
-            onPress={() => router.push('/notifications')}
-          />
-          <IconButton
-            icon="settings"
-            label={t('settings')}
-            onPress={() => router.push('/settings')}
-          />
+          <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
+            <IconButton
+              icon="search"
+              label={t('todaySearch')}
+              onPress={() => router.push('/search')}
+            />
+            <IconButton
+              icon="notifications"
+              label={t('todayNotifications')}
+              onPress={() => router.push('/notifications')}
+            />
+            <IconButton
+              icon="settings"
+              label={t('settings')}
+              onPress={() => router.push('/settings')}
+            />
+          </View>
         </View>
         <CachedContent {...cachedState(member)}>
           <View style={{ gap: theme.spacing.lg }}>
-            {visibleCards(layout, { resume: workout?.action === 'resume' }).map((card) => (
+            {cards.map((card) => (
               <TodayCardView key={card} card={card} input={input} member={member} />
             ))}
           </View>

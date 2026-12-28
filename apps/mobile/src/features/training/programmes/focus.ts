@@ -39,8 +39,10 @@ const AREA_OF = new Map(
   (Object.keys(AREAS) as Area[]).flatMap((area) => AREAS[area].map((name) => [name, area])),
 );
 const UPPER: readonly Area[] = ['chest', 'back', 'shoulders', 'arms'];
+const PUSH: readonly Area[] = ['chest', 'shoulders'];
 const LISTED = 3;
 
+const capitalised = (words: string) => words.charAt(0).toLocaleUpperCase() + words.slice(1);
 const clean = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
 
 /** The part of the body a stored muscle name belongs to; null for one nobody listed, which is then left out. */
@@ -57,9 +59,14 @@ function rankedAreas(items: readonly Works[]): Area[] {
   return [...new Set(trained)].sort((a, b) => count(b) - count(a));
 }
 
+/** Legs with both sides of the upper body. A pull day whose deadlift also works the legs is not one. */
+const isFullBody = (areas: readonly Area[], upper: number) =>
+  areas.includes('legs') &&
+  (upper >= LISTED || (areas.includes('back') && areas.some((a) => PUSH.includes(a))));
+
 function phrase(areas: readonly Area[]): string {
   const upper = areas.filter((a) => UPPER.includes(a)).length;
-  if (areas.includes('legs') && upper > 1) return t('areaFull');
+  if (isFullBody(areas, upper)) return t('areaFull');
   if (upper === UPPER.length) return t('areaUpper');
   const [a, b, c] = areas.slice(0, LISTED).map((area) => t(COPY[area]));
   if (c) return tf('listThree', { a: a!, b: b!, c });
@@ -70,9 +77,17 @@ function phrase(areas: readonly Area[]): string {
 export function focusText(items: readonly Works[]): string | null {
   const areas = rankedAreas(items);
   if (areas.length === 0) return null;
-  const words = phrase(areas);
-  return words.charAt(0).toLocaleUpperCase() + words.slice(1);
+  return capitalised(phrase(areas));
 }
+
+/** "Shoulders, legs": the parts of the body some muscles belong to, once each; a name nobody listed stays as it is. */
+export const areasText = (muscles: readonly string[]): string =>
+  capitalised([...new Set(muscles.map(areaName))].join(', '));
+
+const areaName = (muscle: string): string => {
+  const area = areaOf(muscle);
+  return area === null ? muscle : t(COPY[area]);
+};
 
 /** What to call a workout: the plain words first, with its own name beside them when that adds something. */
 export function dayTitle(

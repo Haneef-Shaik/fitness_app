@@ -1,4 +1,4 @@
-import type { SessionInstance } from '@fitlog/domain';
+import type { PerformedSet, SessionInstance } from '@fitlog/domain';
 import { useState } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { exercise as bench } from '@/data/__tests__/outbox-world';
@@ -44,6 +44,7 @@ async function show(
         onEdit={onEdit}
         unit="kg"
         prior={null}
+        today="2026-12-27"
         started={false}
         recordPace={null}
       />
@@ -64,6 +65,29 @@ describe('the figure keeps what is typed while the screen around it is slow to r
     expect(weight().props.value).toBe('60');
   });
 
+  it('last time says its year when that was not this one', async () => {
+    const themes = createPreferenceStore({ getItem: async () => null, setItem: async () => {} });
+    await themes.hydrate();
+    render(
+      <ThemeProvider store={themes}>
+        <SetPad
+          instance={instance}
+          draft={draftFrom(NOTHING, 'kg')}
+          onEdit={jest.fn()}
+          unit="kg"
+          prior={{
+            sets: [{ reps: 8, loadKg: 60 } as PerformedSet],
+            localDate: '2026-12-28',
+          }}
+          today="2027-01-04"
+          started={false}
+          recordPace={null}
+        />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText(/28 Dec 2026/)).toBeOnTheScreen();
+  });
+
   it('a value the parent changes (a step, a new prefill) replaces what is shown', async () => {
     const edits: ((d: SetDraft) => SetDraft)[] = [];
     const Host = () => {
@@ -78,6 +102,7 @@ describe('the figure keeps what is typed while the screen around it is slow to r
           }}
           unit="kg"
           prior={null}
+          today="2026-12-27"
           started={false}
           recordPace={null}
         />

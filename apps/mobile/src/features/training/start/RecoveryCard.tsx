@@ -6,9 +6,11 @@ import { useMember } from '@/data/MemberProvider';
 import { formatCount, formatMeasure, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, Dialog } from '@/ui';
+import { withName } from '../parts/DayWorkoutCard';
 import { Ink } from '../parts/Ink';
 import { SyncChip, syncOf } from '../parts/TrainFrame';
 import { ActionFailure, useAction } from '../parts/use-action';
+import { dayTitle } from '../programmes/focus';
 
 /**
  * E-10: an interrupted workout after a kill or a restart: the saved sets, its name, the time elapsed and whether the
@@ -27,6 +29,14 @@ export function RecoveryCard({ workout }: { workout: WorkoutSession }) {
     Math.round(sessionSummary(workout, new Date().toISOString()).durationSeconds / 60),
   );
   const sync = syncOf(operations, workout.id);
+  const { title, name } = dayTitle(
+    workout.name,
+    workout.instances.filter((i) => !i.skipped),
+  );
+  const progress = tf('trainRecoverySummary', {
+    sets: formatCount('setCount', sets),
+    elapsed: formatMeasure(minutes, 'min'),
+  });
   const finish = (discard: boolean) =>
     run(async () => {
       await store.finishWorkout(workout.id, discard);
@@ -38,14 +48,9 @@ export function RecoveryCard({ workout }: { workout: WorkoutSession }) {
         {t('trainRecoveryTitle')}
       </Ink>
       <Ink on="accent" variant="headline">
-        {workout.name}
+        {title}
       </Ink>
-      <Ink on="accent">
-        {tf('trainRecoverySummary', {
-          sets: formatCount('setCount', sets),
-          elapsed: formatMeasure(minutes, 'min'),
-        })}
-      </Ink>
+      <Ink on="accent">{name === null ? progress : withName(name, progress)}</Ink>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
         {sync === 'synced' ? (
           <AppText variant="caption" style={{ color: theme.colors.onPrimaryContainer }}>

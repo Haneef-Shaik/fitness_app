@@ -71,7 +71,18 @@ describe('MealScreen (H-02)', () => {
   it('totals the meal with an unknown energy kept unknown and flagged, never zero', async () => {
     await renderKit(<MealScreen />);
     expect(screen.getByTestId('meal-total-kcal')).toHaveTextContent(/738 kcal/);
-    expect(screen.getAllByText('Known subtotal · some values unknown').length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText('At least this much: some foods have no figure').length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('totals in whole grams, and keeps the decimals on the food itself', async () => {
+    mockMember = memberFixture({
+      data: { meals: [meal({ label: 'Oats', nutrients: { kcal: 266, protein: 9.1 } })] },
+    });
+    await renderKit(<MealScreen />);
+    expect(screen.getByTestId('meal-total-protein')).toHaveTextContent('Protein9 g');
+    expect(screen.getByText(/Protein 9\.1 g/)).toBeOnTheScreen();
   });
 
   it('lists each live item and not an item that is deleted', async () => {

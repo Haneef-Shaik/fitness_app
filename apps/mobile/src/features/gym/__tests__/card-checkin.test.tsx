@@ -247,11 +247,10 @@ describe('the card comes from this phone first (NF-04)', () => {
 
 describe('a visit is only called what it is', () => {
   it.each([
-    ['staff_verified', 'visitStandingStaff'],
     ['self_verified', 'visitStandingSelf'],
     ['unverified', 'visitStandingUnverified'],
-    ['needs_review', 'visitStandingAttention'],
-    ['something_new', 'visitStandingAttention'],
+    ['needs_review', 'visitStandingTimeUnclear'],
+    ['something_new', 'visitStandingUnknown'],
   ] as const)('%s reads %s', async (verification, key) => {
     mockRpc.mockResolvedValue({
       data: serverCard([{ id: 'v-1', local_date: '2026-12-21', verification }]),
@@ -261,7 +260,16 @@ describe('a visit is only called what it is', () => {
     expect(screen.getByText(new RegExp(t(key)))).toBeOnTheScreen();
   });
 
-  it('a check-in waiting on this phone is listed as saved on this phone, and one refused as Needs attention', async () => {
+  it('a visit the gym recorded needs no word beside its day', async () => {
+    mockRpc.mockResolvedValue({
+      data: serverCard([{ id: 'v-1', local_date: '2026-12-21', verification: 'staff_verified' }]),
+      error: null,
+    });
+    await show();
+    expect(screen.getByText('21 Dec 2026')).toBeOnTheScreen();
+  });
+
+  it('a check-in waiting on this phone is listed as saved on this phone, and one refused as not accepted', async () => {
     mockRpc.mockResolvedValue({ data: serverCard(), error: null });
     const poster = `FLP1.${GYM}.3.0123456789abcdef0123456789abcdef`;
     await queueCheckin(mockStore, {

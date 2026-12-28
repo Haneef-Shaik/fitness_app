@@ -4,7 +4,7 @@ import type { StaffVisit } from '@/data/gym-visits-api';
 import { formatDateTime, t, tf, type CopyKey } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText } from '@/ui';
-import { reasonKey } from './visit-standing';
+import { reasonKey, standingOfVisit } from './visit-standing';
 
 const SOURCE: Readonly<Record<StaffVisit['source'], CopyKey>> = {
   staff: 'visitSourceStaff',
@@ -84,7 +84,7 @@ export function VisitDetail(props: {
           })}
         </AppText>
       ))}
-      {canReview && visit.verification === 'needs_review' && (
+      {canReview && standingOfVisit(visit) === 'toCheck' && (
         <View style={{ gap: theme.spacing.sm }}>
           <AppButton
             label={t('visitReviewAccept')}

@@ -66,7 +66,12 @@ test('training: an old session with its strongest set, the AC03 session, and an 
     [creates[0].entityId, creates[1].entityId],
     'the draft is never finished',
   );
-  assert.deepEqual(seeded.flowEnv, { OLD_DATE: '9 Nov 2026', AC03_DATE: '16 Dec 2026' });
+  assert.deepEqual(seeded.flowEnv, {
+    OLD_DATE: '9 Nov 2026',
+    OLD_DAY: '9 November',
+    AC03_DATE: '16 Dec 2026',
+    AC03_DAY: '16 December',
+  });
 });
 
 test('training: every set carries its own mutation id (the id the operation was sent with)', async () => {

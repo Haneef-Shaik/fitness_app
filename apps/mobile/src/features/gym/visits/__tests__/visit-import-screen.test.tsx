@@ -252,3 +252,27 @@ describe('both themes, 200% text, Hindi', () => {
     expect(t('visitImportTitle')).toMatch(/[\u0900-\u097F]/);
   });
 });
+
+it('the columns wait behind their question, and open when the file lacks one', async () => {
+  pickFile('eventId,memberNumber\ne1,5\n', 'door.csv');
+  await show();
+  expect(screen.queryByText(t('visitImportColumnsHelp'))).toBeNull();
+  await choose();
+  expect(screen.getByText(t('visitImportColumnsHelp'))).toBeOnTheScreen();
+});
+
+it('the columns stay open while the owner picks the corrected file', async () => {
+  pickFile('eventId,memberNumber\ne1,5\n', 'door.csv');
+  await show();
+  await choose();
+  jest.mocked(nativePicker.pick).mockResolvedValue(null);
+  await choose();
+  expect(screen.queryByText(t('visitImportProblemMissing'))).toBeNull();
+  expect(screen.getByText(t('visitImportColumnsHelp'))).toBeOnTheScreen();
+});
+
+it('the columns are said in a sentence, not as a bare list', async () => {
+  await show();
+  fireEvent.press(screen.getByRole('button', { name: t('ownImportColumnsTitle') }));
+  expect(screen.getByText('Every visit needs: event_id, member_number, time')).toBeOnTheScreen();
+});

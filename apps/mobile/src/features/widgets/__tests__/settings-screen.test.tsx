@@ -59,6 +59,17 @@ describe('WidgetSettingsScreen', () => {
     expect(screen.getByText('Thu 24 Dec · As of 9:40 pm')).toBeOnTheScreen();
   });
 
+  it('says in a line that the figures can be an hour old and that a new day needs the app', async () => {
+    mockMember = mockUser('fresh');
+    await renderKit(<WidgetSettingsScreen />);
+    expect(screen.getByText('Your workout and protein on your home screen.')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'It can take an hour to update, so check its date and time. After midnight it asks you to open FitLog.',
+      ),
+    ).toBeOnTheScreen();
+  });
+
   it('starts with details off the lock screen, and shows what that looks like', async () => {
     mockMember = mockUser('fresh');
     await renderKit(<WidgetSettingsScreen />);

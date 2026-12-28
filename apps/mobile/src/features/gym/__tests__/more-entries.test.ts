@@ -43,4 +43,12 @@ describe('More offers exactly the screens the permission matrix gives each role'
     for (const name of ['dues', 'reports', 'reconcile'])
       expect(paths).not.toContain(`/gym/[gymId]/${name}`);
   });
+
+  test('only a name that does not say what is inside carries a line under it', () => {
+    const hinted = moreGroups('owner')
+      .flatMap((group) => group.entries)
+      .filter((entry) => entry.hintKey)
+      .map((entry) => entry.id);
+    expect(hinted).toEqual(['import', 'referrals', 'coverage', 'export']);
+  });
 });

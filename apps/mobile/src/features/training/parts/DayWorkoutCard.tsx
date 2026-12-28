@@ -1,9 +1,10 @@
 import type { PropsWithChildren } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 import type { Exercise } from '@fitlog/domain';
 import { tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppText, Card } from '@/ui';
+import { LARGE_TEXT } from '@/ui/large-text';
 import { FocusFigure } from '../body-map/FocusFigure';
 import { dayTitle } from '../programmes/focus';
 import { RoutineList, type RoutineItem } from '../programmes/RoutineList';
@@ -45,8 +46,7 @@ export function DayWorkoutCard({
   on?: 'accent' | 'tonal';
   testID?: string;
 }>) {
-  const { theme } = useTheme();
-  const { fontScale } = useWindowDimensions();
+  const { theme, fontScale } = useTheme();
   const plain = dayTitle(name, exercises);
   const { spacing, radius, colors } = theme;
   return (
@@ -62,7 +62,11 @@ export function DayWorkoutCard({
             <Ink on={on} variant="label">
               {title === undefined ? withName(when, plain.name) : when}
             </Ink>
-            <Ink on={on} variant="headline" accessibilityRole="header">
+            <Ink
+              on={on}
+              variant={fontScale >= LARGE_TEXT ? 'title' : 'headline'}
+              accessibilityRole="header"
+            >
               {title ?? plain.title}
             </Ink>
             {!!line && <Ink on={on}>{line}</Ink>}

@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react-n
 import { fixedReducedMotionStore, ReducedMotionProvider } from '@/motion';
 import { ThemeProvider } from '@/theme';
 import { createPreferenceStore } from '@/theme/preference-store';
-import { renderKit } from '@/ui/__tests__/kit-harness';
+import { flat, renderKit } from '@/ui/__tests__/kit-harness';
 import { TodayScreen } from '../TodayScreen';
 import {
   body,
@@ -116,6 +116,28 @@ describe('TodayScreen (B-01)', () => {
     await renderKit(<TodayScreen />);
     expect(screen.getByTestId('today-protein')).toHaveTextContent(amount);
     expect(screen.getByText(left)).toBeOnTheScreen();
+  });
+
+  it('keeps them agreeing when the target itself has a decimal, as the food diary does', async () => {
+    mockMember = memberFixture({
+      data: { meals: [meal(29.5)], targets: [{ ...target, protein: 70.5 }] },
+    });
+    await renderKit(<TodayScreen />);
+    expect(screen.getByTestId('today-protein')).toHaveTextContent('30 of 71 g');
+    expect(screen.getByText('41 g to go')).toBeOnTheScreen();
+    // What a screen reader hears is what is on screen.
+    expect(screen.getByLabelText('Protein: 30 / 71 g')).toBeOnTheScreen();
+  });
+
+  it('never shows a nutrient no food gave a figure for as zero (AC18)', async () => {
+    mockMember = memberFixture({ data: { meals: [meal(null)], targets: [target] } });
+    await renderKit(<TodayScreen />);
+    expect(screen.getByTestId('today-calories')).toHaveTextContent('300 of 2,300 kcal');
+    expect(screen.getByTestId('today-protein')).toHaveTextContent('— of 140 g');
+    expect(screen.queryByLabelText(/^Protein: 0/)).toBeNull();
+    // "At least this much" would be said of nothing.
+    expect(screen.queryByText('At least this much: some foods have no figure')).toBeNull();
+    expect(screen.getByText('Known for 0 of 1 logged')).toBeOnTheScreen();
   });
 
   it('shows a new member what to do next and no invented progress', async () => {
@@ -792,5 +814,16 @@ describe('Quick actions (B-03)', () => {
       params: { id: 'started-session' },
     });
     expect(screen.queryByTestId('quick-workout')).toBeNull();
+  });
+});
+
+describe('the header at large text', () => {
+  it.each([
+    [1, 'row'],
+    [2, 'column'],
+  ])('at %s x text the name and the three buttons sit in a %s', async (fontScale, direction) => {
+    await renderKit(<TodayScreen />, { fontScale });
+    expect(flat(screen.getByTestId('today-header').props.style).flexDirection).toBe(direction);
+    expect(screen.getByRole('button', { name: 'Settings' })).toBeOnTheScreen();
   });
 });

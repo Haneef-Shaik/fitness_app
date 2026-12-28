@@ -29,8 +29,8 @@ describe('liftProgress', () => {
       [session('2026-11-20', [[1, 90]]), session(TODAY, [[1, 80]])],
       TODAY,
     );
-    expect(liftChangeText(bench!.change!, 'kg')).toBe('Down 10.3 kg since 20 Nov');
-    expect(liftChangeText(bench!.change!, 'lb')).toBe('Down 22.8 lb since 20 Nov');
+    expect(liftChangeText(bench!.change!, 'kg', TODAY)).toBe('Down 10.3 kg since 20 Nov');
+    expect(liftChangeText(bench!.change!, 'lb', TODAY)).toBe('Down 22.8 lb since 20 Nov');
   });
 
   it('has nothing to compare after one day, even with several sets and a warm-up', () => {
@@ -61,7 +61,7 @@ describe('liftProgress', () => {
       TODAY,
     );
     expect(bench).toMatchObject({ metric: 'load', best: 25 });
-    expect(liftChangeText(bench!.change!, 'kg')).toBe('Up 5 kg since 20 Nov');
+    expect(liftChangeText(bench!.change!, 'kg', TODAY)).toBe('Up 5 kg since 20 Nov');
   });
 
   it('follows the load once the sets of the period are too long for an estimate', () => {
@@ -89,7 +89,7 @@ describe('liftProgress', () => {
       TODAY,
     );
     expect(lifts.map((l) => l.name)).toEqual(['Row', 'Bench press']);
-    expect(liftChangeText(lifts[0]!.change!, 'kg')).toBe('Same as on 1 Dec');
+    expect(liftChangeText(lifts[0]!.change!, 'kg', TODAY)).toBe('Same as on 1 Dec');
   });
 });
 
@@ -98,8 +98,8 @@ describe('change in body weight', () => {
     const entries = [body('2026-10-01', 90), body('2026-11-10', 80), body(TODAY, 78.8)];
     const change = bodyChangeOver(entries, 'weight', TODAY, 30)!;
     expect(change.first).toEqual({ date: '2026-11-10', value: 80 });
-    expect(bodyChangeText('weight', change, units)).toBe('Down 1.2 kg since 10 Nov');
-    expect(bodyChangeText('weight', change, { ...units, weightUnit: 'lb' })).toBe(
+    expect(bodyChangeText('weight', change, units, TODAY)).toBe('Down 1.2 kg since 10 Nov');
+    expect(bodyChangeText('weight', change, { ...units, weightUnit: 'lb' }, TODAY)).toBe(
       'Down 2.65 lb since 10 Nov',
     );
   });

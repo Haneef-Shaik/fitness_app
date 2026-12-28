@@ -68,7 +68,7 @@ export function StaffScreen() {
               .map((member) => (
                 <Card key={member.userId}>
                   <AppText variant="title">{member.displayName ?? t('ownStaffUnnamed')}</AppText>
-                  <AppText tone="muted">{`${t(roleLabelKey(member.role))} · ${formatDate(member.since.slice(0, 10))}`}</AppText>
+                  <AppText tone="muted">{`${t(roleLabelKey(member.role))} · ${tf('ownStaffSince', { date: formatDate(member.since.slice(0, 10)) })}`}</AppText>
                   {member.role === 'owner' ? (
                     <AppText variant="caption" tone="muted">
                       {t('ownStaffOwnerNote')}

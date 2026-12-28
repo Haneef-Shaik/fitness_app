@@ -7,7 +7,7 @@ import {
   type Programme,
   type WorkoutSession,
 } from '@fitlog/domain';
-import { trainedIn } from '../logger/logger-model';
+import { sessionTitle } from '../parts/format';
 import { dayTitle } from '../programmes/focus';
 
 /**
@@ -35,9 +35,6 @@ export interface WeekRow {
 }
 
 const DAYS = 7;
-
-/** A finished workout is named by what was logged, not by all it planned. */
-const titleOf = (s: WorkoutSession) => dayTitle(s.name, trainedIn(s)).title;
 
 /** A day still held by a workout that was deleted or thrown away on this phone is open to the member, as it will be once sent. */
 function asLeft(o: Occurrence, sessions: readonly WorkoutSession[]): Occurrence {
@@ -84,7 +81,7 @@ export function planWeek(
       state: stateOf(o, today),
       title:
         holder?.status === 'completed'
-          ? titleOf(holder)
+          ? sessionTitle(holder).title
           : day
             ? dayTitle(day.name, day.exercises).title
             : '',
@@ -105,7 +102,7 @@ export function planWeek(
             key: s.id,
             date,
             state: asked.has(s.id) ? 'moved' : 'extra',
-            title: titleOf(s),
+            title: sessionTitle(s).title,
             occurrenceId: null,
             sessionId: s.id,
           }),

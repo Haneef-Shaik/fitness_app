@@ -1,5 +1,7 @@
 import {
+  addDays,
   setVolume,
+  weekStart,
   type Exercise,
   type Prescription,
   type SessionInstance,
@@ -16,6 +18,28 @@ export function completedSessions(sessions: readonly WorkoutSession[]): WorkoutS
   return sessions
     .filter((s) => s.status === 'completed' && !s.deletedAt)
     .sort((a, b) => instant(b.startedAt) - instant(a.startedAt) || codeUnit(b.id, a.id));
+}
+
+export interface HistoryWeek {
+  /** The Monday the week starts on. */
+  readonly start: string;
+  readonly when: 'this' | 'last' | 'earlier';
+  readonly sessions: readonly WorkoutSession[];
+}
+
+/** Workouts, already newest first, as Monday-first weeks counted from the one `today` is in. */
+export function historyWeeks(sessions: readonly WorkoutSession[], today: string): HistoryWeek[] {
+  const current = weekStart(today);
+  const weeks = new Map<string, WorkoutSession[]>();
+  for (const s of sessions) {
+    const start = weekStart(s.localDate);
+    weeks.set(start, [...(weeks.get(start) ?? []), s]);
+  }
+  return [...weeks].map(([start, held]) => ({
+    start,
+    when: start === current ? 'this' : start === addDays(current, -7) ? 'last' : 'earlier',
+    sessions: held,
+  }));
 }
 
 export interface HistoryFilter {

@@ -111,7 +111,7 @@ export function BodyTrendScreen() {
               <AppText variant="titleMedium" testID="body-change">
                 {change
                   ? tf('bodyChangeFrom', {
-                      change: bodyChangeText(metric, change, units),
+                      change: bodyChangeText(metric, change, units, today),
                       value: metricText(metric, change.first.value, units),
                     })
                   : t('bodyChangeNone')}

@@ -4,11 +4,13 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { previousOccurrence, type PreviousQuery, type WorkoutSession } from '@fitlog/domain';
 import { useScreenEvent } from '@/data/analytics';
 import { useMember } from '@/data/MemberProvider';
-import { formatDate, t } from '@/lib/i18n';
+import { t } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, Choice, Chip, StatePanel } from '@/ui';
+import { useLocalToday } from '@/features/today/use-local-today';
 import { Ink } from '../parts/Ink';
-import { summaryLine } from '../parts/format';
+import { withName } from '../parts/DayWorkoutCard';
+import { longDay, sessionTitle, summaryLine } from '../parts/format';
 import { TrainFrame } from '../parts/TrainFrame';
 
 type By = 'exercise' | 'muscle' | 'day';
@@ -17,10 +19,11 @@ type By = 'exercise' | 'muscle' | 'day';
 export function PreviousScreen() {
   const { sessionId } = useLocalSearchParams<{ sessionId?: string }>();
   const { data, profile } = useMember();
+  const today = useLocalToday(profile.timezone);
   useScreenEvent('history_previous_opened', profile.id);
   const router = useRouter();
   const { theme } = useTheme();
-  const [by, setBy] = useState<By | null>(null);
+  const [by, setBy] = useState<By>('exercise');
   const [pick, setPick] = useState<string | null>(null);
   const live = data.sessions.filter((s) => s.status !== 'discarded' && !s.deletedAt);
   const reference = sessionId ? data.sessions.find((s) => s.id === sessionId) : undefined;
@@ -49,7 +52,7 @@ export function PreviousScreen() {
     };
   }, [data.programmes, live]);
   const found: WorkoutSession | null | undefined = useMemo(() => {
-    if (!by || !pick) return undefined;
+    if (!pick) return undefined;
     const query: PreviousQuery = {
       before: reference?.startedAt ?? new Date().toISOString(),
       ...(sessionId ? { excludeSessionId: sessionId } : {}),
@@ -68,9 +71,6 @@ export function PreviousScreen() {
   ];
   return (
     <TrainFrame title={t('trainPreviousTitle')}>
-      <AppText variant="label" tone="muted">
-        {t('trainPreviousBy')}
-      </AppText>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
         {kinds.map(([kind, label]) => (
           <Choice
@@ -94,9 +94,11 @@ export function PreviousScreen() {
             {t('trainPreviousFound')}
           </Ink>
           <Ink on="tonal" variant="titleMedium">
-            {found.name}
+            {sessionTitle(found).title}
           </Ink>
-          <Ink on="tonal">{formatDate(found.localDate)}</Ink>
+          <Ink on="tonal">
+            {withName(longDay(found.localDate, today), sessionTitle(found).name)}
+          </Ink>
           <Ink on="tonal">{summaryLine(found)}</Ink>
           <AppButton
             label={t('trainPreviousOpen')}
@@ -109,9 +111,7 @@ export function PreviousScreen() {
           />
         </Card>
       )}
-      {!by ? (
-        <AppText tone="muted">{t('trainPreviousChoose')}</AppText>
-      ) : options[by].length === 0 ? (
+      {options[by].length === 0 ? (
         <AppText tone="muted">{t('trainPreviousNoneBody')}</AppText>
       ) : (
         <>

@@ -8,9 +8,9 @@ name: AC18 AC04 Diary with unknown macros and a manual meal
 - runFlow: common/sign-in.yaml
 - tapOn: 'Food'
 - extendedWaitUntil:
-    visible: '800 of 2,300.*'
+    visible: 'Calories: 800 / 2300 kcal'
     timeout: 30000
-- assertVisible: 'Known subtotal · some values unknown'
+- assertVisible: 'At least this much: some foods have no figure'
 - assertVisible: 'Known for 1 of 2 logged'
 - assertNotVisible: '0 kcal'
 - takeScreenshot: ms-f-diary
@@ -51,7 +51,7 @@ name: AC18 AC04 Diary with unknown macros and a manual meal
     visible: 'Meals'
     timeout: 60000
 - scrollUntilVisible:
-    element: '2,800 of 2,300.*'
+    element: 'Calories: 2800 / 2300 kcal'
     direction: UP
     timeout: 60000
     visibilityPercentage: 50

@@ -7,8 +7,8 @@ name: AC15 Edit an exercise after use; the old workout keeps its version
 - runFlow:
     file: common/open-train.yaml
     env:
-      WAITFOR: 'Exercise library'
-- tapOn: 'Exercise library'
+      WAITFOR: 'Exercise library.*'
+- tapOn: 'Exercise library.*'
 - extendedWaitUntil:
     visible: 'Search exercises'
     timeout: 20000

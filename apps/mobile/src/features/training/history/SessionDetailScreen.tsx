@@ -6,8 +6,10 @@ import { useMember } from '@/data/MemberProvider';
 import { formatDate, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, Chip, ListRow, StatePanel } from '@/ui';
+import { useLocalToday } from '@/features/today/use-local-today';
 import { setValueText } from '../logger/logger-model';
-import { lateNote, summaryLine, volumeText } from '../parts/format';
+import { withName } from '../parts/DayWorkoutCard';
+import { longDay, lateNote, sessionTitle, summaryLine, volumeText } from '../parts/format';
 import { Ink } from '../parts/Ink';
 import { NotAvailable, SyncChip, TrainFrame, syncOf } from '../parts/TrainFrame';
 import { ActionFailure, useAction } from '../parts/use-action';
@@ -28,6 +30,7 @@ const liveSets = (s: WorkoutSession, i: SessionInstance) =>
 export function SessionDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, operations, profile, store } = useMember();
+  const today = useLocalToday(profile.timezone);
   const router = useRouter();
   const { theme } = useTheme();
   const { run, failure } = useAction();
@@ -62,16 +65,17 @@ export function SessionDetailScreen() {
   const relink = openRelink(operations, workout.id);
   const volume = volumeText(workout, profile.weightUnit);
   const occurrence = data.occurrences.find((o) => o.id === workout.occurrenceId) ?? null;
+  const { title, name } = sessionTitle(workout);
   return (
-    <TrainFrame title={workout.name}>
-      <Card tone="accent">
-        <Ink on="accent" variant="label">
-          {formatDate(workout.localDate, 'weekdayDayMonth')}
+    <TrainFrame title={title}>
+      <Card tone="tonal">
+        <Ink on="tonal" variant="label">
+          {withName(longDay(workout.localDate, today), name)}
         </Ink>
-        <Ink on="accent" variant="titleMedium">
+        <Ink on="tonal" variant="titleMedium">
           {summaryLine(workout)}
         </Ink>
-        {volume && <Ink on="accent">{tf('trainSessionVolume', { value: volume })}</Ink>}
+        {volume && <Ink on="tonal">{tf('trainSessionVolume', { value: volume })}</Ink>}
       </Card>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
         <SyncChip sync={syncOf(operations, workout.id)} />

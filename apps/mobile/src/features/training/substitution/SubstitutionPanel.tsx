@@ -42,6 +42,7 @@ export function SubstitutionPanel({
   sessions,
   performed,
   unit,
+  today,
   onChoose,
 }: {
   current: Exercise;
@@ -51,6 +52,7 @@ export function SubstitutionPanel({
   /** Sets already logged on the exercise being replaced. */
   performed: number;
   unit: Parameters<typeof SubstituteCard>[0]['unit'];
+  today: string;
   onChoose: (exercise: Exercise) => void;
 }) {
   const { theme } = useTheme();
@@ -144,6 +146,7 @@ export function SubstitutionPanel({
               current={current}
               currentMovement={movement}
               unit={unit}
+              today={today}
               top={i === 0}
               index={Math.min(i, SHOWN_FIRST)}
               onUse={() => onChoose(item.exercise)}

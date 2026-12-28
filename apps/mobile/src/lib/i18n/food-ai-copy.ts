@@ -85,7 +85,7 @@ export const foodAiEn = {
   foodAiNoItems: 'No food was found. Add items yourself or try again.',
 
   foodAiHistoryTitle: 'AI history',
-  foodAiHistoryEmpty: 'No analyses yet',
+  foodAiHistoryEmpty: 'No AI suggestions yet',
   foodAiHistoryEmptyBody: 'Meals you describe or photograph show up here.',
   foodAiPhotoRow: 'Photo of a meal',
   foodAiSentAt: 'Sent {when}',
@@ -213,7 +213,7 @@ export const foodAiHi = {
   foodAiNoItems: 'कोई भोजन नहीं मिला। खुद चीज़ें जोड़ें या फिर कोशिश करें।',
 
   foodAiHistoryTitle: 'AI इतिहास',
-  foodAiHistoryEmpty: 'अभी कोई विश्लेषण नहीं',
+  foodAiHistoryEmpty: 'अभी कोई AI सुझाव नहीं',
   foodAiHistoryEmptyBody: 'आपके लिखे या फ़ोटो लिए भोजन यहाँ दिखते हैं।',
   foodAiPhotoRow: 'भोजन की फ़ोटो',
   foodAiSentAt: 'भेजा गया {when}',

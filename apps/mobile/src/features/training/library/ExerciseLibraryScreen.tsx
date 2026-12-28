@@ -2,13 +2,14 @@ import { useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
-import type { Exercise } from '@fitlog/domain';
+import { localDateAt, type Exercise } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, ListRow, StatePanel } from '@/ui';
 import { TrainFrame } from '../parts/TrainFrame';
 import { ActionFailure, useAction } from '../parts/use-action';
+import { areasText } from '../programmes/focus';
 import { SubstitutionPanel } from '../substitution/SubstitutionPanel';
 import { LibraryFilters } from './LibraryFilters';
 import {
@@ -106,6 +107,7 @@ export function ExerciseLibraryScreen() {
               workout?.sets.filter((s) => s.instanceId === replaced.id && !s.deletedAt).length ?? 0
             }
             unit={profile.weightUnit}
+            today={localDateAt(new Date(), profile.timezone)}
             onChoose={choose}
           />
           {!browsing && (
@@ -186,7 +188,7 @@ function ExerciseRows({
           title={e.name}
           supporting={tf('trainLibLine', {
             equipment: e.equipment,
-            muscles: e.primaryMuscles.join(', '),
+            muscles: areasText(e.primaryMuscles),
           })}
           {...(e.archived ? { trailingText: t('trainProgArchived') } : {})}
           onPress={() => onPress(e)}

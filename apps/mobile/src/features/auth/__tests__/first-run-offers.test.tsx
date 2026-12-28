@@ -263,6 +263,10 @@ describe('A-08 target review with the flag on', () => {
 
   it('asks for the equation constant and weight, and says what is missing, while manual entry stays open', async () => {
     await open({ estimatesEnabled: true });
+    // In plain words, and nothing chosen for the member: the formula is theirs to pick (PRD 9.3).
+    expect(screen.getByText('Which formula should we use?')).toBeTruthy();
+    expect(screen.getByLabelText('For men')).not.toBeChecked();
+    expect(screen.getByLabelText('For women')).not.toBeChecked();
     expect(screen.getByLabelText(t('authConstantPlus5'))).toBeTruthy();
     expect(screen.getByLabelText(t('authConstantMinus161'))).toBeTruthy();
     expect(screen.queryByText(t('authEstimateTag'))).toBeNull();

@@ -26,7 +26,8 @@ import { membershipStanding, type Standing } from './card-standing';
 import { CommunityRows } from './CommunityRows';
 import { useCheckinEntries } from './checkin/use-checkin-entries';
 import { WaitingCheckin } from './checkin/WaitingCheckin';
-import { standingKey, standingOfVerification } from './visits/visit-standing';
+import { dayName } from './visits/visit-days';
+import { standingKey, standingOfVerification, usualStanding } from './visits/visit-standing';
 import { useMyGymCard } from './use-my-gym-card';
 
 const FREEZE_STATUS: Readonly<Record<string, CopyKey>> = {
@@ -59,8 +60,11 @@ const freezeLine = (f: CardFreeze) =>
     end: formatDate(f.endsOn),
     status: FREEZE_STATUS[f.status] ? t(FREEZE_STATUS[f.status]!) : '',
   }).replace(/ · $/, '');
-const visitLine = (v: CardVisit) =>
-  `${formatDate(v.localDate)} · ${t(standingKey(standingOfVerification(v.verification)))}`;
+function visitLine(v: CardVisit, today: string): string {
+  const standing = standingOfVerification(v.verification);
+  const day = dayName(v.localDate, today);
+  return usualStanding(standing) ? day : `${day} · ${t(standingKey(standing))}`;
+}
 
 /**
  * N-01, N-04 and N-10 for a linked member: their own gym card. It reads `my_gym_card_v1` and nothing else, so it holds no
@@ -265,7 +269,7 @@ function CardBody(props: {
         <AppText variant="title">{t('cardRecentVisits')}</AppText>
         {card.visits.length === 0 && <AppText tone="muted">{t('noVisitsYet')}</AppText>}
         {card.visits.slice(0, VISITS_SHOWN).map((visit) => (
-          <AppText key={visit.id}>{visitLine(visit)}</AppText>
+          <AppText key={visit.id}>{visitLine(visit, today)}</AppText>
         ))}
       </View>
 

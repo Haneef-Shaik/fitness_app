@@ -8,8 +8,11 @@ import { formatDate, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Banner, Card, DateField, StatePanel } from '@/ui';
 import { useLocalToday } from '@/features/today/use-local-today';
+import { withName } from '../parts/DayWorkoutCard';
+import { sessionTitle } from '../parts/format';
 import { TrainFrame } from '../parts/TrainFrame';
 import { ActionFailure, useAction } from '../parts/use-action';
+import { dayTitle } from '../programmes/focus';
 import { isSchedulable } from '../programmes/programme-model';
 import { MoveSheet } from './MoveSheet';
 import { PlannedRow } from './PlannedRow';
@@ -64,14 +67,22 @@ export function ScheduleScreen() {
   const row = (o: Occurrence) => {
     const plan = data.programmes.find((x) => x.id === o.programmeId);
     const status = effectiveStatus(o, today);
+    const session = data.sessions.find((s) => s.id === o.sessionId);
+    const day = plan?.days.find((d) => d.id === o.dayId);
+    // A finished workout is named by what was logged, as in history.
+    const { title, name } =
+      status === 'completed' && session
+        ? sessionTitle(session)
+        : dayTitle(day?.name ?? '', day?.exercises ?? []);
+    const planName = manyPlans ? (plan?.name ?? null) : null;
     const open = (status === 'pending' || status === 'missed') && o.sessionId === null;
     return (
       <PlannedRow
         key={o.id}
         occurrence={o}
-        dayName={plan?.days.find((d) => d.id === o.dayId)?.name ?? ''}
-        planName={manyPlans ? (plan?.name ?? '') : ''}
-        session={data.sessions.find((s) => s.id === o.sessionId)}
+        title={title}
+        name={name === null ? planName : withName(name, planName)}
+        session={session}
         today={today}
         sharesDate={shown.filter((x) => x.date === o.date).length > 1}
         moveDisabled={offline || busy}

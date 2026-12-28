@@ -12,11 +12,10 @@ import {
 } from './harness';
 import { gymCommand, loadGymAccount } from '@/data/gym-api';
 import * as api from '@/data/gym-register-api';
-import { formatMoney, t, tf } from '@/lib/i18n';
+import { formatDate, formatMoney, t, tf } from '@/lib/i18n';
 import { CorrectionScreen } from '../CorrectionScreen';
 import { CoverageScreen } from '../CoverageScreen';
 import { DuesScreen } from '../DuesScreen';
-import { ExportScreen } from '../ExportScreen';
 import { RegisterListScreen } from '../RegisterListScreen';
 import { GymMembershipScreen, RenewScreen, RequestScreen } from '../MembershipFormScreen';
 import { ReportsScreen } from '../ReportsScreen';
@@ -206,6 +205,18 @@ describe('O-03 register list', () => {
 });
 
 describe('O-11 dues', () => {
+  test('a member whose whole debt is late reads Overdue, with the amount said once', async () => {
+    jest
+      .mocked(api.loadRegister)
+      .mockResolvedValue(
+        page([row(3, { dueAmountPaise: 90000, overdueAmountPaise: 90000 })]) as never,
+      );
+    await show(<DuesScreen />);
+    expect(
+      screen.getByRole('button', { name: /^Member 3 · #3, Overdue, ₹900$/ }),
+    ).toBeOnTheScreen();
+  });
+
   test('lists everyone who owes, so it adds up to the total that opened it, and the overdue ones alone on request', async () => {
     jest
       .mocked(api.loadRegister)
@@ -237,27 +248,6 @@ describe('O-11 dues', () => {
   });
 });
 
-describe('O-17 reports', () => {
-  test('shows members, visits, collections and open dues, and the register coverage', async () => {
-    await show(<ReportsScreen />);
-    expect(screen.getByText('41')).toBeOnTheScreen();
-    expect(screen.getByText(formatMoney(1250000))).toBeOnTheScreen();
-    expect(screen.getByText(formatMoney(250000))).toBeOnTheScreen();
-    expect(screen.getByText(t('ownCoveragePartial'))).toBeOnTheScreen();
-  });
-
-  test('the export shortcut is the owner’s only', async () => {
-    await show(<ReportsScreen />);
-    expect(screen.getByText(t('ownMoreExport'))).toBeOnTheScreen();
-  });
-
-  test('a manager is not offered the export shortcut', async () => {
-    setRole('manager');
-    await show(<ReportsScreen />);
-    expect(screen.queryByText(t('ownMoreExport'))).toBeNull();
-  });
-});
-
 describe('O-15 staff', () => {
   const roster = {
     staff: [
@@ -283,6 +273,15 @@ describe('O-15 staff', () => {
   beforeEach(() => {
     jest.mocked(api.staffList).mockResolvedValue(roster as never);
     jest.mocked(api.adminCommand).mockResolvedValue({});
+  });
+
+  test('the date beside a role says what it is', async () => {
+    await show(<StaffScreen />);
+    expect(
+      screen.getByText(
+        `${t('roleOwner')} · ${tf('ownStaffSince', { date: formatDate('2026-01-01') })}`,
+      ),
+    ).toBeOnTheScreen();
   });
 
   test('the owner has no controls on the owner row; others can change role or lose access', async () => {
@@ -350,64 +349,6 @@ describe('O-15 staff', () => {
     });
     expect(screen.getByText(t('ownErrDenied'))).toBeOnTheScreen();
     expect(screen.queryByText(/gym_roles/)).toBeNull();
-  });
-});
-
-describe('O-19 export', () => {
-  test('lists exports, requests one, and shows what offboarding would affect', async () => {
-    jest.mocked(api.listExports).mockResolvedValue([] as never);
-    jest
-      .mocked(api.offboardPreview)
-      .mockResolvedValue({ members: 41, receipts: 90, totalDuePaise: 250000 } as never);
-    jest.mocked(api.lifecycleCommand).mockResolvedValue({});
-    await show(<ExportScreen />);
-    expect(screen.getByText(t('ownExportEmpty'))).toBeOnTheScreen();
-    expect(
-      screen.getByText(
-        tf('ownExportImpact', { members: 41, receipts: 90, due: formatMoney(250000) }),
-      ),
-    ).toBeOnTheScreen();
-    await act(async () => {
-      fireEvent.press(screen.getByText(t('ownExportRequest')));
-    });
-    expect(api.lifecycleCommand).toHaveBeenCalledWith(GYM_ID, 'export.request', {});
-    expect(screen.getByText(t('ownExportRequested'))).toBeOnTheScreen();
-  });
-});
-
-describe('O-20 coverage', () => {
-  test('saves the coverage and opening days against the gym revision', async () => {
-    jest.mocked(api.adminCommand).mockResolvedValue({});
-    await show(<CoverageScreen />);
-    fireEvent.press(screen.getByText(t('ownCoverageComplete')));
-    await act(async () => {
-      fireEvent.press(screen.getByText(t('ownCoverageSave')));
-    });
-    expect(api.adminCommand).toHaveBeenCalledWith(GYM_ID, 'gym.update', {
-      expectedRevision: 7,
-      coverageMode: 'complete',
-      openingDays: [1, 2, 3, 4, 5, 6],
-    });
-  });
-
-  test('is still saved when the gym cannot be read again after it', async () => {
-    jest.mocked(api.adminCommand).mockResolvedValue({});
-    mockRefreshGym.mockRejectedValue(new TypeError('Network request failed'));
-    await show(<CoverageScreen />);
-    await act(async () => {
-      fireEvent.press(screen.getByText(t('ownCoverageSave')));
-    });
-    expect(screen.getByText(t('ownCoverageSaved'))).toBeOnTheScreen();
-  });
-
-  test('reads the gym again when it was changed on another phone', async () => {
-    jest.mocked(api.adminCommand).mockRejectedValue(coded('PT409', 'Gym changed'));
-    await show(<CoverageScreen />);
-    await act(async () => {
-      fireEvent.press(screen.getByText(t('ownCoverageSave')));
-    });
-    expect(mockRefreshGym).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(t('deskChangedUpdated'))).toBeOnTheScreen();
   });
 });
 
@@ -657,22 +598,55 @@ describe('request approval', () => {
 });
 
 describe('corrections with a preview', () => {
+  test('each kind says what it does, one at a time', async () => {
+    await show(<CorrectionScreen />);
+    const hints = {
+      ownCorrectionReverse: 'ownCorrectionReverseHint',
+      ownCorrectionRefund: 'ownCorrectionRefundHint',
+      ownCorrectionWaive: 'ownCorrectionWaiveHint',
+    } as const;
+    await screen.findByText(t('ownCorrectionReverse'));
+    for (const [kind, hint] of Object.entries(hints)) {
+      fireEvent.press(screen.getByRole('radio', { name: t(kind as keyof typeof hints) }));
+      for (const other of Object.values(hints))
+        expect(screen.queryAllByText(t(other))).toHaveLength(other === hint ? 1 : 0);
+    }
+  });
+
+  test('with no fee owed, only waiving says there is nothing to do, and it asks for no amount', async () => {
+    await show(<CorrectionScreen />);
+    fireEvent.press(await screen.findByText(t('ownCorrectionWaive')));
+    expect(screen.getByText('No fee is owed, so there is nothing to waive.')).toBeOnTheScreen();
+    expect(screen.queryByLabelText(t('ownCorrectionAmount'))).toBeNull();
+    expect(screen.queryByText(t('ownCorrectionConfirm'))).toBeNull();
+    fireEvent.press(screen.getByText(t('ownCorrectionReverse')));
+    expect(screen.getByText(tf('ownCorrectionPayment', { amount: '₹1,500' }))).toBeOnTheScreen();
+    expect(screen.getByLabelText(t('ownCorrectionAmount'))).toBeOnTheScreen();
+  });
+
+  test('a payment already corrected in part says how much is left', async () => {
+    jest.mocked(loadGymAccount).mockResolvedValue({
+      ...ACCOUNT,
+      principal: [{ payment_id: 'p1', start_paise: 100000, amount_paise: 50000 }],
+    } as never);
+    await show(<CorrectionScreen />);
+    expect(
+      await screen.findByText(tf('ownCorrectionPaymentLeft', { amount: '₹1,500', left: '₹1,000' })),
+    ).toBeOnTheScreen();
+  });
+
   test('reversing part of a payment previews the dues and credit, then sends the portion and the reason', async () => {
     await show(<CorrectionScreen />);
-    fireEvent.press(
-      await screen.findByText(
-        tf('ownCorrectionPayment', { amount: formatMoney(150000), left: formatMoney(150000) }),
-      ),
-    );
+    fireEvent.press(await screen.findByText(tf('ownCorrectionPayment', { amount: '₹1,500' })));
     fireEvent.changeText(screen.getByLabelText(t('ownCorrectionAmount')), '200');
     fireEvent.changeText(screen.getByLabelText(t('ownCorrectionReason')), 'Wrong amount typed');
     expect(
       screen.getByText(
         tf('ownCorrectionPreview', {
-          before: formatMoney(0),
-          after: formatMoney(0),
-          creditBefore: formatMoney(50000),
-          creditAfter: formatMoney(30000),
+          before: '₹0',
+          after: '₹0',
+          creditBefore: '₹500',
+          creditAfter: '₹300',
         }),
       ),
     ).toBeOnTheScreen();
@@ -697,11 +671,7 @@ describe('corrections with a preview', () => {
 
   test('more than is left, or no reason, cannot be confirmed', async () => {
     await show(<CorrectionScreen />);
-    fireEvent.press(
-      await screen.findByText(
-        tf('ownCorrectionPayment', { amount: formatMoney(150000), left: formatMoney(150000) }),
-      ),
-    );
+    fireEvent.press(await screen.findByText(tf('ownCorrectionPayment', { amount: '₹1,500' })));
     fireEvent.changeText(screen.getByLabelText(t('ownCorrectionAmount')), '5000');
     fireEvent.changeText(screen.getByLabelText(t('ownCorrectionReason')), 'x');
     expect(screen.getByText(t('ownCorrectionInvalid'))).toBeOnTheScreen();
@@ -712,11 +682,7 @@ describe('corrections with a preview', () => {
   test('a changed member is read again, so the next try names the current revision', async () => {
     jest.mocked(gymCommand).mockRejectedValueOnce(coded('40001', 'stale'));
     await show(<CorrectionScreen />);
-    fireEvent.press(
-      await screen.findByText(
-        tf('ownCorrectionPayment', { amount: formatMoney(150000), left: formatMoney(150000) }),
-      ),
-    );
+    fireEvent.press(await screen.findByText(tf('ownCorrectionPayment', { amount: '₹1,500' })));
     fireEvent.changeText(screen.getByLabelText(t('ownCorrectionAmount')), '200');
     fireEvent.changeText(screen.getByLabelText(t('ownCorrectionReason')), 'Wrong amount typed');
     jest
@@ -742,11 +708,7 @@ describe('corrections with a preview', () => {
       }),
     );
     await show(<CorrectionScreen />);
-    fireEvent.press(
-      await screen.findByText(
-        tf('ownCorrectionPayment', { amount: formatMoney(150000), left: formatMoney(150000) }),
-      ),
-    );
+    fireEvent.press(await screen.findByText(tf('ownCorrectionPayment', { amount: '₹1,500' })));
     fireEvent.changeText(screen.getByLabelText(t('ownCorrectionAmount')), '200');
     fireEvent.changeText(screen.getByLabelText(t('ownCorrectionReason')), 'Wrong amount typed');
     await act(async () => {

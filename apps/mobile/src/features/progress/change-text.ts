@@ -1,6 +1,6 @@
 import { addDays, bodyDailyValues, type BodyMetric, type BodyRecord } from '@fitlog/domain';
 import {
-  formatDate,
+  formatDay,
   formatLifted,
   formatMeasure,
   tf,
@@ -22,16 +22,18 @@ const rounded = (value: number, digits: number) => {
 
 /**
  * "Up 5 kg since 17 Oct": a change in plain words, with no word on whether it is good. The difference is taken between the
- * two figures as they are shown, so it always adds up with them, and a change too small to show reads as the same.
+ * two figures as they are shown, so it always adds up with them, and a change too small to show reads as the same. The first
+ * day names its year unless `today`, the day it is read, is in the same one.
  */
 export function changeText(
   first: Dated,
   last: Dated,
   digits: number,
+  today: string,
   amount: (difference: number) => string,
 ): string {
   const difference = rounded(rounded(last.value, digits) - rounded(first.value, digits), digits);
-  const date = formatDate(first.date, 'dayMonth');
+  const date = formatDay(first.date, today);
   if (difference === 0) return tf('changeSame', { date });
   return tf(difference > 0 ? 'changeUp' : 'changeDown', {
     amount: amount(Math.abs(difference)),
@@ -47,9 +49,12 @@ export const liftText = (kg: number, unit: Units['weightUnit']) =>
 export function liftChangeText(
   { first, last }: { first: Dated; last: Dated },
   unit: Units['weightUnit'],
+  today: string,
 ): string {
   const shown = (d: Dated): Dated => ({ ...d, value: weightFromKg(d.value, unit) });
-  return changeText(shown(first), shown(last), 1, (difference) => oneDecimal(difference, unit));
+  return changeText(shown(first), shown(last), 1, today, (difference) =>
+    oneDecimal(difference, unit),
+  );
 }
 
 /** The change of a body metric in the member's unit. */
@@ -57,12 +62,13 @@ export function bodyChangeText(
   metric: BodyMetric,
   change: { first: Dated; last: Dated },
   units: Units,
+  today: string,
 ): string {
   const shown = (d: Dated): Dated => ({ ...d, value: metricFigure(metric, d.value, units).value });
   const unit: MeasureUnit | null = metricFigure(metric, change.first.value, units).unit;
   // The digits each unit is shown with: two for a weight, one for a length or a percentage.
   const digits = metric === 'weight' ? 2 : 1;
-  return changeText(shown(change.first), shown(change.last), digits, (difference) =>
+  return changeText(shown(change.first), shown(change.last), digits, today, (difference) =>
     unit === null ? metricText(metric, difference, units) : formatMeasure(difference, unit),
   );
 }
@@ -86,6 +92,7 @@ export function bodyChangeOver(
 export function mostWeekText(
   weeks: readonly { week: string; volumeKgReps: number | null }[],
   unit: Units['weightUnit'],
+  today: string,
 ): string | null {
   const most = weeks.reduce<{ week: string; volume: number } | null>(
     (best, w) =>
@@ -97,6 +104,6 @@ export function mostWeekText(
   if (!most || weeks.length < 2) return null;
   return tf('chartMost', {
     value: formatLifted(most.volume, unit),
-    date: formatDate(most.week, 'dayMonth'),
+    date: formatDay(most.week, today),
   });
 }

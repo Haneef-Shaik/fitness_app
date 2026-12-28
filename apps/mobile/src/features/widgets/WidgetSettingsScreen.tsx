@@ -42,6 +42,9 @@ export function WidgetSettingsScreen() {
       <AppText tone="muted">{t('widgetIntro')}</AppText>
       <AppText variant="titleMedium">{t('widgetPreview')}</AppText>
       <WidgetPreview view={home} protein={snapshot.protein} />
+      <AppText variant="bodyMedium" tone="muted">
+        {t('widgetFresh')}
+      </AppText>
       {canPinWidget ? (
         <AppButton label={t('widgetAdd')} icon="add" onPress={() => void add()} />
       ) : (

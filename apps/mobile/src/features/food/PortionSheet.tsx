@@ -7,7 +7,7 @@ import { useDraft } from '@/data/useDraft';
 import { sendOperation } from '@/data/api';
 import { formatMeasure, formatNumber, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Banner, Card, Sheet } from '@/ui';
+import { AppButton, AppText, Banner, Card, Chip, Sheet } from '@/ui';
 import { ExternalLink } from './barcode/ExternalLink';
 import { offPageOf } from './barcode/saved-food';
 import { alreadyLoggedText } from './already-logged';
@@ -113,6 +113,49 @@ function Preview({
       <FoodMicronutrients micronutrients={previewMicronutrients(subject, choice, amount)} />
       {page && <ExternalLink label={t('barcodeFromOff')} about={subjectName(subject)} url={page} />}
     </Card>
+  );
+}
+
+/** What can be done to the food itself: small and under Add, which is what the sheet is for. */
+function FoodActions({
+  favourite = false,
+  onFavourite,
+  recipe = false,
+  onEdit,
+}: {
+  favourite?: boolean;
+  onFavourite?: () => void;
+  recipe?: boolean;
+  onEdit?: () => void;
+}) {
+  const { theme } = useTheme();
+  if (!onFavourite && !onEdit) return null;
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'center',
+        columnGap: theme.spacing.sm,
+      }}
+    >
+      {onFavourite && (
+        <Chip
+          label={t(favourite ? 'foodFavouriteOn' : 'foodFavouriteOff')}
+          icon="star"
+          tone="neutral"
+          onPress={onFavourite}
+        />
+      )}
+      {onEdit && (
+        <Chip
+          label={t(recipe ? 'recipeEditTitle' : 'foodEditTitle')}
+          icon="edit"
+          tone="neutral"
+          onPress={onEdit}
+        />
+      )}
+    </View>
   );
 }
 
@@ -231,6 +274,10 @@ export function PortionSheet({
             disabled={preview === null}
             onPress={() => void add()}
           />
+          <FoodActions
+            {...(save ? {} : { favourite, onFavourite: () => void toggleFavourite() })}
+            {...(onEdit ? { recipe: subject.kind === 'recipe', onEdit } : {})}
+          />
         </>
       }
     >
@@ -251,20 +298,6 @@ export function PortionSheet({
           edit({});
         }}
       />
-      {!save && (
-        <AppButton
-          label={t(favourite ? 'foodFavouriteOn' : 'foodFavouriteOff')}
-          variant="outline"
-          onPress={() => void toggleFavourite()}
-        />
-      )}
-      {onEdit && (
-        <AppButton
-          label={t(subject.kind === 'recipe' ? 'recipeEditTitle' : 'foodEditTitle')}
-          variant="outline"
-          onPress={onEdit}
-        />
-      )}
     </Sheet>
   );
 }

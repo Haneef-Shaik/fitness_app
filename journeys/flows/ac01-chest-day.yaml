@@ -92,13 +92,13 @@ name: AC01 Chest day planned, logged, finished and reloaded
 - runFlow:
     file: common/open-train.yaml
     env:
-      WAITFOR: 'Follow a plan, or just start.*|Start a workout|Start another workout|Exercise library|Build your own plan'
+      WAITFOR: 'Follow a plan, or just start.*|Start a workout|Start another workout|Exercise library.*|Build your own plan'
 - scrollUntilVisible:
-    element: 'Workout history'
+    element: 'Workout history.*'
     visibilityPercentage: 100
-- tapOn: 'Workout history'
+- tapOn: 'Workout history.*'
 - assertVisible: '.*3 sets.*'
-- tapOn: 'Chest day'
+- tapOn: '.*Chest day.*'
 # The session's page: its sets, and no "Saved on this device" chip once the server has it.
 - extendedWaitUntil:
     visible: 'Set 1 · 60 kg × 8.*'

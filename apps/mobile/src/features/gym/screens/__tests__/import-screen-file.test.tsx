@@ -108,14 +108,10 @@ async function pickFile(locale: 'en' | 'hi' = 'en', scheme: 'dark' | 'light' = '
 }
 
 describe('O-06 import takes a picked file (G17.app)', () => {
-  test('choosing a file is the main action; pasting is a small secondary link', async () => {
-    await show(<ImportScreen />);
+  test('a file is chosen, never typed or pasted', async () => {
+    const view = await show(<ImportScreen />);
     expect(screen.getByText(t('ownImportPick'))).toBeOnTheScreen();
-    expect(screen.queryByLabelText(t('ownImportPaste'))).toBeNull();
-    fireEvent.press(screen.getByText(t('ownImportPasteInstead')));
-    expect(screen.getByLabelText(t('ownImportPaste'))).toBeOnTheScreen();
-    fireEvent.press(screen.getByText(t('ownImportPickInstead')));
-    expect(screen.queryByLabelText(t('ownImportPaste'))).toBeNull();
+    expect(JSON.stringify(view.toJSON())).not.toContain('TextInput');
   });
 
   test('a picked CSV is read on the phone and its rows are previewed, with nothing saved', async () => {

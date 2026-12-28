@@ -41,7 +41,9 @@ describe('CategoriesScreen (H-16)', () => {
     await renderKit(<CategoriesScreen />);
     for (const name of ['Breakfast', 'Lunch', 'Dinner', 'Snack'])
       expect(screen.getByText(name)).toBeOnTheScreen();
-    expect(screen.getByText(/this device/i)).toBeOnTheScreen();
+    expect(
+      screen.getByText('Saved on this device only. Logged food won’t change.'),
+    ).toBeOnTheScreen();
   });
 
   it('adds a custom category and saves the list under the categories key', async () => {

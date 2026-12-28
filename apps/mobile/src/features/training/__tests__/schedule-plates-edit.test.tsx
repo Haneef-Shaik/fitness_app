@@ -102,6 +102,18 @@ describe('C-08 Schedule', () => {
     expect(screen.queryByText(/ 2 Dec/)).toBeNull();
     expect(screen.queryByText(/20 Nov/)).toBeNull();
   });
+  it('says what a planned day trains, with the plan’s name for it beside the date', async () => {
+    planned();
+    const [programme] = mockMember.data.programmes;
+    mockParams = {};
+    mockMember = trainMember({
+      data: { programmes: [programme!], occurrences: [occurrence('2026-12-08')] },
+    });
+    await renderKit(<ScheduleScreen />);
+    expect(screen.getByText('Chest and arms')).toBeOnTheScreen();
+    expect(screen.getByText('Tue 8 Dec · Push day')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Chest and arms · Tuesday, 8 December: Move')).toBeOnTheScreen();
+  });
   it('starts a planned or missed day through the Counts toward step, never straight away', async () => {
     await renderKit(<ScheduleScreen />);
     // Today and the missed one; the one on 8 December cannot be started early.
@@ -249,19 +261,19 @@ describe('C-08 Schedule', () => {
 describe('E-12 Plate calculator', () => {
   it('works out the plates for each side, and shows what cannot be loaded instead of rounding', async () => {
     await renderKit(<PlatesScreen />);
-    fireEvent.changeText(screen.getByLabelText('Target total (kg)'), '100');
+    fireEvent.changeText(screen.getByLabelText('Weight you want to lift (kg)'), '100');
     expect(screen.getByText('25 + 15 kg')).toBeOnTheScreen();
-    fireEvent.changeText(screen.getByLabelText('Target total (kg)'), '101');
+    fireEvent.changeText(screen.getByLabelText('Weight you want to lift (kg)'), '101');
     expect(screen.getByText(/Short by 1 kg/)).toBeOnTheScreen();
   });
   it('says so when the target is below the bar', async () => {
     await renderKit(<PlatesScreen />);
-    fireEvent.changeText(screen.getByLabelText('Target total (kg)'), '10');
+    fireEvent.changeText(screen.getByLabelText('Weight you want to lift (kg)'), '10');
     expect(screen.getByText('The target is lighter than the bar.')).toBeOnTheScreen();
   });
   it('uses only the plates the member has, and keeps that choice', async () => {
     await renderKit(<PlatesScreen />);
-    fireEvent.changeText(screen.getByLabelText('Target total (kg)'), '100');
+    fireEvent.changeText(screen.getByLabelText('Weight you want to lift (kg)'), '100');
     fireEvent.press(screen.getByLabelText('25'));
     expect(screen.getByText('20 + 20 kg')).toBeOnTheScreen();
     await act(async () => {
@@ -279,7 +291,7 @@ describe('E-12 Plate calculator', () => {
       profile: { ...trainMember().profile, weightUnit: 'lb' },
     } as unknown as TrainMember;
     await renderKit(<PlatesScreen />);
-    fireEvent.changeText(screen.getByLabelText('Target total (lb)'), '225');
+    fireEvent.changeText(screen.getByLabelText('Weight you want to lift (lb)'), '225');
     expect(screen.getByText('45 + 45 lb')).toBeOnTheScreen();
   });
   it('works in pounds for a member who uses them', async () => {
@@ -288,7 +300,7 @@ describe('E-12 Plate calculator', () => {
       profile: { ...trainMember().profile, weightUnit: 'lb' },
     } as unknown as TrainMember;
     await renderKit(<PlatesScreen />);
-    fireEvent.changeText(screen.getByLabelText('Target total (lb)'), '225');
+    fireEvent.changeText(screen.getByLabelText('Weight you want to lift (lb)'), '225');
     expect(screen.getByText('45 + 45 lb')).toBeOnTheScreen();
   });
 });
@@ -298,6 +310,13 @@ describe('F-04 Edit a set', () => {
   beforeEach(() => {
     mockParams = { sessionId: done.id, setId: done.sets[0]!.id };
     mockMember = trainMember({ data: { sessions: [done] } });
+  });
+  it('asks for the weight before the reps, as the logger does', async () => {
+    await renderKit(<EditSetScreen />);
+    const order = screen
+      .getAllByText(/^(Weight \(kg\)|Reps)$/)
+      .map((n) => String(n.props.children));
+    expect(order).toEqual(['Weight (kg)', 'Reps']);
   });
   it('shows the set in the member’s unit and saves the change in kilograms, keeping the original time', async () => {
     await renderKit(<EditSetScreen />);

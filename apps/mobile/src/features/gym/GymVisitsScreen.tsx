@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { View } from 'react-native';
+import { localDateAt } from '@fitlog/domain';
 import type { StaffVisit } from '@/data/gym-visits-api';
-import { formatDate, formatNumber, formatTime, t } from '@/lib/i18n';
+import { formatNumber, formatTime, t } from '@/lib/i18n';
 import { ErrorState } from '@/states/ErrorState';
 import { useTheme } from '@/theme';
 import {
@@ -19,13 +20,13 @@ import { useGym } from './GymProvider';
 import { useGymOpen } from './use-gym-open';
 import { PhoneVisits } from './visits/PhoneVisits';
 import { useVisits } from './visits/use-visits';
-import { visitDays } from './visits/visit-days';
+import { dayName, visitDays } from './visits/visit-days';
 import { VisitDetail } from './visits/VisitDetail';
-import { standingKey, standingOfVerification } from './visits/visit-standing';
+import { standingKey, standingOfVisit, usualStanding } from './visits/visit-standing';
 
 /**
  * O-12: the visits of a gym, day by day, with the evidence behind each one. Staff marks, member check-ins and device files sit in
- * one list, each called what it is (Staff verified, Self check-in, Unverified, Needs attention). Marking a visit comes first,
+ * one list; what the gym recorded itself shows its time alone, and anything else says what it is. Marking a visit comes first,
  * because that is what the desk opens this for; what is waiting on this phone comes before what the server holds.
  */
 export function GymVisitsScreen() {
@@ -38,6 +39,12 @@ export function GymVisitsScreen() {
   const nameOf = (visit: StaffVisit) => {
     const label = list.labels.get(visit.memberId);
     return label ? `${label.name} · #${formatNumber(label.number)}` : t('visitMemberFallback');
+  };
+  const today = localDateAt(new Date(), gym.timezone);
+  const lineOf = (visit: StaffVisit) => {
+    const time = formatTime(visit.occurredAt, gym.timezone);
+    const standing = standingOfVisit(visit);
+    return usualStanding(standing) ? time : `${time} · ${t(standingKey(standing))}`;
   };
   const close = () => {
     list.forgetFailure();
@@ -79,12 +86,12 @@ export function GymVisitsScreen() {
       ) : (
         visitDays(visits).map(({ day, visits: onDay }) => (
           <View key={day} style={{ gap: theme.spacing.sm }}>
-            <AppText variant="title">{formatDate(day)}</AppText>
+            <AppText variant="title">{dayName(day, today)}</AppText>
             {onDay.map((visit) => (
               <ListRow
                 key={visit.id}
                 title={nameOf(visit)}
-                supporting={`${formatTime(visit.occurredAt, gym.timezone)} · ${t(standingKey(standingOfVerification(visit.verification)))}`}
+                supporting={lineOf(visit)}
                 onPress={() => setShown(visit)}
               />
             ))}

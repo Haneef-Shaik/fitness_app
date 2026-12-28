@@ -1,0 +1,43 @@
+name: Bug report
+description: Something in FitLog does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This page is public. Leave out names, phone numbers, health details and gym members' data.
+        For a security problem, follow the [security policy](https://github.com/Haneef-Shaik/fitness_app/blob/main/SECURITY.md) instead.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+      description: And what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it too?
+      placeholder: |
+        1. Open Train
+        2. Press Start
+        3. …
+    validations:
+      required: true
+  - type: dropdown
+    id: place
+    attributes:
+      label: Where?
+      options: [Android app, iPhone app, Web, Backend or scripts]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and device
+      placeholder: Version 10, Pixel 8, Android 16
+  - type: textarea
+    id: pictures
+    attributes:
+      label: Pictures
+      description: Optional. Cover any personal details first.

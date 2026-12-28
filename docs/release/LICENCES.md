@@ -22,6 +22,7 @@ No npm package in the lockfile closure is under a GNU licence only (`node-forge`
 | native | OpenSSL (Android) | LicenseRef-OpenSSL-dual | yes | Licence to confirm from the AAR before release. |
 | native | Google ML Kit barcode scanning | LicenseRef-ML-Kit-Terms | yes | Proprietary, not open source. Use is under Google's ML Kit Terms of Service; the store data-safety forms must allow for it. |
 | native | Google Identity (googleid) | LicenseRef-Android-SDK | yes | Proprietary, under the Android Software Development Kit License. |
+| native | Google Play in-app updates | LicenseRef-Play-Core-SDK | yes | Proprietary, under the Play Core Software Development Kit Terms of Service. |
 | native | Firebase Cloud Messaging | UNVERIFIED | yes | Depends on Google Play services, which is proprietary. |
 | native | Google Play Install Referrer | UNVERIFIED | yes | Terms to confirm (expected to be Google SDK terms). |
 | native | Google Play services | LicenseRef-Android-SDK | yes | Proprietary, under the Android Software Development Kit License. |
@@ -126,6 +127,7 @@ Each file is pinned by its hash, so a change needs its sources reviewed again. A
 | OpenSSL (Android) | LicenseRef-OpenSSL-dual | pom | yes | io.github.ronickg:openssl | Used by SQLCipher on Android (iOS uses CommonCrypto). The POM of 3.3.2-1 says 'Dual OpenSSL and SSLeay License'; to confirm against the licence inside the AAR. |
 | Google ML Kit barcode scanning | LicenseRef-ML-Kit-Terms | pom | yes | com.google.mlkit:barcode-scanning, com.google.android.gms:play-services-code-scanner | Pulled in by expo-camera for the gym QR code and food barcodes. |
 | Google Identity (googleid) | LicenseRef-Android-SDK | pom | yes | com.google.android.libraries.identity.googleid:googleid | Declared by apps/mobile/modules/fitlog-google-credential. |
+| Google Play in-app updates | LicenseRef-Play-Core-SDK | pom | yes | com.google.android.play:app-update | Declared by apps/mobile/modules/fitlog-app-update. |
 | Firebase Cloud Messaging | UNVERIFIED | unverified | yes | com.google.firebase:firebase-messaging | Declared by expo-notifications. No licence text or metadata for it is in node_modules, the repository or a cached POM. Read the artifact's own licence before release. |
 | Google Play Install Referrer | UNVERIFIED | unverified | yes | com.android.installreferrer:installreferrer | Declared by expo-application. No licence text or metadata for it is in node_modules, the repository or a cached POM. Read the artifact's own licence before release. |
 | Google Play services | LicenseRef-Android-SDK | pom | yes | transitive | Not declared directly; arrives with credentials-play-services-auth and Firebase. play-services-base POM names the Android SDK License. |

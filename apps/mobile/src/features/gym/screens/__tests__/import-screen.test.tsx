@@ -2,14 +2,14 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { GYM_ID, mockPush, mockReplace, resetScreenState, show } from './harness';
 import { t, tf } from '@/lib/i18n';
 import { commitImport, previewImport } from '@/data/gym-register-api';
+import { GYM_IMPORT_COLUMNS } from '@fitlog/domain';
+import { nativePicker } from '../../import/native-picker';
+import { utf8 } from '../../import/__tests__/fixtures';
 import { ImportScreen } from '../ImportScreen';
 
 jest.mock('@/data/gym-register-api', () => ({
   previewImport: jest.fn(),
   commitImport: jest.fn(),
-}));
-jest.mock('../../import/native-picker', () => ({
-  nativePicker: { pick: jest.fn(), open: jest.fn(), isTemporary: jest.fn() },
 }));
 jest.mock('../../import/native-picker', () => ({
   nativePicker: { pick: jest.fn(), open: jest.fn(), isTemporary: jest.fn() },
@@ -65,11 +65,23 @@ beforeEach(() => {
   });
 });
 
+function pick(csv: string) {
+  const bytes = utf8(csv);
+  jest
+    .mocked(nativePicker.pick)
+    .mockResolvedValue({ uri: 'file:///members.csv', name: 'members.csv', size: bytes.length });
+  jest.mocked(nativePicker.open).mockReturnValue({
+    exists: true,
+    size: bytes.length,
+    bytes: async () => bytes,
+    delete: jest.fn(),
+  });
+}
+
 async function checkFile(locale: 'en' | 'hi' = 'en', scheme: 'dark' | 'light' = 'dark') {
   await show(<ImportScreen />, { locale, scheme });
-  fireEvent.press(screen.getByText(t('ownImportPasteInstead', locale)));
-  fireEvent.changeText(screen.getByLabelText(t('ownImportPaste', locale)), CSV);
-  fireEvent.press(screen.getByText(t('ownImportCheck', locale)));
+  pick(CSV);
+  fireEvent.press(screen.getByText(t('ownImportPick', locale)));
   await waitFor(() => expect(previewImport).toHaveBeenCalled());
 }
 
@@ -128,12 +140,31 @@ describe('O-06 import: preview first, then save only what was selected (AC06)', 
   });
 
   test('a file the reader refuses never reaches the server', async () => {
+    pick('phone\n123');
     await show(<ImportScreen />);
-    fireEvent.press(screen.getByText(t('ownImportPasteInstead')));
-    fireEvent.changeText(screen.getByLabelText(t('ownImportPaste')), 'phone\n123');
-    fireEvent.press(screen.getByText(t('ownImportCheck')));
+    fireEvent.press(screen.getByText(t('ownImportPick')));
     expect(await screen.findByText(t('ownCsvNoName'))).toBeOnTheScreen();
     expect(previewImport).not.toHaveBeenCalled();
+    // The columns the message speaks of are now open.
+    expect(screen.getByText(/external_member_id, phone/)).toBeOnTheScreen();
+  });
+
+  test('the column names wait behind their question, and every one of them is there', async () => {
+    await show(<ImportScreen />);
+    expect(screen.queryByText(/external_member_id/)).toBeNull();
+    const question = screen.getByRole('button', { name: t('ownImportColumnsTitle') });
+    expect(question).toBeCollapsed();
+    fireEvent.press(question);
+    expect(question).toBeExpanded();
+    const shown = JSON.stringify(screen.toJSON());
+    for (const column of GYM_IMPORT_COLUMNS) expect(shown).toContain(column);
+  });
+
+  test('updating existing members says how they are found', async () => {
+    await show(<ImportScreen />);
+    expect(screen.queryByText(t('ownImportModeUpdateHint'))).toBeNull();
+    fireEvent.press(screen.getByText(t('ownImportModeUpdate')));
+    expect(screen.getByText(t('ownImportModeUpdateHint'))).toBeOnTheScreen();
   });
 
   test('a server refusal shows words, never the server message', async () => {

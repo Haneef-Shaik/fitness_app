@@ -324,18 +324,31 @@ describe('Progress body view (I-01)', () => {
     expect(screen.queryByText(/\b0 kg/)).toBeNull();
   });
 
-  it('shows the latest weight and the seven-day mean with its days', async () => {
+  it('shows the latest weight and its change, and leaves the average to the trend', async () => {
     mockMember = memberFixture({ data: { body: [body('2026-12-03', 79), body(TODAY, 78)] } });
     await renderKit(<ProgressScreen />);
     expect(screen.getByTestId('progress-weight-latest')).toHaveTextContent('78 kg');
-    expect(screen.getByText('7-day average 78.5 kg, from 2 days')).toBeOnTheScreen();
+    expect(screen.queryByText(/7-day average|Logged on/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'See your trend' })).toBeOnTheScreen();
     expect(screen.getByTestId('progress-weight-change')).toHaveTextContent('Down 1 kg since 3 Dec');
   });
 
-  it('shows no change and no average after one weigh-in', async () => {
-    mockMember = memberFixture({ data: { body: [body(TODAY, 78)] } });
+  it('dates a weight that is not from today, also when it can say how it changed', async () => {
+    mockMember = memberFixture({
+      data: { body: [body('2026-11-20', 79), body('2026-11-24', 78)] },
+    });
     await renderKit(<ProgressScreen />);
-    expect(screen.getByText('Log another day to see the change')).toBeOnTheScreen();
+    expect(screen.getByTestId('progress-weight-change')).toHaveTextContent(
+      'Down 1 kg since 20 Nov',
+    );
+    expect(screen.getByText('Logged on 24 Nov 2026')).toBeOnTheScreen();
+  });
+
+  it('dates a weight that has nothing to be compared with, so an old one never reads as today’s', async () => {
+    mockMember = memberFixture({ data: { body: [body('2026-09-01', 78)] } });
+    await renderKit(<ProgressScreen />);
+    expect(screen.getByText('Logged on 1 Sep 2026')).toBeOnTheScreen();
+    expect(screen.queryByTestId('progress-weight-change')).toBeNull();
     expect(screen.queryByText(/7-day average/)).toBeNull();
   });
 });

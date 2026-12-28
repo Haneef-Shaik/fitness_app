@@ -52,10 +52,12 @@ export function VolumeView({
   sessions,
   range,
   unit,
+  today,
 }: {
   sessions: readonly WorkoutSession[];
   range: Range;
   unit: WeightUnit;
+  today: string;
 }) {
   const { theme } = useTheme();
   const rows = sessionVolumes(sessions, range);
@@ -74,7 +76,7 @@ export function VolumeView({
           : tf('chartPoint', { date, value: valueText }),
     };
   });
-  const most = mostWeekText(weeks, unit);
+  const most = mostWeekText(weeks, unit, today);
   return (
     <View style={{ gap: theme.spacing.md }}>
       <Card>
@@ -108,11 +110,13 @@ export function ProgressionView({
   sessions,
   range,
   unit,
+  today,
   initialLift,
 }: {
   sessions: readonly WorkoutSession[];
   range: Range;
   unit: WeightUnit;
+  today: string;
   /** The lift the member came from (`liftKey`); the first one when it is not there. */
   initialLift?: string;
 }) {
@@ -174,7 +178,7 @@ export function ProgressionView({
       <Card>
         {measured > 0 && (
           <AppText variant="title" testID="lift-change">
-            {change ? liftChangeText(change, unit) : t('progressLiftOnce')}
+            {change ? liftChangeText(change, unit, today) : t('progressLiftOnce')}
           </AppText>
         )}
         <TrendChart points={points} />

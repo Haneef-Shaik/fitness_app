@@ -43,6 +43,8 @@ export function FoodAiHistoryScreen() {
     }
   }
   const visible = items?.filter((a) => !a.deleted) ?? [];
+  const empty = !!items && visible.length === 0;
+  const off = !!status && !status.consented;
   // PRD 10.1: status, when, which model, whether the photo is still kept, and how many items were added.
   const about = (a: AiAnalysis) =>
     [
@@ -65,11 +67,11 @@ export function FoodAiHistoryScreen() {
         </AppText>
       )}
       {!items && !error && <StatePanel kind="loading" title={t('foodAiLoading')} />}
-      {items && visible.length === 0 && (
+      {empty && (
         <StatePanel
           kind="empty"
           title={t('foodAiHistoryEmpty')}
-          body={t('foodAiHistoryEmptyBody')}
+          body={t(off ? 'foodAiConsentOff' : 'foodAiHistoryEmptyBody')}
         />
       )}
       {visible.map((a) => (
@@ -95,7 +97,7 @@ export function FoodAiHistoryScreen() {
           onPress={() => void run(() => client.consent('withdrawn'))}
         />
       )}
-      {status && !status.consented && <AppText tone="muted">{t('foodAiConsentOff')}</AppText>}
+      {off && !empty && <AppText tone="muted">{t('foodAiConsentOff')}</AppText>}
       <Dialog
         visible={!!deleting}
         title={t('foodAiDeleteTitle')}

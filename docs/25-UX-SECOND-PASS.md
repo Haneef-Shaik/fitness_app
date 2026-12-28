@@ -82,11 +82,18 @@ catalogue hold the same names), and "accepted version demo" in About (demo data)
 | Archived register                  | Archived                          |
 | Age eligibility                    | Age                               |
 | Administrative notes               | Staff notes                       |
-| Register coverage                  | Member list and opening days      |
+| Register coverage                  | Visits and opening days           |
 | Programmes, templates              | Workout plans                     |
 | Needs attention (payments)         | Payments to check                 |
 | Offboarding                        | Closing the gym                   |
 | Pending operations                 | Waiting to upload                 |
+| Staff verified                     | Nothing when all is well          |
+| Self check-in                      | Phone check-in                    |
+| Needs review (visits)              | To check                          |
+| Term ended, Days overdue           | Ended yesterday, Ended 2 days ago |
+| Waive charge                       | Waive fee                         |
+| Call outcome                       | Result of the call                |
+| Freeze last week                   | Save my streak                    |
 
 ## 4. What moves
 
@@ -155,3 +162,75 @@ turn both into the words any other address gets. The server's own answer still d
 - iOS: nothing was run on an iPhone or a simulator.
 - Google sign-in to a closed account: covered by tests only.
 - With the keyboard open in the workout logger, Log set stays under it until the keyboard is closed. This is older than this work.
+
+## 7. Third pass, 27 December 2026: every other screen, held to Home
+
+Home was rebuilt first: what to do today, in plain words, with one loud button ([docs/24](24-UX-OVERHAUL.md), section 4). Every other
+screen was then walked the same way, about 104 screens and flows in the running web build, for members and for a gym. Nothing was
+broken. What was left was the old order of things: figures before words, plan codes as titles, and forms that hid their point.
+
+![Seven of these screens before and after](ux-overhaul/before-after-third-pass.png)
+
+### Training
+
+| Screen                    | Was                                              | Now                                                                                   |
+| ------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| Workout history           | One long list, "Upper 2 · 26 Dec 2026"           | By week with a count: "Chest, shoulders and back", then the day and the plan's name   |
+| Train                     | Four bare links                                  | Each says what it is for                                                              |
+| Workout page, Resume      | The plan's name                                  | What it trained; the plan's name beside the date                                      |
+| Repeat this workout       | The date repeated on every set, Start at the end | The same card as Home: Start on top, the date once, each set with its change          |
+| Compare                   | A table, the total last                          | The total first ("308 kg more than last time"), then each set with last time under it |
+| Find last time            | An empty page until a kind was picked            | "Last time I did…", with the exercises there at once                                  |
+| Start a workout           | Days in one list, a bare confirm page            | Days under their plan, the next one marked, then the same card as Home                |
+| Calendar                  | "Push day" and a chip per state                  | What each day trains; the tick or Move at the end of the line                         |
+| Exercise library          | "Anterior deltoid, quadriceps"                   | "Shoulders, legs"; the exact muscles stay on the exercise's own page                  |
+| A pull day with deadlifts | "Full body"                                      | "Back, legs and arms"                                                                 |
+| Change a set              | Reps, then weight                                | Weight, then reps, as it is said and as the logger has it                             |
+| Plate calculator          | Target total                                     | Weight you want to lift                                                               |
+
+### Food, progress and settings
+
+| Screen                  | Was                                                           | Now                                                                               |
+| ----------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Food diary              | Calories twice, macros to a tenth of a gram                   | Calories once, in the ring, with what is left; macros in whole grams that add up  |
+| Adding a food           | Favourite and Edit above the button                           | "Add to Lunch" first, in view without scrolling                                   |
+| New food                | Every field at once                                           | Name, amount and the main numbers; brand, servings and vitamins behind "Add more" |
+| An incomplete total     | Known subtotal · some values unknown                          | At least this much: some foods have no figure                                     |
+| Food trends             | Days counted: 7                                               | From 7 days                                                                       |
+| AI history, with AI off | Two messages                                                  | One                                                                               |
+| Progress                | A paragraph about estimates; the weight card said four things | One line; the weight, its change and "See your trend", where the 7-day average is |
+| Import your history     | The column list in full                                       | Behind "Which columns does a food file need?"                                     |
+| Account and security    | A Sign out button under every device                          | Inside the device's row                                                           |
+
+### Gym
+
+| Screen                        | Was                                                            | Now                                                                                        |
+| ----------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Today                         | Three buttons of the same weight                               | Mark visit first; Record payment and Add member side by side                               |
+| People to call                | "Term ended · Days overdue: 1"                                 | "Ended yesterday", with Call and WhatsApp on the card; the name opens the member           |
+| Visits                        | "Staff verified" on every row                                  | Nothing when all is well; "Phone check-in, not confirmed" or "Time unclear" when it is not |
+| Reports                       | Bare figures                                                   | The same tiles as Today; all but the all-time total open their list                        |
+| Import members, import visits | The column list in full, and a box to paste into               | A picked file; the columns behind "Which columns does the file need?"                      |
+| Correct a payment             | Every kind explained at once                                   | Only the chosen one                                                                        |
+| Visits and opening days       | Asked about the member list                                    | Asks what it is for: is every visit recorded, and which days the gym is open               |
+| Weekly streak                 | "2 days" beside four visits, and a freeze with nothing to save | "No streak yet. Come 3 days in one week to start one", and which visits do not count       |
+
+### Setting up
+
+| Screen           | Was                                   | Now                                                                            |
+| ---------------- | ------------------------------------- | ------------------------------------------------------------------------------ |
+| Calorie estimate | "Which constant fits you?" +5 or −161 | "Which formula should we use?" For men or For women, neither chosen in advance |
+
+### Everywhere
+
+| What                       | Was                                                                        | Now                                                            |
+| -------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| A past day in another year | "since 19 Oct", which in January could be either year's                    | "since 19 Oct 2026"; the year is left out only within one year |
+| Text at 200%               | "Barbe-ll", "Arju-n", "shoul-ders": words split beside a figure or buttons | The figure or the buttons go under the words, from 150% on     |
+
+### Not changed
+
+- Setup itself, from the first screen to "You are set", was walked with a new account and left as it is.
+- "Low confidence — attendance may be incomplete" keeps its words, because PRD 15.2 fixes them.
+- **Known limit:** a member's card is not told when staff accept a visit's time, so "Time unclear" can stay there. It needs a change on the
+  server.

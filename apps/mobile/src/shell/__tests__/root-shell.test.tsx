@@ -51,6 +51,10 @@ jest.mock('@/features/gym/roster/RosterSweeper', () => ({ RosterSweeper: () => n
 // AP-8's widget upkeep and account watch, the same way (features/widgets/__tests__).
 jest.mock('@/features/widgets/WidgetUpkeep', () => ({ WidgetUpkeep: () => null }));
 jest.mock('@/features/widgets/WidgetAccountWatch', () => ({ WidgetAccountWatch: () => null }));
+// The new-release notice has its own tests (features/update/__tests__); here only its place matters.
+jest.mock('@/features/update/UpdateNotice', () => ({
+  UpdateNotice: () => <MockView testID="update-notice" />,
+}));
 jest.mock('@/data/MemberProvider', () => ({
   MemberProvider: ({ children }: { children: ReactNode }) => (
     <MockView testID="member">{children}</MockView>
@@ -81,6 +85,13 @@ describe('root layout', () => {
     const stack = within(provider).getByTestId('app-stack');
     const gate = within(stack).getByTestId('shell-gate');
     expect(within(gate).getByTestId('screen')).toBeOnTheScreen();
+  });
+
+  it('puts the new-release notice beside the screens, inside the member provider', async () => {
+    render(<RootLayout />);
+    const member = await screen.findByTestId('member');
+    expect(within(member).getByTestId('update-notice')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('app-stack')).queryByTestId('update-notice')).toBeNull();
   });
 
   it('holds the navigator back until the gym roles are known, so a cold-start link keeps its route', async () => {

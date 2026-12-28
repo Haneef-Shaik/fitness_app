@@ -75,8 +75,8 @@ describe('AnalyticsScreen (H-14)', () => {
     });
     await renderKit(<AnalyticsScreen />);
     expect(screen.getByTestId('average-calories')).toHaveTextContent(/2,200 kcal/);
-    expect(screen.getByText('Days counted: 2')).toBeOnTheScreen();
-    expect(screen.getByText(/spread over every day shown: 629 kcal/)).toBeOnTheScreen();
+    expect(screen.getByText('From 2 days')).toBeOnTheScreen();
+    expect(screen.getByText('Spread over all 7 days: 629 kcal')).toBeOnTheScreen();
     expect(screen.getByText('Target 2,300 kcal')).toBeOnTheScreen();
     expect(screen.getByText('2 of 7 days logged')).toBeOnTheScreen();
   });

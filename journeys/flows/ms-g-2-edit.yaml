@@ -47,9 +47,8 @@ name: AC05 Delete a weight and see every screen agree
 - takeScreenshot: ms-g-trend-after-delete
 - back
 - extendedWaitUntil:
-    visible: 'Logged on ${PREV_DATE}'
+    visible: 'Down 1\.6 kg since [^,]*'
     timeout: 20000
-- assertVisible: '7-day average 79.8 kg, from 2 days'
 - scrollUntilVisible:
     element: 'All goals'
     timeout: 60000

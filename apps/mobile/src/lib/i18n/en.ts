@@ -28,6 +28,8 @@ import { healthEn } from './health-copy';
 import { importEn } from './import-copy';
 import { widgetEn } from './widget-copy';
 import { reportEn } from './report-copy';
+import { updateEn } from './update-copy';
+import { pushEn } from './push-copy';
 import { sessionEditEn } from './session-edit-copy';
 import { substitutionEn } from './substitution-copy';
 export const en = {
@@ -63,9 +65,11 @@ export const en = {
   ...importEn,
   ...widgetEn,
   ...reportEn,
+  ...updateEn,
+  ...pushEn,
   appearance: 'Appearance',
   appearanceIntro: 'Find your focus. Choose how FitLog looks on your device.',
-  colorScheme: 'Color theme',
+  colorScheme: 'Colour theme',
   system: 'Use device setting',
   systemDetail: 'Follow your device’s light or dark appearance.',
   light: 'Light',
@@ -77,7 +81,7 @@ export const en = {
   previewTitle: 'A little stronger,\nevery week.',
   previewBody: 'Make room for your next good session.',
   sampleAction: 'Start workout',
-  previewHint: 'Example content — no workout will start.',
+  previewHint: 'Just an example.',
   savedLocally: 'Your appearance is saved on this device.',
   storageReadError: 'Your saved appearance couldn’t be loaded. Choose a theme to save it again.',
   storageWriteError: 'This theme is active, but couldn’t be saved. Try saving it again.',

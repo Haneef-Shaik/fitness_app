@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
+import { t } from '@/lib/i18n';
 import { requireBackend } from '@/lib/supabase';
 
 /**
@@ -11,6 +12,10 @@ import { requireBackend } from '@/lib/supabase';
  * Off unless the build sets EXPO_PUBLIC_PUSH_ENABLED=1: getting a token calls the Expo push service and needs the push
  * credentials OW-16 sets up. A sign-out needs nothing here, because the server ties a registration to its sign-in.
  */
+/** The same name as PUSH_CHANNEL in supabase/functions/_shared/push/payload.ts, which every push carries. */
+export const PUSH_CHANNEL = 'fitlog-messages';
+export const pushEnabled = () => process.env.EXPO_PUBLIC_PUSH_ENABLED === '1';
+
 export interface PushDeps {
   readonly enabled: boolean;
   readonly platform: string;
@@ -19,6 +24,10 @@ export interface PushDeps {
     getPermissionsAsync(): Promise<{ status: string }>;
     getExpoPushTokenAsync(options: { projectId: string }): Promise<{ data: string }>;
     unregisterForNotificationsAsync(): Promise<unknown>;
+    setNotificationChannelAsync(
+      id: string,
+      channel: Notifications.NotificationChannelInput,
+    ): Promise<unknown>;
   };
   readonly port: {
     register(token: string, platform: string): Promise<void>;
@@ -33,7 +42,7 @@ const checked = ({ error }: { error: unknown }) => {
 };
 
 export const pushDeps = (): PushDeps => ({
-  enabled: process.env.EXPO_PUBLIC_PUSH_ENABLED === '1',
+  enabled: pushEnabled(),
   platform: Platform.OS,
   projectId: (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas
     ?.projectId,
@@ -41,6 +50,8 @@ export const pushDeps = (): PushDeps => ({
     getPermissionsAsync: () => Notifications.getPermissionsAsync(),
     getExpoPushTokenAsync: (options) => Notifications.getExpoPushTokenAsync(options),
     unregisterForNotificationsAsync: () => Notifications.unregisterForNotificationsAsync(),
+    setNotificationChannelAsync: (id, channel) =>
+      Notifications.setNotificationChannelAsync(id, channel),
   },
   port: {
     register: async (token, platform) =>
@@ -62,6 +73,14 @@ export async function syncPushDevice(deps: PushDeps = pushDeps()): Promise<PushO
     return 'denied';
   }
   if (!deps.projectId) return 'unavailable';
+  // Before the phone can be sent anything: without this channel a push shows under a fallback one that is not private.
+  if (platform === 'android')
+    await deps.api.setNotificationChannelAsync(PUSH_CHANNEL, {
+      name: t('pushChannel'),
+      importance: Notifications.AndroidImportance.HIGH,
+      // A message carries its own words: a phone set to hide sensitive content does not show them while locked.
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
+    });
   let token: string;
   try {
     token = (await deps.api.getExpoPushTokenAsync({ projectId: deps.projectId })).data;

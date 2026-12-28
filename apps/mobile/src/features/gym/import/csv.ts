@@ -136,7 +136,7 @@ function utf8Length(text: string): number {
   return bytes;
 }
 
-/** Reads CSV text (a loaded file or a pasted one) into import rows, or says why it cannot be sent. */
+/** Reads CSV text into import rows, or says why it cannot be sent. */
 export function rowsFromCsv(text: string): CsvResult {
   // A character is at most 3 UTF-8 bytes (4 for a pair), so a short enough text cannot be over the limit.
   if (text.length * 4 > GYM_IMPORT_BYTES_MAX && utf8Length(text) > GYM_IMPORT_BYTES_MAX) {

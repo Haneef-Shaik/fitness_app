@@ -5899,6 +5899,12 @@
    "text": null
   },
   {
+   "name": "Google Play in-app updates",
+   "licence": "Play Core Software Development Kit Terms of Service",
+   "proprietary": true,
+   "text": null
+  },
+  {
    "name": "Google Play services",
    "licence": "Android Software Development Kit License",
    "proprietary": true,

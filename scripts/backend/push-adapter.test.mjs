@@ -50,6 +50,9 @@ test('a message is the generic copy, the device token and the destination, and n
     data: { destination: EXPORT },
     // The provider drops it after a day, as the queue does.
     ttl: 86400,
+    // The app's own channel, which it makes before it registers; high, so a sleeping phone gets it at once.
+    channelId: 'fitlog-messages',
+    priority: 'high',
   });
   assert.equal(PUSH_COPY['push.generic'].title, 'FitLog');
   assert.match(PUSH_COPY['push.generic'].body, /^You have a new notification\./);
@@ -61,6 +64,51 @@ test('a food analysis notice (AI-3) is pushed to its analysis', () => {
   assert.throws(() => buildPushMessage(claim(1, { destination: 'food/analysis/egg' })), {
     code: 'DESTINATION_REFUSED',
   });
+});
+
+test('a message from FitLog is pushed with its own title and text and opens the inbox', () => {
+  const written = {
+    title: 'Gym closed on Monday',
+    body: 'We open again on Tuesday.\nSee you then.',
+  };
+  const push = claim(1, {
+    copyKey: 'push.message',
+    destination: 'notifications',
+    message: { ...written, note: CANARIES[3] },
+  });
+  assert.deepEqual(buildPushMessage(push), {
+    to: token(1),
+    ...written,
+    data: { destination: 'notifications' },
+    ttl: 86400,
+    channelId: 'fitlog-messages',
+    priority: 'high',
+  });
+  // Any other notice keeps the generic words, whatever its claim carries.
+  assert.equal(
+    buildPushMessage(claim(1, { message: written })).title,
+    PUSH_COPY['push.generic'].title,
+  );
+  for (const message of [
+    undefined,
+    null,
+    {},
+    { title: 'Only a title' },
+    { title: '', body: 'x' },
+    { title: 'x', body: 7 },
+    { title: 'x'.repeat(81), body: 'x' },
+    { title: 'x', body: 'x'.repeat(501) },
+  ])
+    assert.throws(
+      () => buildPushMessage({ ...push, message }),
+      { code: 'COPY_REFUSED' },
+      JSON.stringify(message)?.slice(0, 60),
+    );
+  // Counted in characters, as the database counts them.
+  assert.equal(
+    buildPushMessage({ ...push, message: { title: '💪'.repeat(80), body: 'x' } }).title.length,
+    160,
+  );
 });
 
 test('nothing else the claim carries reaches the message: no name, meal text, body value or note', () => {

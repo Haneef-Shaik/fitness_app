@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReducedMotion } from '@/motion';
 import { useTheme } from '@/theme';
 import { AppText } from './AppText';
+import { useCountedWindow } from './open-windows';
 import { Scrim } from './Scrim';
 import { SurfaceInk } from './surface-ink';
 import { WindowOverlayOutlet } from './WindowOverlay';
@@ -40,6 +41,7 @@ export function Sheet({
 }: PropsWithChildren<SheetProps>) {
   const { theme } = useTheme();
   const reduced = useReducedMotion();
+  useCountedWindow(visible);
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const frame = useRef<View>(null);

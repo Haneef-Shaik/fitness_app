@@ -359,7 +359,7 @@ describe('C-02 starter programmes', () => {
     for (const starter of STARTERS) expect(screen.getByText(starter.name)).toBeTruthy();
     fireEvent.press(screen.getByLabelText(addLabel));
     expect(mockMember.store.saveProgramme).not.toHaveBeenCalled();
-    expect(screen.getByText(first.days[0]!.name)).toBeOnTheScreen();
+    expect(screen.getByText(new RegExp(`· ${first.days[0]!.name}$`))).toBeOnTheScreen();
     await act(async () => {
       fireEvent.press(screen.getByText('Start with this plan'));
     });
@@ -409,7 +409,7 @@ describe('C-02 starter programmes', () => {
     await renderKit(<ProgrammesScreen />);
     fireEvent.press(screen.getByLabelText(addLabel));
     expect(mockMember.store.saveProgramme).not.toHaveBeenCalled();
-    expect(screen.getByText(first.days[0]!.name)).toBeOnTheScreen();
+    expect(screen.getByText(new RegExp(`· ${first.days[0]!.name}$`))).toBeOnTheScreen();
     await act(async () => {
       fireEvent.press(screen.getByText('Start with this plan'));
     });
@@ -457,7 +457,7 @@ describe('C-02 starter programmes', () => {
     await renderKit(<ProgrammesScreen />);
     fireEvent.press(screen.getByLabelText(addLabel));
     expect(mockMember.store.saveProgramme).not.toHaveBeenCalled();
-    expect(screen.getByText(first.days[0]!.name)).toBeOnTheScreen();
+    expect(screen.getByText(new RegExp(`· ${first.days[0]!.name}$`))).toBeOnTheScreen();
     await act(async () => {
       fireEvent.press(screen.getByText('Add to my plans'));
     });

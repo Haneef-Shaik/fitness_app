@@ -8,7 +8,7 @@ import { useDraft } from '@/data/useDraft';
 import { sendOperation } from '@/data/api';
 import { t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Banner, Card, Chip, Field, Header, Screen, StatePanel } from '@/ui';
+import { AppButton, AppText, Banner, Chip, Field, Header, ListRow, Screen, StatePanel } from '@/ui';
 import {
   failureText,
   foodDraftFrom,
@@ -20,13 +20,13 @@ import { FoodManage } from '@/features/manage/FoodManage';
 import { readBarcode } from './barcode/barcode';
 import { cleanText } from './barcode/clean-text';
 import { labelSource, withoutBarcode } from './barcode/saved-food';
-import { MicronutrientFields } from './micronutrients/MicronutrientFields';
 import {
   micronutrientFields,
   micronutrientsFromForm,
   referenceChanged,
   type MicronutrientTexts,
 } from './micronutrients/form';
+import { MoreFoodFields } from './MoreFoodFields';
 import { EnergyWarning, NutrientFields, type NutrientValues } from './NutrientFields';
 
 interface FormState extends NutrientValues {
@@ -92,6 +92,13 @@ const startFrom = (food: Food | null, operation: string): FormState => ({
   servings: (food?.servings ?? []).map((s) => ({ name: s.name, quantity: String(s.quantity) })),
   micros: {},
 });
+
+/** Whether anything behind Add more holds a value. */
+const holdsMore = (form: FormState, ownSource: string) =>
+  form.brand.trim() !== '' ||
+  form.servings.length > 0 ||
+  form.source.trim() !== ownSource ||
+  Object.values(form.micros).some((value) => value.trim() !== '');
 
 /**
  * H-10 Custom food: create a food, or edit one of the member's own. An edit is saved against the version the member
@@ -193,10 +200,15 @@ function Form({
   const draft = useDraft<FormState>(`food:${id}`, start, (raw) => parseDraft(raw, start));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [more, setMore] = useState(false);
   const form = draft.value;
   // What the form starts from, and whether its reference amount still is that food's.
   const stored = existing ?? source;
   const otherAmount = referenceChanged(stored, form.quantity, form.unit);
+  const hasStoredMicros = Object.keys(stored?.micronutrients ?? {}).length > 0;
+  // A field that holds something is never out of sight, so neither is one Save refuses. Once open it stays open. The
+  // source line of a scanned pack is the app's own and does not count.
+  if (!more && (hasStoredMicros || holdsMore(form, fromPack?.source ?? ''))) setMore(true);
   const set = (patch: Partial<FormState>) =>
     draft.setValue((d) => ({ ...d, ...patch, operation: Crypto.randomUUID() }));
   const unit = tf('foodPerHeading', {
@@ -236,16 +248,11 @@ function Form({
       )}
       {offline && <Banner kind="offline" message={t('foodOfflineAdd')} />}
       <Field label={t('foodName')} value={form.name} onChangeText={(name) => set({ name })} />
-      <Field
-        label={t('foodBrandOptional')}
-        value={form.brand}
-        onChangeText={(brand) => set({ brand })}
-      />
       <AppText variant="label" tone="muted">
         {t('foodReferenceAmount')}
       </AppText>
       <Field
-        label={t('quantity')}
+        label={t('foodReferenceQuantity')}
         value={form.quantity}
         inputMode="decimal"
         onChangeText={(quantity) => set({ quantity })}
@@ -263,47 +270,23 @@ function Form({
       <AppText variant="titleMedium">{unit}</AppText>
       <NutrientFields values={form} onChange={(key, value) => set({ [key]: value })} />
       <EnergyWarning values={form} message={t('foodEnergyMismatch')} />
-      <MicronutrientFields
-        values={micronutrientFields(form.micros, stored?.micronutrients, otherAmount)}
-        otherAmount={otherAmount && Object.keys(stored?.micronutrients ?? {}).length > 0}
-        onChange={(key, value) => set({ micros: { ...form.micros, [key]: value } })}
-      />
-      <AppText variant="titleMedium">{t('foodServingsHeading')}</AppText>
-      {form.servings.map((serving, index) => (
-        <Card key={index} tone="high">
-          <Field
-            label={t('foodServingName')}
-            value={serving.name}
-            onChangeText={(name) =>
-              set({ servings: form.servings.map((s, i) => (i === index ? { ...s, name } : s)) })
-            }
-          />
-          <Field
-            label={tf('foodServingAmount', { unit: t(UNIT_COPY[form.unit]) })}
-            value={serving.quantity}
-            inputMode="decimal"
-            onChangeText={(quantity) =>
-              set({ servings: form.servings.map((s, i) => (i === index ? { ...s, quantity } : s)) })
-            }
-          />
-          <AppButton
-            label={tf('foodRemoveServing', { name: serving.name || String(index + 1) })}
-            variant="outline"
-            onPress={() => set({ servings: form.servings.filter((_, i) => i !== index) })}
-          />
-        </Card>
-      ))}
-      <AppButton
-        label={t('foodAddServing')}
-        variant="secondary"
-        icon="add"
-        onPress={() => set({ servings: [...form.servings, { name: '', quantity: '' }] })}
-      />
-      <Field
-        label={t('foodSourceOptional')}
-        value={form.source}
-        onChangeText={(source) => set({ source })}
-      />
+      {more ? (
+        <MoreFoodFields
+          values={form}
+          micros={{
+            values: micronutrientFields(form.micros, stored?.micronutrients, otherAmount),
+            otherAmount: otherAmount && hasStoredMicros,
+            onChange: (key, value) => set({ micros: { ...form.micros, [key]: value } }),
+          }}
+          onChange={set}
+        />
+      ) : (
+        <ListRow
+          title={t('foodAddMore')}
+          supporting={t('foodAddMoreSub')}
+          onPress={() => setMore(true)}
+        />
+      )}
       {!!(error || draft.storageError) && (
         <AppText tone="error" accessibilityRole="alert">
           {error || t('saveFailedDraft')}

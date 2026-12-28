@@ -14,11 +14,13 @@ import { shellScreenLayout } from '@/shell/ShellGate';
 import { rootScreenOptions } from '@/shell/root-screen-options';
 import { ShellProvider } from '@/shell/ShellProvider';
 import { RosterSweeper } from '@/features/gym/roster/RosterSweeper';
+import { PushTaps } from '@/features/settings/PushTaps';
 import { PushUpkeep } from '@/features/settings/PushUpkeep';
 import { HealthUpkeep } from '@/features/health/HealthUpkeep';
 import { ReminderUpkeep } from '@/features/settings/ReminderUpkeep';
 import { WidgetAccountWatch } from '@/features/widgets/WidgetAccountWatch';
 import { WidgetUpkeep } from '@/features/widgets/WidgetUpkeep';
+import { UpdateNotice } from '@/features/update/UpdateNotice';
 import { WorkspaceReady } from '@/shell/WorkspaceReady';
 import type * as TypeSpecimenModule from '@/ui/TypeSpecimen';
 import type * as KitGalleryModule from '@/ui/KitGallery';
@@ -160,6 +162,10 @@ function AppLayout() {
                       rootScreenOptions(route.name, theme.colors.surface)
                     }
                   />
+                  {/* Says when Google Play has a newer release, over the first main screen (docs/release/UPDATE-NOTICE.md). */}
+                  <UpdateNotice />
+                  {/* Opens the screen of a push the member pressed (PL-6); off unless the build enables push. */}
+                  <PushTaps />
                 </WorkspaceReady>
               </ShellProvider>
             </MemberProvider>

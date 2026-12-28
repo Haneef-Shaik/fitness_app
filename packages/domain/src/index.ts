@@ -24,6 +24,7 @@ export * from './imports.ts';
 export * from './importPlan.ts';
 export * from './plans.ts';
 export * from './relink.ts';
+export * from './settle.ts';
 export * from './units.ts';
 export * from './contract.ts';
 export * from './logging.ts';

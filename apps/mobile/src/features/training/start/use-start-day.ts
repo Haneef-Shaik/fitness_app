@@ -32,10 +32,16 @@ export function useStartDay() {
     });
   };
 
-  /** Today's planned workout, by name: nothing is left to ask. One whose day has passed since it was drawn is asked about. */
-  const startPlanned = ({ occurrence, programme, day }: NextPlanned) => {
+  /**
+   * A planned workout, by name: nothing is left to ask. Today's whose day has passed since it was drawn is asked about; one the
+   * member picked by its own date (`chosen`) is the one they mean.
+   */
+  const startPlanned = (
+    { occurrence, programme, day }: NextPlanned,
+    { chosen = false }: { chosen?: boolean } = {},
+  ) => {
     if (activeWorkout(data.sessions)) return router.push('/workout-start');
-    if (occurrence.date !== localDateAt(new Date(), profile.timezone))
+    if (!chosen && occurrence.date !== localDateAt(new Date(), profile.timezone))
       return router.push({
         pathname: '/workout-start',
         params: { occurrenceId: occurrence.id },

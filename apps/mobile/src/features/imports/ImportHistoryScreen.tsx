@@ -1,10 +1,11 @@
+import { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { ImportPreview, ImportSource } from '@fitlog/domain';
 import { formatNumber, t, type CopyKey } from '@/lib/i18n';
 import { Pop } from '@/motion';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Banner, Card, Chip, Header, Screen, ShapeBadge } from '@/ui';
+import { AppButton, AppText, Banner, Card, Chip, Header, ListRow, Screen, ShapeBadge } from '@/ui';
 import { MomentumAsset } from '@/ui/MomentumAsset';
 import { SOURCE_LABEL } from './import-model';
 import { PreviewView } from './PreviewView';
@@ -38,10 +39,19 @@ function Start() {
           <Chip key={source} label={t(SOURCE_LABEL[source])} />
         ))}
       </View>
-      <AppText variant="caption" tone="muted" style={{ textAlign: 'center' }}>
-        {t('impFoodColumns')}
-      </AppText>
     </View>
+  );
+}
+
+/** The exact column names, for the few who make a food file by hand. */
+function FoodColumns() {
+  const [open, setOpen] = useState(false);
+  return open ? (
+    <AppText tone="muted" accessibilityLiveRegion="polite">
+      {t('impFoodColumns')}
+    </AppText>
+  ) : (
+    <ListRow title={t('impFoodColumnsAsk')} onPress={() => setOpen(true)} />
   );
 }
 
@@ -129,6 +139,7 @@ export function ImportHistoryScreen() {
             />
           )}
           {!flow.checked && pickButton}
+          {!flow.file && <FoodColumns />}
         </>
       )}
     </Screen>

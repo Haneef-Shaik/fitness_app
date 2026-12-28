@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, View } from 'react-native';
+import { AppState } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import type { RetentionAlert } from '@fitlog/domain';
 import { formatNumber, t, tf } from '@/lib/i18n';
-import { useTheme } from '@/theme';
-import { AppText, Banner, ButtonGroup, Card, Header, Screen, ShapeBadge, StatePanel } from '@/ui';
+import { AppText, Banner, Header, Screen, StatePanel } from '@/ui';
 import { useGym } from '../GymProvider';
 import { AbsenceCard, PraiseCard, RenewalCard } from '../calls/CallCards';
+import { CallTabs, type CallTab } from '../calls/CallTabs';
 import { loadCalls, type TodaysCalls } from '../calls/calls-api';
 import { CoverageCard } from '../calls/CoverageCard';
 import { OutcomeSheet } from '../calls/OutcomeSheet';
@@ -15,10 +15,8 @@ import { useAlertCommands } from '../calls/use-alert-commands';
 import { isConnectionProblem, isRefusal } from './command-error';
 import { LoadGate, useLoad } from './use-load';
 
-type Tab = 'renewals' | 'drifting' | 'praise';
-
 /** Renewals, then absence, then praise (PRD 15.2): the screen opens on the first list with someone in it. */
-function firstTab({ calls }: TodaysCalls): Tab {
+function firstTab({ calls }: TodaysCalls): CallTab {
   if (calls.overdueRenewals.length) return 'renewals';
   if (calls.absenceHigh.length + calls.absenceLow.length) return 'drifting';
   return calls.praise.length ? 'praise' : 'renewals';
@@ -38,13 +36,12 @@ function Empty({ title }: { readonly title: string }) {
 
 function CallsBody({ data, reload }: { data: TodaysCalls; reload: () => void }) {
   const { gym } = useGym();
-  const { theme } = useTheme();
   const router = useRouter();
   const { calls, members } = data;
   const { overdueRenewals, absenceHigh, absenceLow, praise } = calls;
   const drifting = absenceHigh.length + absenceLow.length;
   // Chosen once: a list emptying under the person's finger never moves them to another one.
-  const [tab, setTab] = useState<Tab>(() => firstTab(data));
+  const [tab, setTab] = useState<CallTab>(() => firstTab(data));
   const [logging, setLogging] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const commands = useAlertCommands(gym.id);
@@ -91,6 +88,8 @@ function CallsBody({ data, reload }: { data: TodaysCalls; reload: () => void }) 
       key={alert.id}
       alert={alert}
       member={members.get(alert.memberId)}
+      today={calls.asOf}
+      partialGym={calls.coverage.mode === 'partial'}
       onLog={() => {
         setSaved(false);
         commands.clearProblem();
@@ -100,34 +99,19 @@ function CallsBody({ data, reload }: { data: TodaysCalls; reload: () => void }) 
     />
   );
 
-  const segment = (key: Tab, label: string) => ({
-    key,
-    label,
-    selected: tab === key,
-    onPress: () => setTab(key),
-  });
-
   return (
     <>
-      <Card tone="accent" radius="hero">
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-          <ShapeBadge icon="notifications" shape="cookie12" tone="neutral" />
-          <AppText variant="titleLarge" style={{ flex: 1, color: theme.colors.onPrimaryContainer }}>
-            {tf('gymCallsToFollowUp', { count: formatNumber(people) })}
-          </AppText>
-        </View>
-      </Card>
-      <ButtonGroup
-        label={t('gymCallsTabsLabel')}
-        selection="single"
-        items={[
-          segment(
-            'renewals',
-            tf('gymCallsTabRenewals', { count: formatNumber(overdueRenewals.length) }),
-          ),
-          segment('drifting', tf('gymCallsTabDrifting', { count: formatNumber(drifting) })),
-          segment('praise', tf('gymCallsTabPraise', { count: formatNumber(praise.length) })),
-        ]}
+      <AppText variant="titleLarge">
+        {tf('gymCallsToFollowUp', { count: formatNumber(people) })}
+      </AppText>
+      <CallTabs
+        counts={{
+          renewals: overdueRenewals.length,
+          drifting,
+          praise: praise.length,
+        }}
+        selected={tab}
+        onSelect={setTab}
       />
       {saved && <Banner kind="success" message={t('gymCallsSaved')} />}
       {orphan && <Banner kind="error" message={t(orphan)} />}
@@ -161,7 +145,7 @@ function CallsBody({ data, reload }: { data: TodaysCalls; reload: () => void }) 
           )}
           {absenceLow.length > 0 && (
             <>
-              <Heading>{t('gymCallsLow')}</Heading>
+              <Heading>{t('gymCallsLowWarning')}</Heading>
               <PagedList items={absenceLow} render={absenceCard} />
             </>
           )}
@@ -200,6 +184,7 @@ function CallsBody({ data, reload }: { data: TodaysCalls; reload: () => void }) 
           key={loggingAlert.id}
           alert={loggingAlert}
           member={members.get(loggingAlert.memberId)}
+          today={calls.asOf}
           captureComplete={
             calls.coverage.mode === 'complete' && loggingAlert.coverageGaps.length === 0
           }

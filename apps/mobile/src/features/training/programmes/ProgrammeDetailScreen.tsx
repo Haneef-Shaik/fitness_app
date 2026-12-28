@@ -15,7 +15,8 @@ import { PlanCalendarNotice } from '../schedule/PlanCalendarNotice';
 import { useAdoptPlan } from '../schedule/use-adopt-plan';
 import { useStartDay } from '../start/use-start-day';
 import { activeDays, isSchedulable, weekdayText } from './programme-model';
-import { prescriptionLine } from './prescription-line';
+import { focusText } from './focus';
+import { plannedItems, RoutineList } from './RoutineList';
 
 /**
  * C-03 plan detail: whether it is the plan in use and on the calendar, its days with Start (the next one is the loud one),
@@ -153,12 +154,11 @@ function DayCard({
   /** The date this day comes up next, on the one day that does. */
   nextDate: string | null;
 }) {
-  const router = useRouter();
-  const { theme } = useTheme();
   const { startDay, busy, failure } = useStartDay();
   const retired = isArchivedDay(day);
   const when = retired ? '' : weekdayText(day.weekdays);
   const count = formatCount('exerciseCount', day.exercises.length);
+  const focus = focusText(day.exercises);
   return (
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -166,6 +166,7 @@ function DayCard({
           <AppText variant="titleLarge" accessibilityRole="header">
             {day.name}
           </AppText>
+          {focus !== null && <AppText>{focus}</AppText>}
           <AppText tone={nextDate ? 'accent' : 'muted'}>
             {nextDate
               ? tf('planNextOn', { date: formatDate(nextDate, 'weekdayDayMonth') })
@@ -176,24 +177,7 @@ function DayCard({
         </View>
         {!programme.archived && <DayManage programme={programme} day={day} />}
       </View>
-      <View>
-        {day.exercises.map((e) => (
-          <Pressable
-            key={e.id}
-            accessibilityRole="button"
-            accessibilityHint={t('planExerciseHint')}
-            onPress={() =>
-              router.push({ pathname: '/exercise-detail', params: { id: e.exercise.id } })
-            }
-            style={{ minHeight: theme.dimensions.touchTarget, justifyContent: 'center' }}
-          >
-            <AppText variant="titleSmall">{e.exercise.name}</AppText>
-            <AppText variant="bodyMedium" tone="muted">
-              {prescriptionLine(e)}
-            </AppText>
-          </Pressable>
-        ))}
-      </View>
+      <RoutineList items={plannedItems(day.exercises, { rest: true })} />
       {!programme.archived && !retired && (
         <AppButton
           label={tf('trainProgStartDay', { name: day.name })}

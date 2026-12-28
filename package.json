@@ -10,6 +10,7 @@
     "android": "pnpm --filter @fitlog/mobile android",
     "ios": "pnpm --filter @fitlog/mobile ios",
     "web": "pnpm --filter @fitlog/mobile web",
+    "notify": "node scripts/staging/notify.mjs",
     "typecheck": "pnpm --filter @fitlog/domain typecheck && pnpm --filter @fitlog/mobile typecheck",
     "lint": "pnpm --filter @fitlog/mobile lint",
     "test": "pnpm --filter @fitlog/domain test && pnpm --filter @fitlog/mobile test:ci && pnpm plan:test && pnpm content:test",

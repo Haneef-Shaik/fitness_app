@@ -425,6 +425,7 @@ export function LoggerView({
                 onEdit={editDraft}
                 unit={unit}
                 prior={prior ? { sets: prior.sets, localDate: prior.session.localDate } : null}
+                today={workout.localDate}
                 started={liveSets.length > 0}
                 recordPace={pace}
               />

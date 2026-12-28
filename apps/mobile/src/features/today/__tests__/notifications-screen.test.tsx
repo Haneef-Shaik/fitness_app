@@ -2,6 +2,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import type { AppNotification } from '@fitlog/domain';
 import { renderKit } from '@/ui/__tests__/kit-harness';
+import { t } from '@/lib/i18n';
 import { InboxError, inboxClient, type InboxClient } from '@/data/notifications';
 import { NotificationsScreen } from '../NotificationsScreen';
 import { memberFixture, type MemberFixture } from '../../progress/__tests__/member-fixtures';
@@ -215,5 +216,27 @@ describe('NotificationsScreen (B-04) on the MB-7 inbox', () => {
       screen.getByText('That didn’t save. Check your connection and try again.'),
     ).toBeOnTheScreen();
     expect(screen.getByText('Unread')).toBeOnTheScreen();
+  });
+});
+
+describe('a message from FitLog', () => {
+  const written = { title: 'Gym closed on Monday', body: 'We open again on Tuesday.' };
+  const message = (params: AppNotification['params']) =>
+    notice(1, { kind: 'message', destination: 'notifications', params });
+
+  it('is read in full in the inbox, and pressing it only marks it read', async () => {
+    const inbox = fakeInbox([message(written)]);
+    await open(inbox);
+    expect(screen.getByText(written.title)).toBeTruthy();
+    expect(screen.getByText(written.body)).toBeTruthy();
+    fireEvent.press(screen.getByText(written.title));
+    await settle();
+    expect(inbox.mark).toHaveBeenCalledWith('80000000-0000-4000-8000-000000000001', true);
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('without its words says only that there is one', async () => {
+    await open(fakeInbox([message({})]));
+    expect(screen.getByText(t('notificationMessage'))).toBeTruthy();
   });
 });

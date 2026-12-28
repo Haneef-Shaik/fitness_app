@@ -53,6 +53,9 @@ const REGISTER = 'private.push_token_register(text,text)';
 const UNREGISTER = 'private.push_token_unregister()';
 const CLAIM = 'private.push_claim(integer)';
 const REPORT = 'private.push_report(uuid,uuid,jsonb)';
+const SEND = 'private.member_message_send(uuid,text,text,text)';
+const SETTLE = 'private.push_settle()';
+const TICK = 'private.push_tick()';
 const SESSION_FK = 'push_tokens_session_id_fkey';
 
 export const MUTATIONS = [
@@ -78,6 +81,77 @@ export const MUTATIONS = [
     "typeof destination !== 'string' || !DESTINATION.test(destination)",
     "typeof destination !== 'string'",
   ),
+  fn(
+    'claim-words-for-every-notice',
+    'no push carries a name, meal text, body value or note',
+    CLAIM,
+    "case when o.copy_key='push.message' then",
+    'case when true then',
+  ),
+  // ---- the operator's messages ----
+  ddl(
+    'messages-open-to-members',
+    'only the operator sends messages',
+    'grant execute on function private.member_message_send(uuid,text,text,text), public.member_message_send_v1(uuid,text,text,text) to authenticated',
+    'revoke execute on function private.member_message_send(uuid,text,text,text), public.member_message_send_v1(uuid,text,text,text) from authenticated',
+  ),
+  fn(
+    'message-to-inactive-account',
+    'only the operator sends messages',
+    SEND,
+    " and p.status='active'",
+    '',
+  ),
+  fn(
+    'message-title-unlimited',
+    'only the operator sends messages',
+    SEND,
+    'not between 1 and 80',
+    'not between 1 and 8000',
+  ),
+  fn(
+    'reused-id-hides-a-message',
+    'an operator message reaches the inbox',
+    SEND,
+    ' and x.params=words',
+    '',
+  ),
+  ddl(
+    'queued-push-wakes-nobody',
+    'a queued push wakes the sender',
+    'alter table private.push_deliveries disable trigger push_deliveries_wake',
+    'alter table private.push_deliveries enable trigger push_deliveries_wake',
+  ),
+  fn(
+    'tick-wakes-nobody',
+    'a queued push wakes the sender',
+    TICK,
+    'perform private.push_wake();',
+    'null;',
+  ),
+  fn(
+    'tickets-stay-open',
+    'a queued push wakes the sender',
+    SETTLE,
+    "interval '24 hours'",
+    "interval '24 days'",
+  ),
+  source(
+    'no-channel',
+    'makes the channel the server names',
+    `${APP}/features/settings/push-device.ts`,
+    "if (platform === 'android')",
+    "if (platform === 'never')",
+    'app',
+  ),
+  source(
+    'taps-not-mounted',
+    'not the type specimen, in a normal build',
+    `${APP}/app/_layout.tsx`,
+    '<PushTaps />',
+    '',
+    'layout',
+  ),
   // ---- the token is private and leaves with its sign-in ----
   ddl(
     'tokens-readable-by-members',
@@ -85,11 +159,12 @@ export const MUTATIONS = [
     'grant select on private.push_tokens to authenticated',
     'revoke select on private.push_tokens from authenticated',
   ),
+  // PL-9 put the messaging flag in front of the claim, and members may not read it either, so all three are opened.
   ddl(
     'claim-open-to-members',
     'readable by no other account',
-    'grant execute on function private.push_claim(integer), public.push_claim_v1(integer) to authenticated',
-    'revoke execute on function private.push_claim(integer), public.push_claim_v1(integer) from authenticated',
+    'grant execute on function private.push_claim(integer), public.push_claim_v1(integer), private.flag_on(text) to authenticated',
+    'revoke execute on function private.push_claim(integer), public.push_claim_v1(integer), private.flag_on(text) from authenticated',
   ),
   ddl(
     'token-outlives-its-sign-in',
@@ -166,14 +241,14 @@ export const MUTATIONS = [
   fn(
     'lost-claim-never-returns',
     'a lost worker loses its claim',
-    CLAIM,
+    SETTLE,
     "claimed_at<=now()-interval '5 minutes'",
     "claimed_at<=now()-interval '5 days'",
   ),
   fn(
     'old-push-still-sent',
     'an old push expires unsent',
-    CLAIM,
+    SETTLE,
     "where status='queued' and expires_at<=now();",
     "where status='queued' and false;",
   ),
@@ -307,8 +382,8 @@ export const MUTATIONS = [
 
 const FINGERPRINT = `select string_agg(x, E'\\n' order by x) from (
  select 'function '||p.oid::regprocedure::text||md5(pg_get_functiondef(p.oid))||coalesce(p.proacl::text,'') as x from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-   where n.nspname in ('public','private') and p.proname ~ '^push_'
- union all select 'trigger '||pg_get_triggerdef(oid)||tgenabled::text from pg_trigger where tgname='push_outbox_fan_out'
+   where n.nspname in ('public','private') and p.proname ~ '^(push_|member_message_)'
+ union all select 'trigger '||pg_get_triggerdef(oid)||tgenabled::text from pg_trigger where tgname in ('push_outbox_fan_out','push_deliveries_wake')
  union all select 'constraint '||conname||pg_get_constraintdef(oid) from pg_constraint where conrelid in ('private.push_tokens'::regclass,'private.push_deliveries'::regclass)
  union all select 'relation '||c.oid::regclass::text||c.relrowsecurity::text||coalesce(c.relacl::text,'') from pg_class c where c.oid in ('private.push_tokens'::regclass,'private.push_deliveries'::regclass)
 ) s`;

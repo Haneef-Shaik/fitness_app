@@ -3,12 +3,13 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 import { parseRupees } from '@fitlog/domain';
 import { gymCommand, loadGymAccount, type GymAccount } from '@/data/gym-api';
-import { formatMoney, t, tf } from '@/lib/i18n';
+import { t, tf } from '@/lib/i18n';
 import type { CopyKey } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Banner, Card, Choice, Field, Header, Screen, StatePanel } from '@/ui';
 import { View } from 'react-native';
 import { useGym } from '../GymProvider';
+import { inr } from '../hooks';
 import {
   chargesStillDue,
   previewReversal,
@@ -20,10 +21,10 @@ import { commandErrorKey } from './command-error';
 import { LoadGate, useLoad } from './use-load';
 
 type Kind = 'payment.reverse' | 'payment.refund' | 'charge.waive';
-const KINDS: readonly { kind: Kind; label: CopyKey }[] = [
-  { kind: 'payment.reverse', label: 'ownCorrectionReverse' },
-  { kind: 'payment.refund', label: 'ownCorrectionRefund' },
-  { kind: 'charge.waive', label: 'ownCorrectionWaive' },
+const KINDS: readonly { kind: Kind; label: CopyKey; hint: CopyKey }[] = [
+  { kind: 'payment.reverse', label: 'ownCorrectionReverse', hint: 'ownCorrectionReverseHint' },
+  { kind: 'payment.refund', label: 'ownCorrectionRefund', hint: 'ownCorrectionRefundHint' },
+  { kind: 'charge.waive', label: 'ownCorrectionWaive', hint: 'ownCorrectionWaiveHint' },
 ];
 
 const toCorrectionAccount = (a: GymAccount): CorrectionAccount => ({
@@ -130,15 +131,25 @@ function Form({
           />
         ))}
       </View>
-      {empty && <StatePanel kind="empty" title={t('ownCorrectionNothing')} />}
+      {KINDS.map((k) => k.kind === kind && <AppText key={k.kind}>{t(k.hint)}</AppText>)}
+      {empty && (
+        <StatePanel
+          kind="empty"
+          title={t(waive ? 'ownCorrectionNoFee' : 'ownCorrectionNoPayment')}
+        />
+      )}
       {!waive &&
         payments.map((p) => (
           <Choice
             key={p.id}
-            label={tf('ownCorrectionPayment', {
-              amount: formatMoney(p.amountPaise),
-              left: formatMoney(p.remainingPaise),
-            })}
+            label={
+              p.remainingPaise === p.amountPaise
+                ? tf('ownCorrectionPayment', { amount: inr(p.amountPaise) })
+                : tf('ownCorrectionPaymentLeft', {
+                    amount: inr(p.amountPaise),
+                    left: inr(p.remainingPaise),
+                  })
+            }
             selected={targetId === p.id}
             onPress={() => setTargetId(p.id)}
           />
@@ -147,18 +158,27 @@ function Form({
         charges.map((c) => (
           <Choice
             key={c.id}
-            label={tf('ownCorrectionCharge', { due: formatMoney(c.duePaise) })}
+            label={tf('ownCorrectionCharge', { due: inr(c.duePaise) })}
             selected={targetId === c.id}
             onPress={() => setTargetId(c.id)}
           />
         ))}
-      <Field
-        label={t('ownCorrectionAmount')}
-        value={text}
-        onChangeText={setText}
-        inputMode="decimal"
-      />
-      <Field label={t('ownCorrectionReason')} value={reason} onChangeText={setReason} multiline />
+      {!empty && (
+        <>
+          <Field
+            label={t('ownCorrectionAmount')}
+            value={text}
+            onChangeText={setText}
+            inputMode="decimal"
+          />
+          <Field
+            label={t('ownCorrectionReason')}
+            value={reason}
+            onChangeText={setReason}
+            multiline
+          />
+        </>
+      )}
       {targetId !== '' && amount !== null && reversal === null && waiver === null && (
         <Banner kind="error" message={t('ownCorrectionInvalid')} />
       )}
@@ -166,10 +186,10 @@ function Form({
         <Card tone="high">
           <AppText>
             {tf('ownCorrectionPreview', {
-              before: formatMoney(reversal.dueBeforePaise),
-              after: formatMoney(reversal.dueAfterPaise),
-              creditBefore: formatMoney(reversal.creditBeforePaise),
-              creditAfter: formatMoney(reversal.creditAfterPaise),
+              before: inr(reversal.dueBeforePaise),
+              after: inr(reversal.dueAfterPaise),
+              creditBefore: inr(reversal.creditBeforePaise),
+              creditAfter: inr(reversal.creditAfterPaise),
             })}
           </AppText>
         </Card>
@@ -178,21 +198,23 @@ function Form({
         <Card tone="high">
           <AppText>
             {tf('ownCorrectionWaivePreview', {
-              before: formatMoney(waiver.dueBeforePaise),
-              after: formatMoney(waiver.dueAfterPaise),
+              before: inr(waiver.dueBeforePaise),
+              after: inr(waiver.dueAfterPaise),
             })}
           </AppText>
         </Card>
       )}
       {problem && <Banner kind="error" message={t(problem)} />}
-      <AppButton
-        label={t('ownCorrectionConfirm')}
-        loading={busy}
-        disabled={!valid}
-        onPress={() => {
-          void confirm();
-        }}
-      />
+      {!empty && (
+        <AppButton
+          label={t('ownCorrectionConfirm')}
+          loading={busy}
+          disabled={!valid}
+          onPress={() => {
+            void confirm();
+          }}
+        />
+      )}
     </>
   );
 }

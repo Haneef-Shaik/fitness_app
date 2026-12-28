@@ -6,7 +6,7 @@ name: AP-6 Sign in and download
 - runFlow: common/sign-in.yaml
 - tapOn: 'Food'
 - extendedWaitUntil:
-    visible: '800 of 2,300.*'
+    visible: 'Calories: 800 / 2300 kcal'
     timeout: 60000
 - waitForAnimationToEnd:
     timeout: 5000

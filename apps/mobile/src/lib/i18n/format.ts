@@ -194,6 +194,14 @@ export function formatDate(
   }
 }
 
+/** A day short, "27 Oct", with its year only when that is not the year of `today`: read in January, "27 Oct" could be either. */
+export const formatDay = (
+  date: string,
+  today: string,
+  locale: Locale = getCurrentLocale(),
+): string =>
+  formatDate(date, date.slice(0, 4) === today.slice(0, 4) ? 'dayMonth' : 'medium', locale);
+
 /** The local date and 24-hour time of an instant in an IANA zone. */
 function wallClock(
   instant: string | number | Date,

@@ -9,7 +9,8 @@ import { AppButton, AppText, ListRow } from '@/ui';
 import { useGym } from '../GymProvider';
 import { inr } from '../hooks';
 import { renewalTarget } from '../screens/renewal';
-import { standingKey, standingOfVerification } from '../visits/visit-standing';
+import { dayName } from '../visits/visit-days';
+import { standingKey, standingOfVerification, usualStanding } from '../visits/visit-standing';
 import { soldPlanName, type MainAction } from './member-state';
 
 const SHOWN = 3;
@@ -141,18 +142,23 @@ export function ReceiptsSection({ account }: { readonly account: GymAccount }) {
 }
 
 export function VisitsSection({ account }: { readonly account: GymAccount }) {
+  const { gym } = useGym();
+  const today = localDateAt(new Date(), gym.timezone);
   return (
     <Section title={t('visits')}>
       {account.visits.length === 0 && <AppText tone="muted">{t('deskNoVisit')}</AppText>}
       <Newest
         of={account.visits}
-        row={(v) => (
-          <ListRow
-            key={v.id}
-            title={formatDate(v.local_date)}
-            trailingText={t(standingKey(standingOfVerification(v.verification)))}
-          />
-        )}
+        row={(v) => {
+          const standing = standingOfVerification(v.verification);
+          return (
+            <ListRow
+              key={v.id}
+              title={dayName(v.local_date, today)}
+              {...(usualStanding(standing) ? {} : { supporting: t(standingKey(standing)) })}
+            />
+          );
+        }}
       />
     </Section>
   );

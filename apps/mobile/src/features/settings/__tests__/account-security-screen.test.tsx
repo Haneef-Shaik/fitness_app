@@ -1,9 +1,11 @@
 /** K-02 account and security: identity, password change, and the signed-in devices with sign-out. */
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import type { MemberSession } from '@fitlog/domain';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { SettingsFailure } from '../account-api';
-import { AccountSecurityScreen, deviceName } from '../AccountSecurityScreen';
+import { AccountSecurityScreen } from '../AccountSecurityScreen';
+import { deviceName } from '../DeviceRow';
 import {
   expectNoSupportReference,
   expectSupportReference,
@@ -125,7 +127,22 @@ describe('AccountSecurityScreen (K-02)', () => {
     expect(devices[0]!.props.testID).toBe(`device-${uuid(2)}`);
     expect(screen.getByText('FitLog app · this phone')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /^Sign out FitLog app/ })).toBeNull();
-    expect(screen.getByRole('button', { name: /^Sign out Web browser/ })).toBeOnTheScreen();
+    // Signing out sits in the row of the device it is about.
+    const row = devices[1]!;
+    expect(StyleSheet.flatten(row.props.style).flexDirection).toBe('row');
+    expect(within(row).getByText('Web browser')).toBeOnTheScreen();
+    const signOut = within(row).getByRole('button', { name: /^Sign out Web browser, signed in/ });
+    expect(StyleSheet.flatten(signOut.props.style).minHeight).toBeGreaterThanOrEqual(48);
+  });
+
+  it.each([
+    ['Mozilla/5.0 Chrome', 'Web browser · this device'],
+    [null, 'Unknown device · this device'],
+  ])('does not call a browser or an unknown device a phone (%s)', async (userAgent, name) => {
+    mockSessions.mockResolvedValueOnce([session(2, { current: true, userAgent })]);
+    await renderKit(<AccountSecurityScreen />);
+    await flush();
+    expect(screen.getByText(name)).toBeOnTheScreen();
   });
 
   it('signs one other device out and removes it from the list', async () => {

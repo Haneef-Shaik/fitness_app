@@ -428,7 +428,7 @@ describe('Visits', () => {
     await show(<GymVisitsScreen />);
     expect(screen.getByText(/Asha · #12/)).toBeOnTheScreen();
     expect(screen.getByText('6 Dec 2026')).toBeOnTheScreen();
-    expect(screen.getByText(/^2:00 pm · /)).toBeOnTheScreen();
+    expect(screen.getByText('2:00 pm')).toBeOnTheScreen();
   });
 
   it('shows a recoverable error, never the raw message', async () => {

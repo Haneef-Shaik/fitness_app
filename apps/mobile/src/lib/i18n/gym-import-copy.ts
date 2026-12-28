@@ -8,17 +8,18 @@ export const gymImportEn = {
   ownErrGeneral: 'Couldn’t save this. Try again.',
   ownImportTitle: 'Import members',
   ownImportIntro:
-    'Choose your member list: a CSV or Excel (.xlsx) file from this phone, with a header row. Nothing is saved until you check the preview and confirm.',
-  ownImportTemplate: 'Columns: {columns}',
+    'Choose your member list: an Excel (.xlsx) or CSV file on this phone. You check every row before anything is saved.',
+  ownImportColumnsTitle: 'Which columns does the file need?',
+  ownImportColumnsNeeded: 'Every member needs: {columns}',
+  ownImportColumnsExtra: 'You can also add: {columns}',
+  ownImportColumnsHelp:
+    'Write these names in the first row, exactly as shown. Under age_status write adult or unknown. Write dates as 2026-01-31. external_member_id is your own ID for the member.',
   ownImportPick: 'Choose a file',
   ownImportReading: 'Reading the file',
-  ownImportPasteInstead: 'Paste CSV text instead',
-  ownImportPickInstead: 'Choose a file instead',
-  ownImportPaste: 'CSV text',
-  ownImportModeCreate: 'Add new members only',
-  ownImportModeUpdate: 'Add new and update known IDs',
-  ownImportCheck: 'Check the file',
-  ownImportChecking: 'Checking the file',
+  ownImportModeCreate: 'Add new members',
+  ownImportModeUpdate: 'Add new members and update existing ones',
+  ownImportModeUpdateHint:
+    'Existing members are found by your own member ID in the file. Their plan, dates and dues stay as they are.',
   ownImportSummary:
     '{rows} rows · {valid} ready · {errors} with errors · {duplicates} possible duplicates',
   ownImportUpdates: '{updates} will update an existing member',
@@ -33,7 +34,7 @@ export const gymImportEn = {
   ownImportReviewDuplicate: 'Possible duplicate. Select it only if this is a different person.',
   ownImportNotice:
     'I confirm I may add these people to this gym’s member list. No invite, payment or message is sent.',
-  ownImportCommit: 'Save {count} members',
+  ownImportCommit: 'Save members ({count})',
   ownImportSaving: 'Saving the members',
   ownImportDoneTitle: 'Import finished',
   ownImportDone: '{saved} saved · {updated} updated · {skipped} skipped · {errors} not saved',
@@ -44,7 +45,7 @@ export const gymImportEn = {
   ownImportIgnored: 'These columns are not used: {columns}',
   ownCsvEmpty: 'The file is empty or has no member rows.',
   ownCsvNoName:
-    'The first row must be a header row with a “name” column. See the columns listed above.',
+    'The first row must hold the column names, and one of them must be “name”. The columns are listed above.',
   ownCsvTooMany: 'The file has more than 2,000 rows. Split it and import in parts.',
   ownCsvTooLarge: 'The file is larger than 10 MB. Split it and import in parts.',
   ownCsvCell: 'Row {row} has a cell longer than 500 characters.',
@@ -113,17 +114,18 @@ export const gymImportHi = {
   ownErrGeneral: 'यह सेव नहीं हो सका। फिर कोशिश करें।',
   ownImportTitle: 'सदस्य इम्पोर्ट करें',
   ownImportIntro:
-    'अपनी सदस्य सूची चुनें: इस फ़ोन से CSV या Excel (.xlsx) फ़ाइल, पहली पंक्ति में हेडर के साथ। प्रीव्यू देखकर पुष्टि करने तक कुछ भी सेव नहीं होता।',
-  ownImportTemplate: 'कॉलम: {columns}',
+    'अपनी सदस्य सूची चुनें: इस फ़ोन की Excel (.xlsx) या CSV फ़ाइल। कुछ भी सेव होने से पहले आप हर पंक्ति देखते हैं।',
+  ownImportColumnsTitle: 'फ़ाइल में कौन से कॉलम चाहिए?',
+  ownImportColumnsNeeded: 'हर सदस्य के लिए ज़रूरी: {columns}',
+  ownImportColumnsExtra: 'ये भी जोड़ सकते हैं: {columns}',
+  ownImportColumnsHelp:
+    'ये नाम पहली पंक्ति में ठीक ऐसे ही लिखें। age_status में adult या unknown लिखें। तारीख 2026-01-31 की तरह लिखें। external_member_id सदस्य के लिए आपकी अपनी ID है।',
   ownImportPick: 'फ़ाइल चुनें',
   ownImportReading: 'फ़ाइल पढ़ी जा रही है',
-  ownImportPasteInstead: 'इसकी जगह CSV टेक्स्ट पेस्ट करें',
-  ownImportPickInstead: 'इसकी जगह फ़ाइल चुनें',
-  ownImportPaste: 'CSV टेक्स्ट',
-  ownImportModeCreate: 'सिर्फ़ नए सदस्य जोड़ें',
-  ownImportModeUpdate: 'नए जोड़ें और जानी-पहचानी ID अपडेट करें',
-  ownImportCheck: 'फ़ाइल जाँचें',
-  ownImportChecking: 'फ़ाइल जाँची जा रही है',
+  ownImportModeCreate: 'नए सदस्य जोड़ें',
+  ownImportModeUpdate: 'नए सदस्य जोड़ें और मौजूदा सदस्य अपडेट करें',
+  ownImportModeUpdateHint:
+    'मौजूदा सदस्य फ़ाइल में आपकी अपनी सदस्य ID से पहचाने जाते हैं। उनका प्लान, तारीखें और बकाया वैसे ही रहते हैं।',
   ownImportSummary:
     '{rows} पंक्तियाँ · {valid} तैयार · {errors} में गड़बड़ी · {duplicates} संभावित डुप्लिकेट',
   ownImportUpdates: '{updates} मौजूदा सदस्य अपडेट होंगे',
@@ -138,7 +140,7 @@ export const gymImportHi = {
   ownImportReviewDuplicate: 'संभावित डुप्लिकेट। इसे तभी चुनें जब यह अलग व्यक्ति हो।',
   ownImportNotice:
     'मैं पुष्टि करता/करती हूँ कि मैं इन लोगों को इस जिम की सदस्य सूची में जोड़ सकता/सकती हूँ। कोई इनवाइट, भुगतान या संदेश नहीं भेजा जाता।',
-  ownImportCommit: '{count} सदस्य सेव करें',
+  ownImportCommit: 'सदस्य सेव करें ({count})',
   ownImportSaving: 'सदस्य सेव हो रहे हैं',
   ownImportDoneTitle: 'इम्पोर्ट पूरा हुआ',
   ownImportDone: '{saved} सेव · {updated} अपडेट · {skipped} छोड़े गए · {errors} सेव नहीं हुए',
@@ -148,7 +150,8 @@ export const gymImportHi = {
   ownImportNoRows: 'सेव करने के लिए कम से कम एक पंक्ति चुनें।',
   ownImportIgnored: 'ये कॉलम इस्तेमाल नहीं होंगे: {columns}',
   ownCsvEmpty: 'फ़ाइल खाली है या उसमें कोई सदस्य पंक्ति नहीं है।',
-  ownCsvNoName: 'पहली पंक्ति हेडर की होनी चाहिए, जिसमें “name” कॉलम हो। ऊपर दिए कॉलम देखें।',
+  ownCsvNoName:
+    'पहली पंक्ति में कॉलम के नाम होने चाहिए, और उनमें एक “name” होना चाहिए। कॉलम ऊपर दिए हैं।',
   ownCsvTooMany: 'फ़ाइल में 2,000 से ज़्यादा पंक्तियाँ हैं। इसे बाँटकर हिस्सों में इम्पोर्ट करें।',
   ownCsvTooLarge: 'फ़ाइल 10 MB से बड़ी है। इसे बाँटकर हिस्सों में इम्पोर्ट करें।',
   ownCsvCell: 'पंक्ति {row} में 500 अक्षरों से लंबा सेल है।',

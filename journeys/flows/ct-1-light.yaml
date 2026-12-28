@@ -14,7 +14,7 @@ name: CT choose the light theme
     visibilityPercentage: 50
 - tapOn: 'Appearance.*'
 - extendedWaitUntil:
-    visible: 'Color theme'
+    visible: 'Colour theme'
     timeout: 20000
 - tapOn: 'Light.*'
 - waitForAnimationToEnd:

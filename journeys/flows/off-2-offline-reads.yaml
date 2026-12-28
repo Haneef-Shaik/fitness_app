@@ -10,7 +10,7 @@ name: AP-6 Offline reads after a cold start
     timeout: 60000
 - tapOn: 'Food'
 - extendedWaitUntil:
-    visible: '800 of 2,300.*'
+    visible: 'Calories: 800 / 2300 kcal'
     timeout: 60000
 - extendedWaitUntil:
     visible: '.*Last updated .*'
@@ -33,13 +33,13 @@ name: AP-6 Offline reads after a cold start
 - back
 - tapOn: 'Train'
 - scrollUntilVisible:
-    element: 'Workout history'
+    element: 'Workout history.*'
     timeout: 60000
     visibilityPercentage: 50
-- tapOn: 'Workout history'
+- tapOn: 'Workout history.*'
 - extendedWaitUntil:
-    visible: 'Chest day.*'
+    visible: '.*Chest day.*'
     timeout: 30000
 - assertVisible: '.*Last updated .*'
-- assertVisible: 'Chest day.*${AC03_DATE}.*'
+- assertVisible: '.* ${AC03_DATE.slice(0, -5)}( 20[0-9]{2})? · Chest day.*'
 - takeScreenshot: off-history

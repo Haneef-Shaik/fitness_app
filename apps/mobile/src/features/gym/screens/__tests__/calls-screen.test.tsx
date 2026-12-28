@@ -196,7 +196,9 @@ describe("the lists on today's calls", () => {
     expect(checked(tf('gymCallsTabRenewals', { count: 1 }))).toBe(true);
     expect(screen.getByText('Sunil Rao')).toBeTruthy();
     expect(
-      screen.getByText(tf('gymCallsTermEnded', { date: formatDate('2026-12-19'), days: 4 })),
+      screen.getByText(
+        tf('gymCallsEnded', { days: '4 days', date: formatDate('2026-12-19', 'dayMonth') }),
+      ),
     ).toBeTruthy();
   });
 
@@ -211,8 +213,7 @@ describe("the lists on today's calls", () => {
     await drifting();
     const text = everyText();
     expect(text.indexOf(t('gymCallsHigh'))).toBeGreaterThan(-1);
-    expect(text.indexOf(t('gymCallsLow'))).toBeGreaterThan(text.indexOf(t('gymCallsHigh')));
-    expect(screen.getByText(t('gymCallsLowWarning'))).toBeTruthy();
+    expect(text.indexOf(t('gymCallsLowWarning'))).toBeGreaterThan(text.indexOf(t('gymCallsHigh')));
     expect(screen.getByText(t('gymCallsReason_capture_unknown'), { exact: false })).toBeTruthy();
     expect(
       screen.getByText(
@@ -222,8 +223,8 @@ describe("the lists on today's calls", () => {
       ),
     ).toBeTruthy();
     const interval = tf('gymCallsNoVisit', {
-      from: formatDate('2026-12-10'),
-      to: formatDate('2026-12-22'),
+      from: formatDate('2026-12-10', 'dayMonth'),
+      to: formatDate('2026-12-22', 'dayMonth'),
     });
     expect(screen.getAllByText(interval)).toHaveLength(2);
   });
@@ -312,7 +313,9 @@ describe("the lists on today's calls", () => {
 
   it('opens the member page from a row', async () => {
     await show(<CallsScreen />);
-    await press(t('gymCallsMember'));
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: /^Sunil Rao, / }));
+    });
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/gym/[gymId]/member',
       params: { gymId: GYM_ID, memberId: SUNIL },
@@ -434,7 +437,7 @@ describe('unknown evidence never reads as a confirmed absence', () => {
     await show(<CallsScreen />);
     await drifting();
     const text = everyText();
-    expect(text).not.toContain(t('gymCallsVer_verified_absence'));
+    expect(text).not.toContain(tf('gymCallsLatestEvidence', { value: '' }).trim());
     expect(text).not.toMatch(/absent|Verified/i);
   });
 
@@ -460,7 +463,40 @@ describe('unknown evidence never reads as a confirmed absence', () => {
     expect(
       screen.getByText(tf('gymCallsLatestEvidence', { value: t('gymCallsVer_unknown') })),
     ).toBeTruthy();
-    expect(everyText()).not.toContain(t('gymCallsVer_verified_absence'));
+    expect(
+      screen.queryByText(
+        tf('gymCallsLatestEvidence', { value: t('gymCallsVer_verified_absence') }),
+      ),
+    ).toBeNull();
+  });
+
+  it('says the year of an absence that ran before this one, on the card, its gaps and the outcome sheet', async () => {
+    mockCalls = fixture({
+      asOf: '2027-01-05',
+      absenceHigh: [],
+      absenceLow: [
+        alert({
+          confidence: 'low',
+          confidenceReasons: ['capture_unknown'],
+          coverageGaps: ['2026-12-18'],
+        }),
+      ],
+    });
+    await show(<CallsScreen />);
+    await drifting();
+    const card = JSON.stringify(screen.toJSON());
+    expect(card).toContain('10 Dec 2026');
+    expect(card).toContain('22 Dec 2026');
+    expect(card).toContain('18 Dec 2026');
+    await press(t('gymCallsLog'));
+    expect(
+      screen.getByText(tf('gymCallsEvidenceQuestion', { from: '10 Dec 2026', to: '22 Dec 2026' })),
+    ).toBeTruthy();
+  });
+
+  it('names both groups of absences in the PRD 15.2 words', () => {
+    expect(t('gymCallsHigh')).toBe('Higher confidence');
+    expect(t('gymCallsLowWarning')).toMatch(/^Low confidence/);
   });
 
   it('the outcome starts with no contact result and Unknown evidence, and cannot be saved yet', async () => {
@@ -477,8 +513,8 @@ describe('unknown evidence never reads as a confirmed absence', () => {
     expect(
       screen.getByText(
         tf('gymCallsEvidenceQuestion', {
-          from: formatDate('2026-12-10'),
-          to: formatDate('2026-12-22'),
+          from: formatDate('2026-12-10', 'dayMonth'),
+          to: formatDate('2026-12-22', 'dayMonth'),
         }),
       ),
     ).toBeTruthy();
@@ -806,7 +842,9 @@ describe('the contact actions and lists stay current', () => {
   it('opens the member page from an absence card', async () => {
     await show(<CallsScreen />);
     await drifting();
-    await press(t('gymCallsMember'), 0);
+    await act(async () => {
+      fireEvent.press(screen.getAllByRole('button', { name: /^Meera \S+, / })[0]!);
+    });
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/gym/[gymId]/member',
       params: { gymId: GYM_ID, memberId: MEERA },

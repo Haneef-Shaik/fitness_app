@@ -31,6 +31,8 @@ import { substitutionHi } from './substitution-copy';
 import { importHi } from './import-copy';
 import { widgetHi } from './widget-copy';
 import { reportHi } from './report-copy';
+import { updateHi } from './update-copy';
+import { pushHi } from './push-copy';
 
 export const hi = {
   ...appHi,
@@ -60,6 +62,8 @@ export const hi = {
   ...importHi,
   ...widgetHi,
   ...reportHi,
+  ...updateHi,
+  ...pushHi,
   ...relinkHi,
   ...bodyMapHi,
   ...barcodeHi,
@@ -79,7 +83,7 @@ export const hi = {
   previewTitle: 'हर हफ़्ते,\nथोड़ा और मज़बूत।',
   previewBody: 'अपने अगले अच्छे सेशन के लिए समय निकालें।',
   sampleAction: 'वर्कआउट शुरू करें',
-  previewHint: 'उदाहरण — कोई वर्कआउट शुरू नहीं होगा।',
+  previewHint: 'यह सिर्फ़ एक उदाहरण है।',
   savedLocally: 'दिखावट की सेटिंग इस डिवाइस पर सेव होती है।',
   storageReadError: 'सेव की गई दिखावट लोड नहीं हुई। फिर से सेव करने के लिए थीम चुनें।',
   storageWriteError: 'थीम लागू है, लेकिन सेव नहीं हुई। फिर से सेव करें।',

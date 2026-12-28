@@ -109,14 +109,6 @@ export function EditSetScreen() {
     );
   return (
     <TrainFrame title={`${t('trainSetEditTitle')} · ${instance.exercise.name}`}>
-      {lifts && (
-        <Field
-          label={t('reps')}
-          value={form.reps}
-          onChangeText={field('reps')}
-          inputMode="numeric"
-        />
-      )}
       {/* A hold or a run has no weight to ask for; one it was logged with stays editable. */}
       {(lifts || set.loadKg !== null) && (
         <Field
@@ -124,6 +116,14 @@ export function EditSetScreen() {
           value={form.load}
           onChangeText={field('load')}
           inputMode="decimal"
+        />
+      )}
+      {lifts && (
+        <Field
+          label={t('reps')}
+          value={form.reps}
+          onChangeText={field('reps')}
+          inputMode="numeric"
         />
       )}
       {timed && (

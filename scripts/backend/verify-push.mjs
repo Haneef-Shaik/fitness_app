@@ -223,12 +223,16 @@ async function suite({ h, check, ids, gyms, options, target }) {
         [],
       );
       assert.deepEqual(readers, [
+        // The operator's own view of one message: platform and state, never a token.
+        'member_message_status',
         // PL-9: the monitoring signal reads only the age of the oldest queued delivery, never a token or an account.
         'ops_signals',
         'push_claim',
         'push_fan_out',
         'push_receipts_claim',
         'push_report',
+        'push_settle',
+        'push_tick',
         'push_token_register',
         'push_token_unregister',
       ]);
@@ -411,6 +415,8 @@ async function suite({ h, check, ids, gyms, options, target }) {
           body: PUSH_COPY['push.generic'].body,
           data: { destination },
           ttl: 86400,
+          channelId: 'fitlog-messages',
+          priority: 'high',
         },
       ]);
       assert.deepEqual(leaks(transport.sent, canaries), []);
@@ -623,6 +629,210 @@ async function suite({ h, check, ids, gyms, options, target }) {
       assert.deepEqual(
         deliveries(a).map((d) => [d.status, d.reason]),
         [['failed', 'ACCOUNT_INACTIVE']],
+      );
+    },
+  );
+
+  const send = (who, title, body, operation = randomUUID()) =>
+    serviceRpc(h, 'member_message_send_v1', {
+      p_operation_id: operation,
+      p_email: who.email,
+      p_title: title,
+      p_body: body,
+    });
+
+  await check(
+    'an operator message reaches the inbox and every phone of that one member, in its own words',
+    async () => {
+      const [a, other] = [await member('message'), await member('message-other')];
+      const token = await registered(a);
+      await registered(other);
+      const words = {
+        title: 'जिम सोमवार को बंद है 💪',
+        body: 'We open again on Tuesday.\nSee you then.',
+      };
+      const operation = randomUUID();
+      const sent = okData(
+        await send(
+          { email: ` ${a.email.toUpperCase()} ` },
+          ` ${words.title} `,
+          words.body,
+          operation,
+        ),
+        'send',
+      );
+      assert.deepEqual(
+        [sent.read, sent.phones],
+        [false, [{ platform: 'android', status: 'queued', reason: null }]],
+      );
+      // The same call again is the same message; other words under its id are refused.
+      const again = okData(await send(a, words.title, words.body, operation), 'send again');
+      assert.equal(again.noticeId, sent.noticeId);
+      refused(await send(a, 'Other words', words.body, operation), 409, 'PT409', 'reused id');
+      const inbox = okData(await h.rpc('notifications_v1', {}, a.token), 'inbox');
+      assert.deepEqual(
+        [inbox.unread, inbox.items.map((n) => [n.kind, n.destination, n.params])],
+        [1, [['message', 'notifications', words]]],
+      );
+      const transport = captureTransport({ [token]: { kind: 'ticket', ticketId: 'R-message' } });
+      await dispatchPush({ rpc: await ownRpc(), transport });
+      assert.deepEqual(transport.sent, [
+        {
+          to: token,
+          ...words,
+          data: { destination: 'notifications' },
+          ttl: 86400,
+          channelId: 'fitlog-messages',
+          priority: 'high',
+        },
+      ]);
+      await h.rpc('notification_mark_v1', { p_id: sent.noticeId, p_read: true }, a.token);
+      const after = okData(
+        await serviceRpc(h, 'member_message_status_v1', { p_notice: sent.noticeId }),
+        'status',
+      );
+      assert.deepEqual(after, {
+        noticeId: sent.noticeId,
+        read: true,
+        phones: [{ platform: 'android', status: 'ticketed', reason: null }],
+        sending: { on: true, automatic: after.sending.automatic },
+      });
+      assert.equal(typeof after.sending.automatic, 'boolean');
+      assert.equal(deliveries(other).length, 0);
+      assert.equal(okData(await h.rpc('notifications_v1', {}, other.token), 'other').unread, 0);
+      // The longest message the limits allow is stored, whatever the script.
+      okData(await send(a, '💪'.repeat(80), '💪'.repeat(500)), 'longest');
+    },
+  );
+
+  await check(
+    'only the operator sends messages, within the limits, to one active account',
+    async () => {
+      const a = await member('message-guard');
+      for (const [label, who, status] of [
+        ['a member', a.token, 403],
+        ['anonymous', undefined, 401],
+      ])
+        for (const [name, args] of [
+          [
+            'member_message_send_v1',
+            { p_operation_id: randomUUID(), p_email: a.email, p_title: 'x', p_body: 'x' },
+          ],
+          ['member_message_status_v1', { p_notice: randomUUID() }],
+        ])
+          refused(await h.rpc(name, args, who), status, '42501', `${label} calls ${name}`);
+      for (const [title, body] of [
+        [' ', 'x'],
+        [null, 'x'],
+        ['x'.repeat(81), 'x'],
+        ['two\nlines', 'x'],
+        ['x', ' \n '],
+        ['x', null],
+        ['x', 'x'.repeat(501)],
+        ['x', 'a\u0007b'],
+      ])
+        refused(
+          await send(a, title, body),
+          400,
+          '22023',
+          JSON.stringify([title, body]).slice(0, 40),
+        );
+      refused(await send(a, 'x', 'x', null), 400, '22023', 'no operation id');
+      for (const email of ['nobody@fitlog.invalid', '', null, '%'])
+        refused(await send({ email }, 'x', 'x'), 404, 'PT404', `email ${email}`);
+      // Another notice's status is not readable as a message.
+      notify(a);
+      const [notice] = okData(await h.rpc('notifications_v1', {}, a.token), 'inbox').items;
+      refused(
+        await serviceRpc(h, 'member_message_status_v1', { p_notice: notice.id }),
+        404,
+        'PT404',
+        'status of an export notice',
+      );
+      exec(db, `update public.profiles set status = 'deletion_pending' where id = '${a.id}'`);
+      refused(await send(a, 'x', 'x'), 404, 'PT404', 'an inactive account');
+      assert.equal(
+        scalar(
+          db,
+          `select count(*) from public.notifications where owner_id = '${a.id}' and kind = 'message'`,
+        ),
+        0,
+      );
+    },
+  );
+
+  await check(
+    'a queued push wakes the sender at once and each minute while one is due, and an old one is closed',
+    async () => {
+      const a = await member('wake');
+      await registered(a);
+      const mine = `from private.push_deliveries where owner_id = '${a.id}'`;
+      // Rolled back, so nothing is sent: pg_net sends on commit.
+      const posts = (label, sql) =>
+        `${sql};
+         select '${label} ' || (select count(*) from net.http_request_queue) - n from seen;
+         update seen set n = (select count(*) from net.http_request_queue);`;
+      const set = (sql) => `update private.push_deliveries set ${sql} where owner_id = '${a.id}'`;
+      const tick = 'do $t$ begin perform private.push_tick(); end $t$';
+      const out = db.psql([
+        '-q',
+        '-t',
+        '-A',
+        '-c',
+        `begin;
+         delete from private.push_deliveries;
+         delete from vault.secrets where name in ('ai_worker_url', 'ai_worker_key');
+         create temporary table seen on commit drop as select count(*) as n from net.http_request_queue;
+         ${posts('no-secrets', `do $t$ begin perform private.notify('${a.id}', 'export_failed', 'account/exports', '{}', 'wake-0'); end $t$`)}
+         select 'sending ' || (private.member_message_send(gen_random_uuid(), '${a.email}', 'x', 'x') ->> 'sending');
+         do $t$ begin
+          perform vault.create_secret('http://127.0.0.1:9/functions/v1/worker-v1', 'ai_worker_url');
+          perform vault.create_secret('wake-key', 'ai_worker_key');
+         end $t$;
+         ${posts('queued', `do $t$ begin perform private.notify('${a.id}', 'export_failed', 'account/exports', '{}', 'wake-1'); end $t$`)}
+         select 'url ' || (select url from net.http_request_queue order by id desc limit 1);
+         ${posts('due', tick)}
+         ${posts('waiting', `${set("run_after = now() + interval '5 minutes'")}; ${tick}`)}
+         ${posts('claimed', `${set("status = 'sending', claimed_at = now()")}; ${tick}`)}
+         ${posts('lost', `${set("claimed_at = now() - interval '6 minutes', run_after = now()")}; ${tick}`)}
+         ${posts('receipt', `${set("status = 'ticketed', run_after = now()")}; ${tick}`)}
+         ${posts('messaging-off', `${set("status = 'queued'")}; update private.feature_flags set enabled = false where flag = 'messaging'; ${tick}`)}
+         ${posts('off-lost', `${set("status = 'sending', claimed_at = now() - interval '6 minutes'")}; ${tick}`)}
+         select 'sending ' || (private.member_message_send(gen_random_uuid(), '${a.email}', 'x', 'x') ->> 'sending');
+         ${posts('off-queued', `do $t$ begin perform private.notify('${a.id}', 'export_failed', 'account/exports', '{}', 'wake-off'); end $t$`)}
+         ${posts('off-receipt', `${set("status = 'ticketed', claimed_at = now() - interval '25 hours'")}; ${tick}`)}
+         select 'no-receipt ' || string_agg(distinct status || ':' || reason, ',') ${mine};
+         update private.feature_flags set enabled = true where flag = 'messaging';
+         ${set("status = 'queued', claimed_at = null")};
+         ${posts('old', `${set('expires_at = now()')}; ${tick}`)}
+         select 'closed ' || string_agg(distinct status || ':' || reason, ',') ${mine};
+         ${posts('no-phone', `delete from private.push_tokens where owner_id = '${a.id}'; do $t$ begin perform private.notify('${a.id}', 'export_failed', 'account/exports', '{}', 'wake-2'); end $t$`)}
+         rollback;`,
+      ]);
+      assert.equal(out.status, 0, out.stderr);
+      assert.deepEqual(out.stdout.trim().split('\n').filter(Boolean), [
+        'no-secrets 0',
+        'sending {"on": true, "automatic": false}',
+        'queued 1',
+        'url http://127.0.0.1:9/functions/v1/push-dispatch-v1',
+        'due 1',
+        'waiting 0',
+        'claimed 0',
+        'lost 1',
+        'receipt 1',
+        'messaging-off 0',
+        'off-lost 0',
+        'sending {"on": false, "automatic": true}',
+        'off-queued 0',
+        'off-receipt 0',
+        'no-receipt expired:RECEIPT_UNAVAILABLE',
+        'old 0',
+        'closed expired:EXPIRED',
+        'no-phone 0',
+      ]);
+      assert.equal(
+        scalar(db, `select schedule || ' ' || command from cron.job where jobname = 'push-tick'`),
+        '* * * * * select private.push_tick()',
       );
     },
   );

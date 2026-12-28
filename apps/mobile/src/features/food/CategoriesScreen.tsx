@@ -143,10 +143,7 @@ export function CategoriesScreen() {
   return (
     <Screen>
       <Header title={t('foodCategoriesTitle')} back />
-      <View style={{ gap: theme.spacing.sm }}>
-        <AppText tone="muted">{t('foodCategoriesBody')}</AppText>
-        <AppText tone="muted">{t('foodCategoriesLocal')}</AppText>
-      </View>
+      <AppText tone="muted">{t('foodCategoriesBody')}</AppText>
       <View style={{ gap: theme.spacing.sm }}>
         {list.map((name, index) =>
           renaming === name ? (

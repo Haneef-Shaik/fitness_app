@@ -347,6 +347,7 @@ describe('N-07 private streak (PRD 17, AC39)', () => {
     await show(<MemberChallengeScreen />, { locale });
     expect(screen.getByText(t('chlStreakPrivate'))).toBeTruthy();
     expect(screen.getByText(tf('chlStreakCurrent', { count: 2, target: 3 }))).toBeTruthy();
+    expect(screen.getByText(t('chlStreakCounts'))).toBeTruthy();
     expect(
       screen.getByLabelText(tf('chlStreakFrozenWeek', { date: formatDate('2026-11-30') })),
     ).toBeTruthy();
@@ -370,6 +371,38 @@ describe('N-07 private streak (PRD 17, AC39)', () => {
     answer({ ...notJoined(), gym_my_streak_v1: streak({ freezeWeek: null }) });
     await show(<MemberChallengeScreen />);
     expect(screen.queryByRole('button', { name: t('chlStreakFreeze') })).toBeNull();
+  });
+
+  it('a streak not started says how to start one, with no zero, no row of missed weeks and no freeze', async () => {
+    const recent = ['2026-12-14', '2026-12-07'].map((weekStart) => ({
+      weekStart,
+      eligibleDays: 0,
+      status: 'missed',
+    }));
+    answer({ ...notJoined(), gym_my_streak_v1: streak({ weeks: 0, recent }) });
+    await show(<MemberChallengeScreen />);
+    expect(screen.getByText(tf('chlStreakStart', { target: 3 }))).toBeTruthy();
+    expect(screen.getByText(tf('chlStreakCurrent', { count: 2, target: 3 }))).toBeTruthy();
+    expect(screen.getByText(t('chlStreakCounts'))).toBeTruthy();
+    expect(screen.queryByTestId('streak-weeks')).toBeNull();
+    expect(screen.queryByText(t('chlStreakRecent'))).toBeNull();
+    expect(screen.queryByRole('button', { name: t('chlStreakFreeze') })).toBeNull();
+  });
+
+  it('a first week already met says the streak starts when the week ends, not that three days are still needed', async () => {
+    const base = streak({ weeks: 0, recent: [] });
+    answer({
+      ...notJoined(),
+      gym_my_streak_v1: {
+        ...base,
+        streak: { ...base.streak, current: { ...base.streak.current, eligibleDays: 3 } },
+      },
+    });
+    await show(<MemberChallengeScreen />);
+    expect(
+      screen.getByText('You came 3 days this week. Your streak starts when the week ends.'),
+    ).toBeTruthy();
+    expect(screen.queryByText(tf('chlStreakStart', { target: 3 }))).toBeNull();
   });
 
   it('can be turned off and on again', async () => {

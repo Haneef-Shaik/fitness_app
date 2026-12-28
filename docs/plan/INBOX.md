@@ -172,7 +172,7 @@ On "go", an agent prepares the steps for that goal. Where the last column says "
 
 | Goal | Comes after | Your steps | Done when (you tick) |
 |---|---|---|---|
-| OW-16 push on a real phone | Item 1.1; Google/Firebase account | 1. Create a Firebase project. 2. An agent sends a test push; confirm it arrives. | Capture in `docs/evidence/PL-6/` |
+| OW-16 push on a real phone | Item 1.1; Google/Firebase account | Follow "Set it up once" in [PUSH-MESSAGES.md](../operations/PUSH-MESSAGES.md), then send yourself a message with `pnpm notify`. | Capture in `docs/evidence/PL-6/` |
 | OW-19 live alerts | Item 1.1 | 1. An agent sets up one alert to your email. 2. Confirm you got it. | Alert received and staging dashboard shows the sign-up-to-use steps |
 | OW-18 AI cost | OW-3.later, item 1.1 | An agent runs one text and one photo request; you check the cost. | Cost in `docs/evidence/AI-1/cost.md` |
 | OW-20 real food AI | OW-3.later, item 1.1 | Try a described meal and a photo on your phone. | Screens and timings recorded |

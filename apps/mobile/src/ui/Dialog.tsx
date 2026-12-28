@@ -4,6 +4,7 @@ import { useReducedMotion } from '@/motion';
 import { useTheme } from '@/theme';
 import { AppButton } from './AppButton';
 import { AppText } from './AppText';
+import { useCountedWindow } from './open-windows';
 import { Scrim } from './Scrim';
 import { SurfaceInk } from './surface-ink';
 import { WindowOverlayOutlet } from './WindowOverlay';
@@ -40,6 +41,7 @@ export function Dialog({
 }: DialogProps) {
   const { theme } = useTheme();
   const reduced = useReducedMotion();
+  useCountedWindow(visible);
   const { colors, radius, spacing, dimensions } = theme;
   const frame = useRef<View>(null);
   return (

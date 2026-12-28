@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { renderKit, schemes } from '@/ui/__tests__/kit-harness';
-import { setCurrentLocale, t, tf } from '@/lib/i18n';
+import { addDays, localDateAt } from '@fitlog/domain';
+import { formatDate, setCurrentLocale, t, tf } from '@/lib/i18n';
 import { canDo as mockCanDo, type StaffAction } from '@/shell/staff-actions';
 import { gymCommand } from '@/data/gym-api';
 import { discardOperation, gymOperations, resendVisit, type GymOperation } from '@/data/gym-outbox';
@@ -188,14 +189,40 @@ describe('the list', () => {
     expect(screen.getByText(t('noVisitsYet'))).toBeOnTheScreen();
   });
 
-  it('shows the member, the time in the gym’s own zone, and what the visit is', async () => {
+  it('shows the member and the time in the gym’s own zone, and nothing more for a visit the gym recorded', async () => {
     serve([
       visit({ source: 'staff', verification: 'staff_verified', eligible: true, reasons: [] }),
     ]);
     await show();
     expect(screen.getByText(/Asha · #12/)).toBeOnTheScreen();
     expect(screen.getByText('6 Dec 2026')).toBeOnTheScreen();
-    expect(screen.getByText(`2:00 pm · ${t('visitStandingStaff')}`)).toBeOnTheScreen();
+    expect(screen.getByText('2:00 pm')).toBeOnTheScreen();
+    expect(screen.queryByText(new RegExp(t('visitStandingStaff')))).toBeNull();
+    openVisit();
+    expect(screen.getByText(t('visitSourceStaff'))).toBeOnTheScreen();
+  });
+
+  it.each([
+    [{ verification: 'unverified' }, 'visitStandingUnverified'],
+    [{ verification: 'needs_review' }, 'visitStandingToCheck'],
+    [{ verification: 'needs_review', review: 'accepted' }, 'visitStandingTimeAccepted'],
+    [{ verification: 'needs_review', review: 'rejected' }, 'visitStandingRefused'],
+  ] as const)('a visit that is out of the ordinary says so: %j', async (over, key) => {
+    serve([visit(over)]);
+    await show();
+    expect(screen.getByText(`2:00 pm · ${t(key)}`)).toBeOnTheScreen();
+  });
+
+  it('calls the gym’s own today and yesterday by name', async () => {
+    const today = localDateAt(new Date(), 'Asia/Kolkata');
+    serve([
+      visit({ localDate: today }),
+      visit({ id: '55555555-5555-4555-8555-555555555556', localDate: addDays(today, -1) }),
+    ]);
+    await show();
+    expect(screen.getByText(t('today'))).toBeOnTheScreen();
+    expect(screen.getByText(t('visitYesterday'))).toBeOnTheScreen();
+    expect(screen.queryByText(formatDate(today))).toBeNull();
   });
 
   it('a recoverable error, never the raw message, and a retry', async () => {
@@ -209,7 +236,7 @@ describe('the list', () => {
     expect(screen.getByText(t('noVisitsYet'))).toBeOnTheScreen();
   });
 
-  it('the Needs review filter asks the server for those only', async () => {
+  it('the To check filter asks the server for those only', async () => {
     await show();
     await act(async () => {
       fireEvent.press(screen.getByText(t('visitsFilterReview')));
@@ -330,6 +357,17 @@ describe('reviewing a time (owner and manager only)', () => {
     expect(screen.queryByText(t('visitReviewAccept'))).toBeNull();
   });
 
+  it.each(['accepted', 'rejected'] as const)(
+    'a time already %s is not offered for review again',
+    async (review) => {
+      serve([visit({ verification: 'needs_review', review })]);
+      await show();
+      openVisit();
+      expect(screen.queryByText(t('visitReviewAccept'))).toBeNull();
+      expect(screen.queryByText(t('visitReviewReject'))).toBeNull();
+    },
+  );
+
   it('a review that fails says so in the app’s words', async () => {
     serve([needsReview()]);
     jest
@@ -346,7 +384,7 @@ describe('reviewing a time (owner and manager only)', () => {
 });
 
 describe('what is on this phone', () => {
-  it('a queued mark is listed as waiting, and a refused one as Needs attention with its reason and a way to remove it', async () => {
+  it('a queued mark is listed as waiting, and a refused one as not accepted with its reason and a way to remove it', async () => {
     jest.mocked(gymOperations).mockReturnValue([
       op({ id: '66666666-6666-4666-8666-666666666601' }),
       op({

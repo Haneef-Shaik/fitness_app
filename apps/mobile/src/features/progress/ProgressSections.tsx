@@ -1,16 +1,9 @@
 import type { ReactNode } from 'react';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
-import {
-  addDays,
-  adherence,
-  bodyLatest,
-  bodyMovingAverage,
-  todaySummary,
-  trainingRecords,
-} from '@fitlog/domain';
+import { addDays, adherence, bodyLatest, todaySummary, trainingRecords } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
-import { formatCount, formatDate, formatNumber, t, tf, weightFromKg } from '@/lib/i18n';
+import { formatDate, formatNumber, t, tf, weightFromKg } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, ListRow } from '@/ui';
 import { adherenceText } from './AnalyticsScreen';
@@ -130,9 +123,9 @@ export function ProgressWeek({ today }: { today: string }) {
   );
 }
 
-function liftLine(lift: LiftProgress, unit: 'kg' | 'lb'): string {
+function liftLine(lift: LiftProgress, unit: 'kg' | 'lb', today: string): string {
   const change = lift.change
-    ? liftChangeText(lift.change, unit)
+    ? liftChangeText(lift.change, unit, today)
     : t(lift.days ? 'progressLiftOnce' : 'progressLiftNone');
   return lift.metric === 'load' ? tf('progressLiftHeaviest', { change }) : change;
 }
@@ -163,7 +156,7 @@ export function ProgressLifts({ today }: { today: string }) {
           key={lift.key}
           testID={`lift-${lift.key}`}
           title={lift.name}
-          supporting={liftLine(lift, profile.weightUnit)}
+          supporting={liftLine(lift, profile.weightUnit, today)}
           figure={liftText(lift.best, profile.weightUnit)}
           onPress={() =>
             router.push({
@@ -182,13 +175,12 @@ export function ProgressLifts({ today }: { today: string }) {
   );
 }
 
-/** The latest weight, how it changed over 30 days, and its seven-day mean. */
+/** The latest weight and how it changed over 30 days, with its own date unless that is today; the rest is in its trend. */
 export function ProgressWeight({ today }: { today: string }) {
   const { data, profile } = useMember();
   const router = useRouter();
   const units = { weightUnit: profile.weightUnit, lengthUnit: profile.lengthUnit };
   const latest = bodyLatest(data.body, 'weight');
-  const mean = bodyMovingAverage(data.body, 'weight', today);
   const change = bodyChangeOver(data.body, 'weight', today, WEIGHT_PERIOD_DAYS);
   return (
     <Card tone="high">
@@ -203,18 +195,14 @@ export function ProgressWeight({ today }: { today: string }) {
             variant="numberLarge"
             testID="progress-weight-latest"
           />
-          <AppText testID="progress-weight-change">
-            {change ? bodyChangeText('weight', change, units) : t('progressWeightOnce')}
-          </AppText>
-          <AppText variant="bodyMedium" tone="muted">
-            {tf('todayBodyOn', { date: formatDate(latest.localDate) })}
-          </AppText>
-          {mean && mean.count > 1 && (
-            <AppText variant="bodyMedium" tone="muted">
-              {tf('todayBodyAverage', {
-                value: metricText('weight', mean.value, units),
-                days: formatCount('dayCount', mean.count),
-              })}
+          {change && (
+            <AppText testID="progress-weight-change">
+              {bodyChangeText('weight', change, units, today)}
+            </AppText>
+          )}
+          {(!change || latest.localDate !== today) && (
+            <AppText tone="muted">
+              {tf('todayBodyOn', { date: formatDate(latest.localDate) })}
             </AppText>
           )}
           <AppButton

@@ -108,7 +108,8 @@ Alerts: `message-held`, `message-queue-age`, `message-cost`, `push-queue-age`.
 - Held: ask the provider about the idempotency key and record the answer with `public.message_reconcile_v1`. Never set it
   back to queued by hand.
 - Cost: `messaging` off, then find the gym and purpose in `private.message_dispatches`.
-- Push queue: nothing schedules `push-dispatch-v1` yet (OW-16): call it, or check the scheduler.
+- Push queue: the database calls `push-dispatch-v1` when a push is queued and each minute while one is due (cron `push-tick`), with
+  the Vault secrets of `worker-v1`. Check those, then the function's push settings ([PUSH-MESSAGES.md](PUSH-MESSAGES.md)).
 
 ## Billing mismatch
 

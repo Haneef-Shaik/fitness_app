@@ -161,10 +161,18 @@ describe('E-01 Start: Counts toward (AC38)', () => {
     expect(screen.getByText('Today, Saturday, 5 December')).toBeOnTheScreen();
   });
 
+  it('says what each plan day trains, and marks the one that is next', async () => {
+    mockMember = trainMember({ data: { programmes: [FULL], occurrences: [tue] } });
+    await renderKit(<WorkoutStartScreen />);
+    expect(screen.getByLabelText('Chest and arms, Push day · 1 exercise, Next')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: FULL.name })).toBeOnTheScreen();
+  });
+
   it('lets the member pick a plan day from a list, or start from scratch counting toward nothing', async () => {
     mockMember = trainMember({ data: { programmes: [FULL], occurrences: [mon, tue] } });
     await renderKit(<WorkoutStartScreen />);
-    fireEvent.press(screen.getByText('Push day'));
+    fireEvent.press(screen.getByText('Chest and arms'));
+    expect(screen.getByLabelText('Bench press, 3 sets of 8 to 12 reps')).toBeOnTheScreen();
     expect(screen.getByText('Which planned day is this?')).toBeOnTheScreen();
     mockMember = trainMember({ data: { programmes: [P], occurrences: [] } });
     await renderKit(<WorkoutStartScreen />);
@@ -239,8 +247,8 @@ describe('E-10 Recovery', () => {
   it('shows the saved sets, the name, the elapsed time and the sync state, with Resume, Finish and Discard', async () => {
     await renderKit(<TrainScreen />);
     expect(screen.getByText('Workout in progress')).toBeOnTheScreen();
-    expect(screen.getByText('Push day')).toBeOnTheScreen();
-    expect(screen.getByText(/2 sets/)).toBeOnTheScreen();
+    expect(screen.getByText('Chest and arms')).toBeOnTheScreen();
+    expect(screen.getByText(/^Push day · 2 sets/)).toBeOnTheScreen();
     expect(screen.getByText(/30 min/)).toBeOnTheScreen();
     expect(screen.getByText('Saved on this device')).toBeOnTheScreen();
     fireEvent.press(screen.getByText('Resume'));
@@ -296,9 +304,9 @@ describe('C-01 Train hub', () => {
 
   it('leads with today’s workout and starts exactly that one', async () => {
     await renderKit(<TrainScreen />);
-    expect(screen.getByText('Today’s workout')).toBeOnTheScreen();
+    expect(screen.getByText('Push day')).toBeOnTheScreen();
     await act(async () => {
-      fireEvent.press(screen.getByText('Start Push day'));
+      fireEvent.press(screen.getByText('Start workout'));
     });
     expect(mockMember.store.startWorkout).toHaveBeenCalledWith('Push day', DAY, P, tue);
     expect(mockPush).toHaveBeenCalledWith({
@@ -306,9 +314,24 @@ describe('C-01 Train hub', () => {
       params: { id: 'started-session' },
     });
   });
+  it('lists what is in the next workout, exercise by exercise', async () => {
+    mockMember = trainMember({ data: { programmes: [FULL], occurrences: [tue] } });
+    const { unmount } = await renderKit(<TrainScreen />);
+    expect(screen.getByText('Today · Push day')).toBeOnTheScreen();
+    expect(screen.getByText('Chest and arms')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Bench press, 3 sets of 8 to 12 reps')).toBeOnTheScreen();
+    await unmount();
+    mockMember = trainMember({
+      data: { programmes: [FULL], occurrences: [occurrence('2026-12-08')] },
+    });
+    await renderKit(<TrainScreen />);
+    expect(screen.getByText('Next workout · Push day')).toBeOnTheScreen();
+    expect(screen.getByText('Tuesday, 8 December')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Bench press, 3 sets of 8 to 12 reps')).toBeOnTheScreen();
+  });
   it('left open past midnight, never completes yesterday’s workout without asking', async () => {
     await renderKit(<TrainScreen />);
-    const start = screen.getByText('Start Push day');
+    const start = screen.getByText('Start workout');
     // The next day in the member's zone, before the screen has had a chance to redraw.
     jest.setSystemTime(new Date('2026-12-05T18:45:00Z'));
     await act(async () => {
@@ -326,7 +349,7 @@ describe('C-01 Train hub', () => {
     await renderKit(<TrainScreen />);
     expect(screen.getByText('Next workout')).toBeOnTheScreen();
     expect(screen.getByText(/Thursday, 10 December/)).toBeOnTheScreen();
-    expect(screen.queryByText('Start Push day')).toBeNull();
+    expect(screen.queryByText('Start workout')).toBeNull();
   });
   it('offers to put a plan in use on the calendar when none of its days are there', async () => {
     mockMember = trainMember({ data: { programmes: [FULL] } });
@@ -369,6 +392,18 @@ describe('C-01 Train hub', () => {
     });
     expect(mockMember.store.archiveProgramme).toHaveBeenCalledWith(old.id);
   });
+  it('says which plan is the member’s, and what each place is for', async () => {
+    mockMember = trainMember({ data: { programmes: [FULL], occurrences: [tue] } });
+    await renderKit(<TrainScreen />);
+    expect(screen.getByLabelText(new RegExp(`^${FULL.name}, Your plan · `))).toBeOnTheScreen();
+    for (const line of [
+      'How each exercise is done, and what you lifted',
+      'What is planned, and what you did',
+      'Ready-made plans, or build your own',
+      'Every workout you finished',
+    ])
+      expect(screen.getByText(line)).toBeOnTheScreen();
+  });
   it('links to the exercise library, the calendar, plans and history', async () => {
     await renderKit(<TrainScreen />);
     for (const [label, path] of [
@@ -386,7 +421,7 @@ describe('C-01 Train hub', () => {
       data: { programmes: [P], sessions: [session('2026-12-01', [[8, 60]], { name: 'Pull day' })] },
     });
     await renderKit(<TrainScreen />);
-    expect(screen.getByText('Pull day')).toBeOnTheScreen();
+    expect(screen.getByText(/^Tue 1 Dec · Pull day/)).toBeOnTheScreen();
   });
   it('welcomes a new member with a way to start, and never invents a plan', async () => {
     mockMember = trainMember();

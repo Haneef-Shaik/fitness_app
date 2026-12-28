@@ -1,24 +1,26 @@
 import { useMemo } from 'react';
-import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 import { useMember } from '@/data/MemberProvider';
-import { formatDate, formatNumber, formatWeight, t, tf } from '@/lib/i18n';
-import { useTheme } from '@/theme';
-import { AppButton, AppText, Card, StatePanel } from '@/ui';
+import { formatNumber, formatWeight, t, tf } from '@/lib/i18n';
+import { AppButton, StatePanel } from '@/ui';
+import { useLocalToday } from '@/features/today/use-local-today';
 import { setValueText } from '../logger/logger-model';
+import { DayWorkoutCard } from '../parts/DayWorkoutCard';
+import { longDay } from '../parts/format';
 import { NotAvailable, TrainFrame } from '../parts/TrainFrame';
 import { RecoveryCard } from '../start/RecoveryCard';
 import { activeWorkout } from '../start/start-model';
 import { ActionFailure, useAction } from '../parts/use-action';
-import { repeatPlan } from './history-model';
+import type { RoutineItem } from '../programmes/RoutineList';
+import { repeatPlan, type RepeatExercise, type RepeatSet } from './history-model';
 
-/** F-05: an earlier workout as a plan. Each set names the workout and set it came from; none is logged until the member logs it (PRD 7.1). */
+/** F-05: an earlier workout as a plan. The date it came from is said once, over the sets in the order they were done; none is logged until the member logs it (PRD 7.1). */
 export function RepeatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, profile, store } = useMember();
+  const today = useLocalToday(profile.timezone);
   const router = useRouter();
-  const { theme } = useTheme();
   const { run, busy, failure } = useAction();
   const source = data.sessions.find((s) => s.id === id && s.status === 'completed' && !s.deletedAt);
   const plan = useMemo(() => (source ? repeatPlan(source) : null), [source]);
@@ -49,42 +51,45 @@ export function RepeatScreen() {
     });
   return (
     <TrainFrame title={t('trainRepeatTitle')}>
-      <AppText tone="muted">{t('trainRepeatBody')}</AppText>
-      {plan.exercises.map((e) => (
-        <Card key={e.exercise.id + e.prescription.sets + e.sets[0]!.source.setNumber}>
-          <AppText variant="titleMedium" accessibilityRole="header">
-            {e.exercise.name}
-          </AppText>
-          {e.sets.map((s) => (
-            <View key={s.source.setNumber} style={{ gap: theme.spacing.xs }}>
-              <AppText variant="bodyLarge">
-                {setValueText(s, e.exercise, profile.weightUnit)}
-              </AppText>
-              <AppText variant="bodySmall" tone="muted">
-                {tf('trainRepeatSource', {
-                  date: formatDate(s.source.localDate),
-                  n: formatNumber(s.source.setNumber),
-                })}
-                {s.deltaLoadKg !== null && s.deltaLoadKg !== 0
-                  ? ` · ${tf('trainRepeatDelta', { delta: (s.deltaLoadKg > 0 ? '+' : '') + formatWeight(s.deltaLoadKg, profile.weightUnit) })}`
-                  : ''}
-              </AppText>
-            </View>
-          ))}
-        </Card>
-      ))}
-      <ActionFailure failure={failure} />
-      {active ? (
-        <RecoveryCard workout={active} />
-      ) : (
-        <AppButton
-          label={t('trainRepeatStart')}
-          loading={busy}
-          onPress={() => {
-            void start();
-          }}
-        />
-      )}
+      {active && <RecoveryCard workout={active} />}
+      <DayWorkoutCard
+        on={active ? 'tonal' : 'accent'}
+        when={longDay(source.localDate, today)}
+        name={plan.name}
+        line={t('trainRepeatBody')}
+        exercises={plan.exercises}
+        items={plan.exercises.map((e, i) => setsItem(e, i, profile.weightUnit))}
+      >
+        {!active && (
+          <AppButton
+            label={t('trainStartAction')}
+            icon="play_arrow"
+            size="logger"
+            loading={busy}
+            onPress={() => void start()}
+          />
+        )}
+        <ActionFailure failure={failure} />
+      </DayWorkoutCard>
     </TrainFrame>
   );
+}
+
+/** One exercise with every set it had, a line each: "Set 2 · 62.5 kg × 6 (+2.5 kg)". */
+const setsItem = (e: RepeatExercise, index: number, unit: 'kg' | 'lb'): RoutineItem => ({
+  key: `${index}-${e.exercise.id}`,
+  exerciseId: e.exercise.id,
+  name: e.exercise.name,
+  line: e.sets.map((s) => setLine(s, e, unit)).join('\n'),
+  done: false,
+});
+
+function setLine(s: RepeatSet, e: RepeatExercise, unit: 'kg' | 'lb'): string {
+  const line = tf('trainSetLine', {
+    n: formatNumber(s.source.setNumber),
+    value: setValueText(s, e.exercise, unit),
+  });
+  if (!s.deltaLoadKg) return line;
+  const delta = `${s.deltaLoadKg > 0 ? '+' : '\u2212'}${formatWeight(Math.abs(s.deltaLoadKg), unit)}`;
+  return `${line} (${delta})`;
 }

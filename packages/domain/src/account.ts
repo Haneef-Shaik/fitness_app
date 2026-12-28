@@ -124,27 +124,32 @@ export function reconcileReminders(
 }
 
 /**
- * Inbox notices (public.notifications): export outcomes and finished food analyses, each opening one screen. A ready export
- * opens that export; a failed one opens the export list, where a new export can be requested; an analysis opens itself.
+ * Inbox notices (public.notifications): export outcomes, finished food analyses and messages written by FitLog's operator, each
+ * opening one screen. A ready export opens that export; a failed one opens the export list, where a new export can be requested;
+ * an analysis opens itself; a message opens the inbox, where all of it can be read.
  */
 export const NOTIFICATION_KINDS = [
   'export_ready',
   'export_failed',
   'ai_ready',
   'ai_failed',
+  'message',
 ] as const;
 const EXPORT_DESTINATION =
   /^account\/export\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 const EXPORT_LIST_DESTINATION = 'account/exports';
+const INBOX_DESTINATION = 'notifications';
 const ANALYSIS_DESTINATION =
   /^food\/analysis\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 export type NotificationDestination =
   | { screen: 'account-export'; id: string }
   | { screen: 'account-exports' }
-  | { screen: 'food-analysis'; id: string };
+  | { screen: 'food-analysis'; id: string }
+  | { screen: 'notifications' };
 
 export function notificationDestination(destination: string): NotificationDestination | null {
   if (destination === EXPORT_LIST_DESTINATION) return { screen: 'account-exports' };
+  if (destination === INBOX_DESTINATION) return { screen: 'notifications' };
   const analysis = ANALYSIS_DESTINATION.exec(destination);
   if (analysis) return { screen: 'food-analysis', id: analysis[1]! };
   const match = EXPORT_DESTINATION.exec(destination);
@@ -158,6 +163,7 @@ export const notificationSchema = z.strictObject({
     z.string().regex(EXPORT_DESTINATION),
     z.literal(EXPORT_LIST_DESTINATION),
     z.string().regex(ANALYSIS_DESTINATION),
+    z.literal(INBOX_DESTINATION),
   ]),
   params: z.record(z.string(), z.unknown()),
   createdAt: timestamp,
@@ -166,6 +172,16 @@ export const notificationSchema = z.strictObject({
   revision: z.number().int().positive(),
 });
 export type AppNotification = z.infer<typeof notificationSchema>;
+
+const noticeMessageSchema = z.object({ title: z.string().min(1), body: z.string().min(1) });
+/** What a `message` notice says, in the operator's own words; null for any other notice, or one without both parts. */
+export function noticeMessage(
+  notice: Pick<AppNotification, 'kind' | 'params'>,
+): { title: string; body: string } | null {
+  if (notice.kind !== 'message') return null;
+  const parsed = noticeMessageSchema.safeParse(notice.params);
+  return parsed.success ? parsed.data : null;
+}
 export const notificationInboxSchema = z.strictObject({
   unread: z.number().int().min(0),
   items: z.array(notificationSchema),

@@ -387,7 +387,6 @@ export function TextAction({
       disabled={busy}
       onPress={onPress}
       style={{
-        alignSelf: 'flex-end',
         justifyContent: 'center',
         minHeight: theme.dimensions.touchTarget,
         minWidth: theme.dimensions.touchTarget,

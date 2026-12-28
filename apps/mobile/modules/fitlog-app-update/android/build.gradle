@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.fitlogappupdate'
+version = '0.1.0'
+
+android {
+  namespace "expo.modules.fitlogappupdate"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+}
+
+dependencies {
+  // Google Play in-app updates (docs/release/UPDATE-NOTICE.md). Pinned: no ranges.
+  implementation "com.google.android.play:app-update:2.1.0"
+}

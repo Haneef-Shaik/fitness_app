@@ -3,6 +3,7 @@ import { formatNumber, t, tf } from '@/lib/i18n';
 import { Rise } from '@/motion/Rise';
 import { useTheme } from '@/theme';
 import { AppText, Icon } from '@/ui';
+import { LARGE_TEXT } from '@/ui/large-text';
 import { boardName } from './names';
 
 export interface BoardRow {
@@ -73,13 +74,11 @@ function Podium({ rows }: { readonly rows: readonly BoardRow[] }) {
   );
 }
 
-/** From this system text size up, three columns split names and figures, so every place is a row. */
-const LARGE_TEXT = 1.5;
-
 /** Ranks and masked names: a podium of three, then a row each. No ids, no times, nothing but the board's own words. */
 export function Board({ rows }: { readonly rows: readonly BoardRow[] }) {
   const { theme, fontScale } = useTheme();
   const { colors, radius, spacing, dimensions } = theme;
+  // At large text three columns split names and figures, so every place is a row.
   const stepped = fontScale < LARGE_TEXT;
   return (
     <View style={{ gap: spacing.sm }}>

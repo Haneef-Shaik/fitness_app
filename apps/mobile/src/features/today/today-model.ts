@@ -1,10 +1,10 @@
 import type { TodayInput } from '@fitlog/domain';
 
-// Today's layout (PRD 11.3, B-02). The default order is the PRD's: active or scheduled workout, nutrition, latest body
-// trend, active goals, weekly consistency. The gym card is MVP-G and is not part of this layout yet. The member can hide
+// Today's layout (PRD 11.3, B-02). The default order is the PRD's: this week's days with the workout, nutrition,
+// latest body trend, active goals. The gym card is MVP-G and is not part of this layout yet. The member can hide
 // and reorder every card; active-session recovery is never hidden.
 
-export const TODAY_CARDS = ['workout', 'nutrition', 'body', 'goals', 'week'] as const;
+export const TODAY_CARDS = ['workout', 'nutrition', 'body', 'goals'] as const;
 export type TodayCard = (typeof TODAY_CARDS)[number];
 export interface TodayLayout {
   readonly order: readonly TodayCard[];
@@ -19,15 +19,19 @@ export const DEFAULT_LAYOUT: TodayLayout = Object.freeze({
 const isCard = (value: unknown): value is TodayCard =>
   typeof value === 'string' && (TODAY_CARDS as readonly string[]).includes(value);
 
-/** A stored layout, repaired: unknown and repeated cards dropped, missing cards appended; anything else is the default. */
+/**
+ * A stored layout, repaired: unknown and repeated cards dropped, missing cards appended; anything else is the default. The week
+ * was once a card of its own and is now part of the workout card, which therefore shows for a member who still had the week.
+ */
 export function parseLayout(raw: unknown): TodayLayout {
   if (!raw || typeof raw !== 'object') return DEFAULT_LAYOUT;
   const { order, hidden } = raw as { order?: unknown; hidden?: unknown };
   if (!Array.isArray(order) || !Array.isArray(hidden)) return DEFAULT_LAYOUT;
   const kept = [...new Set(order.filter(isCard))];
+  const hadWeek = order.includes('week') && !hidden.includes('week');
   return {
     order: [...kept, ...TODAY_CARDS.filter((card) => !kept.includes(card))],
-    hidden: [...new Set(hidden.filter(isCard))],
+    hidden: [...new Set(hidden.filter(isCard))].filter((card) => !(hadWeek && card === 'workout')),
   };
 }
 
@@ -72,12 +76,5 @@ export function cardInput(card: TodayCard, input: TodayInput): TodayInput {
       return { ...base, body: input.body };
     case 'goals':
       return { ...base, body: input.body, sessions: input.sessions, goals: input.goals };
-    case 'week':
-      return { ...base, sessions: input.sessions };
   }
-}
-
-/** Sessions still to do to close the week; null without a weekly goal. */
-export function weekLeft({ completed, goal }: { completed: number; goal: number | null }) {
-  return goal === null ? null : Math.max(0, goal - completed);
 }

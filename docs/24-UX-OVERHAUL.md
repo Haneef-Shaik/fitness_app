@@ -126,6 +126,9 @@ Rules kept as they are: a workout completes a planned day only when that day is 
 | Analytics | Trends |
 | Haptics | Vibration |
 | RPE, RIR | Effort, reps left |
+| Upper 2, Pull B (as a title) | What it trains: Legs and core. The plan's own name stays beside it |
+| 3 × 8 to 12 reps · rest 90 s | 3 sets of 8 to 12 reps. Rest is shown on the plan and while training |
+| Missed | You missed this one. You can still do it. |
 
 Total weight lifted is still weight × reps, summed over sets that are not warm-ups. Only its name and unit on screen change.
 

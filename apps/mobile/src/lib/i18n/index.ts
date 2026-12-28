@@ -28,6 +28,7 @@ export {
   formatCount,
   formatDate,
   formatDateTime,
+  formatDay,
   formatLength,
   formatLifted,
   formatMeasure,

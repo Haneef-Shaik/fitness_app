@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { formatDate, t, tf } from '@/lib/i18n';
+import { formatDay, t, tf } from '@/lib/i18n';
 import { Rise } from '@/motion';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, Chip } from '@/ui';
@@ -26,6 +26,7 @@ export function SubstituteCard({
   current,
   currentMovement,
   unit,
+  today,
   top,
   index,
   onUse,
@@ -34,6 +35,7 @@ export function SubstituteCard({
   current: Exercise;
   currentMovement: Movement | null;
   unit: WeightUnit;
+  today: string;
   top: boolean;
   index: number;
   onUse: () => void;
@@ -71,7 +73,7 @@ export function SubstituteCard({
           {history
             ? tf('subLast', {
                 value: setValueText(history.set, exercise, unit),
-                date: formatDate(history.localDate, 'dayMonth'),
+                date: formatDay(history.localDate, today),
               })
             : t('subFresh')}
         </AppText>

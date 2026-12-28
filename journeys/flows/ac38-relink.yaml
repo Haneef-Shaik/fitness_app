@@ -12,14 +12,14 @@ name: AC38 Relink a finished workout to its planned day
 - runFlow:
     file: common/open-train.yaml
     env:
-      WAITFOR: 'Follow a plan, or just start.*|Start a workout|Start another workout|Exercise library|Build your own plan'
+      WAITFOR: 'Follow a plan, or just start.*|Start a workout|Start another workout|Exercise library.*|Build your own plan'
 - scrollUntilVisible:
-    element: 'Workout history'
-- tapOn: 'Workout history'
+    element: 'Workout history.*'
+- tapOn: 'Workout history.*'
 - extendedWaitUntil:
-    visible: 'Journey chest day.*'
+    visible: '.*Journey chest day.*'
     timeout: 30000
-- tapOn: 'Journey chest day.*'
+- tapOn: '.*Journey chest day.*'
 - scrollUntilVisible:
     element: 'Move to another day'
     timeout: 20000

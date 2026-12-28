@@ -107,6 +107,27 @@ describe('remainingLine', () => {
     expect(remainingLine(under)).toBeNull();
   });
 
+  // Whole figures on the card must add up: 29.5 of 70 is 30 eaten and 40 left, never 30 and 41.
+  it.each([
+    [29.5, 70, 30, { kind: 'left', amount: 40 }],
+    [40.5, 70, 41, { kind: 'left', amount: 29 }],
+    [30, 70.5, 30, { kind: 'left', amount: 41 }],
+    [69.6, 70, 70, { kind: 'reached' }],
+    [70.4, 70, 70, { kind: 'reached' }],
+    [79.5, 70, 80, { kind: 'over', amount: 10 }],
+  ])('with %d of %d eaten, the shown figures add up', (eaten, aim, known, remaining) => {
+    const figures = dayFigures(day([item({ kcal: eaten })], aim));
+    const kcal = figures.rows.find((row) => row.key === 'kcal')!;
+    expect(kcal).toMatchObject({ known, target: Math.round(aim), remaining });
+    if (kcal.remaining?.kind === 'left')
+      expect(kcal.known! + kcal.remaining.amount).toBe(kcal.target);
+  });
+
+  it('never says "at least 0 over" for an incomplete day that rounds to its target', () => {
+    const close = day([item({ kcal: 2000.4 }), item({ kcal: null })]).nutrients.kcal;
+    expect(remainingLine(close)).toBeNull();
+  });
+
   it('says nothing without a target or without anything logged', () => {
     expect(remainingLine(day([item({ kcal: 1500 })], null).nutrients.kcal)).toBeNull();
     expect(remainingLine(day([]).nutrients.kcal)).toBeNull();

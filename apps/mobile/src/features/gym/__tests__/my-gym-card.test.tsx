@@ -236,7 +236,8 @@ describe('the member’s gym card', () => {
 
   it('shows the visits it holds, and says so when there are none', async () => {
     await show();
-    expect(screen.getByText(/staff verified|Staff verified/i)).toBeOnTheScreen();
+    expect(screen.queryByText(t('noVisitsYet'))).toBeNull();
+    expect(screen.queryByText(/verified/i)).toBeNull();
     mockRpc.mockResolvedValue({ data: card({ visits: [] }), error: null });
     await show();
     expect(screen.getByText(t('noVisitsYet'))).toBeOnTheScreen();
@@ -348,7 +349,7 @@ describe('a check-in refused earlier, found again on the card', () => {
     keep(stored({ hint: 'link_revoked' }));
     await show();
     expect(screen.getByText(t('checkinHintLinkRevoked'))).toBeOnTheScreen();
-    expect(screen.getByText(t('visitStandingAttention'), { exact: false })).toBeOnTheScreen();
+    expect(screen.getByText(new RegExp(` · ${t('visitStandingRefused')}$`))).toBeOnTheScreen();
   });
 
   it.each([

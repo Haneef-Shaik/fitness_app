@@ -107,12 +107,31 @@ describe('F-01 History', () => {
       .filter((b) => /Chest day|Leg day/.test(String(b.props.accessibilityLabel ?? '')));
     expect(rows).toHaveLength(3);
     expect(String(rows[0]!.props.accessibilityLabel)).toContain('Chest day');
+    // What it trained leads; the plan's own name follows the date.
+    expect(String(rows[0]!.props.accessibilityLabel)).toMatch(
+      /^Chest and arms, Tue 1 Dec · Chest day/,
+    );
     expect(String(rows[1]!.props.accessibilityLabel)).toContain('Leg day');
     fireEvent.press(rows[0]!);
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/session/[id]',
       params: { id: chestNew.id },
     });
+  });
+
+  it('groups workouts by week, with how many each held', async () => {
+    const lastYear = session('2025-12-30', [[8, 50]], { name: 'Chest day' });
+    mockMember = trainMember({ data: { sessions: [chestOld, legs, chestNew, lastYear] } });
+    await renderKit(<HistoryScreen />);
+    const heads = screen
+      .getAllByRole('header')
+      .map((h) => String(h.props.accessibilityLabel ?? ''));
+    expect(heads.filter(Boolean)).toEqual([
+      'This week, 1 workout',
+      'Last week, 2 workouts',
+      'Week of 29 Dec 2025, 1 workout',
+    ]);
+    expect(screen.getByText(/^Tue 30 Dec 2025 · Chest day/)).toBeOnTheScreen();
   });
 
   it('says so when there is no history, and offers to start one', async () => {
@@ -133,7 +152,7 @@ describe('F-01 History', () => {
     expect(screen.getByText('Filters (2)')).toBeOnTheScreen();
     fireEvent.press(screen.getByText('Clear filters'));
     expect(screen.queryByText('No workouts match')).toBeNull();
-    expect(screen.getAllByText('Chest day')).toHaveLength(2);
+    expect(screen.getAllByText('Chest and arms')).toHaveLength(2);
   });
 
   it('filters by muscle with the snapshot, and by exercise', async () => {
@@ -141,8 +160,17 @@ describe('F-01 History', () => {
     fireEvent.press(screen.getByText('Filters'));
     fireEvent.press(screen.getByText('Quads'));
     fireEvent.press(screen.getByText('Show results'));
-    expect(screen.getByText('Leg day')).toBeOnTheScreen();
-    expect(screen.queryByText('Chest day')).toBeNull();
+    expect(screen.getByText('Legs')).toBeOnTheScreen();
+    expect(screen.queryByText('Chest and arms')).toBeNull();
+  });
+
+  it('gives no weekly count while a filter hides some workouts: it would read as the whole week', async () => {
+    await renderKit(<HistoryScreen />);
+    fireEvent.press(screen.getByText('Filters'));
+    fireEvent.press(screen.getByText('Quads'));
+    fireEvent.press(screen.getByText('Show results'));
+    expect(screen.getByRole('header', { name: 'Last week' })).toBeOnTheScreen();
+    expect(screen.queryByText(/^\d+ workouts?$/)).toBeNull();
   });
 
   it('takes dates from a calendar that only offers days between the first and last workout', async () => {
@@ -156,8 +184,8 @@ describe('F-01 History', () => {
     expect(screen.getByLabelText('24 November 2026')).toBeDisabled();
     fireEvent.press(screen.getByLabelText('30 November 2026'));
     fireEvent.press(screen.getByText('Show results'));
-    expect(screen.getByText('Leg day')).toBeOnTheScreen();
-    expect(screen.queryByText('Chest day')).toBeNull();
+    expect(screen.getByText('Legs')).toBeOnTheScreen();
+    expect(screen.queryByText('Chest and arms')).toBeNull();
   });
   it('clears the chosen dates without closing the filters', async () => {
     await renderKit(<HistoryScreen />);
@@ -170,7 +198,9 @@ describe('F-01 History', () => {
   it('says what was done on a row in words that need no key: date, sets, time and weight lifted', async () => {
     mockMember = trainMember({ data: { sessions: [chestNew] } });
     await renderKit(<HistoryScreen />);
-    expect(screen.getByText(/1 Dec 2026\s+2 sets · 60 min · 875 kg lifted/)).toBeOnTheScreen();
+    expect(
+      screen.getByText(/Tue 1 Dec · Chest day\s+2 sets · 60 min · 875 kg lifted/),
+    ).toBeOnTheScreen();
   });
 
   it('F-07 shows a month with the days that have workouts, and a day opens the list for that day', async () => {
@@ -179,8 +209,8 @@ describe('F-01 History', () => {
     fireEvent.press(screen.getByText('Calendar'));
     expect(screen.getByLabelText(/1 Dec 2026: 1/)).toBeOnTheScreen();
     fireEvent.press(screen.getByLabelText(/1 Dec 2026: 1/));
-    expect(screen.getByText('Chest day')).toBeOnTheScreen();
-    expect(screen.queryByText('Leg day')).toBeNull();
+    expect(screen.getByText('Chest and arms')).toBeOnTheScreen();
+    expect(screen.queryByText('Legs')).toBeNull();
   });
 
   it('keeps saved workouts under an offline banner with the last update', async () => {
@@ -191,7 +221,7 @@ describe('F-01 History', () => {
     });
     await renderKit(<HistoryScreen />);
     expect(screen.getByText(/Last updated/)).toBeOnTheScreen();
-    expect(screen.getByText('Chest day')).toBeOnTheScreen();
+    expect(screen.getByText('Chest and arms')).toBeOnTheScreen();
   });
 
   it('marks a workout that has not reached the server yet', async () => {
@@ -210,7 +240,7 @@ describe('F-01 History', () => {
       data: { sessions: [chestNew] },
     });
     await renderKit(<HistoryScreen />);
-    expect(screen.getByText('Chest day')).toBeOnTheScreen();
+    expect(screen.getByText('Chest and arms')).toBeOnTheScreen();
     expect(screen.getByText(/Support reference: FL-[0-9A-F]{8}/)).toBeOnTheScreen();
     fireEvent.press(screen.getByText('Try again'));
     expect(mockMember.store.sync).toHaveBeenCalled();
@@ -223,7 +253,7 @@ describe('F-01 History', () => {
       data: { sessions: [chestNew] },
     });
     await renderKit(<HistoryScreen />);
-    expect(screen.getByText('Chest day')).toBeOnTheScreen();
+    expect(screen.getByText('Chest and arms')).toBeOnTheScreen();
     expect(screen.queryByText('Try again')).toBeNull();
   });
 });
@@ -234,7 +264,8 @@ describe('F-03 Workout', () => {
   });
   it('shows the sets of each exercise, the summary and the three actions', async () => {
     await renderKit(<SessionDetailScreen />);
-    expect(screen.getByText('Chest day')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Chest and arms' })).toBeOnTheScreen();
+    expect(screen.getByText('Tuesday, 1 December · Chest day')).toBeOnTheScreen();
     expect(screen.getByText('Bench press')).toBeOnTheScreen();
     expect(screen.getByText('Set 1 · 62.5 kg × 8')).toBeOnTheScreen();
     fireEvent.press(screen.getByText('Repeat this workout'));
@@ -361,19 +392,34 @@ describe('F-05 Previous workout (AC02)', () => {
   });
   it('finds the last chest workout without a date, leaves out the draft, and shows a no-match as such', async () => {
     await renderKit(<PreviousScreen />);
-    expect(screen.getByText('Pick an exercise, muscle or plan day to find it.')).toBeOnTheScreen();
+    // Something to pick is on screen at once: the exercises, which is what is asked for most.
+    expect(screen.getByRole('radio', { name: 'An exercise', checked: true })).toBeOnTheScreen();
+    expect(screen.getByText('Bench press')).toBeOnTheScreen();
     fireEvent.press(screen.getByText('A muscle'));
     fireEvent.press(screen.getByText('Chest'));
     expect(screen.getByText('Last time')).toBeOnTheScreen();
-    expect(screen.getByText(/1 Dec 2026/)).toBeOnTheScreen();
-    expect(screen.queryByText(/4 Dec 2026/)).toBeNull();
+    expect(screen.getByText('Tuesday, 1 December · Chest day')).toBeOnTheScreen();
+    expect(screen.queryByText(/4 December/)).toBeNull();
     fireEvent.press(screen.getByText('Open workout'));
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/session/[id]',
       params: { id: chestNew.id },
     });
     fireEvent.press(screen.getByText('Quads'));
-    expect(screen.getByText(/28 Nov 2026/)).toBeOnTheScreen();
+    expect(screen.getByText(/28 November/)).toBeOnTheScreen();
+  });
+  it.each([
+    ['last time', () => <PreviousScreen />],
+    ['the workout to repeat', () => <RepeatScreen />],
+    ['the workout', () => <SessionDetailScreen />],
+  ])('names the year of %s when it was not this year', async (_, open) => {
+    const lastYear = session('2025-12-01', [[8, 50]], { name: 'Chest day' });
+    mockMember = trainMember({ data: { sessions: [lastYear] } });
+    mockParams = { id: lastYear.id };
+    await renderKit(open());
+    const pick = screen.queryByText('A plan day') && screen.getAllByText('Bench press')[0];
+    if (pick) fireEvent.press(pick);
+    expect(screen.getByText('Monday, 1 December 2025 · Chest day')).toBeOnTheScreen();
   });
   it('offers only what the member has trained', async () => {
     const planned = { id: 'left-out', exercise: squat, prescription: null, skipped: false };
@@ -398,19 +444,18 @@ describe('F-05 Previous workout (AC02)', () => {
     await renderKit(<PreviousScreen />);
     fireEvent.press(screen.getByText('A muscle'));
     fireEvent.press(screen.getByText('Chest'));
-    expect(screen.getByText(/24 Nov 2026/)).toBeOnTheScreen();
+    expect(screen.getByText(/24 November/)).toBeOnTheScreen();
   });
   it('repeats a workout as pending prescriptions with the source of every set, then starts it', async () => {
     mockMember = trainMember({ data: { sessions: [chestOld, legs, chestNew] } });
     mockParams = { id: chestNew.id };
     await renderKit(<RepeatScreen />);
-    expect(
-      screen.getByText('These are plans, not logged sets. Nothing counts until you log it.'),
-    ).toBeOnTheScreen();
-    expect(screen.getByText('From 1 Dec 2026, set 1')).toBeOnTheScreen();
-    expect(screen.getByText('From 1 Dec 2026, set 2')).toBeOnTheScreen();
+    // The date is said once, since every set comes from that workout; each set keeps its place in it (AC02).
+    expect(screen.getByText('Tuesday, 1 December · Chest day')).toBeOnTheScreen();
+    expect(screen.getByText('You log each set as you do it.')).toBeOnTheScreen();
+    expect(screen.getByText('Set 1 · 62.5 kg × 8\nSet 2 · 62.5 kg × 6')).toBeOnTheScreen();
     await act(async () => {
-      fireEvent.press(screen.getByText('Start with this plan'));
+      fireEvent.press(screen.getByText('Start workout'));
     });
     expect(mockMember.store.startWorkout).toHaveBeenCalledWith('Chest day');
     expect(mockMember.store.updateWorkout).toHaveBeenCalledTimes(1);
@@ -419,12 +464,31 @@ describe('F-05 Previous workout (AC02)', () => {
       params: { id: 'started-session' },
     });
   });
+  it('says how a set differs in weight from the one before it', async () => {
+    const heavier = session(
+      '2026-12-01',
+      [
+        [8, 60],
+        [6, 62.5],
+        [8, 60],
+      ],
+      { name: 'Chest day' },
+    );
+    mockMember = trainMember({ data: { sessions: [heavier] } });
+    mockParams = { id: heavier.id };
+    await renderKit(<RepeatScreen />);
+    expect(
+      screen.getByText(
+        'Set 1 · 60 kg × 8\nSet 2 · 62.5 kg × 6 (+2.5 kg)\nSet 3 · 60 kg × 8 (−2.5 kg)',
+      ),
+    ).toBeOnTheScreen();
+  });
   it('does not overwrite the exercises of a workout in progress: it offers to resume or finish that one first', async () => {
     mockParams = { id: chestNew.id };
     await renderKit(<RepeatScreen />);
     expect(screen.getByText('Workout in progress')).toBeOnTheScreen();
-    expect(screen.getByText('From 1 Dec 2026, set 1')).toBeOnTheScreen();
-    expect(screen.queryByText('Start with this plan')).not.toBeOnTheScreen();
+    expect(screen.getByText(/^Set 1 · 62\.5 kg × 8/)).toBeOnTheScreen();
+    expect(screen.queryByText('Start workout')).not.toBeOnTheScreen();
     expect(mockMember.store.startWorkout).not.toHaveBeenCalled();
     expect(mockMember.store.updateWorkout).not.toHaveBeenCalled();
   });
@@ -452,10 +516,45 @@ describe('F-06 Compare', () => {
     mockParams = { id: chestNew.id };
     await renderKit(<CompareScreen />);
     expect(screen.getByText('Bench press')).toBeOnTheScreen();
-    expect(screen.getByText('Set 1: 60 kg × 8 to 62.5 kg × 8')).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText('Set 1 · 62.5 kg × 8, Last time 60 kg × 8, +2.5 kg'),
+    ).toBeOnTheScreen();
     expect(screen.getByText('+2.5 kg')).toBeOnTheScreen();
     expect(screen.getByText('+2.5 kg · −2 reps')).toBeOnTheScreen();
-    expect(screen.getByText('Total weight lifted: 960 kg to 875 kg')).toBeOnTheScreen();
+    expect(screen.getByText('Tue 1 Dec compared with Tue 24 Nov')).toBeOnTheScreen();
+    expect(screen.getByText('875 kg')).toBeOnTheScreen();
+    expect(screen.getByText('85 kg less than last time (−9%)')).toBeOnTheScreen();
+  });
+  it('puts the overall result first, and says more or the same in words', async () => {
+    const same = session(
+      '2026-12-02',
+      [
+        [8, 62.5],
+        [6, 62.5],
+      ],
+      { name: 'Chest day' },
+    );
+    const more = session(
+      '2026-12-03',
+      [
+        [8, 62.5],
+        [8, 62.5],
+      ],
+      { name: 'Chest day' },
+    );
+    mockMember = trainMember({ data: { sessions: [chestNew, same, more] } });
+    mockParams = { id: same.id };
+    const { unmount } = await renderKit(<CompareScreen />);
+    expect(screen.getByText('The same as last time')).toBeOnTheScreen();
+    expect(screen.getAllByText('Same as before')).toHaveLength(2);
+    await unmount();
+    mockParams = { id: more.id };
+    await renderKit(<CompareScreen />);
+    expect(screen.getByText('125 kg more than last time (+14%)')).toBeOnTheScreen();
+    const order = screen
+      .getAllByText(/^(Total weight lifted|Bench press)$/)
+      .map((node) => String(node.props.children));
+    expect(order[0]).toBe('Total weight lifted');
   });
   it('says a set done only once is only in that workout, never as a change to nothing', async () => {
     const more = session(
@@ -471,7 +570,7 @@ describe('F-06 Compare', () => {
     mockParams = { id: more.id };
     await renderKit(<CompareScreen />);
     expect(screen.getByText('Set 3 · 62.5 kg × 5')).toBeOnTheScreen();
-    expect(screen.getByText(/Only in (the later|this) workout/)).toBeOnTheScreen();
+    expect(screen.getByText('Only this time')).toBeOnTheScreen();
   });
   it('compares holds by their time and says nothing about weight nobody lifted', async () => {
     const plank = exercise({
@@ -491,7 +590,8 @@ describe('F-06 Compare', () => {
     mockMember = trainMember({ data: { sessions: [hold('2026-11-25', 30), now] } });
     mockParams = { id: now.id };
     await renderKit(<CompareScreen />);
-    expect(screen.getByText('Set 1: 30 s to 45 s')).toBeOnTheScreen();
+    expect(screen.getByText('Set 1 · 45 s')).toBeOnTheScreen();
+    expect(screen.getByText('Last time 30 s')).toBeOnTheScreen();
     expect(screen.getByText('+15 s')).toBeOnTheScreen();
     expect(screen.queryByText(/weight lifted/)).toBeNull();
   });

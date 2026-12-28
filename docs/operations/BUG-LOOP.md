@@ -189,6 +189,9 @@ changes. A built bundle is kept 7 days; after that, use **Re-run all jobs**, not
 While Google still counts FitLog itself as a draft app, it may accept only
 draft releases: the run then says so, and you press **Roll out** in Play Console, Internal testing.
 
+Testers who open the app are told that a new version is ready, with nothing extra to do per release:
+[Telling people about a new release](../release/UPDATE-NOTICE.md).
+
 ## When it goes wrong
 
 | What you see                                                   | What to do                                                                                                                                                       |

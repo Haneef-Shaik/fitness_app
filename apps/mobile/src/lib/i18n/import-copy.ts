@@ -11,6 +11,7 @@ export const importEn = {
   impFormatStrong: 'Strong',
   impFormatHevy: 'Hevy',
   impFormatFood: 'Food CSV',
+  impFoodColumnsAsk: 'Which columns does a food file need?',
   impFoodColumns:
     'A food CSV needs the columns consumed_at, timezone, meal_name, food_name, quantity, unit and at least one of kcal, protein_g, carbs_g, fat_g, fibre_g.',
   impPick: 'Choose a file',
@@ -110,6 +111,7 @@ export const importHi = {
   impFormatStrong: 'Strong',
   impFormatHevy: 'Hevy',
   impFormatFood: 'खाने की CSV',
+  impFoodColumnsAsk: 'खाने की फ़ाइल में कौन से कॉलम चाहिए?',
   impFoodColumns:
     'खाने की CSV में consumed_at, timezone, meal_name, food_name, quantity, unit कॉलम और kcal, protein_g, carbs_g, fat_g, fibre_g में से कम से कम एक चाहिए।',
   impPick: 'फ़ाइल चुनें',

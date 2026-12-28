@@ -11,6 +11,7 @@ import type { IconName } from '@/ui/icon-glyphs';
 import { adjustmentText, wordsFor } from './challenge-view';
 import { ErrorLine } from './ErrorLine';
 import { ShareCardSheet } from './ShareCardSheet';
+import { freezeSaves, notStarted } from './streak-state';
 import { useCommand } from './use-command';
 
 type Streak = NonNullable<MyStreak['streak']>;
@@ -59,6 +60,26 @@ function Weeks({ weeks }: { readonly weeks: readonly Week[] }) {
   );
 }
 
+function WeeksInARow({ weeks }: { readonly weeks: number }) {
+  const { theme } = useTheme();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: theme.spacing.md,
+      }}
+    >
+      <Icon name="local_fire_department" role="primary" size={theme.dimensions.iconLarge} />
+      <AppText variant="number" testID="streak-weeks">
+        {formatNumber(weeks)}
+      </AppText>
+      <AppText>{wordsFor(weeks, 'chlStreakWeeksOne', 'chlStreakWeeks')}</AppText>
+    </View>
+  );
+}
+
 /**
  * The private weekly streak (PRD 17, AC39): it needs no challenge and there is no public board for it. A week of three visit
  * days counts; the current week is labelled as so far. One freeze a month keeps the run over the week that just closed.
@@ -74,7 +95,6 @@ export function StreakCard({
   const { state, reload } = useLoad(() => loadMyStreak(gymId), [gymId, version]);
   const command = useCommand(() => setVersion((n) => n + 1));
   const { profile } = useMember();
-  const { theme } = useTheme();
   const [freezing, setFreezing] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
   const name = challengeDisplayName(profile.displayName, null);
@@ -106,43 +126,40 @@ export function StreakCard({
             </>
           ) : (
             <>
-              <View
-                style={{
-                  flexDirection: 'row',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  gap: theme.spacing.md,
-                }}
-              >
-                <Icon
-                  name="local_fire_department"
-                  role="primary"
-                  size={theme.dimensions.iconLarge}
-                />
-                <AppText variant="number" testID="streak-weeks">
-                  {formatNumber(streak.weeks)}
+              {notStarted(streak.weeks, streak.recent) ? (
+                <AppText>
+                  {streak.current.eligibleDays >= streak.current.target
+                    ? tf('chlStreakStarts', { count: streak.current.eligibleDays })
+                    : tf('chlStreakStart', { target: streak.current.target })}
                 </AppText>
-                <AppText>{wordsFor(streak.weeks, 'chlStreakWeeksOne', 'chlStreakWeeks')}</AppText>
-              </View>
+              ) : (
+                <WeeksInARow weeks={streak.weeks} />
+              )}
               <AppText variant="titleMedium">
                 {tf('chlStreakCurrent', {
                   count: streak.current.eligibleDays,
                   target: streak.current.target,
                 })}
               </AppText>
-              <Weeks weeks={streak.recent} />
+              <AppText variant="caption" tone="muted">
+                {t('chlStreakCounts')}
+              </AppText>
+              {!notStarted(streak.weeks, streak.recent) && <Weeks weeks={streak.recent} />}
               {streak.adjustments.map((adjustment) => (
                 <AppText key={adjustment.localDate} tone="muted">
                   {adjustmentText(adjustment)}
                 </AppText>
               ))}
-              {streak.freezeWeek !== null && (
-                <AppButton
-                  label={t('chlStreakFreeze')}
-                  variant="secondary"
-                  loading={command.busy}
-                  onPress={() => setFreezing(streak.freezeWeek)}
-                />
+              {streak.freezeWeek !== null && freezeSaves(streak.recent) && (
+                <>
+                  <AppText>{t('chlStreakFreezeHint')}</AppText>
+                  <AppButton
+                    label={t('chlStreakFreeze')}
+                    variant="secondary"
+                    loading={command.busy}
+                    onPress={() => setFreezing(streak.freezeWeek)}
+                  />
+                </>
               )}
               {streak.weeks > 0 && (
                 <AppButton

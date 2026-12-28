@@ -21,6 +21,7 @@ import {
   useRemote,
   type ActionStatus,
 } from './parts';
+import { syncPushDevice } from './push-device';
 import { applyReminders, type ReminderOutcome } from './reminder-sync';
 import { useInstantSave } from './use-instant-save';
 
@@ -170,7 +171,7 @@ function NotificationForm({
             onPress: () =>
               void primer
                 .accept()
-                .then(() => applyReminders(prefs, timeZone))
+                .then(() => Promise.all([applyReminders(prefs, timeZone), syncPushDevice()]))
                 .catch(() => undefined),
           }}
           secondaryAction={{ label: t('permNotNow'), onPress: () => void primer.decline() }}

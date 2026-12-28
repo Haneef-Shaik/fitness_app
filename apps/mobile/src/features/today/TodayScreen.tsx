@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { Fragment, useEffect, useMemo } from 'react';
 import { markStartup } from '@/lib/startup-trace';
 import { useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
@@ -19,6 +19,7 @@ import { GlanceRow } from './GlanceRow';
 import { NutritionCard } from './NutritionCard';
 import { QuickActions } from './QuickActions';
 import { PlanCard } from './PlanCard';
+import { PushOffer } from './PushOffer';
 import { cardInput, visibleCards, type TodayCard } from './today-model';
 import { useLocalToday } from './use-local-today';
 import { useTodayLayout } from './use-today-layout';
@@ -198,8 +199,13 @@ export function TodayScreen() {
         </View>
         <CachedContent {...cachedState(member)}>
           <View style={{ gap: theme.spacing.lg }}>
-            {cards.map((card) => (
-              <TodayCardView key={card} card={card} input={input} member={member} />
+            {cards.length === 0 && <PushOffer />}
+            {cards.map((card, index) => (
+              <Fragment key={card}>
+                <TodayCardView card={card} input={input} member={member} />
+                {/* Under the first card, so it never takes the place of today's workout. */}
+                {index === 0 && <PushOffer />}
+              </Fragment>
             ))}
           </View>
         </CachedContent>

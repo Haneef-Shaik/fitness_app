@@ -87,6 +87,7 @@ const KEEPS: Record<string, string> = {
   'features/progress/native-upright.ts': 'the rotated photo, deleted after use',
   'features/progress/use-device-preference.ts': 'view preferences',
   'features/settings/export-bundle.ts': 'the export, deleted after sharing',
+  'features/today/PushOffer.tsx': 'the answer to the message offer',
   'features/today/SearchScreen.tsx': 'the exercise opened from search',
   'features/training/PlatesScreen.tsx': 'owned plates',
   'features/training/history/SessionEditScreen.tsx': 'typed workout edit',

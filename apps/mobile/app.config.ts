@@ -26,6 +26,11 @@ const config: ExpoConfig = {
   },
   android: {
     package: 'com.fitlog.app',
+    // Push messages (PL-6): set by scripts/staging/build-aab.mjs when the owner has added the Firebase file. Without it a phone
+    // cannot receive any, and the build must not enable push.
+    ...(process.env.GOOGLE_SERVICES_FILE
+      ? { googleServicesFile: process.env.GOOGLE_SERVICES_FILE }
+      : {}),
     adaptiveIcon: {
       foregroundImage: './assets/brand/adaptive-foreground.png',
       backgroundImage: './assets/brand/adaptive-background.png',

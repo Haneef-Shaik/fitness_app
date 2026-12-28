@@ -8,6 +8,7 @@ import {
   deletionStatusSchema,
   notificationDestination,
   notificationInboxSchema,
+  noticeMessage,
   planWorkoutReminders,
   reconcileReminders,
   reminderSettings,
@@ -201,8 +202,10 @@ test('an inbox destination opens one screen (a ready export by its id, a failed 
     id,
   });
   assert.deepEqual(notificationDestination('account/exports'), { screen: 'account-exports' });
+  assert.deepEqual(notificationDestination('notifications'), { screen: 'notifications' });
   assert.deepEqual(notificationDestination(`food/analysis/${id}`), { screen: 'food-analysis', id });
   for (const bad of [
+    'notifications/',
     'account/exports/',
     'account/exportsx',
     'account/export/',
@@ -302,4 +305,34 @@ test('account_erasure_status_v1 says erased or unknown and nothing else (PL-11)'
     'erased',
   ])
     assert.equal(accountErasureStatusSchema.safeParse(reply).success, false, JSON.stringify(reply));
+});
+
+test('a message from FitLog carries its own title and text; any other notice, or a broken one, carries none', () => {
+  const [notice] = notificationInboxSchema.parse({
+    unread: 1,
+    items: [
+      {
+        id: '3b2a1c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d',
+        kind: 'message',
+        destination: 'notifications',
+        params: { title: 'Gym closed on Monday', body: 'We open again on Tuesday.' },
+        createdAt: '2026-12-27T09:00:00Z',
+        read: false,
+        readAt: null,
+        revision: 1,
+      },
+    ],
+  }).items;
+  assert.deepEqual(noticeMessage(notice!), {
+    title: 'Gym closed on Monday',
+    body: 'We open again on Tuesday.',
+  });
+  assert.equal(noticeMessage({ ...notice!, kind: 'export_ready' }), null);
+  for (const params of [
+    {},
+    { title: 'Only a title' },
+    { title: '', body: 'x' },
+    { title: 1, body: 'x' },
+  ])
+    assert.equal(noticeMessage({ ...notice!, params }), null, JSON.stringify(params));
 });

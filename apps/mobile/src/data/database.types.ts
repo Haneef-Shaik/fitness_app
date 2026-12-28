@@ -2994,6 +2994,11 @@ export type Database = {
       };
       list_favourites_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       list_programmes_v1: { Args: { p_archived?: string }; Returns: Json };
+      member_message_send_v1: {
+        Args: { p_body: string; p_email: string; p_operation_id: string; p_title: string };
+        Returns: Json;
+      };
+      member_message_status_v1: { Args: { p_notice: string }; Returns: Json };
       message_claim_v1: { Args: { p_limit?: number; p_worker: string }; Returns: Json };
       message_dispatch_test_v1: {
         Args: { p_limit?: number; p_scenario?: string; p_worker: string };

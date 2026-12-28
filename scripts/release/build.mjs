@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { REPORT_URL, PUBLIC_NAMES, build } from '../staging/build-aab.mjs';
+import { REPORT_URL, PUBLIC_NAMES, build, pushLine } from '../staging/build-aab.mjs';
 import { seal } from './sealed.mjs';
 
 // Play release, step 2: the unsigned tester bundle, from the job's environment. No signing or store credential is here.
@@ -21,5 +21,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const meta = build({ out: OUT, values, versionCode: JSON.parse(process.env.PLAN).code });
     writeFileSync(SEALED, seal(readFileSync(meta.aab), values[REPORT_URL]));
     console.log(`built version code ${meta.versionCode} (${meta.bytes} bytes) from ${meta.commit}`);
+    console.log(pushLine(meta.push));
   }
 }

@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bundleBuildEnv, patchBundleGradle, reportLine, signArgs } from './build-aab.mjs';
+import {
+  bundleBuildEnv,
+  patchBundleGradle,
+  pushFile,
+  pushLine,
+  reportLine,
+  signArgs,
+} from './build-aab.mjs';
 
 // The Play testing bundle: its own Play package name (permanent once uploaded), pointed at staging, never debug-signed.
 const GRADLE = `def enableMinifyInReleaseBuilds = (findProperty('android.enableMinifyInReleaseBuilds') ?: false).toBoolean()
@@ -121,4 +128,37 @@ test('the report button is built in only with an Apps Script address, and the bu
 test('the build says out loud whether it has the report button', () => {
   assert.match(reportLine({ EXPO_PUBLIC_REPORT_URL: 'https://x' }), /^report button: ON/);
   assert.match(reportLine({}), /^report button: OFF.*EXPO_PUBLIC_REPORT_URL.*BUG-LOOP\.md/);
+});
+
+const services = (...names) =>
+  JSON.stringify({
+    client: names.map((package_name) => ({
+      client_info: { android_client_info: { package_name } },
+    })),
+  });
+
+test('push is built in only with a Firebase file for the Play app, and the build says which it is', () => {
+  const at = '/repo/google-services.json';
+  const read = (text) => () => {
+    if (text === null) throw Object.assign(new Error('no such file'), { code: 'ENOENT' });
+    return text;
+  };
+  assert.equal(pushFile(at, read(services('com.other', 'com.haneefshaik.fitlog'))), at);
+  assert.equal(pushFile(at, read(null)), null);
+  assert.throws(() => pushFile(at, read(services('com.fitlog.app'))), /com\.haneefshaik\.fitlog/);
+  assert.throws(() => pushFile(at, read('{"type":"service_account"}')), /com\.haneefshaik\.fitlog/);
+  assert.throws(() => pushFile(at, read('not json')), /google-services\.json/);
+
+  const on = bundleBuildEnv({}, VALUES, '', at);
+  assert.deepEqual([on.EXPO_PUBLIC_PUSH_ENABLED, on.GOOGLE_SERVICES_FILE], ['1', at]);
+  const off = bundleBuildEnv(
+    { EXPO_PUBLIC_PUSH_ENABLED: '1', GOOGLE_SERVICES_FILE: '/elsewhere.json' },
+    VALUES,
+  );
+  assert.deepEqual(
+    [off.EXPO_PUBLIC_PUSH_ENABLED, off.GOOGLE_SERVICES_FILE],
+    [undefined, undefined],
+  );
+  assert.match(pushLine(at), /^push messages: ON/);
+  assert.match(pushLine(null), /^push messages: OFF.*google-services\.json.*PUSH-MESSAGES\.md/);
 });

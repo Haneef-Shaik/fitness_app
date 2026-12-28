@@ -32,6 +32,7 @@ import { importHi } from './import-copy';
 import { widgetHi } from './widget-copy';
 import { reportHi } from './report-copy';
 import { updateHi } from './update-copy';
+import { pushHi } from './push-copy';
 
 export const hi = {
   ...appHi,
@@ -62,6 +63,7 @@ export const hi = {
   ...widgetHi,
   ...reportHi,
   ...updateHi,
+  ...pushHi,
   ...relinkHi,
   ...bodyMapHi,
   ...barcodeHi,

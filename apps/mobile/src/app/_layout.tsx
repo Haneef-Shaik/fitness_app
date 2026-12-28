@@ -14,6 +14,7 @@ import { shellScreenLayout } from '@/shell/ShellGate';
 import { rootScreenOptions } from '@/shell/root-screen-options';
 import { ShellProvider } from '@/shell/ShellProvider';
 import { RosterSweeper } from '@/features/gym/roster/RosterSweeper';
+import { PushTaps } from '@/features/settings/PushTaps';
 import { PushUpkeep } from '@/features/settings/PushUpkeep';
 import { HealthUpkeep } from '@/features/health/HealthUpkeep';
 import { ReminderUpkeep } from '@/features/settings/ReminderUpkeep';
@@ -163,6 +164,8 @@ function AppLayout() {
                   />
                   {/* Says when Google Play has a newer release, over the first main screen (docs/release/UPDATE-NOTICE.md). */}
                   <UpdateNotice />
+                  {/* Opens the screen of a push the member pressed (PL-6); off unless the build enables push. */}
+                  <PushTaps />
                 </WorkspaceReady>
               </ShellProvider>
             </MemberProvider>
